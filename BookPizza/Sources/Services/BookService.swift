@@ -27,3 +27,15 @@ nonisolated protocol BookService {
     /// 제목 또는 작가 기준 검색
     func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book]
 }
+
+nonisolated extension BookSearchField {
+    /// 검색어가 해당 기준(제목/작가)에 포함되는지. 빈 검색어는 전체 일치로 처리
+    func matches(_ book: Book, keyword: String) -> Bool {
+        let keyword = keyword.trimmingCharacters(in: .whitespaces)
+        guard !keyword.isEmpty else { return true }
+        switch self {
+        case .title: return book.title.localizedCaseInsensitiveContains(keyword)
+        case .author: return book.author.localizedCaseInsensitiveContains(keyword)
+        }
+    }
+}

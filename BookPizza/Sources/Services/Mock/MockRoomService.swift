@@ -1,0 +1,148 @@
+//
+//  MockRoomService.swift
+//  BookPizza
+//
+//  Created by kosoobin on 10/5/26.
+//
+
+import Foundation
+
+/// 목업 데이터로 동작하는 RoomService. 앱 실행 중에는 변경 사항이 메모리에 유지됨
+actor MockRoomService: RoomService {
+    private var rooms: [String: Room]
+    private var participants: [String: Participant]
+
+    init(rooms: [Room] = Room.mocks, participants: [Participant] = Participant.mocks) {
+        self.rooms = Dictionary(uniqueKeysWithValues: rooms.map { ($0.id, $0) })
+        self.participants = Dictionary(uniqueKeysWithValues: participants.map { ($0.id, $0) })
+    }
+
+    // MARK: - Room
+
+    func fetchRooms(userId: String) async throws -> [Room] {
+        let roomIds = participants.values
+            .filter { $0.userId == userId }
+            .map(\.roomId)
+        return roomIds
+            .compactMap { rooms[$0] }
+            .sorted { $0.startDate > $1.startDate }
+    }
+
+    func fetchRoom(id: String) async throws -> Room {
+        guard let room = rooms[id] else {
+            throw ServiceError.notFound
+        }
+        return room
+    }
+
+    func fetchRoom(code: String) async throws -> Room {
+        guard let room = rooms.values.first(where: { $0.code == code.uppercased() }) else {
+            throw ServiceError.notFound
+        }
+        return room
+    }
+
+    func createRoom(name: String, bookId: String, hostId: String, hostColor: ParticipantColor) async throws -> Room {
+        let room = Room(
+            id: UUID().uuidString,
+            name: name,
+            bookId: bookId,
+            hostId: hostId,
+            code: makeUniqueCode(),
+            status: .waiting,
+            startDate: .now,
+            endDate: nil
+        )
+        rooms[room.id] = room
+
+        let host = Participant(roomId: room.id, userId: hostId, color: hostColor)
+        participants[host.id] = host
+        return room
+    }
+
+    func updateRoomName(roomId: String, name: String) async throws {
+        guard var room = rooms[roomId] else {
+            throw ServiceError.notFound
+        }
+        room.name = name
+        rooms[roomId] = room
+    }
+
+    // MARK: - Participant
+
+    func fetchParticipants(roomId: String) async throws -> [Participant] {
+        members(of: roomId).sorted { $0.joinedAt < $1.joinedAt }
+    }
+
+    func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
+        guard var room = rooms[roomId] else {
+            throw ServiceError.notFound
+        }
+        let currentMembers = members(of: roomId)
+
+        guard !currentMembers.contains(where: { $0.userId == userId }) else {
+            throw ServiceError.alreadyJoined
+        }
+        guard currentMembers.count < Room.maxMembers else {
+            throw ServiceError.roomFull
+        }
+        guard !currentMembers.contains(where: { $0.color == color }) else {
+            throw ServiceError.colorAlreadyTaken
+        }
+
+        let participant = Participant(roomId: roomId, userId: userId, color: color)
+        participants[participant.id] = participant
+
+        // 최소 인원이 모이면 대기 → 진행 중
+        if room.status == .waiting, currentMembers.count + 1 >= Room.minMembers {
+            room.status = .reading
+            rooms[roomId] = room
+        }
+        return participant
+    }
+
+    func leaveRoom(roomId: String, userId: String) async throws {
+        let id = Participant.makeId(roomId: roomId, userId: userId)
+        guard participants[id] != nil else {
+            throw ServiceError.notFound
+        }
+        participants[id] = nil
+    }
+
+    func updateColor(roomId: String, userId: String, color: ParticipantColor) async throws {
+        let id = Participant.makeId(roomId: roomId, userId: userId)
+        guard var participant = participants[id] else {
+            throw ServiceError.notFound
+        }
+        let isTaken = members(of: roomId).contains { $0.userId != userId && $0.color == color }
+        guard !isTaken else {
+            throw ServiceError.colorAlreadyTaken
+        }
+        participant.color = color
+        participants[id] = participant
+    }
+
+    func updateCurrentPage(roomId: String, userId: String, page: Int) async throws {
+        let id = Participant.makeId(roomId: roomId, userId: userId)
+        guard var participant = participants[id] else {
+            throw ServiceError.notFound
+        }
+        participant.currentPage = max(page, 0)
+        participants[id] = participant
+    }
+
+    // MARK: - Private
+
+    private func members(of roomId: String) -> [Participant] {
+        participants.values.filter { $0.roomId == roomId }
+    }
+
+    /// 기존 방과 겹치지 않는 초대 코드
+    private func makeUniqueCode() -> String {
+        var code = Room.makeCode()
+        while rooms.values.contains(where: { $0.code == code }) {
+            code = Room.makeCode()
+        }
+        return code
+    }
+}

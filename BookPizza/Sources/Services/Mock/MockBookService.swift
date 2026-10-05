@@ -1,0 +1,36 @@
+//
+//  MockBookService.swift
+//  BookPizza
+//
+//  Created by kosoobin on 10/5/26.
+//
+
+import Foundation
+
+/// 목업 데이터로 동작하는 BookService (프리뷰, Firebase 연동 전 화면 작업용)
+actor MockBookService: BookService {
+    private let books: [Book]
+
+    init(books: [Book] = Book.mocks) {
+        self.books = books
+    }
+
+    func fetchBooks() async throws -> [Book] {
+        books
+    }
+
+    func fetchBook(id: String) async throws -> Book {
+        guard let book = books.first(where: { $0.id == id }) else {
+            throw ServiceError.notFound
+        }
+        return book
+    }
+
+    func fetchBooks(ids: [String]) async throws -> [Book] {
+        books.filter { ids.contains($0.id) }
+    }
+
+    func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book] {
+        books.filter { field.matches($0, keyword: keyword) }
+    }
+}
