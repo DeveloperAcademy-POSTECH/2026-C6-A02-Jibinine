@@ -1,0 +1,59 @@
+//
+//  MainTabView.swift
+//  BookPizza
+//
+//  Created by kosoobin on 10/6/26.
+//
+
+import SwiftUI
+
+/// 앱 메인 탭 화면. 탭마다 NavigationStack을 따로 둬서 탭을 오가도 각 탭의 화면 이동 상태가 유지된다.
+struct MainTabView: View {
+    @State private var selectedTab: AppTab = .home
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            Tab(value: AppTab.home) {
+                NavigationStack {
+                    HomeView()
+                }
+            } label: {
+                tabLabel(.home)
+            }
+
+            Tab(value: AppTab.exchange) {
+                NavigationStack {
+                    RoomListView()
+                }
+            } label: {
+                tabLabel(.exchange)
+            }
+
+            Tab(value: AppTab.bookshelf) {
+                NavigationStack {
+                    BookcaseView()
+                }
+            } label: {
+                tabLabel(.bookshelf)
+            }
+
+            Tab(value: AppTab.myPage) {
+                NavigationStack {
+                    MyPageView()
+                }
+            } label: {
+                tabLabel(.myPage)
+            }
+        }
+    }
+
+    /// 탭바에 들어가는 아이콘 (텍스트 없이 아이콘만, VoiceOver는 title로 읽음)
+    private func tabLabel(_ tab: AppTab) -> some View {
+        tab.icon(isSelected: selectedTab == tab)
+            .accessibilityLabel(tab.title)
+    }
+}
+
+#Preview {
+    MainTabView()
+}
