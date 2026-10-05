@@ -65,3 +65,6 @@ fastlane/test_output
 .DS_Store
 *.xcuserstate
 
+
+# Firebase (팀 내 별도 공유, 레포 루트에 두기)
+GoogleService-Info.plist
