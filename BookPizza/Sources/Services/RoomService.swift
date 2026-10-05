@@ -42,4 +42,7 @@ nonisolated protocol RoomService {
 
     /// 읽는 중 > 책갈피: 현재 페이지 저장
     func updateCurrentPage(roomId: String, userId: String, page: Int) async throws
+
+    /// 완독 직후 > 완료 / 다음에 할게요: 내 완독 처리. 참여자 전원이 완독하면 방을 finished로 변경
+    func finishReading(roomId: String, userId: String) async throws
 }

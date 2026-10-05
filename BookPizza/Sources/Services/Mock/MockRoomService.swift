@@ -131,6 +131,24 @@ actor MockRoomService: RoomService {
         participants[id] = participant
     }
 
+    func finishReading(roomId: String, userId: String) async throws {
+        let id = Participant.makeId(roomId: roomId, userId: userId)
+        guard var participant = participants[id] else {
+            throw ServiceError.notFound
+        }
+        guard !participant.isFinished else { return } // 이미 완독 처리됨
+
+        participant.finishedAt = .now
+        participants[id] = participant
+
+        // 참여자 전원 완독 → 방 종료
+        if members(of: roomId).allSatisfy(\.isFinished), var room = rooms[roomId] {
+            room.status = .finished
+            room.endDate = .now
+            rooms[roomId] = room
+        }
+    }
+
     // MARK: - Private
 
     private func members(of roomId: String) -> [Participant] {

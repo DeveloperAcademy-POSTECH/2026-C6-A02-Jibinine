@@ -20,6 +20,8 @@ nonisolated struct Participant: Identifiable, Codable, Hashable {
     /// 어디까지 읽었는지 (책갈피 저장 시 갱신)
     var currentPage: Int
     let joinedAt: Date
+    /// 완독 처리 시각 (완독 직후 화면에서 "완료" 또는 "다음에 할게요"를 누른 시점, 미완독이면 nil)
+    var finishedAt: Date?
 }
 
 nonisolated extension Participant {
@@ -46,7 +48,7 @@ nonisolated extension Participant {
     }
 
     /// 완독 여부
-    func hasFinished(pageCount: Int) -> Bool {
-        pageCount > 0 && currentPage >= pageCount
+    var isFinished: Bool {
+        finishedAt != nil
     }
 }
