@@ -9,13 +9,12 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+        #if DEBUG
+        // TODO: 홈 화면이 생기면 교체. 지금은 Firestore 연동 테스트용
+        FirestoreDebugView()
+        #else
+        Text("BookPizza")
+        #endif
     }
 }
 
