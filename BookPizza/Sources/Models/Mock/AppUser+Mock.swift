@@ -8,7 +8,7 @@
 import Foundation
 
 // 프리뷰용 목업 데이터
-extension AppUser {
+nonisolated extension AppUser {
     /// 현재 로그인한 사용자 (마이페이지 등에서 사용)
     static let mock = mocks[0]
 

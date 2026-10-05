@@ -8,7 +8,7 @@
 import Foundation
 
 // 프리뷰용 목업 데이터 (상태별로 하나씩)
-extension Room {
+nonisolated extension Room {
     /// 진행 중 (4명 참여)
     static let mockReading = Room(
         id: "room-1",

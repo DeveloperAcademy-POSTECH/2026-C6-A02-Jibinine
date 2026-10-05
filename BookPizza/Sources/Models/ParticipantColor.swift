@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum ParticipantColor: String, Codable, CaseIterable {
+nonisolated enum ParticipantColor: String, Codable, CaseIterable {
     // TODO: 색 결정 후 하이파이 색 이름으로 교체
     case color1
     case color2

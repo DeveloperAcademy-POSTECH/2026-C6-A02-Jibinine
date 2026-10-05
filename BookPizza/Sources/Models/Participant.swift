@@ -8,7 +8,7 @@
 import Foundation
 
 /// 방 × 사용자 (방마다 달라지는 참여 정보)
-struct Participant: Identifiable, Codable, Hashable {
+nonisolated struct Participant: Identifiable, Codable, Hashable {
     /// "\(roomId)_\(userId)" — 같은 사람이 같은 방에 중복 입장하는 것을 막음
     let id: String
     /// → Room
@@ -22,7 +22,7 @@ struct Participant: Identifiable, Codable, Hashable {
     let joinedAt: Date
 }
 
-extension Participant {
+nonisolated extension Participant {
     /// 새로 입장할 때 사용. id는 roomId, userId로 자동 생성
     init(roomId: String, userId: String, color: ParticipantColor, joinedAt: Date = .now) {
         self.init(

@@ -8,7 +8,7 @@
 import Foundation
 
 // 프리뷰용 목업 데이터 (서지정보는 실제와 다를 수 있음)
-extension Book {
+nonisolated extension Book {
     static let mock = mocks[0]
 
     static let mocks: [Book] = [

@@ -8,7 +8,7 @@
 import Foundation
 
 // 프리뷰용 목업 데이터 (Room+Mock, AppUser+Mock의 id와 맞춰져 있음)
-extension Participant {
+nonisolated extension Participant {
     static let mock = mocks[0]
 
     static let mocks: [Participant] = [
