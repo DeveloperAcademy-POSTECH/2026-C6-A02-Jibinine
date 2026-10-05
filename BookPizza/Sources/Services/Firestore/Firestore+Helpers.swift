@@ -1,0 +1,57 @@
+//
+//  Firestore+Helpers.swift
+//  BookPizza
+//
+//  Created by kosoobin on 10/5/26.
+//
+
+import Foundation
+import FirebaseFirestore
+
+/// Firestore 컬렉션 이름 (오타 방지용으로 한 곳에서 관리)
+nonisolated enum FirestoreCollection {
+    static let books = "books"
+    static let users = "users"
+    static let rooms = "rooms"
+    static let participants = "participants"
+    static let reviews = "reviews"
+}
+
+nonisolated extension DocumentReference {
+    /// 문서 하나를 모델로 변환. 문서가 없으면 ServiceError.notFound
+    func fetchModel<T: Decodable>(_ type: T.Type) async throws -> T {
+        let snapshot = try await getDocument()
+        guard snapshot.exists else {
+            throw ServiceError.notFound
+        }
+        return try snapshot.data(as: T.self)
+    }
+
+    /// 모델을 문서로 저장 (같은 id 문서가 있으면 덮어씀)
+    func saveModel<T: Encodable>(_ model: T) async throws {
+        let data = try Firestore.Encoder().encode(model)
+        try await setData(data)
+    }
+}
+
+nonisolated extension Query {
+    /// 쿼리 결과를 모델 배열로 변환
+    func fetchModels<T: Decodable>(_ type: T.Type) async throws -> [T] {
+        let snapshot = try await getDocuments()
+        return try snapshot.documents.map { try $0.data(as: T.self) }
+    }
+}
+
+nonisolated extension CollectionReference {
+    /// 여러 문서를 id로 조회. Firestore의 `in` 조건은 최대 30개라서 30개씩 나눠서 요청
+    func fetchModels<T: Decodable>(_ type: T.Type, ids: [String]) async throws -> [T] {
+        guard !ids.isEmpty else { return [] }
+        var results: [T] = []
+        for start in stride(from: 0, to: ids.count, by: 30) {
+            let chunk = Array(ids[start..<min(start + 30, ids.count)])
+            let models = try await whereField(FieldPath.documentID(), in: chunk).fetchModels(T.self)
+            results.append(contentsOf: models)
+        }
+        return results
+    }
+}
