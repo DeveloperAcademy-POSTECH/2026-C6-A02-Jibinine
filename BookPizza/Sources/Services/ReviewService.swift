@@ -8,7 +8,7 @@
 import Foundation
 
 /// 리뷰 데이터 접근 (reviews 컬렉션)
-nonisolated protocol ReviewService {
+nonisolated protocol ReviewService: Sendable {
     /// 책 상세: 사용자 리뷰 (평균 별점, 평가 수도 여기서 계산)
     func fetchReviews(bookId: String) async throws -> [Review]
 

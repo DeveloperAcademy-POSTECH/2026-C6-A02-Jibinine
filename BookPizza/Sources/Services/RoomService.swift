@@ -8,7 +8,7 @@
 import Foundation
 
 /// 방 + 참여자 데이터 접근 (rooms, participants 컬렉션)
-nonisolated protocol RoomService {
+nonisolated protocol RoomService: Sendable {
     // MARK: - Room
 
     /// 홈, 방 리스트: 내가 참여한 방 목록

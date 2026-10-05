@@ -14,7 +14,7 @@ nonisolated enum BookSearchField {
 }
 
 /// 책 데이터 접근 (books 컬렉션)
-nonisolated protocol BookService {
+nonisolated protocol BookService: Sendable {
     /// 책장: 앱에 등록된 전체 책
     func fetchBooks() async throws -> [Book]
 

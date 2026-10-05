@@ -8,7 +8,7 @@
 import Foundation
 
 /// 사용자 데이터 접근 (users 컬렉션)
-nonisolated protocol UserService {
+nonisolated protocol UserService: Sendable {
     func fetchUser(id: String) async throws -> AppUser
 
     /// 방 참여자 닉네임 표시, 리뷰 작성자 표시용

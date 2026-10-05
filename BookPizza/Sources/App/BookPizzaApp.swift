@@ -25,6 +25,8 @@ struct BookPizzaApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // Firebase 없이 작업하려면 .mock으로 변경
+                .environment(\.services, .firestore)
         }
     }
 }
