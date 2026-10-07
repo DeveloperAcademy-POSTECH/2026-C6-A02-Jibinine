@@ -65,3 +65,9 @@ fastlane/test_output
 .DS_Store
 *.xcuserstate
 
+
+# Firebase (팀 내 별도 공유, 레포 루트에 두기)
+GoogleService-Info.plist
+
+# Claude 작업 산출물 (노션 정리용 문서 등)
+Claude outputs/

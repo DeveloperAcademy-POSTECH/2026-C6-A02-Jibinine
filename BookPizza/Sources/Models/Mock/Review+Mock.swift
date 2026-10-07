@@ -8,7 +8,7 @@
 import Foundation
 
 // 프리뷰용 목업 데이터
-extension Review {
+nonisolated extension Review {
     static let mock = mocks[0]
 
     static let mocks: [Review] = [

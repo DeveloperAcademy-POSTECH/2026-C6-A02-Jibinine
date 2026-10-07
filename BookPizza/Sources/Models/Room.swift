@@ -8,7 +8,7 @@
 import Foundation
 
 /// 교환독서 방
-struct Room: Identifiable, Codable, Hashable {
+nonisolated struct Room: Identifiable, Codable, Hashable {
     /// 최소 인원 (이 인원이 되기 전까지 status는 waiting)
     static let minMembers = 2
     /// 최대 인원 (고정)
@@ -30,4 +30,12 @@ struct Room: Identifiable, Codable, Hashable {
 
     // 참여자는 저장하지 않음 → Participant에서 roomId로 조회
     // 진도율은 저장하지 않음 → Participant.currentPage로 계산
+}
+
+nonisolated extension Room {
+    /// 초대 코드 생성 (임시: 헷갈리는 문자 0/O, 1/I 제외한 대문자+숫자 6자리. 형식 확정 시 교체)
+    static func makeCode(length: Int = 6) -> String {
+        let characters = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        return String((0..<length).map { _ in characters.randomElement()! })
+    }
 }

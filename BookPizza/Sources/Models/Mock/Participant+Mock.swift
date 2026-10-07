@@ -8,7 +8,7 @@
 import Foundation
 
 // 프리뷰용 목업 데이터 (Room+Mock, AppUser+Mock의 id와 맞춰져 있음)
-extension Participant {
+nonisolated extension Participant {
     static let mock = mocks[0]
 
     static let mocks: [Participant] = [
@@ -20,9 +20,9 @@ extension Participant {
         // room-2 치즈피자 (book-2, 320쪽) - 대기 중
         make(room: "room-2", user: "user-1", color: .color2, page: 0, joined: .mock(2026, 10, 1)),
         // room-3 그루비룸 책 읽자잉 (book-3, 200쪽) - 전원 완독
-        make(room: "room-3", user: "user-1", color: .color1, page: 200, joined: .mock(2026, 1, 3)),
-        make(room: "room-3", user: "user-5", color: .color5, page: 200, joined: .mock(2026, 1, 3)),
-        make(room: "room-3", user: "user-6", color: .color6, page: 200, joined: .mock(2026, 1, 3))
+        make(room: "room-3", user: "user-1", color: .color1, page: 200, joined: .mock(2026, 1, 3), finished: .mock(2026, 9, 1)),
+        make(room: "room-3", user: "user-5", color: .color5, page: 200, joined: .mock(2026, 1, 3), finished: .mock(2026, 8, 28)),
+        make(room: "room-3", user: "user-6", color: .color6, page: 200, joined: .mock(2026, 1, 3), finished: .mock(2026, 9, 2))
     ]
 
     /// 특정 방의 목업 참여자
@@ -30,14 +30,15 @@ extension Participant {
         mocks.filter { $0.roomId == roomId }
     }
 
-    private static func make(room: String, user: String, color: ParticipantColor, page: Int, joined: Date) -> Participant {
+    private static func make(room: String, user: String, color: ParticipantColor, page: Int, joined: Date, finished: Date? = nil) -> Participant {
         Participant(
             id: makeId(roomId: room, userId: user),
             roomId: room,
             userId: user,
             color: color,
             currentPage: page,
-            joinedAt: joined
+            joinedAt: joined,
+            finishedAt: finished
         )
     }
 }

@@ -8,7 +8,7 @@
 import Foundation
 
 /// 앱 사용자 (FirebaseAuth.User와 이름 충돌을 피하려고 AppUser로 명명)
-struct AppUser: Identifiable, Codable, Hashable {
+nonisolated struct AppUser: Identifiable, Codable, Hashable {
     /// Firebase Auth uid
     let id: String
     var nickname: String

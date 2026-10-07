@@ -8,7 +8,7 @@
 import Foundation
 
 /// 완독 후 남기는 책 리뷰 (별점 + 한줄평)
-struct Review: Identifiable, Codable, Hashable {
+nonisolated struct Review: Identifiable, Codable, Hashable {
     /// 별점 범위와 단위 (0.5점 단위)
     static let ratingRange: ClosedRange<Double> = 0.0...5.0
     static let ratingStep: Double = 0.5

@@ -8,7 +8,7 @@
 import Foundation
 
 /// 앱에 등록된 책 (책장, 책 검색, 방 생성에서 공용으로 사용)
-struct Book: Identifiable, Codable, Hashable {
+nonisolated struct Book: Identifiable, Codable, Hashable {
     let id: String
     let title: String
     let author: String

@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum ReadingSpeed: String, Codable, CaseIterable {
+nonisolated enum ReadingSpeed: String, Codable, CaseIterable {
     case slow
     case normal
     case fast

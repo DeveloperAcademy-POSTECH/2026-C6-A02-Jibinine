@@ -8,7 +8,7 @@
 import Foundation
 
 /// 방 × 사용자 (방마다 달라지는 참여 정보)
-struct Participant: Identifiable, Codable, Hashable {
+nonisolated struct Participant: Identifiable, Codable, Hashable {
     /// "\(roomId)_\(userId)" — 같은 사람이 같은 방에 중복 입장하는 것을 막음
     let id: String
     /// → Room
@@ -20,9 +20,11 @@ struct Participant: Identifiable, Codable, Hashable {
     /// 어디까지 읽었는지 (책갈피 저장 시 갱신)
     var currentPage: Int
     let joinedAt: Date
+    /// 완독 처리 시각 (완독 직후 화면에서 "완료" 또는 "다음에 할게요"를 누른 시점, 미완독이면 nil)
+    var finishedAt: Date?
 }
 
-extension Participant {
+nonisolated extension Participant {
     /// 새로 입장할 때 사용. id는 roomId, userId로 자동 생성
     init(roomId: String, userId: String, color: ParticipantColor, joinedAt: Date = .now) {
         self.init(
@@ -46,7 +48,7 @@ extension Participant {
     }
 
     /// 완독 여부
-    func hasFinished(pageCount: Int) -> Bool {
-        pageCount > 0 && currentPage >= pageCount
+    var isFinished: Bool {
+        finishedAt != nil
     }
 }
