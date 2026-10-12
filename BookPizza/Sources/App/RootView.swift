@@ -1,0 +1,56 @@
+//
+//  RootView.swift
+//  BookPizza
+//
+//  Created by kosoobin on 10/12/26.
+//
+
+import SwiftUI
+
+/// 앱의 첫 화면. 로그인 상태(SessionStore.state)에 따라 보여줄 화면을 바꾼다.
+struct RootView: View {
+    @Environment(SessionStore.self) private var session
+
+    var body: some View {
+        Group {
+            switch session.state {
+            case .loading:
+                ProgressView()
+            case .signedOut:
+                LoginView()
+            case .needsEmailVerification:
+                EmailVerificationView()
+            case .needsProfile:
+                ProfileSetupView()
+            case .signedIn:
+                MainTabView()
+            case .failed(let message):
+                ContentUnavailableView {
+                    Label(message, systemImage: "wifi.exclamationmark")
+                } actions: {
+                    Button("다시 시도") {
+                        Task { await session.refresh() }
+                    }
+                }
+            }
+        }
+        .animation(.default, value: session.state)
+        .task {
+            await session.refresh()
+        }
+    }
+}
+
+#Preview("로그인 상태") {
+    let session = SessionStore(services: .mock)
+    RootView()
+        .environment(session)
+        .environment(\.services, session.services)
+}
+
+#Preview("로그아웃 상태") {
+    let session = SessionStore(services: .makeMock(isSignedIn: false))
+    RootView()
+        .environment(session)
+        .environment(\.services, session.services)
+}

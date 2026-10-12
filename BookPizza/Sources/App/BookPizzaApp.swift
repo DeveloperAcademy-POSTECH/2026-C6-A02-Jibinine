@@ -21,12 +21,15 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct BookPizzaApp: App {
     // register app delegate for Firebase setup
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    
+
+    /// 로그인 상태 (Firebase 없이 작업하려면 .firestore를 .mock으로 변경)
+    @State private var session = SessionStore(services: .firestore)
+
     var body: some Scene {
         WindowGroup {
-            MainTabView()
-                // Firebase 없이 작업하려면 .mock으로 변경
-                .environment(\.services, .firestore)
+            RootView()
+                .environment(session)
+                .environment(\.services, session.services)
         }
     }
 }
