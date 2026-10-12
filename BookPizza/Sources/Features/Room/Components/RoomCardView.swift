@@ -88,15 +88,11 @@ struct RoomCardView: View {
     }
 
     private var statusTitle: String {
-        switch data.status {
-        case .waiting: "대기 중"
-        case .reading: "진행 중"
-        case .finished: "완료"
-        }
+        data.status == .finished ? "완독" : "진행 중"
     }
 
     private var statusColor: Color {
-        data.status == .reading ? RoomCardStyle.mutedAccent : RoomCardStyle.secondaryText
+        data.status == .finished ? RoomCardStyle.secondaryText : RoomCardStyle.mutedAccent
     }
 
     private var horizontalContent: some View {
@@ -293,12 +289,8 @@ private struct RoomCardPreview: View {
     RoomCardPreview(data: RoomCardPreviewData.reading, width: 565)
 }
 
-#Preview("완료") {
+#Preview("완독") {
     RoomCardPreview(data: RoomCardPreviewData.finished, width: 565)
-}
-
-#Preview("대기 중 · 1명") {
-    RoomCardPreview(data: RoomCardPreviewData.waiting, width: 565)
 }
 
 #Preview("긴 제목 · 6명 · 내 진도 100%") {

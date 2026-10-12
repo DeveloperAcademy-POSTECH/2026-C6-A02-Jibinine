@@ -36,8 +36,10 @@ struct RoomListView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
-                    // TODO: 대기 중 방의 분류 기준이 확정되면 검색창 왼쪽에 상태 필터를 추가한다.
-                    searchField
+                    HStack(spacing: 20) {
+                        statusFilter
+                        searchField
+                    }
 
                     if viewModel.hasSearchText {
                         Text("검색 결과 \(viewModel.visibleCards.count)개")
@@ -62,6 +64,33 @@ struct RoomListView: View {
         }
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
+    }
+
+    private var statusFilter: some View {
+        Menu {
+            Picker("방 상태", selection: $viewModel.selectedFilter) {
+                ForEach(RoomListFilter.allCases) { filter in
+                    Text(filter.title).tag(filter)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(viewModel.selectedFilter.title)
+                // TODO: 디자이너가 필터 아이콘을 제공하면 시스템 심볼을 교체한다.
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .font(.body)
+            .foregroundStyle(RoomListStyle.accent)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 48)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("방 상태 필터")
+        .accessibilityValue(viewModel.selectedFilter.title)
     }
 
     private var searchField: some View {
@@ -103,7 +132,14 @@ struct RoomListView: View {
             ContentUnavailableView(
                 "검색 결과가 없어요.",
                 systemImage: "magnifyingglass",
-                description: Text("책 제목이나 방 이름을 다시 확인해 주세요.")
+                description: Text("검색어나 상태 필터를 바꿔 보세요.")
+            )
+            .frame(maxWidth: .infinity, minHeight: 240)
+        } else if !viewModel.cards.isEmpty, viewModel.selectedFilter != .all {
+            ContentUnavailableView(
+                viewModel.selectedFilter.emptyTitle,
+                systemImage: "books.vertical",
+                description: Text("다른 상태의 방도 확인해 보세요.")
             )
             .frame(maxWidth: .infinity, minHeight: 240)
         } else {
@@ -131,6 +167,8 @@ private enum RoomListStyle {
     static let minimumCardWidth: CGFloat = 487
     // TODO: 공통 디자인 토큰이 제공되면 목록의 배경색을 교체한다.
     static let background = Color(red: 0.9775, green: 0.9685, blue: 0.9625)
+    // TODO: 공통 디자인 토큰이 제공되면 필터의 강조색을 교체한다.
+    static let accent = Color(red: 0.597, green: 0.410, blue: 0.283)
 }
 
 #if DEBUG
@@ -151,8 +189,12 @@ private struct RoomListPreview: View {
                     Spacer()
                     Menu("Preview 데이터") {
                         Button("방 목록") { viewModel.updateCards(RoomListPreviewData.cards) }
+                        Button("완독 방 없는 목록") {
+                            viewModel.updateCards(RoomListPreviewData.cards.filter { $0.status != .finished })
+                        }
                         Button("빈 목록") {
                             viewModel.searchText = ""
+                            viewModel.selectedFilter = .all
                             viewModel.updateCards([])
                         }
                     }

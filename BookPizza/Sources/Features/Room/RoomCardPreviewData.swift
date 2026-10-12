@@ -11,7 +11,6 @@ import Foundation
 /// 카드 Preview 전용 데이터. 실제 앱의 기본 데이터로 사용하지 않는다.
 enum RoomCardPreviewData {
     static let reading = make(room: .mockReading, book: Book.mocks[0], memberCount: 4, overallProgress: 0.25, myProgress: 0.4)
-    static let waiting = make(room: .mockWaiting, book: Book.mocks[1], memberCount: 1, overallProgress: 0, myProgress: 0)
     static let finished = make(room: .mockFinished, book: Book.mocks[2], memberCount: 3, overallProgress: 1, myProgress: 1)
     static let longTitle = make(
         room: .mockReading,

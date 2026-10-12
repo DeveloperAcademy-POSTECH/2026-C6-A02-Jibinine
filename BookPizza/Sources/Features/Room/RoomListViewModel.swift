@@ -14,18 +14,22 @@ import Observation
 final class RoomListViewModel {
     private(set) var cards: [RoomCardDisplayData]
     var searchText = ""
+    var selectedFilter: RoomListFilter = .all
 
     var hasSearchText: Bool {
         !searchQuery.isEmpty
     }
 
-    /// 주입된 목록의 순서를 유지하면서 방 이름과 책 제목으로 검색한다.
+    /// 주입된 목록의 순서를 유지하면서 선택한 상태와 검색어를 함께 적용한다.
     var visibleCards: [RoomCardDisplayData] {
         let query = searchQuery
+        let filter = selectedFilter
         return cards.filter { card in
-            query.isEmpty
+            filter.includes(card.status) && (
+                query.isEmpty
                 || card.name.localizedStandardContains(query)
                 || card.bookTitle.localizedStandardContains(query)
+            )
         }
     }
 
@@ -38,6 +42,7 @@ final class RoomListViewModel {
     }
 
     // TODO: 로그인 사용자·Service 연결 후 조회한 방 정보를 표시 데이터로 변환해 전달한다.
+    // TODO: Service 연결 전에 방 생성 즉시 reading으로 시작하고 참여 인원과 관계없이 읽을 수 있도록 공용 데이터 정책을 맞춘다.
     func updateCards(_ cards: [RoomCardDisplayData]) {
         self.cards = cards
     }

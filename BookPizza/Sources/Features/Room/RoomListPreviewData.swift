@@ -11,7 +11,6 @@ enum RoomListPreviewData {
     static let cards: [RoomCardDisplayData] = [
         RoomCardPreviewData.reading,
         RoomCardPreviewData.finished,
-        RoomCardPreviewData.waiting,
         longTitle
     ]
 
