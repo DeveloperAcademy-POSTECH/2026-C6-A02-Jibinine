@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "whole-pizza-olive.pdf",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
