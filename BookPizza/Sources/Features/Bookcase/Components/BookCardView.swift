@@ -37,14 +37,19 @@ struct BookCardView: View {
             wishlistButton
                 .padding(.trailing, Layout.coverHorizontalInset)
         }
-        .frame(width: Layout.cardWidth)
+        .padding(.top, Layout.contentTopInset)
+        .frame(
+            width: Layout.cardWidth,
+            height: Layout.cardHeight,
+            alignment: .top
+        )
         .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: Layout.selectionCornerRadius)
-                    .fill(Color.selectionBookBackgroundSelected)
-                    .padding(.horizontal, -Layout.selectionHorizontalOutset)
-                    .padding(.vertical, -Layout.selectionVerticalOutset)
-            }
+            RoundedRectangle(cornerRadius: Layout.selectionCornerRadius)
+                .fill(
+                    isSelected
+                        ? Color.selectionBookBackgroundSelected
+                        : Color.clear
+                )
         }
     }
 
@@ -151,13 +156,13 @@ struct BookCardView: View {
 
 private extension BookCardView {
     enum Layout {
-        static let cardWidth: CGFloat = 100
+        static let cardWidth: CGFloat = 115
+        static let cardHeight: CGFloat = 220
         static let coverWidth: CGFloat = 88
         static let coverHeight: CGFloat = 160
         static let coverCornerRadius: CGFloat = 8
         static let coverHorizontalInset = (cardWidth - coverWidth) / 2
-        static let selectionHorizontalOutset: CGFloat = 6
-        static let selectionVerticalOutset: CGFloat = 10
+        static let contentTopInset: CGFloat = 10
         static let selectionCornerRadius: CGFloat = 16
         static let contentSpacing: CGFloat = 12
         static let informationSpacing: CGFloat = 2
@@ -168,7 +173,7 @@ private extension BookCardView {
     }
 }
 
-#Preview("Book Card") {
+#Preview{
     @Previewable @State var isSelected = false
 
     BookCardView(
