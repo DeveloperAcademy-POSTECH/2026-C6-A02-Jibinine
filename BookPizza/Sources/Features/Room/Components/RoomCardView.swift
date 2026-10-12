@@ -8,7 +8,6 @@
 import SwiftUI
 
 /// 표시 데이터만 렌더링하고, 화면 이동은 호출하는 쪽에 맡기는 방 카드.
-// TODO: 팀 공통 폰트와 적용 방식이 확정되면 카드의 시스템 폰트를 교체한다.
 struct RoomCardView: View {
     let data: RoomCardDisplayData
     let onOpenRoom: (String) -> Void
@@ -31,7 +30,11 @@ struct RoomCardView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoomCardStyle.background, in: RoundedRectangle(cornerRadius: 16))
+        .background {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(RoomCardStyle.background)
+                .shadow(color: .shadowCard, radius: 10)
+        }
     }
 
     private var header: some View {
@@ -47,39 +50,63 @@ struct RoomCardView: View {
                 }
             }
             Spacer(minLength: 0)
-            statusBadge
+            HStack(spacing: 6) {
+                // 알림 내용은 방 상세에서 확인한다. 종은 동작 없는 표시용 이미지다.
+                Image("bell")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.iconAccentMuted)
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                statusBadge
+            }
         }
     }
 
     private var roomName: some View {
         Text(data.name)
-            .font(.subheadline.weight(.semibold))
+            .font(Font.Pretendard.headline)
             .foregroundStyle(RoomCardStyle.accent)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var memberAvatars: some View {
-        HStack(spacing: -6) {
+        HStack(spacing: -5.7) {
             ForEach(data.members) { member in
-                // TODO: 디자이너가 참여자 토핑 에셋을 추가하면 닉네임 첫 글자 표시를 교체한다.
-                Text(String(member.nickname.prefix(1)))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(RoomCardStyle.secondaryText)
-                    .frame(width: 24, height: 24)
-                    .background(RoomCardStyle.placeholder, in: Circle())
-                    .overlay(Circle().stroke(RoomCardStyle.background, lineWidth: 1))
-                    .accessibilityHidden(true)
+                Group {
+                    if let character = member.character {
+                        Image(character.assetName)
+                            .renderingMode(.original)
+                            .resizable()
+                            .scaledToFit()
+                    } else {
+                        Text(String(member.nickname.prefix(1)))
+                            .font(Font.Pretendard.caption3)
+                            .foregroundStyle(Color.textSecondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.selectionChipBackgroundDefault, in: Circle())
+                    }
+                }
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("참여자 \(data.members.count)명")
-        .accessibilityValue(data.members.map(\.nickname).joined(separator: ", "))
+        .accessibilityValue(data.members.map { member in
+            if let character = member.character {
+                "\(member.nickname), \(character.title)"
+            } else {
+                member.nickname
+            }
+        }.joined(separator: ", "))
     }
 
     private var statusBadge: some View {
         Text(statusTitle)
-            .font(.footnote.weight(.semibold))
+            .font(Font.Pretendard.label)
             .foregroundStyle(RoomCardStyle.onAccent)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -92,7 +119,7 @@ struct RoomCardView: View {
     }
 
     private var statusColor: Color {
-        data.status == .finished ? RoomCardStyle.secondaryText : RoomCardStyle.mutedAccent
+        data.status == .finished ? Color.iconSecondary : Color.iconAccentMuted
     }
 
     private var horizontalContent: some View {
@@ -126,11 +153,14 @@ struct RoomCardView: View {
                 image.resizable().scaledToFit()
             } else {
                 Rectangle()
-                    .fill(RoomCardStyle.placeholder)
+                    .fill(Color.surfaceInput)
                     .overlay {
-                        Image(systemName: "book.closed")
-                            .font(.largeTitle)
-                            .foregroundStyle(RoomCardStyle.secondaryText)
+                        Image("book")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(Color.iconSecondary)
+                            .frame(width: 40, height: 40)
                     }
             }
         }
@@ -142,10 +172,11 @@ struct RoomCardView: View {
     private var bookInformation: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.bookTitle)
-                .font(.title3.weight(.bold))
+                .font(Font.Pretendard.title)
+                .tracking(-0.44)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(data.bookSubtitle)
-                .font(.callout)
+                .font(Font.Pretendard.body)
         }
         .foregroundStyle(RoomCardStyle.primaryText)
         .fixedSize(horizontal: false, vertical: true)
@@ -156,7 +187,7 @@ struct RoomCardView: View {
     @ViewBuilder
     private var progressSummary: some View {
         if data.status == .finished {
-            // TODO: 디자이너가 완독 피자 에셋을 추가하면 완료 아이콘을 교체한다.
+            // TODO: 진도·완독 피자 표현을 합의한 뒤 임시 완료 아이콘을 교체한다.
             Image(systemName: "checkmark.circle.fill")
                 .resizable()
                 .scaledToFit()
@@ -183,13 +214,29 @@ struct RoomCardView: View {
 
     @ViewBuilder
     private var actions: some View {
-        // TODO: 디자이너가 읽기·방 입장 아이콘을 추가하면 버튼에 적용한다.
-        Button(data.readButtonTitle) { onReadBook(data.id) }
-            .buttonStyle(RoomCardButtonStyle(background: RoomCardStyle.accent))
-            .accessibilityLabel("\(data.bookTitle), \(data.readButtonTitle)")
-        Button("방 들어가기") { onOpenRoom(data.id) }
-            .buttonStyle(RoomCardButtonStyle(background: RoomCardStyle.mutedAccent))
-            .accessibilityLabel("\(data.name), 방 들어가기")
+        Button { onReadBook(data.id) } label: {
+            actionLabel(data.readButtonTitle, icon: "book")
+        }
+        .buttonStyle(RoomCardButtonStyle(background: .actionPrimaryBackground))
+        .accessibilityLabel("\(data.bookTitle), \(data.readButtonTitle)")
+        Button { onOpenRoom(data.id) } label: {
+            actionLabel("방 들어가기", icon: "room")
+        }
+        .buttonStyle(RoomCardButtonStyle(background: .actionSecondaryBackground))
+        .accessibilityLabel("\(data.name), 방 들어가기")
+    }
+
+    private func actionLabel(_ title: String, icon: String) -> some View {
+        HStack(spacing: 10) {
+            Image(icon)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Color.iconOnAccent)
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+            Text(title)
+        }
     }
 }
 
@@ -219,10 +266,13 @@ private struct RoomCardProgressView: View {
                 }
                 .frame(width: 60, height: 60)
             VStack(spacing: 2) {
-                Text(title).font(.caption2)
-                Text(progressText).font(.footnote.weight(.semibold))
+                Text(title)
+                    .font(Font.Pretendard.caption2)
+                    .foregroundStyle(Color.textTertiary)
+                Text(progressText)
+                    .font(Font.Pretendard.label)
+                    .foregroundStyle(Color.textSecondary)
             }
-            .foregroundStyle(RoomCardStyle.secondaryText)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -235,7 +285,7 @@ private struct RoomCardButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(Font.Pretendard.headline)
             .foregroundStyle(RoomCardStyle.onAccent)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
@@ -246,16 +296,14 @@ private struct RoomCardButtonStyle: ButtonStyle {
     }
 }
 
-/// 공통 디자인 토큰이 제공되면 교체할 카드 내부 스타일.
+/// 공통 시맨틱 컬러를 사용하는 카드 내부 스타일.
 private enum RoomCardStyle {
-    // TODO: 공통 디자인 토큰이 제공되면 카드 내부 색상 정의를 교체한다.
-    static let background = Color(red: 0.985, green: 0.980, blue: 0.975)
-    static let accent = Color(red: 0.597, green: 0.410, blue: 0.283)
-    // TODO: 공통 디자인 토큰 적용 시 디자이너와 배경·글자색의 대비를 확인한다.
-    static let mutedAccent = Color(red: 0.768, green: 0.616, blue: 0.512)
-    static let primaryText = Color(red: 0.161, green: 0.141, blue: 0.129)
-    static let secondaryText = Color(red: 0.608, green: 0.557, blue: 0.522)
-    static let onAccent = Color(red: 0.976, green: 0.969, blue: 0.961)
+    static let background = Color.surfaceEmphasized
+    static let accent = Color.textAccent
+    static let mutedAccent = Color.iconAccentMuted
+    static let primaryText = Color.textPrimary
+    static let onAccent = Color.textOnAccent
+    // TODO: 진도 피자 작업 전까지 임시 링의 기존 바탕색을 유지한다.
     static let placeholder = Color(red: 0.92, green: 0.90, blue: 0.88)
 }
 
@@ -265,6 +313,12 @@ private struct RoomCardPreview: View {
     let width: CGFloat
     @State private var lastAction = "버튼을 눌러 전달되는 방 ID를 확인하세요."
 
+    init(data: RoomCardDisplayData, width: CGFloat) {
+        RoomPreviewFonts.registerIfNeeded()
+        self.data = data
+        self.width = width
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -273,7 +327,7 @@ private struct RoomCardPreview: View {
                     onOpenRoom: { lastAction = "방 들어가기: \($0)" },
                     onReadBook: { lastAction = "책 읽기: \($0)" }
                 )
-                Text(lastAction).font(.footnote)
+                Text(lastAction).font(Font.Pretendard.caption)
             }
             .frame(width: width)
             .padding(24)

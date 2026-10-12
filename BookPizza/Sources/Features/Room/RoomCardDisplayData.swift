@@ -27,5 +27,14 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     nonisolated struct Member: Identifiable {
         let id: String
         let nickname: String
+        /// 프로필 공통 값이 아니라 이 방에서 선택한 캐릭터.
+        // TODO: Service 연결 시 참여자의 방별 캐릭터 선택값을 변환해 전달한다.
+        let character: RoomCardCharacter?
+
+        init(id: String, nickname: String, character: RoomCardCharacter? = nil) {
+            self.id = id
+            self.nickname = nickname
+            self.character = character
+        }
     }
 }

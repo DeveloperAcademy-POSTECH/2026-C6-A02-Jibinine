@@ -36,6 +36,13 @@ struct RoomListView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
+                    Text("교환독서")
+                        .font(Font.Pretendard.display)
+                        .tracking(-0.56)
+                        .foregroundStyle(Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.bottom, 16)
+
                     HStack(spacing: 20) {
                         statusFilter
                         searchField
@@ -43,8 +50,8 @@ struct RoomListView: View {
 
                     if viewModel.hasSearchText {
                         Text("검색 결과 \(viewModel.visibleCards.count)개")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(Font.Pretendard.caption)
+                            .foregroundStyle(Color.textSecondary)
                     }
 
                     if viewModel.visibleCards.isEmpty {
@@ -64,6 +71,7 @@ struct RoomListView: View {
         }
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var statusFilter: some View {
@@ -76,12 +84,14 @@ struct RoomListView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(viewModel.selectedFilter.title)
-                // TODO: 디자이너가 필터 아이콘을 제공하면 시스템 심볼을 교체한다.
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                Image("chevron-down")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
                     .accessibilityHidden(true)
             }
-            .font(.body)
+            .font(Font.Pretendard.body)
             .foregroundStyle(RoomListStyle.accent)
             .padding(.horizontal, 12)
             .frame(minHeight: 48)
@@ -95,61 +105,96 @@ struct RoomListView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                Image("search")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.iconPrimary)
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
 
-            TextField("책 제목 또는 방 이름 검색", text: $viewModel.searchText)
-                .font(.body)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .focused($isSearchFocused)
-                .accessibilityLabel("책 제목 또는 방 이름 검색")
+                TextField(
+                    "책 제목 또는 방 이름 검색",
+                    text: $viewModel.searchText,
+                    prompt: Text("책 제목 또는 방 이름 검색").foregroundStyle(Color.textTertiary)
+                )
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .focused($isSearchFocused)
+                    .accessibilityLabel("책 제목 또는 방 이름 검색")
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 48)
+            .glassEffect(.regular, in: .capsule)
 
             if !viewModel.searchText.isEmpty {
                 Button {
                     viewModel.searchText = ""
                     isSearchFocused = true
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                    Image("x")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Color.iconPrimary)
+                        .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
                 .accessibilityLabel("검색어 지우기")
             }
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 48)
-        // TODO: 공통 폰트·아이콘이 제공되면 검색창의 시스템 폰트와 심볼을 교체한다.
-        .glassEffect(.regular, in: .capsule)
     }
 
     @ViewBuilder
     private var emptyState: some View {
         if viewModel.hasSearchText {
-            ContentUnavailableView(
-                "검색 결과가 없어요.",
-                systemImage: "magnifyingglass",
-                description: Text("검색어나 상태 필터를 바꿔 보세요.")
+            emptyStateContent(
+                title: "검색 결과가 없어요.",
+                description: "검색어나 상태 필터를 바꿔 보세요.",
+                icon: "search"
             )
-            .frame(maxWidth: .infinity, minHeight: 240)
         } else if !viewModel.cards.isEmpty, viewModel.selectedFilter != .all {
-            ContentUnavailableView(
-                viewModel.selectedFilter.emptyTitle,
-                systemImage: "books.vertical",
-                description: Text("다른 상태의 방도 확인해 보세요.")
+            emptyStateContent(
+                title: viewModel.selectedFilter.emptyTitle,
+                description: "다른 상태의 방도 확인해 보세요.",
+                icon: "book"
             )
-            .frame(maxWidth: .infinity, minHeight: 240)
         } else {
-            ContentUnavailableView(
-                "표시할 교환독서 방이 없어요.",
-                systemImage: "books.vertical",
-                description: Text("새로운 교환독서를 시작해 보세요.")
+            emptyStateContent(
+                title: "표시할 교환독서 방이 없어요.",
+                description: "새로운 교환독서를 시작해 보세요.",
+                icon: "book"
             )
-            .frame(maxWidth: .infinity, minHeight: 240)
         }
+    }
+
+    private func emptyStateContent(title: String, description: String, icon: String) -> some View {
+        VStack(spacing: 16) {
+            Image(icon)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Color.iconSecondary)
+                .frame(width: 48, height: 48)
+                .accessibilityHidden(true)
+            VStack(spacing: 8) {
+                Text(title)
+                    .font(Font.Pretendard.title)
+                    .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Text(description)
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textSecondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, minHeight: 240)
     }
 
     private func columns(for width: CGFloat) -> [GridItem] {
@@ -165,16 +210,18 @@ private enum RoomListStyle {
     static let spacing: CGFloat = 16
     /// 카드 내부의 가로 콘텐츠 447pt와 좌우 여백 40pt를 합친 최소 너비.
     static let minimumCardWidth: CGFloat = 487
-    // TODO: 공통 디자인 토큰이 제공되면 목록의 배경색을 교체한다.
-    static let background = Color(red: 0.9775, green: 0.9685, blue: 0.9625)
-    // TODO: 공통 디자인 토큰이 제공되면 필터의 강조색을 교체한다.
-    static let accent = Color(red: 0.597, green: 0.410, blue: 0.283)
+    static let background = Color.surfaceCanvas
+    static let accent = Color.textAccent
 }
 
 #if DEBUG
 private struct RoomListPreview: View {
     @State private var viewModel = RoomListViewModel(cards: RoomListPreviewData.cards)
     @State private var lastAction = "버튼을 눌러 전달되는 방 ID를 확인하세요."
+
+    init() {
+        RoomPreviewFonts.registerIfNeeded()
+    }
 
     var body: some View {
         NavigationStack {
@@ -199,7 +246,7 @@ private struct RoomListPreview: View {
                         }
                     }
                 }
-                .font(.footnote)
+                .font(Font.Pretendard.caption)
                 .padding()
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial)
