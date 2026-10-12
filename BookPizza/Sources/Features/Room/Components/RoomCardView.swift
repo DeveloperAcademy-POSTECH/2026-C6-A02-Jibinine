@@ -187,20 +187,20 @@ struct RoomCardView: View {
     @ViewBuilder
     private var progressSummary: some View {
         if data.status == .finished {
-            // TODO: 진도·완독 피자 표현을 합의한 뒤 임시 완료 아이콘을 교체한다.
-            Image(systemName: "checkmark.circle.fill")
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(RoomCardStyle.mutedAccent)
+            RoomPizzaView(roomId: data.id, toppings: teamToppings, progress: 1)
                 .frame(width: 60, height: 60)
                 .accessibilityHidden(true)
         } else {
             HStack(alignment: .top, spacing: 16) {
-                RoomCardProgressView(title: "전체 진도", progress: data.overallProgress)
-                RoomCardProgressView(title: "내 진도", progress: data.myProgress)
+                RoomCardProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress)
+                RoomCardProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress)
             }
             .fixedSize(horizontal: true, vertical: false)
         }
+    }
+
+    private var teamToppings: [RoomCardCharacter] {
+        data.members.compactMap(\.character)
     }
 
     @ViewBuilder
@@ -241,6 +241,8 @@ struct RoomCardView: View {
 }
 
 private struct RoomCardProgressView: View {
+    let roomId: String
+    let toppings: [RoomCardCharacter]
     let title: String
     let progress: Double?
 
@@ -255,15 +257,7 @@ private struct RoomCardProgressView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            // TODO: 진도별 피자 표현과 에셋이 확정되면 임시 진도 링을 교체한다.
-            Circle()
-                .stroke(RoomCardStyle.placeholder, lineWidth: 5)
-                .overlay {
-                    Circle()
-                        .trim(from: 0, to: value ?? 0)
-                        .stroke(RoomCardStyle.mutedAccent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
+            RoomPizzaView(roomId: roomId, toppings: toppings, progress: value)
                 .frame(width: 60, height: 60)
             VStack(spacing: 2) {
                 Text(title)
@@ -300,11 +294,8 @@ private struct RoomCardButtonStyle: ButtonStyle {
 private enum RoomCardStyle {
     static let background = Color.surfaceEmphasized
     static let accent = Color.textAccent
-    static let mutedAccent = Color.iconAccentMuted
     static let primaryText = Color.textPrimary
     static let onAccent = Color.textOnAccent
-    // TODO: 진도 피자 작업 전까지 임시 링의 기존 바탕색을 유지한다.
-    static let placeholder = Color(red: 0.92, green: 0.90, blue: 0.88)
 }
 
 #if DEBUG

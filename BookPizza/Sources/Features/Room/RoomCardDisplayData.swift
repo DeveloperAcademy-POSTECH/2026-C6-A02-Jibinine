@@ -16,13 +16,48 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     let coverImageURL: URL?
     let members: [Member]
     let status: RoomStatus
-    /// 0...1 범위의 표시 값. 전체 진도 계산은 데이터를 제공하는 쪽에서 담당한다.
-    // TODO: 팀에서 전체 진도 계산 기준을 합의하면 ViewModel에서 계산한 값을 전달한다.
+    /// 참여자들의 개인 진도율(마지막 읽은 페이지 / 총 페이지) 평균. 0...1 범위.
+    // TODO: Service 연결 시 참여자 진도율의 평균을 계산해 전달한다.
     let overallProgress: Double?
+    /// 내 마지막 읽은 페이지 / 총 페이지. 0...1 범위.
     let myProgress: Double?
-    /// 읽기 위치 정책에 따라 호출하는 쪽에서 버튼 문구를 전달한다.
-    // TODO: 이어 읽기 정책을 합의하면 호출하는 화면에서 버튼 문구와 읽기 위치를 결정한다.
+    /// 호출하는 쪽에서 마지막 읽은 페이지에 따라 버튼 문구를 전달한다.
+    // TODO: 읽는 중 화면 연결 시 진도 계산에 쓰는 마지막 읽은 페이지로 이어 읽는다.
     let readButtonTitle: String
+    /// members의 id 중 나에 해당하는 값. 다른 방의 캐릭터를 사용하지 않는다.
+    // TODO: Service 연결 시 로그인 사용자에 해당하는 참여자의 표시 id를 전달한다.
+    let myMemberId: String?
+
+    var myCharacter: RoomCardCharacter? {
+        guard let myMemberId else { return nil }
+        return members.first { $0.id == myMemberId }?.character
+    }
+
+    init(
+        id: String,
+        name: String,
+        bookTitle: String,
+        bookSubtitle: String,
+        coverImageURL: URL?,
+        members: [Member],
+        status: RoomStatus,
+        overallProgress: Double?,
+        myProgress: Double?,
+        readButtonTitle: String,
+        myMemberId: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.bookTitle = bookTitle
+        self.bookSubtitle = bookSubtitle
+        self.coverImageURL = coverImageURL
+        self.members = members
+        self.status = status
+        self.overallProgress = overallProgress
+        self.myProgress = myProgress
+        self.readButtonTitle = readButtonTitle
+        self.myMemberId = myMemberId
+    }
 
     nonisolated struct Member: Identifiable {
         let id: String

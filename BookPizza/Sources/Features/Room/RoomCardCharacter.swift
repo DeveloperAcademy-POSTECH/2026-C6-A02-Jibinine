@@ -16,6 +16,8 @@ nonisolated enum RoomCardCharacter: String, CaseIterable {
 
     var assetName: String { rawValue }
 
+    var pizzaAssetName: String { "whole-pizza-\(rawValue)" }
+
     var title: String {
         switch self {
         case .basil: "바질"
