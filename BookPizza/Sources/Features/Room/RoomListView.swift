@@ -11,6 +11,7 @@ import SwiftUI
 struct RoomListView: View {
     @State private var viewModel: RoomListViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var isSearchFocused: Bool
 
     private let onOpenRoom: (String) -> Void
     private let onReadBook: (String) -> Void
@@ -34,18 +35,85 @@ struct RoomListView: View {
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
-                // TODO: 다음 목록 작업에서 검색·상태 필터와 빈 목록 안내를 추가한다.
-                LazyVGrid(columns: columns(for: geometry.size.width), alignment: .leading, spacing: RoomListStyle.spacing) {
-                    ForEach(viewModel.cards) { card in
-                        RoomCardView(data: card, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
+                    // TODO: 대기 중 방의 분류 기준이 확정되면 검색창 왼쪽에 상태 필터를 추가한다.
+                    searchField
+
+                    if viewModel.hasSearchText {
+                        Text("검색 결과 \(viewModel.visibleCards.count)개")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if viewModel.visibleCards.isEmpty {
+                        emptyState
+                    } else {
+                        LazyVGrid(columns: columns(for: geometry.size.width), alignment: .leading, spacing: RoomListStyle.spacing) {
+                            ForEach(viewModel.visibleCards) { card in
+                                RoomCardView(data: card, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, RoomListStyle.horizontalPadding)
                 .padding(.vertical, RoomListStyle.spacing)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .accessibilityHidden(true)
+
+            TextField("책 제목 또는 방 이름 검색", text: $viewModel.searchText)
+                .font(.body)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .focused($isSearchFocused)
+                .accessibilityLabel("책 제목 또는 방 이름 검색")
+
+            if !viewModel.searchText.isEmpty {
+                Button {
+                    viewModel.searchText = ""
+                    isSearchFocused = true
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("검색어 지우기")
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        // TODO: 공통 폰트·아이콘이 제공되면 검색창의 시스템 폰트와 심볼을 교체한다.
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if viewModel.hasSearchText {
+            ContentUnavailableView(
+                "검색 결과가 없어요.",
+                systemImage: "magnifyingglass",
+                description: Text("책 제목이나 방 이름을 다시 확인해 주세요.")
+            )
+            .frame(maxWidth: .infinity, minHeight: 240)
+        } else {
+            ContentUnavailableView(
+                "표시할 교환독서 방이 없어요.",
+                systemImage: "books.vertical",
+                description: Text("새로운 교환독서를 시작해 보세요.")
+            )
+            .frame(maxWidth: .infinity, minHeight: 240)
+        }
     }
 
     private func columns(for width: CGFloat) -> [GridItem] {
@@ -78,11 +146,21 @@ private struct RoomListPreview: View {
                 onReadBook: { lastAction = "책 읽기: \($0)" }
             )
             .safeAreaInset(edge: .bottom) {
-                Text(lastAction)
-                    .font(.footnote)
-                    .padding()
-                    .frame(maxWidth: .infinity)
-                    .background(.regularMaterial)
+                HStack {
+                    Text(lastAction)
+                    Spacer()
+                    Menu("Preview 데이터") {
+                        Button("방 목록") { viewModel.updateCards(RoomListPreviewData.cards) }
+                        Button("빈 목록") {
+                            viewModel.searchText = ""
+                            viewModel.updateCards([])
+                        }
+                    }
+                }
+                .font(.footnote)
+                .padding()
+                .frame(maxWidth: .infinity)
+                .background(.regularMaterial)
             }
         }
     }
