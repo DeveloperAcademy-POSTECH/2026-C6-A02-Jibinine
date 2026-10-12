@@ -49,9 +49,9 @@ final class BookcaseViewModel {
             && books.isEmpty
     }
 
-    @ObservationIgnored private let userID: AppUser.ID
-    @ObservationIgnored private let bookService: any BookService
-    @ObservationIgnored private let userService: any UserService
+    private let userID: AppUser.ID
+    private let bookService: any BookService
+    private let userService: any UserService
     @ObservationIgnored private var allBooks: [Book] = []
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var searchRevision = 0
