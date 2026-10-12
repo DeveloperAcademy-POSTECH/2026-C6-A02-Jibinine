@@ -11,6 +11,8 @@ import SwiftUI
 /// - 상단 큰 제목 + 내용 + 하단에 고정된 메인 버튼
 struct AuthFormScaffold<Content: View>: View {
     let title: String
+    /// 제목 위에 보여줄 캐릭터/일러스트 에셋 이름 (없으면 생략)
+    var headerImage: String?
     let buttonTitle: String
     var isButtonEnabled = true
     var isLoading = false
@@ -20,9 +22,17 @@ struct AuthFormScaffold<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                Text(title)
-                    .font(Font.Pretendard.display)
-                    .foregroundStyle(Color.textPrimary)
+                VStack(alignment: .leading, spacing: 10) {
+                    if let headerImage {
+                        Image(headerImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 88, height: 80, alignment: .leading)
+                    }
+                    Text(title)
+                        .font(Font.Pretendard.display)
+                        .foregroundStyle(Color.textPrimary)
+                }
 
                 content
             }
@@ -59,7 +69,7 @@ struct AuthFieldSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title)
-                .font(Font.Pretendard.headline)
+                .font(Font.Pretendard.title2)
                 .foregroundStyle(Color.textPrimary)
 
             VStack(alignment: .leading, spacing: 12) {
@@ -67,7 +77,7 @@ struct AuthFieldSection<Content: View>: View {
 
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(Font.Pretendard.caption2)
+                        .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textError)
                 }
             }

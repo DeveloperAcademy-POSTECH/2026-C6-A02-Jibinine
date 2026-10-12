@@ -27,8 +27,12 @@ struct RootView: View {
                         authService: session.services.auth
                     )
                 )
-            case .needsProfile:
-                ProfileSetupView()
+            case .needsProfile(let authUser):
+                NavigationStack {
+                    ProfileSetupView(
+                        viewModel: ProfileSetupViewModel(userId: authUser.uid, userService: session.services.user)
+                    )
+                }
             case .signedIn:
                 MainTabView()
             case .failed(let message):
