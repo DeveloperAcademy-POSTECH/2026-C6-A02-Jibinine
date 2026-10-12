@@ -25,6 +25,10 @@ struct BookPizzaApp: App {
     /// 로그인 상태 (Firebase 없이 작업하려면 .firestore를 .mock으로 변경)
     @State private var session = SessionStore(services: .firestore)
 
+    init() {
+        Font.Pretendard.registerFonts()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
