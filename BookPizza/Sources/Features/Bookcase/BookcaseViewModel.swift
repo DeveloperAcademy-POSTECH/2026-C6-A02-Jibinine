@@ -23,9 +23,22 @@ final class BookcaseViewModel {
         case failed
     }
 
+    struct Feedback: Identifiable, Equatable {
+        enum Kind: Equatable {
+            case wishlistAdded
+            case wishlistUpdateFailed
+        }
+
+        let id = UUID()
+        let kind: Kind
+    }
+
     private(set) var loadState: LoadState = .idle
     private(set) var searchState: SearchState = .idle
     private(set) var books: [Book] = []
+    private(set) var wishlistBookIDs: Set<Book.ID> = []
+    private(set) var updatingWishlistBookIDs: Set<Book.ID> = []
+    private(set) var feedback: Feedback?
 
     var searchText = ""
     var searchField: BookSearchField = .title
@@ -36,13 +49,21 @@ final class BookcaseViewModel {
             && books.isEmpty
     }
 
+    @ObservationIgnored private let userID: AppUser.ID
     @ObservationIgnored private let bookService: any BookService
+    @ObservationIgnored private let userService: any UserService
     @ObservationIgnored private var allBooks: [Book] = []
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var searchRevision = 0
 
-    init(bookService: any BookService) {
+    init(
+        userID: AppUser.ID,
+        bookService: any BookService,
+        userService: any UserService
+    ) {
+        self.userID = userID
         self.bookService = bookService
+        self.userService = userService
     }
 
     func loadIfNeeded() async {
@@ -77,14 +98,62 @@ final class BookcaseViewModel {
         scheduleSearch(delay: .zero)
     }
 
+    func isWishlisted(_ book: Book) -> Bool {
+        wishlistBookIDs.contains(book.id)
+    }
+
+    func isUpdatingWishlist(_ book: Book) -> Bool {
+        updatingWishlistBookIDs.contains(book.id)
+    }
+
+    func toggleWishlist(for book: Book) async {
+        guard !updatingWishlistBookIDs.contains(book.id) else { return }
+
+        let wasWishlisted = wishlistBookIDs.contains(book.id)
+        updatingWishlistBookIDs.insert(book.id)
+
+        if wasWishlisted {
+            wishlistBookIDs.remove(book.id)
+        } else {
+            wishlistBookIDs.insert(book.id)
+        }
+
+        defer { updatingWishlistBookIDs.remove(book.id) }
+
+        do {
+            if wasWishlisted {
+                try await userService.removeFromWishlist(userId: userID, bookId: book.id)
+            } else {
+                try await userService.addToWishlist(userId: userID, bookId: book.id)
+                feedback = Feedback(kind: .wishlistAdded)
+            }
+        } catch {
+            if wasWishlisted {
+                wishlistBookIDs.insert(book.id)
+            } else {
+                wishlistBookIDs.remove(book.id)
+            }
+            feedback = Feedback(kind: .wishlistUpdateFailed)
+        }
+    }
+
+    func dismissFeedback(id: Feedback.ID) {
+        guard feedback?.id == id else { return }
+        feedback = nil
+    }
+
     private func load() async {
         searchTask?.cancel()
         loadState = .loading
 
         do {
-            let fetchedBooks = try await bookService.fetchBooks()
+            async let books = bookService.fetchBooks()
+            async let user = userService.fetchUser(id: userID)
+            let (fetchedBooks, fetchedUser) = try await (books, user)
+
             allBooks = fetchedBooks
-            books = fetchedBooks
+            self.books = fetchedBooks
+            wishlistBookIDs = Set(fetchedUser.wishlistBookIds)
             loadState = .loaded
         } catch {
             books = []
