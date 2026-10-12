@@ -12,18 +12,25 @@ struct RoomListView: View {
     @State private var viewModel: RoomListViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isSearchFocused: Bool
+    @State private var isAddMenuPresented = false
 
     private let onOpenRoom: (String) -> Void
     private let onReadBook: (String) -> Void
+    private let onCreateRoom: () -> Void
+    private let onJoinWithCode: () -> Void
 
     init(
         viewModel: RoomListViewModel,
         onOpenRoom: @escaping (String) -> Void,
-        onReadBook: @escaping (String) -> Void
+        onReadBook: @escaping (String) -> Void,
+        onCreateRoom: @escaping () -> Void = {},
+        onJoinWithCode: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenRoom = onOpenRoom
         self.onReadBook = onReadBook
+        self.onCreateRoom = onCreateRoom
+        self.onJoinWithCode = onJoinWithCode
     }
 
     /// 데이터 연결 전에도 기존 교환독서 탭에서 빈 목록으로 사용할 수 있다.
@@ -33,6 +40,28 @@ struct RoomListView: View {
     }
 
     var body: some View {
+        ZStack {
+            roomListContent
+                .allowsHitTesting(!isAddMenuPresented)
+                .accessibilityHidden(isAddMenuPresented)
+
+            // TODO: 생성 화면과 초대 코드 참여 흐름이 준비되면 앱 진입점에서 두 동작을 주입한다.
+            RoomListAddMenuView(
+                isPresented: $isAddMenuPresented,
+                onCreateRoom: onCreateRoom,
+                onJoinWithCode: onJoinWithCode
+            )
+        }
+        .background(RoomListStyle.background.ignoresSafeArea())
+        .navigationTitle("교환독서")
+        .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: isAddMenuPresented) { _, isPresented in
+            if isPresented { isSearchFocused = false }
+        }
+        .onDisappear { isAddMenuPresented = false }
+    }
+
+    private var roomListContent: some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
@@ -68,10 +97,11 @@ struct RoomListView: View {
                 .padding(.vertical, RoomListStyle.spacing)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // 목록 끝까지 스크롤했을 때 마지막 카드가 플러스 버튼에 가려지지 않게 한다.
+                Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
+            }
         }
-        .background(RoomListStyle.background.ignoresSafeArea())
-        .navigationTitle("교환독서")
-        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var statusFilter: some View {
@@ -228,7 +258,9 @@ private struct RoomListPreview: View {
             RoomListView(
                 viewModel: viewModel,
                 onOpenRoom: { lastAction = "방 들어가기: \($0)" },
-                onReadBook: { lastAction = "책 읽기: \($0)" }
+                onReadBook: { lastAction = "책 읽기: \($0)" },
+                onCreateRoom: { lastAction = "새 방 만들기 선택" },
+                onJoinWithCode: { lastAction = "초대코드로 참여하기 선택" }
             )
             .safeAreaInset(edge: .bottom) {
                 HStack {
