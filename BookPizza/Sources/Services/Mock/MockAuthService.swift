@@ -38,8 +38,8 @@ actor MockAuthService: AuthService {
     // MARK: - 이메일
 
     func signUp(email: String, password: String) async throws -> AuthUser {
-        guard email.contains("@") else { throw AuthServiceError.invalidEmail }
-        guard password.count >= 6 else { throw AuthServiceError.weakPassword }
+        guard AuthValidator.isValidEmail(email) else { throw AuthServiceError.invalidEmail }
+        guard AuthValidator.isValidPassword(password) else { throw AuthServiceError.weakPassword }
         guard accounts[email] == nil else { throw AuthServiceError.emailAlreadyInUse }
 
         accounts[email] = Account(uid: UUID().uuidString, password: password, isEmailVerified: false)
@@ -65,7 +65,7 @@ actor MockAuthService: AuthService {
     }
 
     func sendPasswordReset(email: String) async throws {
-        guard accounts[email] != nil else { throw AuthServiceError.userNotFound }
+        // Firebase(이메일 열거 보호)와 동일하게, 가입 안 된 이메일이어도 성공 처리
     }
 
     // MARK: - Apple

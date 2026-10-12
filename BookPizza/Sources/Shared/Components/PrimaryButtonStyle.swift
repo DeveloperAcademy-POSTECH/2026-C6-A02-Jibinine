@@ -20,7 +20,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(height: 52)
             .background(
                 isEnabled ? Color.actionPrimaryBackground : Color.actionDisabledBackground,
-                in: RoundedRectangle(cornerRadius: 12)
+                in: RoundedRectangle(cornerRadius: 16)
             )
             .opacity(configuration.isPressed ? 0.8 : 1)
     }

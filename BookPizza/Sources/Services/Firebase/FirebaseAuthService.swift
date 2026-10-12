@@ -113,7 +113,8 @@ nonisolated private extension AuthServiceError {
         case .wrongPassword, .invalidCredential: self = .wrongPassword
         case .userNotFound: self = .userNotFound
         case .emailAlreadyInUse: self = .emailAlreadyInUse
-        case .weakPassword: self = .weakPassword
+        case .weakPassword, .passwordDoesNotMeetRequirements: self = .weakPassword
+        case .tooManyRequests: self = .tooManyRequests
         case .requiresRecentLogin: self = .requiresRecentLogin
         case .networkError: self = .network
         default: self = .unknown

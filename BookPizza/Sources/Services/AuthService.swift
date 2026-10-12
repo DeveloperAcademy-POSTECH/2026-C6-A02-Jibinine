@@ -60,6 +60,7 @@ nonisolated enum AuthServiceError: LocalizedError, Equatable {
     case weakPassword
     case emailNotVerified
     case requiresRecentLogin
+    case tooManyRequests
     case notSignedIn
     case network
     case unknown
@@ -70,9 +71,10 @@ nonisolated enum AuthServiceError: LocalizedError, Equatable {
         case .wrongPassword: "이메일 또는 비밀번호가 맞지 않아요."
         case .userNotFound: "가입되지 않은 이메일이에요."
         case .emailAlreadyInUse: "이미 가입된 이메일이에요."
-        case .weakPassword: "비밀번호는 6자 이상이어야 해요."
+        case .weakPassword: AuthValidator.passwordGuide
         case .emailNotVerified: "이메일 인증을 완료해 주세요."
         case .requiresRecentLogin: "보안을 위해 다시 로그인한 뒤 시도해 주세요."
+        case .tooManyRequests: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."
         case .notSignedIn: "로그인이 필요해요."
         case .network: "네트워크 연결을 확인해 주세요."
         case .unknown: "잠시 후 다시 시도해 주세요."

@@ -132,10 +132,10 @@ struct LoginView: View {
     private var linkButtons: some View {
         HStack(spacing: 40) {
             NavigationLink("회원가입") {
-                SignUpView()
+                SignUpView(viewModel: SignUpViewModel(authService: session.services.auth))
             }
             NavigationLink("비밀번호 찾기") {
-                PasswordResetView()
+                PasswordResetView(viewModel: PasswordResetViewModel(authService: session.services.auth))
             }
         }
         .font(Font.Pretendard.caption)
