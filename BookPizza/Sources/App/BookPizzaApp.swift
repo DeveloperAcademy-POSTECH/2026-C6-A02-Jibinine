@@ -21,6 +21,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct BookPizzaApp: App {
     // register app delegate for Firebase setup
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+
+    init() {
+        Font.Pretendard.registerFonts()
+    }
     
     var body: some Scene {
         WindowGroup {
