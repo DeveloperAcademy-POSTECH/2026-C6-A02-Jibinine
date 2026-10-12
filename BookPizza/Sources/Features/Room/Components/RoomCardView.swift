@@ -298,52 +298,15 @@ private enum RoomCardStyle {
     static let onAccent = Color.textOnAccent
 }
 
-#if DEBUG
-private struct RoomCardPreview: View {
-    let data: RoomCardDisplayData
-    let width: CGFloat
-    @State private var lastAction = "버튼을 눌러 전달되는 방 ID를 확인하세요."
+#Preview("방 카드", traits: .sizeThatFitsLayout) {
+    let _ = RoomPreviewFonts.registerIfNeeded()
 
-    init(data: RoomCardDisplayData, width: CGFloat) {
-        RoomPreviewFonts.registerIfNeeded()
-        self.data = data
-        self.width = width
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                RoomCardView(
-                    data: data,
-                    onOpenRoom: { lastAction = "방 들어가기: \($0)" },
-                    onReadBook: { lastAction = "책 읽기: \($0)" }
-                )
-                Text(lastAction).font(Font.Pretendard.caption)
-            }
-            .frame(width: width)
-            .padding(24)
-        }
-    }
+    RoomCardView(
+        data: RoomCardPreviewData.reading,
+        onOpenRoom: { _ in },
+        onReadBook: { _ in }
+    )
+    .frame(width: 565)
+    .padding(32)
+    .background(Color.surfaceCanvas)
 }
-
-#Preview("진행 중 · 세로 카드") {
-    RoomCardPreview(data: RoomCardPreviewData.reading, width: 770)
-}
-
-#Preview("진행 중 · 가로 카드") {
-    RoomCardPreview(data: RoomCardPreviewData.reading, width: 565)
-}
-
-#Preview("완독") {
-    RoomCardPreview(data: RoomCardPreviewData.finished, width: 565)
-}
-
-#Preview("긴 제목 · 6명 · 내 진도 100%") {
-    RoomCardPreview(data: RoomCardPreviewData.longTitle, width: 565)
-}
-
-#Preview("큰 글자") {
-    RoomCardPreview(data: RoomCardPreviewData.reading, width: 565)
-        .environment(\.dynamicTypeSize, .accessibility3)
-}
-#endif

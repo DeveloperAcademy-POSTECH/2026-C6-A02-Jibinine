@@ -5,7 +5,6 @@
 //  Created by JISEOK SONG on 10/12/26.
 //
 
-#if DEBUG
 import Foundation
 
 /// 카드 Preview 전용 데이터. 실제 앱의 기본 데이터로 사용하지 않는다.
@@ -57,4 +56,3 @@ enum RoomCardPreviewData {
         )
     }
 }
-#endif

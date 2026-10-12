@@ -244,7 +244,6 @@ private enum RoomListStyle {
     static let accent = Color.textAccent
 }
 
-#if DEBUG
 private struct RoomListPreview: View {
     @State private var viewModel = RoomListViewModel(cards: RoomListPreviewData.cards)
     @State private var lastAction = "버튼을 눌러 전달되는 방 ID를 확인하세요."
@@ -287,11 +286,10 @@ private struct RoomListPreview: View {
     }
 }
 
-#Preview("방 목록 · 세로", traits: .fixedLayout(width: 834, height: 1210)) {
+#Preview("방 목록 · 세로", traits: .portrait) {
     RoomListPreview()
 }
 
-#Preview("방 목록 · 가로", traits: .fixedLayout(width: 1210, height: 834)) {
+#Preview("방 목록 · 가로", traits: .landscapeRight) {
     RoomListPreview()
 }
-#endif

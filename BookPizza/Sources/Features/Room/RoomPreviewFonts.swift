@@ -5,7 +5,6 @@
 //  Created by JISEOK SONG on 10/12/26.
 //
 
-#if DEBUG
 import CoreText
 import Foundation
 
@@ -26,4 +25,3 @@ enum RoomPreviewFonts {
         }
     }
 }
-#endif

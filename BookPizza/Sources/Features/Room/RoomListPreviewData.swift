@@ -5,7 +5,6 @@
 //  Created by JISEOK SONG on 10/12/26.
 //
 
-#if DEBUG
 /// 목록 Preview에서만 사용하는 카드 데이터. 각 방 ID는 서로 달라야 한다.
 enum RoomListPreviewData {
     static let cards: [RoomCardDisplayData] = [
@@ -31,4 +30,3 @@ enum RoomListPreviewData {
         )
     }()
 }
-#endif
