@@ -17,7 +17,9 @@ struct RootView: View {
             case .loading:
                 ProgressView()
             case .signedOut:
-                LoginView()
+                NavigationStack {
+                    LoginView(viewModel: LoginViewModel(authService: session.services.auth))
+                }
             case .needsEmailVerification:
                 EmailVerificationView()
             case .needsProfile:
@@ -36,7 +38,7 @@ struct RootView: View {
         }
         .animation(.default, value: session.state)
         .task {
-            await session.refresh()
+            await session.start()
         }
     }
 }
