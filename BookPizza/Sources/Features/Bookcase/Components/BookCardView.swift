@@ -7,7 +7,11 @@ import SwiftUI
 
 /// 책 표지, 위시리스트, 제목, 작가를 조합한 책 카드
 struct BookCardView: View {
+    /// 적응형 그리드에서 사용하는 카드 기준 너비
+    static let preferredWidth: CGFloat = 147
+
     let book: Book
+    private let coverAssetName: String?
     let isSelected: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
@@ -17,6 +21,7 @@ struct BookCardView: View {
     /// 선택 상태를 외부에서 주입받는 재사용형 카드 구성
     init(
         book: Book,
+        coverAssetName: String? = nil,
         isSelected: Bool = false,
         isWishlisted: Bool,
         isWishlistUpdating: Bool,
@@ -24,6 +29,7 @@ struct BookCardView: View {
         onToggleWishlist: @escaping () -> Void
     ) {
         self.book = book
+        self.coverAssetName = coverAssetName
         self.isSelected = isSelected
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
@@ -68,10 +74,14 @@ struct BookCardView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// Book 모델의 표지 URL 상태별 표시
+    /// 로컬 에셋 또는 Book 모델의 원격 URL 표지
     private var coverImage: some View {
         Group {
-            if let coverURL {
+            if let coverAssetName {
+                Image(coverAssetName)
+                    .resizable()
+                    .scaledToFill()
+            } else if let coverURL {
                 AsyncImage(url: coverURL) { phase in
                     if let image = phase.image {
                         image
@@ -126,6 +136,7 @@ struct BookCardView: View {
             Image(isWishlisted ? "heart-fill" : "heart")
                 .resizable()
                 .scaledToFit()
+                .foregroundStyle(Color.accent)
                 .frame(width: Layout.heartIconWidth, height: Layout.heartIconHeight)
                 .frame(width: Layout.heartVisualSize, height: Layout.heartVisualSize)
                 .background(Color.surfaceCanvas, in: .circle)
@@ -156,12 +167,12 @@ struct BookCardView: View {
 
 private extension BookCardView {
     enum Layout {
-        static let cardWidth: CGFloat = 115
-        static let cardHeight: CGFloat = 220
-        static let coverWidth: CGFloat = 88
-        static let coverHeight: CGFloat = 160
+        static let cardWidth = BookCardView.preferredWidth
+        static let cardHeight: CGFloat = 278
+        static let coverWidth: CGFloat = 120
+        static let coverHeight: CGFloat = 218
         static let coverCornerRadius: CGFloat = 8
-        static let coverHorizontalInset = (cardWidth - coverWidth) / 2
+        static let coverHorizontalInset: CGFloat = 13.5
         static let contentTopInset: CGFloat = 10
         static let selectionCornerRadius: CGFloat = 16
         static let contentSpacing: CGFloat = 12
