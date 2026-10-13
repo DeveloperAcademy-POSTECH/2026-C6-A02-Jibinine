@@ -134,9 +134,10 @@ struct BookCardView: View {
     private var wishlistButton: some View {
         Button(action: onToggleWishlist) {
             Image(isWishlisted ? "heart-fill" : "heart")
+                .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Color.accent)
+                .foregroundStyle(.accent)
                 .frame(width: Layout.heartIconWidth, height: Layout.heartIconHeight)
                 .frame(width: Layout.heartVisualSize, height: Layout.heartVisualSize)
                 .background(Color.surfaceCanvas, in: .circle)
