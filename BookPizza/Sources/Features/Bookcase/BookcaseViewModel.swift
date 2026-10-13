@@ -94,6 +94,18 @@ final class BookcaseViewModel {
     /// 입력값 변경과 검색 예약
     func updateSearchText(_ text: String) {
         searchText = text
+
+        guard hasSearchKeyword else {
+            clearSearch()
+            return
+        }
+
+        // 초기 조회 완료 전 입력 보관 및 조회 완료 후 검색 실행
+        guard loadState == .loaded else {
+            cancelScheduledSearch()
+            return
+        }
+
         scheduleSearch()
     }
 
@@ -101,13 +113,15 @@ final class BookcaseViewModel {
     func selectSearchField(_ field: BookSearchField) {
         guard searchField != field else { return }
         searchField = field
+
+        // 검색어 또는 전체 목록 준비 전 불필요한 조회 방지
+        guard hasSearchKeyword, loadState == .loaded else { return }
         scheduleSearch(delay: .zero)
     }
 
     /// 검색 취소와 전체 목록 복원
     func clearSearch() {
-        searchTask?.cancel()
-        searchRevision += 1
+        cancelScheduledSearch()
         searchText = ""
         searchState = .idle
         books = allBooks
@@ -115,6 +129,7 @@ final class BookcaseViewModel {
 
     /// 검색 실패 이후의 즉시 재시도
     func retrySearch() {
+        guard hasSearchKeyword, loadState == .loaded else { return }
         scheduleSearch(delay: .zero)
     }
 
@@ -172,7 +187,8 @@ final class BookcaseViewModel {
 
     /// 책 목록과 사용자 정보를 동시에 조회하는 초기 데이터 구성
     private func load() async {
-        searchTask?.cancel()
+        cancelScheduledSearch()
+        searchState = .idle
         loadState = .loading
 
         do {
@@ -184,8 +200,16 @@ final class BookcaseViewModel {
             self.books = fetchedBooks
             wishlistBookIDs = Set(fetchedUser.wishlistBookIds)
             loadState = .loaded
+
+            // 로딩 중 입력된 현재 검색 조건의 즉시 반영
+            guard hasSearchKeyword else { return }
+            searchRevision += 1
+            let revision = searchRevision
+            await search(revision: revision)
         } catch {
+            allBooks = []
             books = []
+            searchState = .idle
             loadState = .failed
         }
     }
@@ -205,6 +229,18 @@ final class BookcaseViewModel {
                 return
             }
         }
+    }
+
+    /// 예약된 검색 취소와 이전 검색 결과 무효화
+    private func cancelScheduledSearch() {
+        searchTask?.cancel()
+        searchTask = nil
+        searchRevision += 1
+    }
+
+    /// 공백과 줄바꿈을 제외한 유효 검색어 존재 여부
+    private var hasSearchKeyword: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// 최신 요청 여부를 검증하는 검색 결과 반영
