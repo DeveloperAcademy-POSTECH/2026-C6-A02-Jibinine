@@ -53,10 +53,53 @@ struct BookcaseView: View {
             await viewModel.loadIfNeeded()
         }
         .background(Color.surfaceCanvas)
+        .overlay(alignment: .bottom) {
+            feedbackOverlay
+        }
+        .animation(
+            .easeInOut(duration: Layout.feedbackAnimationDuration),
+            value: viewModel.feedback?.id
+        )
+        .task(id: viewModel.feedback?.id) {
+            await dismissFeedbackAfterDelay()
+        }
     }
 }
 
 private extension BookcaseView {
+    /// ViewModel 작업 결과 기반 하단 Toast 표시
+    @ViewBuilder
+    var feedbackOverlay: some View {
+        if let feedback = viewModel.feedback {
+            BookcaseFeedbackView(message: feedbackMessage(for: feedback.kind))
+                .padding(.bottom, Layout.feedbackBottomPadding)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// 피드백 종류별 사용자 안내 문구
+    func feedbackMessage(for kind: BookcaseViewModel.Feedback.Kind) -> String {
+        switch kind {
+        case .wishlistAdded:
+            "위시리스트에 추가되었어요."
+        case .wishlistUpdateFailed:
+            "위시리스트를 변경하지 못했어요."
+        }
+    }
+
+    /// 새로운 피드백 기준 자동 해제
+    func dismissFeedbackAfterDelay() async {
+        guard let feedback = viewModel.feedback else { return }
+
+        do {
+            try await Task.sleep(for: .seconds(Layout.feedbackDisplayDuration))
+        } catch {
+            return
+        }
+
+        viewModel.dismissFeedback(id: feedback.id)
+    }
+
     /// ViewModel 상태 기반 책장 콘텐츠 분기
     @ViewBuilder
     var bookcaseContent: some View {
@@ -156,6 +199,9 @@ private extension BookcaseView {
 
         static let horizontalSpacing: CGFloat = 13.5
         static let verticalSpacing: CGFloat = 28
+        static let feedbackBottomPadding: CGFloat = 12
+        static let feedbackDisplayDuration: Double = 2
+        static let feedbackAnimationDuration: Double = 0.2
     }
 }
 
