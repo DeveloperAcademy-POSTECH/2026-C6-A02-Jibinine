@@ -11,6 +11,10 @@ struct BookDescriptionView: View {
 
     /// 책 소개 확장 상태
     @State private var isExpanded = false
+    /// 전체보기 노출 판단용 전체 문장 높이
+    @State private var fullTextHeight: CGFloat = 0
+    /// 전체보기 노출 판단용 3줄 제한 높이
+    @State private var collapsedTextHeight: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
@@ -19,20 +23,21 @@ struct BookDescriptionView: View {
                 .foregroundStyle(Color.textPrimary)
 
             VStack(alignment: .trailing, spacing: Layout.contentSpacing) {
-                if isExpanded {
-                    summaryText
-                } else {
-                    summaryText
-                        .lineLimit(Layout.collapsedLineLimit, reservesSpace: true)
-                }
+                summaryText
+                    .lineLimit(isExpanded ? nil : Layout.collapsedLineLimit)
+                    .background {
+                        textHeightMeasurements
+                    }
 
-                Button(isExpanded ? "접기" : "전체보기") {
-                    isExpanded.toggle()
+                if isExpanded || isSummaryTruncated {
+                    Button(isExpanded ? "접기" : "전체보기") {
+                        isExpanded.toggle()
+                    }
+                    .font(Font.Pretendard.label)
+                    .foregroundStyle(Color.textAccent)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded ? "책 소개 접기" : "책 소개 전체보기")
                 }
-                .font(Font.Pretendard.label)
-                .foregroundStyle(Color.textAccent)
-                .buttonStyle(.plain)
-                .accessibilityLabel(isExpanded ? "책 소개 접기" : "책 소개 전체보기")
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.vertical, Layout.verticalPadding)
@@ -42,16 +47,48 @@ struct BookDescriptionView: View {
                 in: .rect(cornerRadius: Layout.cornerRadius)
             )
         }
+        .onChange(of: summary) {
+            isExpanded = false
+        }
     }
 }
 
 private extension BookDescriptionView {
+    /// 전체 문장과 3줄 제한 높이 비교 결과
+    var isSummaryTruncated: Bool {
+        fullTextHeight > collapsedTextHeight + Layout.measurementTolerance
+    }
+
     /// 축약·전체 상태의 공통 책 소개 표현
     var summaryText: some View {
         Text(summary)
             .font(Font.Pretendard.caption)
             .foregroundStyle(Color.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 화면 너비 변경을 반영한 전체 문장과 3줄 제한 높이 측정
+    var textHeightMeasurements: some View {
+        ZStack {
+            summaryText
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    fullTextHeight = height
+                }
+
+            summaryText
+                .lineLimit(Layout.collapsedLineLimit)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    collapsedTextHeight = height
+                }
+        }
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     enum Layout {
@@ -61,6 +98,7 @@ private extension BookDescriptionView {
         static let verticalPadding: CGFloat = 16
         static let cornerRadius: CGFloat = 16
         static let collapsedLineLimit = 3
+        static let measurementTolerance: CGFloat = 0.5
     }
 }
 
