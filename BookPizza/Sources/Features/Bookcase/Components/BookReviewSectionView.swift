@@ -43,10 +43,18 @@ private extension BookReviewSectionView {
 
         case .loaded:
             if reviewItems.isEmpty {
-                ContentUnavailableView(
-                    "등록된 리뷰가 없어요",
-                    systemImage: "text.bubble"
-                )
+                Text("등록된 리뷰가 없어요.")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(
+                        maxWidth: .infinity,
+                        minHeight: Layout.emptyStateHeight
+                    )
+                    .background(
+                        Color.surfaceCard,
+                        in: .rect(cornerRadius: Layout.cardCornerRadius)
+                    )
+                    .accessibilityLabel("등록된 리뷰가 없어요")
             } else {
                 LazyVStack(spacing: Layout.cardSpacing) {
                     ForEach(reviewItems) { item in
@@ -79,6 +87,8 @@ private extension BookReviewSectionView {
         static let chevronSize: CGFloat = 14
         static let cardSpacing: CGFloat = 16
         static let stateMinimumHeight: CGFloat = 120
+        static let emptyStateHeight: CGFloat = 80
+        static let cardCornerRadius: CGFloat = 16
     }
 }
 
