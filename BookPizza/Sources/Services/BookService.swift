@@ -8,7 +8,7 @@
 import Foundation
 
 /// 책 검색 기준 (책장, 방 만들기의 책 검색)
-nonisolated enum BookSearchField {
+nonisolated enum BookSearchField: CaseIterable, Hashable, Sendable {
     case title
     case author
 }
