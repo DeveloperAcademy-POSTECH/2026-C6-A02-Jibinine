@@ -78,6 +78,13 @@ struct BookcaseView: View {
         }
         .fullScreenCover(isPresented: isBookDetailPresented) {
             bookDetailPresentation
+                .overlay(alignment: .bottom) {
+                    feedbackOverlay
+                }
+                .animation(
+                    .easeInOut(duration: Layout.feedbackAnimationDuration),
+                    value: viewModel.feedback?.id
+                )
                 .presentationBackground(.clear)
         }
     }
