@@ -64,7 +64,8 @@ final class SessionStore {
             state = .signedOut
             return
         }
-        guard authUser.isEmailVerified else {
+        // Apple 계정은 Apple이 이미 본인 확인을 했고, 이메일을 안 줄 수도 있어서 인증 단계를 건너뛴다.
+        guard authUser.provider == .apple || authUser.isEmailVerified else {
             state = .needsEmailVerification(authUser)
             return
         }

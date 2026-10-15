@@ -54,7 +54,7 @@ struct AuthTextField: View {
 
 #Preview {
     @Previewable @State var email = ""
-    @Previewable @State var password = "123456"
+    @Previewable @State var password = "12345678a"
     VStack(spacing: 12) {
         AuthTextField(placeholder: "이메일 주소", text: $email)
         AuthTextField(placeholder: "비밀번호", text: $password, isSecure: true)

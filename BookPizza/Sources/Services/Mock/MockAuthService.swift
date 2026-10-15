@@ -8,7 +8,7 @@
 import Foundation
 
 /// 목업으로 동작하는 AuthService (프리뷰, Firebase 없이 화면 작업할 때)
-/// - 테스트 계정: test@bookpizza.com / 123456 (uid = "user-1", AppUser.mock과 연결됨)
+/// - 테스트 계정: test@bookpizza.com / 12345678a (uid = "user-1", AppUser.mock과 연결됨)
 /// - 인증 메일을 보낸 뒤 reloadUser()를 부르면 인증 완료로 처리
 actor MockAuthService: AuthService {
     private struct Account {
@@ -20,7 +20,7 @@ actor MockAuthService: AuthService {
 
     /// key: 이메일
     private var accounts: [String: Account] = [
-        "test@bookpizza.com": Account(uid: "user-1", password: "123456", isEmailVerified: true)
+        "test@bookpizza.com": Account(uid: "user-1", password: "12345678a", isEmailVerified: true)
     ]
     private var signedInEmail: String?
 
