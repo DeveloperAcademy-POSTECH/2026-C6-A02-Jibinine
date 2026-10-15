@@ -1,0 +1,80 @@
+//
+//  RoomCardDisplayData.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/12/26.
+//
+
+import Foundation
+
+/// 방 카드에 필요한 표시 정보. Firestore에 저장하는 모델과 분리한다.
+nonisolated struct RoomCardDisplayData: Identifiable {
+    let id: String
+    let name: String
+    let bookTitle: String
+    let bookSubtitle: String
+    let coverImageURL: URL?
+    let members: [Member]
+    let status: RoomStatus
+    /// 이 방에서 현재 사용자가 읽지 않은 알림이 있는지 여부. 방의 진행 상태와 무관하다.
+    // TODO: 알림 데이터 연결 시 사용자별 미확인 알림 여부를 전달하고, 모두 읽으면 false로 갱신한다.
+    let hasUnreadNotifications: Bool
+    /// 참여자들의 개인 진도율(마지막 읽은 페이지 / 총 페이지) 평균. 0...1 범위.
+    // TODO: Service 연결 시 참여자 진도율의 평균을 계산해 전달한다.
+    let overallProgress: Double?
+    /// 내 마지막 읽은 페이지 / 총 페이지. 0...1 범위.
+    let myProgress: Double?
+    /// 호출하는 쪽에서 마지막 읽은 페이지에 따라 버튼 문구를 전달한다.
+    // TODO: 읽는 중 화면 연결 시 진도 계산에 쓰는 마지막 읽은 페이지로 이어 읽는다.
+    let readButtonTitle: String
+    /// members의 id 중 나에 해당하는 값. 다른 방의 캐릭터를 사용하지 않는다.
+    // TODO: Service 연결 시 로그인 사용자에 해당하는 참여자의 표시 id를 전달한다.
+    let myMemberId: String?
+
+    var myCharacter: RoomCardCharacter? {
+        guard let myMemberId else { return nil }
+        return members.first { $0.id == myMemberId }?.character
+    }
+
+    init(
+        id: String,
+        name: String,
+        bookTitle: String,
+        bookSubtitle: String,
+        coverImageURL: URL?,
+        members: [Member],
+        status: RoomStatus,
+        overallProgress: Double?,
+        myProgress: Double?,
+        readButtonTitle: String,
+        myMemberId: String? = nil,
+        hasUnreadNotifications: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.bookTitle = bookTitle
+        self.bookSubtitle = bookSubtitle
+        self.coverImageURL = coverImageURL
+        self.members = members
+        self.status = status
+        self.hasUnreadNotifications = hasUnreadNotifications
+        self.overallProgress = overallProgress
+        self.myProgress = myProgress
+        self.readButtonTitle = readButtonTitle
+        self.myMemberId = myMemberId
+    }
+
+    nonisolated struct Member: Identifiable {
+        let id: String
+        let nickname: String
+        /// 프로필 공통 값이 아니라 이 방에서 선택한 캐릭터.
+        // TODO: Service 연결 시 참여자의 방별 캐릭터 선택값을 변환해 전달한다.
+        let character: RoomCardCharacter?
+
+        init(id: String, nickname: String, character: RoomCardCharacter? = nil) {
+            self.id = id
+            self.nickname = nickname
+            self.character = character
+        }
+    }
+}
