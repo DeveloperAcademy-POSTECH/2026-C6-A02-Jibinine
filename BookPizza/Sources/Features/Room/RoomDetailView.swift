@@ -43,7 +43,17 @@ struct RoomDetailView: View {
                     onOpenBook: { onOpenBook(viewModel.detail.bookId) }
                 )
 
-                // TODO: 참여자·진도와 대화의 장 영역은 다음 작업에서 추가한다.
+                RoomParticipantsView(
+                    roomId: viewModel.detail.id,
+                    members: viewModel.detail.members,
+                    overallProgress: viewModel.overallProgress,
+                    myProgress: viewModel.myProgress,
+                    myCharacter: viewModel.myMember?.character,
+                    progressForMember: { viewModel.progress(for: $0) }
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                // TODO: 오른쪽 대화의 장 영역은 해당 UI 작업에서 추가한다.
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 32)
