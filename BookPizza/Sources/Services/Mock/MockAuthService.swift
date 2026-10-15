@@ -15,6 +15,7 @@ actor MockAuthService: AuthService {
         let uid: String
         var password: String
         var isEmailVerified: Bool
+        var provider: AuthProvider = .email
     }
 
     /// key: 이메일
@@ -73,7 +74,7 @@ actor MockAuthService: AuthService {
     func signInWithApple(idToken: String, nonce: String) async throws -> AuthUser {
         let email = "apple@privaterelay.appleid.com"
         if accounts[email] == nil {
-            accounts[email] = Account(uid: UUID().uuidString, password: "", isEmailVerified: true)
+            accounts[email] = Account(uid: UUID().uuidString, password: "", isEmailVerified: true, provider: .apple)
         }
         signedInEmail = email
         return try signedInUser()
@@ -85,6 +86,17 @@ actor MockAuthService: AuthService {
         signedInEmail = nil
     }
 
+    func reauthenticate(password: String) async throws {
+        guard let email = signedInEmail, let account = accounts[email] else { throw AuthServiceError.notSignedIn }
+        guard account.password == password else { throw AuthServiceError.wrongPassword }
+    }
+
+    func reauthenticateWithApple(idToken: String, nonce: String) async throws {
+        _ = try signedInUser()
+    }
+
+    func revokeAppleToken(authorizationCode: String) async throws {}
+
     func deleteAccount() async throws {
         guard let email = signedInEmail else { throw AuthServiceError.notSignedIn }
         accounts[email] = nil
@@ -95,7 +107,12 @@ actor MockAuthService: AuthService {
 
     private func authUser(email: String) -> AuthUser? {
         guard let account = accounts[email] else { return nil }
-        return AuthUser(uid: account.uid, email: email, isEmailVerified: account.isEmailVerified)
+        return AuthUser(
+            uid: account.uid,
+            email: email,
+            isEmailVerified: account.isEmailVerified,
+            provider: account.provider
+        )
     }
 
     private func signedInUser() throws -> AuthUser {

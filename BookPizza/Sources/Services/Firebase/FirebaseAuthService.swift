@@ -71,6 +71,28 @@ nonisolated struct FirebaseAuthService: AuthService {
         }
     }
 
+    func reauthenticate(password: String) async throws {
+        try await convertingError {
+            guard let user = auth.currentUser, let email = user.email else { throw AuthServiceError.notSignedIn }
+            let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+            _ = try await user.reauthenticate(with: credential)
+        }
+    }
+
+    func reauthenticateWithApple(idToken: String, nonce: String) async throws {
+        try await convertingError {
+            guard let user = auth.currentUser else { throw AuthServiceError.notSignedIn }
+            let credential = OAuthProvider.appleCredential(withIDToken: idToken, rawNonce: nonce, fullName: nil)
+            _ = try await user.reauthenticate(with: credential)
+        }
+    }
+
+    func revokeAppleToken(authorizationCode: String) async throws {
+        try await convertingError {
+            try await auth.revokeToken(withAuthorizationCode: authorizationCode)
+        }
+    }
+
     func deleteAccount() async throws {
         try await convertingError {
             guard let user = auth.currentUser else { throw AuthServiceError.notSignedIn }
@@ -94,7 +116,13 @@ nonisolated struct FirebaseAuthService: AuthService {
 
 nonisolated private extension AuthUser {
     init(_ user: User) {
-        self.init(uid: user.uid, email: user.email, isEmailVerified: user.isEmailVerified)
+        let isApple = user.providerData.contains { $0.providerID == "apple.com" }
+        self.init(
+            uid: user.uid,
+            email: user.email,
+            isEmailVerified: user.isEmailVerified,
+            provider: isApple ? .apple : .email
+        )
     }
 }
 

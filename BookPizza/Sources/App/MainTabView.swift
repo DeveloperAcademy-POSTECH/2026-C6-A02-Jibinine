@@ -56,4 +56,5 @@ struct MainTabView: View {
 
 #Preview {
     MainTabView()
+        .environment(SessionStore(services: .mock))
 }

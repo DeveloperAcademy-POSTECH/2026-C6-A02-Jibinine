@@ -14,6 +14,14 @@ nonisolated struct AuthUser: Equatable, Sendable {
     let uid: String
     let email: String?
     let isEmailVerified: Bool
+    /// 어떤 방식으로 가입했는지 (탈퇴 시 본인 확인 방법이 다름)
+    let provider: AuthProvider
+}
+
+/// 로그인 방식
+nonisolated enum AuthProvider: Equatable, Sendable {
+    case email
+    case apple
 }
 
 /// 로그인/회원가입 데이터 접근 (Firebase Auth)
@@ -46,6 +54,15 @@ nonisolated protocol AuthService: Sendable {
     // MARK: - 계정
 
     func signOut() async throws
+
+    /// 본인 확인 (이메일 계정): 탈퇴처럼 민감한 작업 전에 비밀번호로 다시 로그인
+    func reauthenticate(password: String) async throws
+
+    /// 본인 확인 (Apple 계정): Apple 로그인 창으로 다시 로그인
+    func reauthenticateWithApple(idToken: String, nonce: String) async throws
+
+    /// Apple 토큰 철회 (App Store 규정: Apple 로그인 사용자가 탈퇴하면 필수)
+    func revokeAppleToken(authorizationCode: String) async throws
 
     /// 탈퇴: Auth 계정 삭제 (users 문서·참여 방 정리는 호출하는 쪽에서 UserService/RoomService로 처리)
     func deleteAccount() async throws

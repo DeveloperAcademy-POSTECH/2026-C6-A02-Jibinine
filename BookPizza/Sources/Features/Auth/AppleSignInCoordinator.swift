@@ -18,6 +18,8 @@ final class AppleSignInCoordinator: NSObject {
         let idToken: String
         /// 해시하지 않은 원본 nonce (Firebase에 전달)
         let nonce: String
+        /// 탈퇴 시 Apple 토큰 철회에 사용
+        let authorizationCode: String?
     }
 
     enum SignInError: Error {
@@ -86,7 +88,8 @@ extension AppleSignInCoordinator: ASAuthorizationControllerDelegate {
             finish(with: .failure(SignInError.failed))
             return
         }
-        finish(with: .success(Credential(idToken: idToken, nonce: nonce)))
+        let authorizationCode = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+        finish(with: .success(Credential(idToken: idToken, nonce: nonce, authorizationCode: authorizationCode)))
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
