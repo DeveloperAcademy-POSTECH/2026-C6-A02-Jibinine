@@ -112,12 +112,12 @@ struct LoginView: View {
 
     private var appleButton: some View {
         Button {
-            // TODO: 스텝 6 - Sign in with Apple
+            Task { await signInWithApple() }
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "apple.logo")
                     .font(.system(size: 18))
-                Text("Apple로 시작하기")
+                Text("Apple로 계속하기")
                     .font(Font.Pretendard.headline)
             }
             .foregroundStyle(.white)
@@ -125,6 +125,7 @@ struct LoginView: View {
             .frame(height: 52)
             .background(.black, in: RoundedRectangle(cornerRadius: 16))
         }
+        .disabled(viewModel.isLoading)
     }
 
     // MARK: - 회원가입 / 비밀번호 찾기
@@ -147,6 +148,12 @@ struct LoginView: View {
     private func signIn() async {
         if await viewModel.signIn() {
             await session.refresh()
+        }
+    }
+
+    private func signInWithApple() async {
+        if await viewModel.signInWithApple() {
+            await session.refresh() // 첫 로그인 → 프로필 설정, 기존 사용자 → 메인 탭
         }
     }
 }

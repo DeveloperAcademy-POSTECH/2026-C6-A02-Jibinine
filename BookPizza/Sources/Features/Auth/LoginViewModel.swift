@@ -33,6 +33,8 @@ final class LoginViewModel {
     }
 
     private let authService: any AuthService
+    /// Apple 로그인 창이 떠 있는 동안 살아 있어야 해서 프로퍼티로 보관
+    private let appleSignIn = AppleSignInCoordinator()
 
     init(authService: any AuthService) {
         self.authService = authService
@@ -50,6 +52,29 @@ final class LoginViewModel {
             _ = try await authService.signIn(email: trimmedEmail, password: password)
             SessionStore.keepSignedIn = keepSignedIn
             return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Apple 로그인. 성공하면 true (화면에서 session.refresh() 호출)
+    /// - 처음 로그인한 사용자는 AppUser가 없으므로 refresh() 후 프로필 설정 화면으로 간다.
+    func signInWithApple() async -> Bool {
+        guard !isLoading else { return false }
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            let credential = try await appleSignIn.signIn()
+            _ = try await authService.signInWithApple(idToken: credential.idToken, nonce: credential.nonce)
+            SessionStore.keepSignedIn = keepSignedIn
+            return true
+        } catch AppleSignInCoordinator.SignInError.canceled {
+            return false // 사용자가 창을 닫은 경우: 알럿 없이 조용히 종료
+        } catch AppleSignInCoordinator.SignInError.failed {
+            errorMessage = "Apple 로그인에 실패했어요. 잠시 후 다시 시도해 주세요."
+            return false
         } catch {
             errorMessage = error.localizedDescription
             return false
