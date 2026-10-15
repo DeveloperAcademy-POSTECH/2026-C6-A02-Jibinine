@@ -13,12 +13,19 @@ struct BookcaseView: View {
     /// 책장 화면의 단일 카드 선택 상태
     @State private var selectedBookID: Book.ID?
 
+    private let userID: AppUser.ID
+    private let services: AppServices
+
     /// 인증 연결 전 화면 개발용 Mock ViewModel 구성
     init() {
         let services = AppServices.mock
+        let userID = AppUser.mock.id
+
+        self.services = services
+        self.userID = userID
         _viewModel = State(
             initialValue: BookcaseViewModel(
-                userID: AppUser.mock.id,
+                userID: userID,
                 bookService: services.book,
                 userService: services.user
             )
@@ -27,7 +34,13 @@ struct BookcaseView: View {
     }
 
     /// 인증 연결 이후 실제 사용자 ViewModel 주입 경계
-    init(viewModel: BookcaseViewModel) {
+    init(
+        viewModel: BookcaseViewModel,
+        userID: AppUser.ID,
+        services: AppServices
+    ) {
+        self.userID = userID
+        self.services = services
         _viewModel = State(initialValue: viewModel)
         _selectedBookID = State(initialValue: nil)
     }
@@ -62,6 +75,10 @@ struct BookcaseView: View {
         )
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
+        }
+        .fullScreenCover(isPresented: isBookDetailPresented) {
+            bookDetailPresentation
+                .presentationBackground(.clear)
         }
     }
 }
@@ -157,9 +174,9 @@ private extension BookcaseView {
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                     onSelect: {
-                        selectedBookID = selectedBookID == book.id
-                            ? nil
-                            : book.id
+                        withAnimation(.easeInOut) {
+                            selectedBookID = book.id
+                        }
                     },
                     onToggleWishlist: {
                         Task {
@@ -186,6 +203,61 @@ private extension BookcaseView {
             get: { viewModel.searchField },
             set: { viewModel.selectSearchField($0) }
         )
+    }
+
+    /// 상세 프레젠테이션 표시 상태와 책 선택 상태의 단일 바인딩
+    var isBookDetailPresented: Binding<Bool> {
+        Binding(
+            get: { selectedBookID != nil },
+            set: { isPresented in
+                if !isPresented {
+                    selectedBookID = nil
+                }
+            }
+        )
+    }
+
+    /// 현재 상세 프레젠테이션 대상 책 해석
+    var selectedBook: Book? {
+        guard let selectedBookID else { return nil }
+        return viewModel.books.first { $0.id == selectedBookID }
+    }
+
+    /// 선택 책과 인접 책의 수평 상세 시트 조합
+    @ViewBuilder
+    var bookDetailPresentation: some View {
+        if let book = selectedBook {
+            BookDetailPresentationView(
+                books: viewModel.books,
+                initialBookID: book.id,
+                userID: userID,
+                services: services,
+                isWishlisted: { pageBook in
+                    viewModel.isWishlisted(pageBook)
+                },
+                isWishlistUpdating: { pageBook in
+                    viewModel.isUpdatingWishlist(pageBook)
+                },
+                onToggleWishlist: { pageBook in
+                    Task {
+                        await viewModel.toggleWishlist(for: pageBook)
+                    }
+                },
+                onStartExchangeReading: { _ in },
+                onShowAllReviews: { _ in },
+                onVisibleBookChange: { bookID in
+                    selectedBookID = bookID
+                },
+                onDismiss: clearSelection
+            )
+        }
+    }
+
+    /// 상세 프레젠테이션 종료 후 카드 선택 상태 해제
+    func clearSelection() {
+        withAnimation(.easeInOut) {
+            selectedBookID = nil
+        }
     }
 
     enum Layout {
