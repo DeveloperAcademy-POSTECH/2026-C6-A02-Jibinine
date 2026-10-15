@@ -56,9 +56,8 @@ struct RoomCardView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(Color.iconAccentMuted)
+                    .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
                     .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
                 statusBadge
             }
         }

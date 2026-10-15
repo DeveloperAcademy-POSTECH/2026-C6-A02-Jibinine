@@ -9,7 +9,14 @@ import Foundation
 
 /// 카드 Preview 전용 데이터. 실제 앱의 기본 데이터로 사용하지 않는다.
 enum RoomCardPreviewData {
-    static let reading = make(room: .mockReading, book: Book.mocks[0], memberCount: 4, overallProgress: 0.25, myProgress: 0.4)
+    static let reading = make(
+        room: .mockReading,
+        book: Book.mocks[0],
+        memberCount: 4,
+        overallProgress: 0.25,
+        myProgress: 0.4,
+        hasUnreadNotifications: true
+    )
     static let finished = make(
         room: .mockFinished,
         book: Book.mocks[2],
@@ -37,7 +44,8 @@ enum RoomCardPreviewData {
         myProgress: Double,
         roomName: String? = nil,
         bookTitle: String? = nil,
-        characters: [RoomCardCharacter] = RoomCardCharacter.allCases
+        characters: [RoomCardCharacter] = RoomCardCharacter.allCases,
+        hasUnreadNotifications: Bool = false
     ) -> RoomCardDisplayData {
         RoomCardDisplayData(
             id: room.id,
@@ -52,7 +60,8 @@ enum RoomCardPreviewData {
             overallProgress: overallProgress,
             myProgress: myProgress,
             readButtonTitle: room.status == .reading ? "책 이어 읽기" : "책 읽기",
-            myMemberId: AppUser.mocks.first?.id
+            myMemberId: AppUser.mocks.first?.id,
+            hasUnreadNotifications: hasUnreadNotifications
         )
     }
 }

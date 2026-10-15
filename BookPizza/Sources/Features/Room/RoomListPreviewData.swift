@@ -26,7 +26,8 @@ enum RoomListPreviewData {
             overallProgress: card.overallProgress,
             myProgress: card.myProgress,
             readButtonTitle: card.readButtonTitle,
-            myMemberId: card.myMemberId
+            myMemberId: card.myMemberId,
+            hasUnreadNotifications: card.hasUnreadNotifications
         )
     }()
 }
