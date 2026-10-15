@@ -22,9 +22,7 @@ struct MainTabView: View {
             }
 
             Tab(value: AppTab.exchange) {
-                NavigationStack {
-                    RoomListView()
-                }
+                RoomNavigationView()
             } label: {
                 tabLabel(.exchange)
             }
