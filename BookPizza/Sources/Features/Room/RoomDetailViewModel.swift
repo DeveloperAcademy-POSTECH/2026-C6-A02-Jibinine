@@ -1,0 +1,95 @@
+//
+//  RoomDetailViewModel.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/15/26.
+//
+
+import Foundation
+import Observation
+
+/// 방 상세의 표시 정보를 보관하고 완독·리뷰 상태, 날짜 문구와 참여자 진도를 구성한다.
+@MainActor
+@Observable
+final class RoomDetailViewModel {
+    private(set) var detail: RoomDetailDisplayData
+
+    var readingPeriodText: String {
+        if isRoomFinished {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "ko_KR")
+            formatter.calendar = Calendar(identifier: .gregorian)
+            formatter.dateFormat = "yyyy/M/d"
+            let start = formatter.string(from: detail.startDate)
+            guard let endDate = detail.endDate else { return "\(start) ~ 종료일 확인 중" }
+            if formatter.calendar.isDate(detail.startDate, equalTo: endDate, toGranularity: .year) {
+                formatter.dateFormat = "M/d"
+            }
+            return "\(start)~\(formatter.string(from: endDate))"
+        }
+
+        let startDate = detail.startDate.formatted(
+            .dateTime.year().month(.wide).day().locale(Locale(identifier: "ko_KR"))
+        )
+        return "\(startDate)부터 읽는 중"
+    }
+
+    var isRoomFinished: Bool { detail.status == .finished }
+
+    var isMyReadingFinished: Bool { myMember?.finishedAt != nil }
+
+    var readButtonTitle: String { isMyReadingFinished ? "책 읽기" : "책 이어읽기" }
+
+    var hasReviewedBook: Bool {
+        guard let userId = myMember?.userId else { return false }
+        return detail.reviews.contains { $0.userId == userId && $0.bookId == detail.bookId }
+    }
+
+    var showsReviewButton: Bool { isMyReadingFinished && !hasReviewedBook }
+
+    var showsProgress: Bool { !isRoomFinished }
+
+    /// 대화 작성·댓글 작성 중 더 최근에 활동한 순서로 현재 방의 대화를 최대 3개 표시한다.
+    var discussionPreviews: [RoomDiscussionDisplayData] {
+        Array(detail.discussions
+            .filter { $0.roomId == detail.id }
+            .sorted { lhs, rhs in
+                let leftDate = max(lhs.createdAt, lhs.lastCommentAt ?? lhs.createdAt)
+                let rightDate = max(rhs.createdAt, rhs.lastCommentAt ?? rhs.createdAt)
+                return leftDate == rightDate ? lhs.id < rhs.id : leftDate > rightDate
+            }
+            .prefix(3))
+    }
+
+    var myMember: RoomDetailDisplayData.Member? {
+        guard let myMemberId = detail.myMemberId else { return nil }
+        return detail.members.first { $0.id == myMemberId }
+    }
+
+    var myProgress: Double? {
+        myMember.flatMap { progress(for: $0) }
+    }
+
+    /// 같은 책을 읽는 참여자들의 개인 진도율 평균. 정보가 없으면 0%로 단정하지 않는다.
+    var overallProgress: Double? {
+        let values = detail.members.compactMap { progress(for: $0) }
+        guard !values.isEmpty else { return nil }
+        return values.reduce(0, +) / Double(values.count)
+    }
+
+    func progress(for member: RoomDetailDisplayData.Member) -> Double? {
+        guard detail.pageCount > 0 else { return nil }
+        let value = Double(member.currentPage) / Double(detail.pageCount)
+        return min(max(value, 0), 1)
+    }
+
+    // TODO: Service 연결 시 방 ID로 조회한 방·책 정보를 표시 데이터로 변환해 주입한다.
+    init(detail: RoomDetailDisplayData) {
+        self.detail = detail
+    }
+
+    // TODO: Service 조회·리뷰 작성 후 최신 표시 정보를 다시 주입한다.
+    func updateDetail(_ detail: RoomDetailDisplayData) {
+        self.detail = detail
+    }
+}

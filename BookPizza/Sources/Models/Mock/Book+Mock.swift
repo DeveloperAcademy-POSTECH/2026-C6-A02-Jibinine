@@ -11,6 +11,14 @@ import Foundation
 nonisolated extension Book {
     static let mock = mocks[0]
 
+    /// Mock 책 ID와 Asset Catalog 표지 이름의 연결
+    static let mockCoverAssetNames: [Book.ID: String] = [
+        "book-1": "book-1",
+        "book-2": "book-2",
+        "book-3": "book-3",
+        "book-4": "book-4"
+    ]
+
     static let mocks: [Book] = [
         Book(
             id: "book-1",
