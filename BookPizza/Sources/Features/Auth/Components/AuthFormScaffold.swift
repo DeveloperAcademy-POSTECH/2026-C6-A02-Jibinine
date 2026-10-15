@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 회원가입·비밀번호 찾기·이메일 인증 화면 공통 레이아웃
+/// 회원가입·비밀번호 찾기·프로필 설정 화면 공통 레이아웃
 /// - 상단 큰 제목 + 내용 + 하단에 고정된 메인 버튼
 struct AuthFormScaffold<Content: View>: View {
     let title: String

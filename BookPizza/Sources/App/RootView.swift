@@ -20,13 +20,12 @@ struct RootView: View {
                 NavigationStack {
                     LoginView(viewModel: LoginViewModel(authService: session.services.auth))
                 }
-            case .needsEmailVerification(let authUser):
-                EmailVerificationView(
-                    viewModel: EmailVerificationViewModel(
-                        email: authUser.email ?? "",
-                        authService: session.services.auth
+            case .needsEmailVerification:
+                NavigationStack {
+                    EmailVerificationView(
+                        viewModel: EmailVerificationViewModel(authService: session.services.auth)
                     )
-                )
+                }
             case .needsProfile(let authUser):
                 NavigationStack {
                     ProfileSetupView(

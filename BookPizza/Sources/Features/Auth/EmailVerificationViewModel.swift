@@ -14,8 +14,6 @@ final class EmailVerificationViewModel {
     /// 재발송 대기 시간 (Firebase가 짧은 시간에 여러 번 보내는 것을 막음)
     static let resendInterval = 60
 
-    let email: String
-
     private(set) var isChecking = false
     /// 다시 보내기까지 남은 초 (0이면 보낼 수 있음)
     private(set) var resendCooldown = 0
@@ -25,8 +23,7 @@ final class EmailVerificationViewModel {
     private let authService: any AuthService
     private var cooldownTask: Task<Void, Never>?
 
-    init(email: String, authService: any AuthService) {
-        self.email = email
+    init(authService: any AuthService) {
         self.authService = authService
     }
 
@@ -63,7 +60,7 @@ final class EmailVerificationViewModel {
         }
     }
 
-    /// 다른 이메일로 가입하기: 방금 만든(인증 안 된) 계정을 지우고 처음으로
+    /// 뒤로가기(가입 취소): 방금 만든(인증 안 된) 계정을 지우고 처음으로
     /// - 삭제에 실패하면(오래된 로그인 등) 로그아웃만 한다.
     func discardAccount() async {
         do {

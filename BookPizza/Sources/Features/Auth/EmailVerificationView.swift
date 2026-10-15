@@ -8,7 +8,8 @@
 import SwiftUI
 
 /// 이메일 인증 대기 화면
-/// TODO: 디자이너 하이파이 나오면 레이아웃 교체 (지금은 임시 디자인)
+/// - 가운데: 안내 일러스트 + 문구
+/// - 하단: 인증 완료(메인) / 메일 재전송(보조) 버튼
 struct EmailVerificationView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
@@ -19,42 +20,36 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        AuthFormScaffold(
-            title: "이메일 인증",
-            buttonTitle: "인증 완료",
-            isLoading: viewModel.isChecking
-        ) {
-            Task { await check(showsMessage: true) }
-        } content: {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("\(viewModel.email)로 인증 메일을 보냈어요.")
-                    .font(Font.Pretendard.title2)
-                    .foregroundStyle(Color.textPrimary)
-                Text("메일함에서 인증 링크를 누른 뒤 '인증 완료'를 눌러 주세요.\n메일이 보이지 않으면 스팸함도 확인해 주세요.")
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textSecondary)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            Text("회원가입")
+                .font(Font.Pretendard.display)
+                .foregroundStyle(Color.textPrimary)
 
-            VStack(alignment: .leading, spacing: 16) {
+            Spacer(minLength: 24)
+            guideSection
+                .frame(maxWidth: .infinity)
+            Spacer(minLength: 24)
+        }
+        .padding(.horizontal, 32)
+        .padding(.top, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.surfaceCanvas)
+        .safeAreaInset(edge: .bottom) {
+            bottomButtons
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                // 뒤로가기 = 방금 만든(인증 안 된) 계정을 지우고 로그인 화면으로
                 Button {
-                    Task { await viewModel.resendMail() }
-                } label: {
-                    Text(viewModel.resendCooldown > 0
-                         ? "인증 메일 다시 보내기 (\(viewModel.resendCooldown)초)"
-                         : "인증 메일 다시 보내기")
-                }
-                .disabled(viewModel.resendCooldown > 0)
-                .foregroundStyle(viewModel.resendCooldown > 0 ? Color.textTertiary : Color.textAccent)
-
-                Button("다른 이메일로 가입하기") {
                     Task {
                         await viewModel.discardAccount()
                         await session.refresh() // → signedOut → 로그인 화면
                     }
+                } label: {
+                    Image(systemName: "chevron.left")
                 }
-                .foregroundStyle(Color.textSecondary)
+                .accessibilityLabel("회원가입 취소")
             }
-            .font(Font.Pretendard.headline)
         }
         .onAppear {
             viewModel.startCooldown()
@@ -78,6 +73,62 @@ struct EmailVerificationView: View {
         }
     }
 
+    // MARK: - 안내 (일러스트 + 문구)
+
+    private var guideSection: some View {
+        VStack(spacing: 20) {
+            Image("mail-pizza")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 130, height: 116)
+                .accessibilityHidden(true)
+
+            VStack(spacing: 8) {
+                Text("인증 이메일 전송 완료!")
+                    .font(Font.Pretendard.title)
+                    .foregroundStyle(Color.textPrimary)
+                Text("메일함의 링크를 눌러 이메일 인증을 완료해 주세요.")
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    // MARK: - 하단 버튼
+
+    private var bottomButtons: some View {
+        VStack(spacing: 12) {
+            Button {
+                Task { await check(showsMessage: true) }
+            } label: {
+                if viewModel.isChecking {
+                    ProgressView()
+                        .tint(Color.textOnAccent)
+                } else {
+                    Text("인증 완료")
+                }
+            }
+            .buttonStyle(.primary)
+            .disabled(viewModel.isChecking)
+
+            Button(
+                viewModel.resendCooldown > 0
+                    ? "메일 재전송 (\(viewModel.resendCooldown)초)"
+                    : "메일 재전송"
+            ) {
+                Task { await viewModel.resendMail() }
+            }
+            .buttonStyle(.secondary)
+            .disabled(viewModel.resendCooldown > 0)
+        }
+        .padding(.horizontal, 32)
+        .padding(.bottom, 12)
+        .background(Color.surfaceCanvas)
+    }
+
+    // MARK: - Private
+
     private func check(showsMessage: Bool) async {
         if await viewModel.checkVerification(showsMessage: showsMessage) {
             await session.refresh() // → needsProfile → 프로필 설정 화면
@@ -87,8 +138,10 @@ struct EmailVerificationView: View {
 
 #Preview {
     let services = AppServices.mock
-    EmailVerificationView(
-        viewModel: EmailVerificationViewModel(email: "test@bookpizza.com", authService: services.auth)
-    )
+    NavigationStack {
+        EmailVerificationView(
+            viewModel: EmailVerificationViewModel(authService: services.auth)
+        )
+    }
     .environment(SessionStore(services: services))
 }
