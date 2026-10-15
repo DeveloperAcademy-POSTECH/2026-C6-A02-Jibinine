@@ -17,6 +17,8 @@ struct RoomDetailView: View {
     private let onOpenBook: (String) -> Void
     private let onOpenSettings: (String) -> Void
     private let onWriteReview: (String) -> Void
+    private let onOpenAllDiscussions: (String) -> Void
+    private let onOpenDiscussion: (String, Int) -> Void
 
     init(
         viewModel: RoomDetailViewModel,
@@ -24,7 +26,9 @@ struct RoomDetailView: View {
         onReadBook: @escaping (String) -> Void,
         onOpenBook: @escaping (String) -> Void,
         onOpenSettings: @escaping (String) -> Void,
-        onWriteReview: @escaping (String) -> Void
+        onWriteReview: @escaping (String) -> Void,
+        onOpenAllDiscussions: @escaping (String) -> Void,
+        onOpenDiscussion: @escaping (String, Int) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
@@ -32,6 +36,8 @@ struct RoomDetailView: View {
         self.onOpenBook = onOpenBook
         self.onOpenSettings = onOpenSettings
         self.onWriteReview = onWriteReview
+        self.onOpenAllDiscussions = onOpenAllDiscussions
+        self.onOpenDiscussion = onOpenDiscussion
     }
 
     var body: some View {
@@ -51,18 +57,24 @@ struct RoomDetailView: View {
                     onWriteReview: { onWriteReview(viewModel.detail.bookId) }
                 )
 
-                RoomParticipantsView(
-                    roomId: viewModel.detail.id,
-                    members: viewModel.detail.members,
-                    overallProgress: viewModel.overallProgress,
-                    myProgress: viewModel.myProgress,
-                    myCharacter: viewModel.myMember?.character,
-                    showsProgress: viewModel.showsProgress,
-                    progressForMember: { viewModel.progress(for: $0) }
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .top, spacing: 16) {
+                    RoomParticipantsView(
+                        roomId: viewModel.detail.id,
+                        members: viewModel.detail.members,
+                        overallProgress: viewModel.overallProgress,
+                        myProgress: viewModel.myProgress,
+                        myCharacter: viewModel.myMember?.character,
+                        showsProgress: viewModel.showsProgress,
+                        progressForMember: { viewModel.progress(for: $0) }
+                    )
 
-                // TODO: 오른쪽 대화의 장 영역은 해당 UI 작업에서 추가한다.
+                    RoomDiscussionsView(
+                        discussions: viewModel.discussionPreviews,
+                        // TODO: 대화의 장 전체보기·상세 화면이 준비되면 호출하는 쪽에서 연결한다.
+                        onOpenAllDiscussions: { onOpenAllDiscussions(viewModel.detail.id) },
+                        onOpenDiscussion: { onOpenDiscussion($0.id, $0.page) }
+                    )
+                }
             }
             .padding(.horizontal, 32)
             .padding(.vertical, 32)
@@ -116,6 +128,7 @@ struct RoomDetailView: View {
 private struct RoomDetailPreview: View {
     @State private var scenario = RoomDetailPreviewData.Scenario.reading
     @State private var viewModel = RoomDetailViewModel(detail: RoomDetailPreviewData.reading)
+    @State private var showsEmptyDiscussions = false
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -130,26 +143,39 @@ private struct RoomDetailPreview: View {
                     onReadBook: { _ in },
                     onOpenBook: { _ in },
                     onOpenSettings: { _ in },
-                    onWriteReview: { _ in }
+                    onWriteReview: { _ in },
+                    onOpenAllDiscussions: { _ in },
+                    onOpenDiscussion: { _, _ in }
                 )
             }
 
             // 실제 화면 밖에 두는 Preview 전용 상태 선택 메뉴.
-            Menu {
-                Picker("Preview 상태", selection: $scenario) {
-                    ForEach(RoomDetailPreviewData.Scenario.allCases) { scenario in
-                        Text(scenario.rawValue).tag(scenario)
+            HStack(spacing: 20) {
+                Menu {
+                    Picker("Preview 상태", selection: $scenario) {
+                        ForEach(RoomDetailPreviewData.Scenario.allCases) { scenario in
+                            Text(scenario.rawValue).tag(scenario)
+                        }
                     }
+                } label: {
+                    Text("Preview 상태: \(scenario.rawValue)")
                 }
-            } label: {
-                Text("Preview 상태: \(scenario.rawValue)")
-                    .font(Font.Pretendard.caption)
+
+                Toggle("대화 없는 상태", isOn: $showsEmptyDiscussions)
+                    .fixedSize()
             }
+            .font(Font.Pretendard.caption)
             .padding(12)
         }
-        .onChange(of: scenario) { _, scenario in
-            viewModel.updateDetail(RoomDetailPreviewData.detail(for: scenario))
-        }
+        .onChange(of: scenario) { _, _ in updatePreview() }
+        .onChange(of: showsEmptyDiscussions) { _, _ in updatePreview() }
+    }
+
+    private func updatePreview() {
+        viewModel.updateDetail(RoomDetailPreviewData.detail(
+            for: scenario,
+            discussions: showsEmptyDiscussions ? [] : nil
+        ))
     }
 }
 

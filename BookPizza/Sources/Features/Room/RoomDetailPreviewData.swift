@@ -48,13 +48,17 @@ enum RoomDetailPreviewData {
             pageCount: book.pageCount,
             members: members,
             myMemberId: Participant.makeId(roomId: room.id, userId: AppUser.mock.id),
-            reviews: []
+            reviews: [],
+            discussions: makeDiscussions(roomId: room.id)
         )
     }()
 
     static let readingCoverAssetName = Book.mockCoverAssetNames[reading.bookId]
 
-    static func detail(for scenario: Scenario) -> RoomDetailDisplayData {
+    static func detail(
+        for scenario: Scenario,
+        discussions: [RoomDiscussionDisplayData]? = nil
+    ) -> RoomDetailDisplayData {
         let base = reading
         let allFinished = scenario == .allFinished || scenario == .allReviewed
         let reviewed = scenario == .personallyReviewed || scenario == .allReviewed
@@ -95,7 +99,38 @@ enum RoomDetailPreviewData {
             pageCount: base.pageCount,
             members: members,
             myMemberId: base.myMemberId,
-            reviews: reviews
+            reviews: reviews,
+            discussions: discussions ?? base.discussions
         )
+    }
+
+    private static func makeDiscussions(roomId: String) -> [RoomDiscussionDisplayData] {
+        let titles = [
+            "주인공이 마지막에 내린 선택에 대해 어떻게 생각하나요?",
+            "가장 기억에 남는 장면은 어디인가요?",
+            "다른 결말이었다면 이야기가 어떻게 달라졌을까요?",
+            "책을 읽기 전에 기대했던 이야기"
+        ]
+        let pages = [182, 120, 64, 1]
+        let characters: [RoomCardCharacter] = [.basil, .mushroom, .tomato, .olive]
+        let votes: [Int?] = [nil, 4, 0, nil]
+        let comments = [20, 8, 3, 2]
+        let lastCommentDates: [Date?] = [nil, .mock(2026, 1, 11), .mock(2026, 1, 10), nil]
+        let discussions = titles.enumerated().map { index, title in
+            RoomDiscussionDisplayData(
+                id: "discussion-\(index + 1)",
+                roomId: roomId,
+                authorName: AppUser.mocks[index].nickname,
+                authorCharacter: characters[index],
+                title: title,
+                page: pages[index],
+                voteCount: votes[index],
+                commentCount: comments[index],
+                createdAt: .mock(2026, 1, 9 - index),
+                lastCommentAt: lastCommentDates[index]
+            )
+        }
+        // 댓글이 달린 예전 대화도 최근 활동순으로 올라오는 예시.
+        return [discussions[2], discussions[0], discussions[3], discussions[1]]
     }
 }

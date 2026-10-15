@@ -49,6 +49,18 @@ final class RoomDetailViewModel {
 
     var showsProgress: Bool { !isRoomFinished }
 
+    /// 대화 작성·댓글 작성 중 더 최근에 활동한 순서로 현재 방의 대화를 최대 3개 표시한다.
+    var discussionPreviews: [RoomDiscussionDisplayData] {
+        Array(detail.discussions
+            .filter { $0.roomId == detail.id }
+            .sorted { lhs, rhs in
+                let leftDate = max(lhs.createdAt, lhs.lastCommentAt ?? lhs.createdAt)
+                let rightDate = max(rhs.createdAt, rhs.lastCommentAt ?? rhs.createdAt)
+                return leftDate == rightDate ? lhs.id < rhs.id : leftDate > rightDate
+            }
+            .prefix(3))
+    }
+
     var myMember: RoomDetailDisplayData.Member? {
         guard let myMemberId = detail.myMemberId else { return nil }
         return detail.members.first { $0.id == myMemberId }
