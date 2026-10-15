@@ -13,6 +13,8 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     let name: String
     /// 참여자 입장일이 아닌 방 생성일 = 교환독서 시작일.
     let startDate: Date
+    let status: RoomStatus
+    let endDate: Date?
     let bookId: String
     let bookTitle: String
     let bookSubtitle: String
@@ -22,13 +24,18 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     let members: [Member]
     /// members의 id 중 현재 사용자에 해당하는 참여자 ID.
     let myMemberId: String?
+    /// 리뷰 작성 여부는 방 ID가 아닌 현재 사용자 ID + 책 ID로 판단한다.
+    let reviews: [Review]
 
     nonisolated struct Member: Identifiable {
         let id: String
+        let userId: String
         let nickname: String
         /// 이 방에서 선택한 캐릭터. 저장 모델의 색상과 임의로 대응시키지 않는다.
         let character: RoomCardCharacter?
         /// 이 참여자가 마지막으로 읽은 페이지.
         let currentPage: Int
+        /// Participant.finishedAt과 동일하게 명시적인 완독 처리 시각을 사용한다.
+        let finishedAt: Date?
     }
 }

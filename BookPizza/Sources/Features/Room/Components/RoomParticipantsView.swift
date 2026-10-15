@@ -14,6 +14,7 @@ struct RoomParticipantsView: View {
     let overallProgress: Double?
     let myProgress: Double?
     let myCharacter: RoomCardCharacter?
+    let showsProgress: Bool
     let progressForMember: (RoomDetailDisplayData.Member) -> Double?
 
     var body: some View {
@@ -48,20 +49,22 @@ struct RoomParticipantsView: View {
                 }
             }
 
-            HStack(spacing: 16) {
-                RoomProgressView(
-                    roomId: roomId,
-                    toppings: members.compactMap(\.character),
-                    title: "전체 진도",
-                    progress: overallProgress
-                )
+            if showsProgress {
+                HStack(spacing: 16) {
+                    RoomProgressView(
+                        roomId: roomId,
+                        toppings: members.compactMap(\.character),
+                        title: "전체 진도",
+                        progress: overallProgress
+                    )
 
-                RoomProgressView(
-                    roomId: roomId,
-                    toppings: myCharacter.map { [$0] } ?? [],
-                    title: "내 진도",
-                    progress: myProgress
-                )
+                    RoomProgressView(
+                        roomId: roomId,
+                        toppings: myCharacter.map { [$0] } ?? [],
+                        title: "내 진도",
+                        progress: myProgress
+                    )
+                }
             }
         }
         .frame(width: 192, alignment: .leading)

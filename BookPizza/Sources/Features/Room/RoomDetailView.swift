@@ -16,19 +16,22 @@ struct RoomDetailView: View {
     private let onReadBook: (String) -> Void
     private let onOpenBook: (String) -> Void
     private let onOpenSettings: (String) -> Void
+    private let onWriteReview: (String) -> Void
 
     init(
         viewModel: RoomDetailViewModel,
         coverAssetName: String? = nil,
         onReadBook: @escaping (String) -> Void,
         onOpenBook: @escaping (String) -> Void,
-        onOpenSettings: @escaping (String) -> Void
+        onOpenSettings: @escaping (String) -> Void,
+        onWriteReview: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
         self.onReadBook = onReadBook
         self.onOpenBook = onOpenBook
         self.onOpenSettings = onOpenSettings
+        self.onWriteReview = onWriteReview
     }
 
     var body: some View {
@@ -37,10 +40,15 @@ struct RoomDetailView: View {
                 RoomDetailHeaderView(
                     data: viewModel.detail,
                     readingPeriodText: viewModel.readingPeriodText,
+                    readButtonTitle: viewModel.readButtonTitle,
+                    isRoomFinished: viewModel.isRoomFinished,
+                    showsReviewButton: viewModel.showsReviewButton,
                     coverAssetName: coverAssetName,
                     // TODO: 읽는 중·책 상세 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
                     onReadBook: { onReadBook(viewModel.detail.id) },
-                    onOpenBook: { onOpenBook(viewModel.detail.bookId) }
+                    onOpenBook: { onOpenBook(viewModel.detail.bookId) },
+                    // TODO: 개인 책 리뷰 작성 화면이 준비되면 책 ID로 연결한다.
+                    onWriteReview: { onWriteReview(viewModel.detail.bookId) }
                 )
 
                 RoomParticipantsView(
@@ -49,6 +57,7 @@ struct RoomDetailView: View {
                     overallProgress: viewModel.overallProgress,
                     myProgress: viewModel.myProgress,
                     myCharacter: viewModel.myMember?.character,
+                    showsProgress: viewModel.showsProgress,
                     progressForMember: { viewModel.progress(for: $0) }
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,6 +114,7 @@ struct RoomDetailView: View {
 }
 
 private struct RoomDetailPreview: View {
+    @State private var scenario = RoomDetailPreviewData.Scenario.reading
     @State private var viewModel = RoomDetailViewModel(detail: RoomDetailPreviewData.reading)
 
     init() {
@@ -112,14 +122,33 @@ private struct RoomDetailPreview: View {
     }
 
     var body: some View {
-        NavigationStack {
-            RoomDetailView(
-                viewModel: viewModel,
-                coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
-                onReadBook: { _ in },
-                onOpenBook: { _ in },
-                onOpenSettings: { _ in }
-            )
+        VStack(spacing: 0) {
+            NavigationStack {
+                RoomDetailView(
+                    viewModel: viewModel,
+                    coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
+                    onReadBook: { _ in },
+                    onOpenBook: { _ in },
+                    onOpenSettings: { _ in },
+                    onWriteReview: { _ in }
+                )
+            }
+
+            // 실제 화면 밖에 두는 Preview 전용 상태 선택 메뉴.
+            Menu {
+                Picker("Preview 상태", selection: $scenario) {
+                    ForEach(RoomDetailPreviewData.Scenario.allCases) { scenario in
+                        Text(scenario.rawValue).tag(scenario)
+                    }
+                }
+            } label: {
+                Text("Preview 상태: \(scenario.rawValue)")
+                    .font(Font.Pretendard.caption)
+            }
+            .padding(12)
+        }
+        .onChange(of: scenario) { _, scenario in
+            viewModel.updateDetail(RoomDetailPreviewData.detail(for: scenario))
         }
     }
 }

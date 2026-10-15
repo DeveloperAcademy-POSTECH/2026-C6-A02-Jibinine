@@ -8,18 +8,46 @@
 import Foundation
 import Observation
 
-/// 방 상세의 표시 정보를 보관하고 날짜 문구와 참여자 진도를 구성한다.
+/// 방 상세의 표시 정보를 보관하고 완독·리뷰 상태, 날짜 문구와 참여자 진도를 구성한다.
 @MainActor
 @Observable
 final class RoomDetailViewModel {
     private(set) var detail: RoomDetailDisplayData
 
     var readingPeriodText: String {
+        if isRoomFinished {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "ko_KR")
+            formatter.calendar = Calendar(identifier: .gregorian)
+            formatter.dateFormat = "yyyy/M/d"
+            let start = formatter.string(from: detail.startDate)
+            guard let endDate = detail.endDate else { return "\(start) ~ 종료일 확인 중" }
+            if formatter.calendar.isDate(detail.startDate, equalTo: endDate, toGranularity: .year) {
+                formatter.dateFormat = "M/d"
+            }
+            return "\(start)~\(formatter.string(from: endDate))"
+        }
+
         let startDate = detail.startDate.formatted(
             .dateTime.year().month(.wide).day().locale(Locale(identifier: "ko_KR"))
         )
         return "\(startDate)부터 읽는 중"
     }
+
+    var isRoomFinished: Bool { detail.status == .finished }
+
+    var isMyReadingFinished: Bool { myMember?.finishedAt != nil }
+
+    var readButtonTitle: String { isMyReadingFinished ? "책 읽기" : "책 이어읽기" }
+
+    var hasReviewedBook: Bool {
+        guard let userId = myMember?.userId else { return false }
+        return detail.reviews.contains { $0.userId == userId && $0.bookId == detail.bookId }
+    }
+
+    var showsReviewButton: Bool { isMyReadingFinished && !hasReviewedBook }
+
+    var showsProgress: Bool { !isRoomFinished }
 
     var myMember: RoomDetailDisplayData.Member? {
         guard let myMemberId = detail.myMemberId else { return nil }
@@ -45,6 +73,11 @@ final class RoomDetailViewModel {
 
     // TODO: Service 연결 시 방 ID로 조회한 방·책 정보를 표시 데이터로 변환해 주입한다.
     init(detail: RoomDetailDisplayData) {
+        self.detail = detail
+    }
+
+    // TODO: Service 조회·리뷰 작성 후 최신 표시 정보를 다시 주입한다.
+    func updateDetail(_ detail: RoomDetailDisplayData) {
         self.detail = detail
     }
 }

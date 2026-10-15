@@ -7,13 +7,17 @@
 
 import SwiftUI
 
-/// 방 상세 상단의 책 표지, 방·책 정보, 화덕과 읽기 버튼.
+/// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
     let data: RoomDetailDisplayData
     let readingPeriodText: String
+    let readButtonTitle: String
+    let isRoomFinished: Bool
+    let showsReviewButton: Bool
     let coverAssetName: String?
     let onReadBook: () -> Void
     let onOpenBook: () -> Void
+    let onWriteReview: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
@@ -24,17 +28,46 @@ struct RoomDetailHeaderView: View {
                     roomAndBookInformation
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Image("firepot-pizza")
-                        .renderingMode(.original)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 183.26, height: 130)
+                    pizzaIllustration
                 }
                 .frame(minHeight: 130, alignment: .top)
 
-                readButton
+                HStack(spacing: 16) {
+                    readButton
+                        .frame(maxWidth: showsReviewButton ? 140 : .infinity)
+
+                    if showsReviewButton {
+                        reviewButton
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private var pizzaIllustration: some View {
+        if isRoomFinished {
+            ZStack(alignment: .topLeading) {
+                // plate 에셋에는 손잡이까지 포함된다. Figma 원형 영역 밖의 손잡이도 보존한다.
+                Image("plate")
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 144.97, height: 146.73)
+                    .offset(x: -18.61)
+
+                RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
+                    .frame(width: 104, height: 104)
+                    .offset(x: 12.8, y: 9.53)
+            }
+            .frame(width: 130, height: 123.07, alignment: .topLeading)
+        } else {
+            Image("firepot-pizza")
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 183.26, height: 130)
         }
     }
 
@@ -124,8 +157,30 @@ struct RoomDetailHeaderView: View {
                     .scaledToFit()
                     .frame(width: 24, height: 24)
 
-                // TODO: 개인 완독 상태에 따른 문구와 리뷰 버튼은 상태 분기 작업에서 추가한다.
-                Text("책 이어읽기")
+                Text(readButtonTitle)
+                    .font(Font.Pretendard.headline)
+            }
+            .foregroundStyle(Color.textOnAccent)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(
+                showsReviewButton ? Color.actionSecondaryBackground : Color.actionPrimaryBackground,
+                in: RoundedRectangle(cornerRadius: 16)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var reviewButton: some View {
+        Button(action: onWriteReview) {
+            HStack(spacing: 10) {
+                Image("pen")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+
+                Text("완독 리뷰 남기기")
                     .font(Font.Pretendard.headline)
             }
             .foregroundStyle(Color.textOnAccent)
