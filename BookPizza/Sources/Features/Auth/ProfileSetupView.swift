@@ -32,9 +32,6 @@ struct ProfileSetupView: View {
                 AuthTextField(placeholder: "닉네임 (최대 5자)", text: $viewModel.nickname)
                     .textContentType(.name)
             }
-
-            readingStyleSection
-                .padding(.top, 18) // 섹션 간격 50 (기본 간격 32 + 18)
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -57,29 +54,6 @@ struct ProfileSetupView: View {
             Button("확인", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
-        }
-    }
-
-    // MARK: - 독서 스타일
-
-    private var readingStyleSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("독서 스타일을 선택해 주세요.")
-                    .font(Font.Pretendard.title2)
-                    .foregroundStyle(Color.textPrimary)
-                Text("나중에 설정에서 변경할 수 있어요.")
-                    .font(Font.Pretendard.caption)
-                    .foregroundStyle(Color.textSecondary)
-            }
-
-            HStack(spacing: 16) {
-                ForEach(ReadingSpeed.allCases, id: \.self) { speed in
-                    ReadingStyleCard(speed: speed, isSelected: viewModel.selectedSpeed == speed) {
-                        viewModel.selectedSpeed = speed
-                    }
-                }
-            }
         }
     }
 

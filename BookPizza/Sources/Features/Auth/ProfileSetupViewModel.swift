@@ -23,7 +23,6 @@ final class ProfileSetupViewModel {
             }
         }
     }
-    var selectedSpeed: ReadingSpeed?
 
     // MARK: - 상태
 
@@ -32,7 +31,7 @@ final class ProfileSetupViewModel {
 
     /// "회원가입 완료" 버튼 활성화 조건
     var canComplete: Bool {
-        !trimmedNickname.isEmpty && selectedSpeed != nil && !isLoading
+        !trimmedNickname.isEmpty && !isLoading
     }
 
     private var trimmedNickname: String {
@@ -52,7 +51,7 @@ final class ProfileSetupViewModel {
 
     /// AppUser를 Firestore에 저장. 성공하면 true (화면에서 session.refresh() 호출 → 메인 탭으로)
     func complete() async -> Bool {
-        guard canComplete, let selectedSpeed else { return false }
+        guard canComplete else { return false }
         isLoading = true
         // true로 켜는 이유:
         // 1. 로딩 표시
@@ -69,7 +68,6 @@ final class ProfileSetupViewModel {
         let user = AppUser(
             id: userId,
             nickname: trimmedNickname,
-            readingSpeed: selectedSpeed,
             wishlistBookIds: [],
             isNotificationEnabled: true
         )
