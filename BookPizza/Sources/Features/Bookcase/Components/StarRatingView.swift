@@ -8,16 +8,29 @@ import SwiftUI
 /// 0.5점 단위의 별점 시각화
 struct StarRatingView: View {
     let rating: Double?
+    private let starSize: CGFloat
+    private let spacing: CGFloat
+
+    /// 사용 위치별 별 크기와 간격 구성
+    init(
+        rating: Double?,
+        starSize: CGFloat = Layout.defaultStarSize,
+        spacing: CGFloat = Layout.defaultSpacing
+    ) {
+        self.rating = rating
+        self.starSize = starSize
+        self.spacing = spacing
+    }
 
     var body: some View {
-        HStack(spacing: Layout.spacing) {
+        HStack(spacing: spacing) {
             ForEach(0..<Layout.starCount, id: \.self) { index in
                 Image(starAssetName(at: index))
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
-                    .frame(width: Layout.starSize, height: Layout.starSize)
+                    .frame(width: starSize, height: starSize)
             }
         }
         .accessibilityLabel(accessibilityDescription)
@@ -57,9 +70,9 @@ private extension StarRatingView {
 
 private extension StarRatingView {
     enum Layout {
-        static let spacing: CGFloat = 2.5
+        static let defaultSpacing: CGFloat = 2.5
         static let starCount = 5
-        static let starSize: CGFloat = 20
+        static let defaultStarSize: CGFloat = 20
     }
 }
 

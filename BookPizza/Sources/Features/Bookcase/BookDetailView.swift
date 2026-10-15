@@ -14,6 +14,7 @@ struct BookDetailView: View {
     let isWishlistUpdating: Bool
     let onToggleWishlist: () -> Void
     let onStartExchangeReading: () -> Void
+    let onShowAllReviews: () -> Void
 
     /// 실제 표지 URL과 Preview 에셋을 분리한 상세 화면 입력 구성
     init(
@@ -22,7 +23,8 @@ struct BookDetailView: View {
         isWishlisted: Bool,
         isWishlistUpdating: Bool,
         onToggleWishlist: @escaping () -> Void,
-        onStartExchangeReading: @escaping () -> Void
+        onStartExchangeReading: @escaping () -> Void,
+        onShowAllReviews: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
@@ -30,6 +32,7 @@ struct BookDetailView: View {
         self.isWishlistUpdating = isWishlistUpdating
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
+        self.onShowAllReviews = onShowAllReviews
     }
 
     var body: some View {
@@ -48,6 +51,15 @@ struct BookDetailView: View {
                 )
 
                 BookDescriptionView(summary: viewModel.book.summary)
+
+                BookReviewSectionView(
+                    reviewItems: viewModel.reviewItems,
+                    loadState: viewModel.loadState,
+                    onRetry: {
+                        await viewModel.retryLoading()
+                    },
+                    onShowAllReviews: onShowAllReviews
+                )
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.vertical, Layout.verticalPadding)
@@ -73,8 +85,9 @@ private extension BookDetailView {
     @Previewable @State var isWishlisted = true
 
     let services = AppServices.mock
+    let previewBook = Book.mocks[1]
     let viewModel = BookDetailViewModel(
-        book: .mock,
+        book: previewBook,
         userID: AppUser.mock.id,
         reviewService: services.review,
         userService: services.user,
@@ -84,11 +97,12 @@ private extension BookDetailView {
     NavigationStack {
         BookDetailView(
             viewModel: viewModel,
-            coverAssetName: Book.mockCoverAssetNames[Book.mock.id],
+            coverAssetName: Book.mockCoverAssetNames[previewBook.id],
             isWishlisted: isWishlisted,
             isWishlistUpdating: false,
             onToggleWishlist: { isWishlisted.toggle() },
-            onStartExchangeReading: {}
+            onStartExchangeReading: {},
+            onShowAllReviews: {}
         )
     }
 }
