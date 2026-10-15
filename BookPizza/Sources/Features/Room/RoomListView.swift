@@ -33,9 +33,9 @@ struct RoomListView: View {
         self.onJoinWithCode = onJoinWithCode
     }
 
-    /// 데이터 연결 전에도 기존 교환독서 탭에서 빈 목록으로 사용할 수 있다.
+    /// 데이터 연결 전 빈 목록을 단독으로 표시할 때 사용한다.
+    /// 목록 → 상세 이동이 필요한 진입점에서는 RoomNavigationView를 사용한다.
     init() {
-        // TODO: 로그인 사용자와 데이터 조회를 연결할 때 앱 진입점에서 ViewModel과 화면 이동을 주입한다.
         self.init(viewModel: RoomListViewModel(), onOpenRoom: { _ in }, onReadBook: { _ in })
     }
 
@@ -253,35 +253,39 @@ private struct RoomListPreview: View {
     }
 
     var body: some View {
-        NavigationStack {
-            RoomListView(
-                viewModel: viewModel,
-                onOpenRoom: { lastAction = "방 들어가기: \($0)" },
-                onReadBook: { lastAction = "책 읽기: \($0)" },
-                onCreateRoom: { lastAction = "새 방 만들기 선택" },
-                onJoinWithCode: { lastAction = "초대코드로 참여하기 선택" }
-            )
-            .safeAreaInset(edge: .bottom) {
-                HStack {
-                    Text(lastAction)
-                    Spacer()
-                    Menu("Preview 데이터") {
-                        Button("방 목록") { viewModel.updateCards(RoomListPreviewData.cards) }
-                        Button("완독 방 없는 목록") {
-                            viewModel.updateCards(RoomListPreviewData.cards.filter { $0.status != .finished })
-                        }
-                        Button("빈 목록") {
-                            viewModel.searchText = ""
-                            viewModel.selectedFilter = .all
-                            viewModel.updateCards([])
-                        }
+        RoomNavigationView(
+            listViewModel: viewModel,
+            detailForRoom: { RoomListPreviewData.detail(for: $0) },
+            coverAssetNameForBook: { Book.mockCoverAssetNames[$0] },
+            onReadBook: { lastAction = "책 읽기: \($0)" },
+            onOpenBook: { lastAction = "책 상세: \($0)" },
+            onOpenSettings: { lastAction = "방 설정: \($0)" },
+            onWriteReview: { lastAction = "책 리뷰: \($0)" },
+            onOpenAllDiscussions: { lastAction = "대화 전체보기: \($0)" },
+            onOpenDiscussion: { lastAction = "대화: \($0) · \($1)쪽" },
+            onCreateRoom: { lastAction = "새 방 만들기 선택" },
+            onJoinWithCode: { lastAction = "초대코드로 참여하기 선택" }
+        )
+        .safeAreaInset(edge: .bottom) {
+            HStack {
+                Text(lastAction)
+                Spacer()
+                Menu("Preview 데이터") {
+                    Button("방 목록") { viewModel.updateCards(RoomListPreviewData.cards) }
+                    Button("완독 방 없는 목록") {
+                        viewModel.updateCards(RoomListPreviewData.cards.filter { $0.status != .finished })
+                    }
+                    Button("빈 목록") {
+                        viewModel.searchText = ""
+                        viewModel.selectedFilter = .all
+                        viewModel.updateCards([])
                     }
                 }
-                .font(Font.Pretendard.caption)
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(.regularMaterial)
             }
+            .font(Font.Pretendard.caption)
+            .padding()
+            .frame(maxWidth: .infinity)
+            .background(.regularMaterial)
         }
     }
 }
