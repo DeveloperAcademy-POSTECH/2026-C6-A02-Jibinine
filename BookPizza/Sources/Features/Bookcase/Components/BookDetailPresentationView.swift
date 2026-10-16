@@ -288,7 +288,7 @@ private extension BookDetailPresentationView {
         static let minimumOuterMargin: CGFloat = 32
         static let minimumTopMargin: CGFloat = 64
         static let pageSpacing: CGFloat = 24
-        static let inactivePageOverlayOpacity: CGFloat = 0.5
+        static let inactivePageOverlayOpacity: CGFloat = 0.3 
         static let pageStateAnimationDuration: Double = 0.2
         static let sheetCornerRadius: CGFloat = 36
         static let headerHeight: CGFloat = 64
