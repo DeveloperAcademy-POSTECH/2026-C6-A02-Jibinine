@@ -25,10 +25,10 @@ struct BookSearchControlsView: View {
     /// 검색 아이콘과 입력창을 포함한 시스템 텍스트 필드
     private var searchFieldView: some View {
         HStack(spacing: Layout.searchContentSpacing) {
-            Image(systemName: "magnifyingglass")
-                .font(.body)
-                .foregroundStyle(Color.iconPrimary)
-                .accessibilityHidden(true)
+            Image("search")
+                .renderingMode(.template)
+                .scaledToFit()
+                .foregroundStyle(.accent)
 
             TextField(searchPrompt, text: $searchText)
                 .font(Font.Pretendard.body)
@@ -46,8 +46,10 @@ struct BookSearchControlsView: View {
     /// 검색 취소와 전체 목록 복원용 시스템 버튼
     private var cancelButton: some View {
         Button(action: cancelSearch) {
-            Image(systemName: "xmark")
-                .font(.title2)
+            Image("x")
+                .renderingMode(.template)
+                .scaledToFit()
+                .foregroundStyle(.accent)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
