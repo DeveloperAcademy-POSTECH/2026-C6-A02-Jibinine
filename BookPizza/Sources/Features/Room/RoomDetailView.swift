@@ -10,11 +10,13 @@ import SwiftUI
 /// 교환독서 방 상세. 표시 정보와 화면 이동 동작을 외부에서 주입받는다.
 struct RoomDetailView: View {
     @State private var viewModel: RoomDetailViewModel
+    @State private var selectedBookDetail: BookDetailSelection?
+    @State private var showsMissingUserAlert = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.services) private var services
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
-    private let onOpenBook: (String) -> Void
     private let onOpenSettings: (String) -> Void
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
@@ -24,7 +26,6 @@ struct RoomDetailView: View {
         viewModel: RoomDetailViewModel,
         coverAssetName: String? = nil,
         onReadBook: @escaping (String) -> Void,
-        onOpenBook: @escaping (String) -> Void,
         onOpenSettings: @escaping (String) -> Void,
         onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
@@ -33,7 +34,6 @@ struct RoomDetailView: View {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
         self.onReadBook = onReadBook
-        self.onOpenBook = onOpenBook
         self.onOpenSettings = onOpenSettings
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
@@ -50,9 +50,9 @@ struct RoomDetailView: View {
                     isRoomFinished: viewModel.isRoomFinished,
                     showsReviewButton: viewModel.showsReviewButton,
                     coverAssetName: coverAssetName,
-                    // TODO: 읽는 중·책 상세 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
+                    // TODO: 읽는 중 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
                     onReadBook: { onReadBook(viewModel.detail.id) },
-                    onOpenBook: { onOpenBook(viewModel.detail.bookId) },
+                    onOpenBook: openBookDetail,
                     // TODO: 개인 책 리뷰 작성 화면이 준비되면 책 ID로 연결한다.
                     onWriteReview: { onWriteReview(viewModel.detail.bookId) }
                 )
@@ -122,6 +122,29 @@ struct RoomDetailView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
+        .fullScreenCover(item: $selectedBookDetail) { selection in
+            RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
+                .presentationBackground(.clear)
+        }
+        .alert("사용자 정보를 확인할 수 없어요.", isPresented: $showsMissingUserAlert) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("방 정보를 다시 불러온 뒤 시도해 주세요.")
+        }
+    }
+
+    private struct BookDetailSelection: Identifiable {
+        let id: Book.ID
+        let userID: AppUser.ID
+    }
+
+    private func openBookDetail() {
+        // TODO: 방 Service 연결 시 로그인 사용자에 해당하는 myMemberId를 주입한다.
+        guard let userID = viewModel.myMember?.userId, !userID.isEmpty else {
+            showsMissingUserAlert = true
+            return
+        }
+        selectedBookDetail = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
     }
 }
 
@@ -141,7 +164,6 @@ private struct RoomDetailPreview: View {
                     viewModel: viewModel,
                     coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
                     onReadBook: { _ in },
-                    onOpenBook: { _ in },
                     onOpenSettings: { _ in },
                     onWriteReview: { _ in },
                     onOpenAllDiscussions: { _ in },
