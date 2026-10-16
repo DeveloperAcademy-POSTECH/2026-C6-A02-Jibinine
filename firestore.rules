@@ -1,0 +1,81 @@
+// BookPizza Firestore 보안 규칙
+// 적용 방법: Firebase 콘솔 → Firestore Database → 규칙 탭에 이 내용을 붙여넣고 [게시]
+// 이 파일은 버전 관리용 사본. 규칙을 바꾸면 콘솔과 이 파일을 같이 수정할 것
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // MARK: - 공통 함수
+
+    // 로그인한 사용자인지
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // 로그인한 사용자가 userId 본인인지
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 이 방의 참여자인지 (existsAfter: 같은 batch 안에서 방금 입장한 경우도 참여자로 인정)
+    function isParticipant(roomId) {
+      return isSignedIn()
+        && existsAfter(/databases/$(database)/documents/participants/$(roomId + '_' + request.auth.uid));
+    }
+
+    // 수정할 때 허용된 필드만 바뀌는지
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // MARK: - books: 읽기만 가능 (등록·수정은 콘솔에서)
+
+    match /books/{bookId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // MARK: - users: 누구나 읽기 (메이트 닉네임 표시), 쓰기는 본인만
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId) && request.resource.data.id == userId;
+      allow delete: if isOwner(userId);
+    }
+
+    // MARK: - rooms: 누구나 읽기 (초대 코드 검색), 생성은 방장 본인, 수정은 참여자만
+
+    match /rooms/{roomId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.id == roomId;
+      allow update: if isParticipant(roomId)
+        && onlyChanges(['name', 'status', 'endDate']);
+      allow delete: if false;
+    }
+
+    // MARK: - participants: 누구나 읽기, 입장·수정·나가기는 본인만
+
+    match /participants/{participantId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && participantId == request.resource.data.roomId + '_' + request.auth.uid
+        && existsAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId));
+      allow update: if isOwner(resource.data.userId)
+        && onlyChanges(['color', 'currentPage', 'finishedAt']);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    // MARK: - reviews: 누구나 읽기, 작성·수정·삭제는 본인만
+
+    match /reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+  }
+}
