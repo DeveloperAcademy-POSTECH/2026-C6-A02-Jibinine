@@ -258,7 +258,6 @@ private struct RoomListPreview: View {
             detailForRoom: { RoomListPreviewData.detail(for: $0) },
             coverAssetNameForBook: { Book.mockCoverAssetNames[$0] },
             onReadBook: { lastAction = "책 읽기: \($0)" },
-            onOpenSettings: { lastAction = "방 설정: \($0)" },
             onWriteReview: { lastAction = "책 리뷰: \($0)" },
             onOpenAllDiscussions: { lastAction = "대화 전체보기: \($0)" },
             onOpenDiscussion: { lastAction = "대화: \($0) · \($1)쪽" },

@@ -11,6 +11,8 @@ import Foundation
 nonisolated struct RoomDetailDisplayData: Identifiable {
     let id: String
     let name: String
+    /// Room.code. 아직 조회하지 못한 코드는 임의로 생성하지 않고 nil로 전달한다.
+    let inviteCode: String?
     /// 참여자 입장일이 아닌 방 생성일 = 교환독서 시작일.
     let startDate: Date
     let status: RoomStatus

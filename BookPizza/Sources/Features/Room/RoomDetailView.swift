@@ -12,12 +12,12 @@ struct RoomDetailView: View {
     @State private var viewModel: RoomDetailViewModel
     @State private var selectedBookDetail: BookDetailSelection?
     @State private var showsMissingUserAlert = false
+    @State private var showsSettings = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
-    private let onOpenSettings: (String) -> Void
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
@@ -26,7 +26,6 @@ struct RoomDetailView: View {
         viewModel: RoomDetailViewModel,
         coverAssetName: String? = nil,
         onReadBook: @escaping (String) -> Void,
-        onOpenSettings: @escaping (String) -> Void,
         onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
         onOpenDiscussion: @escaping (String, Int) -> Void
@@ -34,7 +33,6 @@ struct RoomDetailView: View {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
         self.onReadBook = onReadBook
-        self.onOpenSettings = onOpenSettings
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
@@ -104,8 +102,7 @@ struct RoomDetailView: View {
             .sharedBackgroundVisibility(.hidden)
 
             ToolbarItem(placement: .topBarTrailing) {
-                // TODO: 방 설정 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
-                Button { onOpenSettings(viewModel.detail.id) } label: {
+                Button { showsSettings = true } label: {
                     Image("gear")
                         .renderingMode(.template)
                         .resizable()
@@ -121,6 +118,14 @@ struct RoomDetailView: View {
                 .padding(.trailing, 16)
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+        .navigationDestination(isPresented: $showsSettings) {
+            RoomSettingsView(viewModel: RoomSettingsViewModel(
+                roomId: viewModel.detail.id,
+                roomName: viewModel.detail.name,
+                inviteCode: viewModel.detail.inviteCode,
+                myCharacter: viewModel.myMember?.character
+            ))
         }
         .fullScreenCover(item: $selectedBookDetail) { selection in
             RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
@@ -164,7 +169,6 @@ private struct RoomDetailPreview: View {
                     viewModel: viewModel,
                     coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
                     onReadBook: { _ in },
-                    onOpenSettings: { _ in },
                     onWriteReview: { _ in },
                     onOpenAllDiscussions: { _ in },
                     onOpenDiscussion: { _, _ in }

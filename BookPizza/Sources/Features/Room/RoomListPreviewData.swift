@@ -52,6 +52,7 @@ enum RoomListPreviewData {
         return RoomDetailDisplayData(
             id: roomId,
             name: card.name,
+            inviteCode: source.room.code,
             startDate: source.room.startDate,
             status: card.status,
             endDate: source.room.endDate,
