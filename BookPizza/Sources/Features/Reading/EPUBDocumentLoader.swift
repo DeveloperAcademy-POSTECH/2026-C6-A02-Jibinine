@@ -87,7 +87,6 @@ final class EPUBReadingDocument: Identifiable {
 final class EPUBDocumentLoader: ObservableObject {
     @Published private(set) var document: EPUBReadingDocument?
     @Published private(set) var preparationController: EPUBHTMLPageController?
-    @Published private(set) var progress = "EPUB을 열고 있어요"
     @Published private(set) var errorMessage: String?
     private var loadID = UUID()
 
@@ -98,7 +97,6 @@ final class EPUBDocumentLoader: ObservableObject {
         loadID = identifier
         document = nil
         errorMessage = nil
-        progress = "EPUB을 열고 있어요"
 
         do {
             guard url.isFileURL, url.pathExtension.lowercased() == "epub",
@@ -136,7 +134,6 @@ final class EPUBDocumentLoader: ObservableObject {
             for (spineIndex, link) in readingOrder.enumerated() {
                 try Task.checkCancellation()
                 guard loadID == identifier else { return }
-                progress = "공통 페이지를 준비하고 있어요 · \(spineIndex + 1)/\(readingOrder.count)"
                 let count = try await controller.prepare(link: link)
                 guard pages.count + count <= 5000 else { throw EPUBReadingError.invalidPagination }
                 pages += (0..<count).map {

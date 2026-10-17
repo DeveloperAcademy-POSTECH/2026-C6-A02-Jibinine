@@ -27,6 +27,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
     private var initialPreparationTask: Task<Void, Never>?
     private var initialTaskID = UUID()
     private var didPrepareInitialPage = false
+    private var lastLayoutSize: CGSize?
 
     init(server: EPUBResourceServer, layout: EPUBLayoutProfile, page: (Link, Int)? = nil,
          annotations: ReadingAnnotationsViewModel? = nil, annotationPageKey: String? = nil) {
@@ -110,6 +111,9 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         super.viewDidLayoutSubviews()
         let size = view.bounds.size
         guard size.width > 0, size.height > 0 else { return }
+        // 입력/포커스 갱신만으로 같은 책의 기준 프레임과 배율을 다시 설정하지 않는다.
+        guard size != lastLayoutSize else { return }
+        lastLayoutSize = size
         let scale = min(size.width / layout.width, size.height / layout.height)
         // 본문과 메모를 같은 좌표계에서 한 번에 변환한다.
         pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)

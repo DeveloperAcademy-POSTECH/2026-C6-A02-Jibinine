@@ -145,6 +145,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func finishEditing() {
+        guard selectedID != nil || editorCommit != nil else { return }
         let commit = editorCommit
         editorCommit = nil
         commit?()

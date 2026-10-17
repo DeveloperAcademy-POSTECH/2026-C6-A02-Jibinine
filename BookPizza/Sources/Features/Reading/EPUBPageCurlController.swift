@@ -67,10 +67,10 @@ final class EPUBPageCurlController: UIPageViewController,
     func showPage(at index: Int, animated: Bool) {
         guard isActive else { return }
         let target = min(max(index, 0), max(logicalPageCount - 1, 0))
-        if target != selectedPageIndex {
-            selectedPageIndex = target
-            selectionRevision &+= 1
-        }
+        // 네이티브 드래그가 이미 표시한 쪽수를 Binding으로 돌려받은 것은 이동 명령이 아니다.
+        guard target != selectedPageIndex else { return }
+        selectedPageIndex = target
+        selectionRevision &+= 1
 
         // 애니메이션 도중의 요청은 선택만 갱신하고, 완료 후 가장 최근 요청을 적용.
         guard !isTurning else { return }
@@ -89,7 +89,7 @@ final class EPUBPageCurlController: UIPageViewController,
     func setPagingEnabled(_ enabled: Bool) {
         pagingEnabled = enabled
         for gesture in gestureRecognizers where gesture is UIPanGestureRecognizer {
-            gesture.isEnabled = enabled
+            if gesture.isEnabled != enabled { gesture.isEnabled = enabled }
         }
     }
 
@@ -203,7 +203,6 @@ final class EPUBPageCurlController: UIPageViewController,
         transitionCompleted completed: Bool
     ) {
         guard isActive else { return }
-        isTurning = false
 
         // 취소한 드래그는 쪽수를 바꾸지 않음. 드래그 중 입력된 새 선택도 덮어쓰지 않음.
         if completed,
@@ -215,6 +214,8 @@ final class EPUBPageCurlController: UIPageViewController,
         }
 
         gestureStartRevision = nil
+        // Binding 반영 중 SwiftUI가 재진입해도 네이티브 전환 도중 새 애니메이션을 시작하지 않는다.
+        isTurning = false
         guard isActive else { return }
         prunePages()
         synchronizePages(animated: false)

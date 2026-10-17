@@ -14,6 +14,7 @@ struct ReadingView: View {
     @StateObject private var epubLoader = EPUBDocumentLoader()
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
     @State private var windowSize: CGSize?
     @State private var participant: Participant
     @State private var pageInput = ""
@@ -51,11 +52,11 @@ struct ReadingView: View {
             },
             set: { pageIndex in
                 guard pageCount > 0 else { return }
-                annotations.finishEditing()
                 participant.currentPage = min(
                     max(pageIndex + 1, 1),
                     pageCount
                 )
+                annotations.finishEditing()
             }
         )
     }
@@ -66,22 +67,6 @@ struct ReadingView: View {
             let displaysTwoPages = size.width > size.height
 
             VStack(spacing: 16) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(epubLoader.document?.title ?? "EPUB 읽기").font(.headline)
-                        Text(pageCount > 0 ? "\(displayedPage)/\(pageCount)쪽" : "책을 준비하고 있어요")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    annotationTools
-                }
-                .padding(.horizontal)
-                .onTapGesture {
-                    isPageInputFocused = false
-                }
-
-                annotationStatus
-
                 readerContent(displaysTwoPages: displaysTwoPages)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .simultaneousGesture(TapGesture().onEnded {
@@ -93,12 +78,45 @@ struct ReadingView: View {
                         .padding(.bottom, 12)
                 }
             }
+            // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
+            .overlay(alignment: .top) {
+                annotationStatus.background(.background)
+            }
             .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
                 annotations.observe(annotationScope(displaysTwoPages: displaysTwoPages))
             }
         }
+        // 본문과 메모는 고정된 같은 캔버스. 키보드는 그 위를 덮고 책을 축소/이동시키지 않는다.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .background {
             ReadingWindowSizeObserver { windowSize = $0 }
+        }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ReadingToolbar(
+                title: book.title,
+                pageStatus: pageCount > 0 ? "\(displayedPage)/\(pageCount)쪽" : "",
+                availableWidth: windowSize?.width ?? 834,
+                isReady: epubLoader.document != nil,
+                isTextToolSelected: annotations.tool == .text,
+                onBack: {
+                    isPageInputFocused = false
+                    annotations.finishEditing()
+                    dismiss()
+                },
+                onText: {
+                    isPageInputFocused = false
+                    annotations.setTool(.text)
+                },
+                onRead: {
+                    isPageInputFocused = false
+                    annotations.setTool(.read)
+                }
+            )
         }
         .task(id: documentURL) {
             if let documentURL { await epubLoader.load(url: documentURL) }
@@ -156,37 +174,6 @@ struct ReadingView: View {
         }
     }
 
-    private var annotationTools: some View {
-        HStack(spacing: 8) {
-            Button {
-                isPageInputFocused = false
-                annotations.setTool(.read)
-            } label: {
-                Image(systemName: "hand.draw")
-                    .frame(width: 44, height: 44)
-                    .background(annotations.tool == .read ? Color.secondary.opacity(0.15) : .clear, in: Circle())
-            }
-            .accessibilityLabel("읽기 모드, 페이지 넘기기")
-            Button {
-                isPageInputFocused = false
-                annotations.setTool(.text)
-            } label: {
-                Image(systemName: "textformat")
-                    .frame(width: 44, height: 44)
-                    .background(annotations.tool == .text ? Color(annotations.color.annotationUIColor).opacity(0.2) : .clear,
-                                in: Circle())
-            }
-            .accessibilityLabel("텍스트 메모 추가")
-            if annotations.selectedID != nil {
-                Button("완료") { annotations.setTool(.read) }
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color(annotations.color.annotationUIColor))
-        .disabled(epubLoader.document == nil)
-    }
-
     @ViewBuilder
     private var annotationStatus: some View {
         if let message = annotations.errorMessage {
@@ -196,11 +183,6 @@ struct ReadingView: View {
                 Button("재시도") { annotations.retry() }.font(.caption)
                     .frame(minHeight: 44)
             }.padding(.horizontal)
-        } else if annotations.tool == .text || annotations.pendingCount > 0 {
-            Text(annotations.pendingCount > 0
-                 ? "메모 \(annotations.pendingCount)개 동기화 중 · 연결되면 방에 공유돼요"
-                 : "페이지의 원하는 곳을 눌러 메모를 남겨보세요. 내 메모만 수정할 수 있어요.")
-                .font(.caption).foregroundStyle(.secondary).padding(.horizontal)
         }
     }
 
@@ -242,13 +224,7 @@ struct ReadingView: View {
                             .id(ObjectIdentifier(controller))
                     }
                     Rectangle().fill(.background)
-                    VStack(spacing: 12) {
-                        ProgressView()
-                        Text(epubLoader.progress).font(.subheadline)
-                        Text("첫 준비 후에는 회전해도 본문을 다시 나누지 않아요.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding()
+                    ProgressView()
                 }
             }
         } else {

@@ -33,7 +33,10 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: EPUBPageCurlController, context: Context) {
         context.coordinator.parent = self
         controller.setPagingEnabled(!annotations.blocksPageTurning)
-        controller.showPage(at: currentPageIndex, animated: animatesPageChanges)
+        // 도구/메모/툴바만 갱신된 경우에는 같은 페이지를 다시 이동시키지 않는다.
+        if context.coordinator.pageRequests.consume(currentPageIndex) {
+            controller.showPage(at: currentPageIndex, animated: animatesPageChanges)
+        }
     }
 
     static func dismantleUIViewController(_ controller: EPUBPageCurlController, coordinator: Coordinator) {
@@ -42,7 +45,24 @@ struct EPUBReaderView: UIViewControllerRepresentable {
 
     final class Coordinator {
         var parent: EPUBReaderView
-        init(parent: EPUBReaderView) { self.parent = parent }
+        var pageRequests: EPUBPageRequestTracker
+        init(parent: EPUBReaderView) {
+            self.parent = parent
+            pageRequests = EPUBPageRequestTracker(pageIndex: parent.currentPageIndex)
+        }
+    }
+}
+
+/// SwiftUI의 상태 갱신과 실제 페이지 이동 명령을 구분한다.
+struct EPUBPageRequestTracker {
+    private var lastPageIndex: Int
+
+    init(pageIndex: Int) { lastPageIndex = pageIndex }
+
+    mutating func consume(_ pageIndex: Int) -> Bool {
+        guard pageIndex != lastPageIndex else { return false }
+        lastPageIndex = pageIndex
+        return true
     }
 }
 
