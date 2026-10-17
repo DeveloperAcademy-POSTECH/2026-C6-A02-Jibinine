@@ -1,0 +1,39 @@
+// 배포 파일이 아니라 기존 팀 규칙에 병합할 예시다. AnnotationSetup.md를 먼저 확인할 것.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{roomId}/annotations/{annotationId} {
+      function member() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/participants/$(roomId + '_' + request.auth.uid));
+      }
+      function valid(data) {
+        return data.keys().hasAll(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
+            'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
+            'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt'])
+          && data.id == annotationId && data.roomId == roomId
+          && data.bookId == get(/databases/$(database)/documents/rooms/$(roomId)).data.bookId
+          && data.authorId is string && data.editionID is string && data.editionID.size() > 0
+          && data.editionID.size() <= 256 && data.pageKey is string && data.pageKey.size() == 64
+          && data.color in ['color1', 'color2', 'color3', 'color4', 'color5', 'color6', 'color7']
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+          && data.x is number && data.y is number && data.width is number && data.height is number
+          && data.x >= 0 && data.y >= 0 && data.width >= 0.2 && data.height >= 0.075
+          && data.x + data.width <= 1.000001 && data.y + data.height <= 1.000001
+          && data.fontSize is number && data.fontSize >= 12 && data.fontSize <= 36
+          && data.createdAt is timestamp && data.updatedAt is timestamp;
+      }
+      allow read: if member();
+      allow create: if member() && valid(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if member() && resource.data.authorId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['text', 'x', 'y', 'width', 'height', 'fontSize', 'updatedAt'])
+        && valid(request.resource.data) && request.resource.data.updatedAt == request.time;
+      allow delete: if member() && resource.data.authorId == request.auth.uid;
+    }
+  }
+}
