@@ -1,7 +1,6 @@
 import UIKit
 
 extension ParticipantColor {
-    /// 디자인 토큰이 확정되기 전 사용하는 Reading 전용 7색 팔레트.
     var annotationUIColor: UIColor {
         switch self {
         case .color1: return UIColor(red: 0.72, green: 0.20, blue: 0.19, alpha: 1)

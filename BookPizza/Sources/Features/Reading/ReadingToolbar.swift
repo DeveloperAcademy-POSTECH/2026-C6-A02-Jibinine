@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Figma: 교환독서 리더 / iPad Landscape / Default의 상단 바.
-/// 시스템 navigation toolbar와 기존 벡터 아이콘/semantic token을 사용한다.
 struct ReadingToolbar: ToolbarContent {
     let title: String
     let pageStatus: String
@@ -21,7 +19,6 @@ struct ReadingToolbar: ToolbarContent {
     }
 
     private var titleMaxWidth: CGFloat {
-        // 세로에서도 8개 도구의 터치 영역을 줄이지 않고, 긴 제목만 말줄임한다.
         max(80, min(260, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
     }
 
@@ -59,7 +56,6 @@ struct ReadingToolbar: ToolbarContent {
             HStack(spacing: Metrics.groupGap) {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
-                    // TODO: 각 도구의 실제 기능 구현 후 활성화한다.
                     iconButton("draw", label: "펜 필기", action: {}).disabled(true)
                     iconButton("image", label: "사진 메모", action: {}).disabled(true)
                     iconButton("mic", label: "음성 메모", action: {}).disabled(true)
@@ -69,11 +65,9 @@ struct ReadingToolbar: ToolbarContent {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("touch", label: "읽기 모드, 페이지 넘기기",
                                selected: !isTextToolSelected, action: onRead)
-                    // TODO: 대화 기능 구현 후 활성화한다. 편집 상태와 관계없이 같은 아이콘을 유지한다.
                     iconButton("comment-plus", label: "대화", action: {}).disabled(true)
                 }
 
-                // TODO: 다른 참여자의 필기 보이기/숨기기 기능 구현 후 활성화한다.
                 iconButton("eye-on", label: "필기 보기", action: {}).disabled(true)
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -99,7 +93,6 @@ struct ReadingToolbar: ToolbarContent {
     }
 }
 
-/// 선택/누름 상태는 유리 tint 없이 불투명한 accent 색으로 통일한다.
 private struct ReadingToolbarButtonStyle: ButtonStyle {
     let diameter: CGFloat
     var isSelected = false

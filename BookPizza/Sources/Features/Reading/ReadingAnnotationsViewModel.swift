@@ -8,7 +8,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
-    @Published private(set) var pendingCount = 0
     @Published private(set) var errorMessage: String?
     @Published private(set) var inspectedAnnotation: Annotation?
     @Published private(set) var participantColors: [String: ParticipantColor] = [:]
@@ -69,8 +68,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                     self.drafts[value.id] = nil
                 }
                 self.refresh()
-            case .failure(let error):
-                self.errorMessage = error.localizedDescription
+            case .failure:
+                self.errorMessage = "메모를 불러오지 못했어요."
             }
         }
     }
@@ -97,8 +96,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             guard let self, self.colorObservationID == token else { return }
             switch result {
             case .success(let colors): self.participantColors = colors
-            case .failure(let error):
-                self.errorMessage = "참여자 색상을 불러오지 못했어요. \(error.localizedDescription)"
+            case .failure:
+                self.errorMessage = "참여자 정보를 불러오지 못했어요."
             }
         }
     }
@@ -234,7 +233,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         }.sorted {
             $0.createdAt == $1.createdAt ? $0.id < $1.id : $0.createdAt < $1.createdAt
         }
-        pendingCount = dirty.count
         if let inspected = inspectedAnnotation {
             inspectedAnnotation = annotations.first { $0.id == inspected.id }
         }
@@ -280,7 +278,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                     }
                     refresh()
                 } catch {
-                    errorMessage = "메모를 저장하지 못했어요. \(error.localizedDescription)"
+                    errorMessage = "메모를 저장하지 못했어요."
                     refresh()
                     return // 초안 유지. 사용자가 재시도하면 다시 전송한다.
                 }

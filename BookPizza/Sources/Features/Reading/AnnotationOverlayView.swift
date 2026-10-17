@@ -1,7 +1,6 @@
 import Combine
 import UIKit
 
-/// WebView와 같은 600×800 기준 컨테이너에 올린다. 페이지 컬 애니메이션도 함께 탄다.
 @MainActor
 final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
@@ -99,7 +98,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.accessibilityLabel = "페이지 텍스트 메모"
         addSubview(editor)
 
-        header.text = "⠿ 이동"
+        header.text = "⠿"
         header.font = .systemFont(ofSize: 12, weight: .medium)
         header.isUserInteractionEnabled = true
         header.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:))))

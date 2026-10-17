@@ -3,7 +3,6 @@ import FirebaseAuth
 import FirebaseFirestore
 import Foundation
 
-/// AppServices를 변경하지 않고 ReadingView에 직접 주입하는 기능 전용 서비스.
 @MainActor
 final class FirestoreAnnotationService: AnnotationService {
     private var database: Firestore { Firestore.firestore() }
