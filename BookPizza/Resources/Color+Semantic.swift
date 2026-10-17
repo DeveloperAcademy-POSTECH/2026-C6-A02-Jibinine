@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Figma의 Color: Semantic 라이트·다크 토큰입니다.
-/// 각 시맨틱 에셋은 화면의 컬러 모드에 맞는 색상과 투명도를 제공합니다.
+/// Figma의 Color: Semantic / Light 토큰입니다.
+/// 각 시맨틱 에셋은 라이트 모드의 색상과 투명도를 제공합니다.
 /// 예: Text("안녕하세요").foregroundStyle(Color.textPrimary)
 extension Color {
     // MARK: - Overlay

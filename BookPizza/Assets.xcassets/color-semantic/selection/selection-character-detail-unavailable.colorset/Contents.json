@@ -11,24 +11,6 @@
           "blue": "0.521176517"
         }
       }
-    },
-    {
-      "idiom": "universal",
-      "color": {
-        "color-space": "srgb",
-        "components": {
-          "alpha": "1.000000000",
-          "red": "0.608235359",
-          "green": "0.556000054",
-          "blue": "0.521176517"
-        }
-      },
-      "appearances": [
-        {
-          "appearance": "luminosity",
-          "value": "dark"
-        }
-      ]
     }
   ],
   "info": {
