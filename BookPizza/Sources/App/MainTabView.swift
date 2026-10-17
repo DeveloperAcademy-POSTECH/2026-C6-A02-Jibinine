@@ -22,9 +22,7 @@ struct MainTabView: View {
             }
 
             Tab(value: AppTab.exchange) {
-                NavigationStack {
-                    RoomListView()
-                }
+                RoomNavigationView()
             } label: {
                 tabLabel(.exchange)
             }
@@ -56,4 +54,5 @@ struct MainTabView: View {
 
 #Preview {
     MainTabView()
+        .environment(SessionStore(services: .mock))
 }

@@ -1,0 +1,272 @@
+//
+//  RoomCreationBookPickerView.swift
+//  BookPizza
+//
+
+import SwiftUI
+
+/// 위시리스트 선택과 책 검색 상태 조합
+struct RoomCreationBookPickerView: View {
+    @Bindable var viewModel: RoomCreationViewModel
+    private let coverAssetNames: [Book.ID: String]
+
+    /// 실제 앱은 원격 표지, Preview는 주입받은 목업 Asset 사용
+    init(
+        viewModel: RoomCreationViewModel,
+        coverAssetNames: [Book.ID: String] = [:]
+    ) {
+        _viewModel = Bindable(viewModel)
+        self.coverAssetNames = coverAssetNames
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
+            HStack {
+                Text("책 고르기")
+                    .font(Font.Pretendard.title2)
+                    .tracking(-0.36)
+                    .foregroundStyle(Color.textPrimary)
+
+                Spacer()
+                searchModeButton
+            }
+
+            switch viewModel.selectionMode {
+            case .wishlist:
+                wishlistSelectionContent
+            case .search:
+                searchSelectionContent
+            }
+        }
+    }
+
+    /// 검색 진입과 취소에 동일 버튼 적용
+    private var searchModeButton: some View {
+        Button {
+            viewModel.setSearchPresented(viewModel.selectionMode != .search)
+        } label: {
+            Image(viewModel.selectionMode == .search ? "x" : "search")
+                .renderingMode(.template)
+                .scaledToFit()
+                .foregroundStyle(.accent)
+        }
+        .font(.title2)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .accessibilityLabel(viewModel.selectionMode == .search ? "검색 닫기" : "책 검색")
+    }
+
+    private var wishlistSelectionContent: some View {
+        VStack(alignment: .leading, spacing: Layout.labelSpacing) {
+            selectedBookRow
+            wishlistPanel
+        }
+    }
+
+    private var selectedBookRow: some View {
+        HStack(spacing: Layout.inlineSpacing) {
+            Label("선택한 책", systemImage: "book.closed.fill")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+
+            Spacer(minLength: Layout.inlineSpacing)
+
+            if let book = viewModel.selectedBook {
+                Text("\(book.title) (\(book.author))")
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+
+                Button(action: viewModel.clearSelection) {
+                    Image("x")
+                        .renderingMode(.template)
+                        .scaledToFit()
+                        .foregroundStyle(.accent)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.small)
+                .accessibilityLabel("선택한 책 해제")
+            } else {
+                Text("아직 선택한 책이 없어요.")
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textSecondary)
+            }
+        }
+        .padding(.horizontal, Layout.controlHorizontalPadding)
+        .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
+        .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+    }
+
+    @ViewBuilder
+    private var wishlistPanel: some View {
+        VStack(alignment: .leading, spacing: Layout.panelSpacing) {
+            Label("내 위시리스트", systemImage: "heart.fill")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+
+            switch viewModel.loadState {
+            case .idle, .loading:
+                ProgressView("위시리스트 불러오는 중")
+                    .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
+            case .failed:
+                ContentUnavailableView {
+                    Label(
+                        "위시리스트를 불러오지 못했어요.",
+                        systemImage: "exclamationmark.arrow.triangle.2.circlepath"
+                    )
+                } actions: {
+                    Button("다시 시도") {
+                        Task { await viewModel.retryLoading() }
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
+            case .loaded:
+                if viewModel.wishlistBooks.isEmpty {
+                    ContentUnavailableView("위시리스트가 비어 있어요.", systemImage: "heart")
+                        .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
+                } else {
+                    bookScroller(books: viewModel.wishlistBooks)
+                }
+            }
+        }
+        .padding(Layout.panelPadding)
+        .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
+        .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
+    }
+
+    private var searchSelectionContent: some View {
+        VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
+            BookSearchControlsView(
+                searchText: searchTextBinding,
+                searchField: searchFieldBinding
+            )
+
+            Text("검색결과 \(viewModel.searchResultCount)개")
+                .font(Font.Pretendard.caption)
+                .foregroundStyle(Color.textSecondary)
+
+            searchResultsContent
+        }
+    }
+
+    @ViewBuilder
+    private var searchResultsContent: some View {
+        switch viewModel.searchState {
+        case .searching:
+            searchPanel {
+                ProgressView("검색 중")
+            }
+        case .failed:
+            searchPanel {
+                ContentUnavailableView {
+                    Label("검색하지 못했어요.", systemImage: "exclamationmark.magnifyingglass")
+                } actions: {
+                    Button("다시 시도", action: viewModel.retrySearch)
+                }
+            }
+        case .idle:
+            if viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                searchMessage("검색어를 입력해 주세요.")
+            } else if viewModel.searchResults.isEmpty {
+                searchMessage("검색 결과가 없어요.")
+            } else {
+                bookScroller(books: viewModel.searchResults)
+                    .padding(Layout.panelPadding)
+                    .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+            }
+        }
+    }
+
+    private func searchPanel<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content()
+            .frame(maxWidth: .infinity, minHeight: Layout.searchResultsHeight)
+            .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+    }
+
+    private func searchMessage(_ message: String) -> some View {
+        searchPanel {
+            Text(message)
+                .font(Font.Pretendard.body)
+                .foregroundStyle(Color.textSecondary)
+        }
+    }
+
+    private func bookScroller(books: [Book]) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(books) { book in
+                    BookCardView(
+                        book: book,
+                        coverAssetName: coverAssetNames[book.id],
+                        isSelected: viewModel.selectedBook?.id == book.id,
+                        presentation: .roomSelection,
+                        onSelect: { viewModel.toggleSelection(book) }
+                    )
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .frame(height: Layout.bookListHeight)
+    }
+
+    private var searchTextBinding: Binding<String> {
+        Binding(
+            get: { viewModel.searchText },
+            set: { viewModel.updateSearchText($0) }
+        )
+    }
+
+    private var searchFieldBinding: Binding<BookSearchField> {
+        Binding(
+            get: { viewModel.searchField },
+            set: { viewModel.selectSearchField($0) }
+        )
+    }
+}
+
+private extension RoomCreationBookPickerView {
+    enum Layout {
+        static let labelSpacing: CGFloat = 16
+        static let inlineSpacing: CGFloat = 12
+        static let controlHorizontalPadding: CGFloat = 20
+        static let controlHeight: CGFloat = 52
+        static let cornerRadius: CGFloat = 16
+        static let panelPadding: CGFloat = 20
+        static let panelSpacing: CGFloat = 16
+        static let bookListHeight: CGFloat = 221
+        static let searchContentSpacing: CGFloat = 12
+        static let searchResultsHeight: CGFloat = 226
+        static let shadowRadius: CGFloat = 20
+    }
+}
+
+#Preview("Wishlist") {
+    @Previewable @State var viewModel = RoomCreationViewModel(
+        userID: AppUser.mock.id,
+        services: .mock,
+        selectedBook: Book.mock
+    )
+
+    RoomCreationBookPickerView(
+        viewModel: viewModel,
+        coverAssetNames: Book.mockCoverAssetNames
+    )
+        .task { await viewModel.loadIfNeeded() }
+}
+
+#Preview("Search") {
+    @Previewable @State var viewModel = RoomCreationViewModel(
+        userID: AppUser.mock.id,
+        services: .mock,
+        selectionMode: .search
+    )
+
+    RoomCreationBookPickerView(
+        viewModel: viewModel,
+        coverAssetNames: Book.mockCoverAssetNames
+    )
+}

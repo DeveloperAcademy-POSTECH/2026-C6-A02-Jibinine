@@ -1,0 +1,154 @@
+//
+//  RoomParticipantsView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/15/26.
+//
+
+import SwiftUI
+
+/// 방 상세의 참여자 목록과 전체·개인 진도. 진도 계산은 호출하는 ViewModel에 맡긴다.
+struct RoomParticipantsView: View {
+    let roomId: String
+    let members: [RoomDetailDisplayData.Member]
+    let overallProgress: Double?
+    let myProgress: Double?
+    let myCharacter: RoomCardCharacter?
+    let showsProgress: Bool
+    let progressForMember: (RoomDetailDisplayData.Member) -> Double?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 6) {
+                Image("people")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.iconAccent)
+                    .frame(width: 24, height: 24)
+
+                Text("참여자")
+                    .font(Font.Pretendard.title2)
+                    .tracking(-0.36)
+                    .foregroundStyle(Color.textAccent)
+            }
+
+            if !members.isEmpty {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.fixed(44), spacing: 30, alignment: .top), count: 3),
+                    alignment: .leading,
+                    spacing: 24
+                ) {
+                    ForEach(members) { member in
+                        RoomParticipantButton(
+                            roomId: roomId,
+                            member: member,
+                            progress: progressForMember(member)
+                        )
+                    }
+                }
+            }
+
+            if showsProgress {
+                HStack(spacing: 16) {
+                    RoomProgressView(
+                        roomId: roomId,
+                        toppings: members.compactMap(\.character),
+                        title: "전체 진도",
+                        progress: overallProgress
+                    )
+
+                    RoomProgressView(
+                        roomId: roomId,
+                        toppings: myCharacter.map { [$0] } ?? [],
+                        title: "내 진도",
+                        progress: myProgress
+                    )
+                }
+            }
+        }
+        .frame(width: 192, alignment: .leading)
+        .padding(20)
+        .background {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.surfaceCanvas)
+                .shadow(color: .shadowCard, radius: 10)
+        }
+    }
+}
+
+private struct RoomParticipantButton: View {
+    let roomId: String
+    let member: RoomDetailDisplayData.Member
+    let progress: Double?
+
+    @State private var isProgressPresented = false
+
+    var body: some View {
+        Button { isProgressPresented = true } label: {
+            VStack(spacing: 8) {
+                avatar
+
+                Text(member.nickname)
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+                    .frame(width: 44)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $isProgressPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            RoomParticipantProgressView(roomId: roomId, member: member, progress: progress)
+                .presentationBackground(Color.surfaceEmphasized)
+                .presentationCornerRadius(16)
+        }
+    }
+
+    private var avatar: some View {
+        Group {
+            if let character = member.character {
+                Image(character.assetName)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Text(String(member.nickname.prefix(1)))
+                    .font(Font.Pretendard.title2)
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.selectionChipBackgroundDefault, in: Circle())
+            }
+        }
+        .frame(width: 44, height: 44)
+    }
+}
+
+private struct RoomParticipantProgressView: View {
+    let roomId: String
+    let member: RoomDetailDisplayData.Member
+    let progress: Double?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            RoomPizzaView(
+                roomId: roomId,
+                toppings: member.character.map { [$0] } ?? [],
+                progress: progress
+            )
+            .frame(width: 34, height: 34)
+            .padding(10)
+            .background(Color.iconAccentMuted.opacity(0.3), in: Circle())
+
+            Text(member.nickname)
+                .font(Font.Pretendard.body)
+                .foregroundStyle(Color.textPrimary)
+
+            Text(progress.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+        }
+        .padding(16)
+        .fixedSize()
+    }
+}

@@ -48,7 +48,7 @@ nonisolated struct FirestoreUserService: UserService {
     }
 
     func deleteUser(id: String) async throws {
-        // TODO: 로그인 이슈에서 Auth 계정 삭제, 참여 중인 방 정리와 함께 처리
+        // 탈퇴 전체 흐름(본인 확인 → 방 나가기 → users 삭제 → Auth 계정 삭제)은 SettingsViewModel에서 처리
         try await users.document(id).delete()
     }
 }

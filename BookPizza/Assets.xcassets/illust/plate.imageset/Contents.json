@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "plate.pdf",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

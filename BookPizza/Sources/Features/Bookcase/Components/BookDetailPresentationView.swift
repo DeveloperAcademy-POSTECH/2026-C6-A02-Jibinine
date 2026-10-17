@@ -1,0 +1,319 @@
+//
+//  BookDetailPresentationView.swift
+//  BookPizza
+//
+
+import SwiftUI
+
+/// Overlay 배경과 수평 책 상세 시트 목록의 조합
+struct BookDetailPresentationView: View {
+    let books: [Book]
+    let initialBookID: Book.ID
+    let userID: AppUser.ID
+    let services: AppServices
+    let isWishlisted: (Book) -> Bool
+    let isWishlistUpdating: (Book) -> Bool
+    let onToggleWishlist: (Book) -> Void
+    let onStartExchangeReading: (Book) -> Void
+    let onShowAllReviews: (Book) -> Void
+    let onVisibleBookChange: (Book.ID) -> Void
+    let onDismiss: () -> Void
+
+    /// 수평 페이징 기준 현재 책 식별자
+    @State private var visibleBookID: Book.ID?
+    /// 최초 선택 책의 중앙 정렬 완료 여부
+    @State private var didApplyInitialPosition = false
+    /// 헤더 하향 드래그에 따른 전체 시트 이동 거리
+    @State private var dismissalOffset: CGFloat = 0
+
+    init(
+        books: [Book],
+        initialBookID: Book.ID,
+        userID: AppUser.ID,
+        services: AppServices,
+        isWishlisted: @escaping (Book) -> Bool,
+        isWishlistUpdating: @escaping (Book) -> Bool,
+        onToggleWishlist: @escaping (Book) -> Void,
+        onStartExchangeReading: @escaping (Book) -> Void,
+        onShowAllReviews: @escaping (Book) -> Void,
+        onVisibleBookChange: @escaping (Book.ID) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.books = books
+        self.initialBookID = initialBookID
+        self.userID = userID
+        self.services = services
+        self.isWishlisted = isWishlisted
+        self.isWishlistUpdating = isWishlistUpdating
+        self.onToggleWishlist = onToggleWishlist
+        self.onStartExchangeReading = onStartExchangeReading
+        self.onShowAllReviews = onShowAllReviews
+        self.onVisibleBookChange = onVisibleBookChange
+        self.onDismiss = onDismiss
+        _visibleBookID = State(initialValue: initialBookID)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            presentationContent(in: proxy.size)
+        }
+        .ignoresSafeArea()
+        .accessibilityAction(.escape, onDismiss)
+    }
+}
+
+private extension BookDetailPresentationView {
+    /// 컨테이너 크기 기준 Scrim과 상세 페이저 조합
+    func presentationContent(in containerSize: CGSize) -> some View {
+        let calculatedSheetSize: CGSize = sheetSize(in: containerSize)
+        let horizontalMargin: CGFloat = max(
+            (containerSize.width - calculatedSheetSize.width) / 2,
+            0
+        )
+
+        return ZStack(alignment: .bottom) {
+            Color.overlayScrim
+                .ignoresSafeArea()
+                .contentShape(.rect)
+                .onTapGesture(perform: onDismiss)
+                .accessibilityHidden(true)
+
+            detailPager(
+                sheetSize: calculatedSheetSize,
+                horizontalMargin: horizontalMargin
+            )
+            .offset(y: max(dismissalOffset, 0))
+        }
+    }
+
+    /// 가로·세로 방향 분기 없는 Figma 시트 크기 계산
+    func sheetSize(in containerSize: CGSize) -> CGSize {
+        let availableWidth = max(
+            containerSize.width - Layout.minimumOuterMargin * 2,
+            0
+        )
+        let availableHeight = max(
+            containerSize.height - Layout.minimumTopMargin,
+            0
+        )
+        let preferredWidth = containerSize.width * Layout.sheetWidthRatio
+        let preferredHeight = containerSize.height * Layout.sheetHeightRatio
+
+        return CGSize(
+            width: min(
+                availableWidth,
+                min(
+                    Layout.maximumSheetWidth,
+                    max(Layout.minimumSheetWidth, preferredWidth)
+                )
+            ),
+            height: min(
+                availableHeight,
+                min(
+                    Layout.maximumSheetHeight,
+                    max(Layout.minimumSheetHeight, preferredHeight)
+                )
+            )
+        )
+    }
+
+    /// 인접한 책 상세 시트의 부분 노출과 스냅 이동 구성
+    func detailPager(
+        sheetSize: CGSize,
+        horizontalMargin: CGFloat
+    ) -> some View {
+        ScrollViewReader { scrollProxy in
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: Layout.pageSpacing) {
+                    ForEach(books) { book in
+                        detailSheet(
+                            for: book,
+                            size: sheetSize,
+                            isActive: visibleBookID == book.id
+                        )
+                        .id(book.id)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .contentMargins(
+                .horizontal,
+                horizontalMargin,
+                for: .scrollContent
+            )
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+            .scrollPosition(id: $visibleBookID, anchor: .center)
+            .scrollDisabled(books.count < 2)
+            .frame(height: sheetSize.height)
+            .onAppear {
+                applyInitialPosition(with: scrollProxy)
+            }
+            .onChange(of: visibleBookID) { _, newBookID in
+                guard didApplyInitialPosition, let newBookID else { return }
+                onVisibleBookChange(newBookID)
+            }
+        }
+    }
+
+    /// 선택된 책을 최초 상세 페이지 중앙에 배치
+    func applyInitialPosition(with scrollProxy: ScrollViewProxy) {
+        guard !didApplyInitialPosition else { return }
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+
+        withTransaction(transaction) {
+            scrollProxy.scrollTo(initialBookID, anchor: .center)
+            visibleBookID = initialBookID
+        }
+        didApplyInitialPosition = true
+    }
+
+    /// 선택 여부에 따른 실제 상세 콘텐츠와 Surface 비활성 레이어 구성
+    func detailSheet(
+        for book: Book,
+        size: CGSize,
+        isActive: Bool
+    ) -> some View {
+        VStack(spacing: 0) {
+            modalHeader
+
+            BookDetailView(
+                viewModel: BookDetailViewModel(
+                    book: book,
+                    userID: userID,
+                    reviewService: services.review,
+                    userService: services.user,
+                    completedReadingCount: nil
+                ),
+                coverAssetName: Book.mockCoverAssetNames[book.id],
+                isWishlisted: isWishlisted(book),
+                isWishlistUpdating: isWishlistUpdating(book),
+                onToggleWishlist: {
+                    onToggleWishlist(book)
+                },
+                onStartExchangeReading: {
+                    onStartExchangeReading(book)
+                },
+                onShowAllReviews: {
+                    onShowAllReviews(book)
+                }
+            )
+        }
+        .frame(width: size.width, height: size.height)
+        .background(Color.surfaceCanvas)
+        .clipShape(sheetShape)
+        .overlay {
+            if !isActive {
+                Color("color-primitive/common-1000")
+                    .opacity(Layout.inactivePageOverlayOpacity)
+                    .clipShape(sheetShape)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .allowsHitTesting(isActive)
+        .accessibilityHidden(!isActive)
+        .animation(
+            .easeInOut(duration: Layout.pageStateAnimationDuration),
+            value: isActive
+        )
+    }
+
+    /// Figma 시트의 Grabber와 제목 영역
+    var modalHeader: some View {
+        ZStack {
+            Text("책 상세보기")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textPrimary)
+        }
+        .frame(maxWidth: .infinity, minHeight: Layout.headerHeight)
+        .overlay(alignment: .top) {
+            Capsule()
+                .fill(Color.borderSubtle)
+                .frame(width: Layout.grabberWidth, height: Layout.grabberHeight)
+                .padding(.top, Layout.grabberTopPadding)
+                .accessibilityHidden(true)
+        }
+        .contentShape(.rect)
+        .simultaneousGesture(dismissalGesture)
+        .accessibilityLabel("책 상세보기 닫기 영역")
+        .accessibilityHint("아래로 쓸어내리면 책 상세보기가 닫힘")
+    }
+
+    /// 헤더를 아래로 당겨 상세 화면을 닫는 동작
+    var dismissalGesture: some Gesture {
+        DragGesture(minimumDistance: Layout.minimumDismissDragDistance)
+            .onChanged { value in
+                guard
+                    value.translation.height > 0,
+                    abs(value.translation.height) > abs(value.translation.width)
+                else { return }
+
+                dismissalOffset = value.translation.height
+            }
+            .onEnded { value in
+                let shouldDismiss = value.translation.height >= Layout.dismissThreshold
+                    || value.predictedEndTranslation.height >= Layout.predictedDismissThreshold
+
+                if shouldDismiss {
+                    onDismiss()
+                } else {
+                    withAnimation(.snappy) {
+                        dismissalOffset = 0
+                    }
+                }
+            }
+    }
+
+    /// 하단 연결과 상단 둥근 모서리를 표현하는 공통 시트 형태
+    var sheetShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: Layout.sheetCornerRadius,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: Layout.sheetCornerRadius,
+            style: .continuous
+        )
+    }
+
+    enum Layout {
+        static let minimumSheetWidth: CGFloat = 670
+        static let maximumSheetWidth: CGFloat = 950
+        static let minimumSheetHeight: CGFloat = 700
+        static let maximumSheetHeight: CGFloat = 1_030
+        static let sheetWidthRatio: CGFloat = 0.8
+        static let sheetHeightRatio: CGFloat = 0.85
+        static let minimumOuterMargin: CGFloat = 32
+        static let minimumTopMargin: CGFloat = 64
+        static let pageSpacing: CGFloat = 24
+        static let inactivePageOverlayOpacity: CGFloat = 0.3 
+        static let pageStateAnimationDuration: Double = 0.2
+        static let sheetCornerRadius: CGFloat = 36
+        static let headerHeight: CGFloat = 64
+        static let grabberWidth: CGFloat = 60
+        static let grabberHeight: CGFloat = 4
+        static let grabberTopPadding: CGFloat = 6
+        static let minimumDismissDragDistance: CGFloat = 8
+        static let dismissThreshold: CGFloat = 100
+        static let predictedDismissThreshold: CGFloat = 180
+    }
+}
+
+#Preview {
+    BookDetailPresentationView(
+        books: Book.mocks,
+        initialBookID: Book.mocks[1].id,
+        userID: AppUser.mock.id,
+        services: .mock,
+        isWishlisted: { _ in false },
+        isWishlistUpdating: { _ in false },
+        onToggleWishlist: { _ in },
+        onStartExchangeReading: { _ in },
+        onShowAllReviews: { _ in },
+        onVisibleBookChange: { _ in },
+        onDismiss: {}
+    )
+    .background(Color.surfaceCanvas)
+}

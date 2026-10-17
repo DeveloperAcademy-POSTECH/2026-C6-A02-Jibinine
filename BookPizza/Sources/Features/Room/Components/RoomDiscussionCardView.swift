@@ -1,0 +1,99 @@
+//
+//  RoomDiscussionCardView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/15/26.
+//
+
+import SwiftUI
+
+/// 대화의 장 미리보기 카드. 카드 전체를 눌러 해당 대화를 선택한다.
+struct RoomDiscussionCardView: View {
+    let data: RoomDiscussionDisplayData
+    let onOpenDiscussion: () -> Void
+
+    var body: some View {
+        Button(action: onOpenDiscussion) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    avatar
+
+                    Text(data.authorName)
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textSecondary)
+                        .lineLimit(1)
+
+                    Spacer(minLength: 8)
+
+                    icon("chevron-right", size: 24)
+                        .foregroundStyle(Color.iconSecondary)
+                }
+
+                Text(data.title)
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+                    .frame(height: 20, alignment: .leading)
+
+                HStack {
+                    Text("\(data.page)쪽")
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textTertiary)
+
+                    Spacer(minLength: 8)
+
+                    HStack(spacing: 20) {
+                        if let voteCount = data.voteCount {
+                            counter(icon: "vote", count: voteCount)
+                        }
+
+                        counter(icon: "comments", count: data.commentCount)
+                    }
+                }
+                .frame(height: 20)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var avatar: some View {
+        Group {
+            if let character = data.authorCharacter {
+                Image(character.assetName)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Text(String(data.authorName.prefix(1)))
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.selectionChipBackgroundDefault, in: Circle())
+            }
+        }
+        .frame(width: 24, height: 24)
+    }
+
+    private func counter(icon name: String, count: Int) -> some View {
+        HStack(spacing: 6) {
+            icon(name, size: 20)
+                .foregroundStyle(Color.iconAccent)
+
+            Text(count.formatted())
+                .font(Font.Pretendard.caption)
+                .foregroundStyle(Color.textSecondary)
+        }
+    }
+
+    private func icon(_ name: String, size: CGFloat) -> some View {
+        Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+    }
+}

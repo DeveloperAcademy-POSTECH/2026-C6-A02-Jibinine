@@ -1,0 +1,43 @@
+//
+//  RoomProgressView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/15/26.
+//
+
+import SwiftUI
+
+/// 방 목록과 상세에서 함께 사용하는 피자·제목·퍼센트 표시.
+struct RoomProgressView: View {
+    let roomId: String
+    let toppings: [RoomCardCharacter]
+    let title: String
+    let progress: Double?
+
+    private var value: Double? {
+        guard let progress, progress.isFinite else { return nil }
+        return min(max(progress, 0), 1)
+    }
+
+    private var progressText: String {
+        value.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "—"
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            RoomPizzaView(roomId: roomId, toppings: toppings, progress: value)
+                .frame(width: 60, height: 60)
+            VStack(spacing: 2) {
+                Text(title)
+                    .font(Font.Pretendard.caption2)
+                    .foregroundStyle(Color.textTertiary)
+                Text(progressText)
+                    .font(Font.Pretendard.label)
+                    .foregroundStyle(Color.textSecondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value == nil ? "정보 없음" : progressText)
+    }
+}

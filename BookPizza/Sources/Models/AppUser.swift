@@ -12,7 +12,6 @@ nonisolated struct AppUser: Identifiable, Codable, Hashable {
     /// Firebase Auth uid
     let id: String
     var nickname: String
-    var readingSpeed: ReadingSpeed
     /// 위시리스트에 담은 책 id 목록 (책장/책 상세의 하트)
     var wishlistBookIds: [String]
     /// 마이페이지 설정 > 앱 알림 설정
