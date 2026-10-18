@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// 마이페이지 설정 화면
-/// - 닉네임 수정 / 앱 알림 설정 / 하단 로그아웃 · 탈퇴하기
+/// - 닉네임 수정 / 앱 알림 설정 / 하단 로그아웃 · 탈퇴하기(→ AccountDeletionView)
 struct SettingsView: View {
     @Environment(SessionStore.self) private var session
     @State private var viewModel: SettingsViewModel
@@ -40,12 +40,6 @@ struct SettingsView: View {
         .safeAreaInset(edge: .bottom) {
             accountButtons
         }
-        .disabled(viewModel.isProcessing)
-        .overlay {
-            if viewModel.isProcessing {
-                ProgressView()
-            }
-        }
         .task {
             await viewModel.load()
         }
@@ -55,27 +49,6 @@ struct SettingsView: View {
             Button("로그아웃") {
                 Task { await session.signOut() }
             }
-        }
-        // 탈퇴 확인 (Apple 계정)
-        .alert("정말 탈퇴할까요?", isPresented: $viewModel.isConfirmingAppleDeletion) {
-            Button("취소", role: .cancel) {}
-            Button("탈퇴하기", role: .destructive) {
-                Task { await deleteAccount { await viewModel.deleteWithApple() } }
-            }
-        } message: {
-            Text(Self.deletionWarning + "\n본인 확인을 위해 Apple 로그인을 한 번 더 진행해요.")
-        }
-        // 탈퇴 확인 + 비밀번호 입력 (이메일 계정)
-        .alert("정말 탈퇴할까요?", isPresented: $viewModel.isAskingPassword) {
-            SecureField("비밀번호", text: $viewModel.password)
-            Button("취소", role: .cancel) {
-                viewModel.password = ""
-            }
-            Button("탈퇴하기", role: .destructive) {
-                Task { await deleteAccount { await viewModel.deleteWithPassword() } }
-            }
-        } message: {
-            Text(Self.deletionWarning + "\n본인 확인을 위해 비밀번호를 입력해 주세요.")
         }
         // 에러 등 안내
         .alert(
@@ -169,9 +142,9 @@ struct SettingsView: View {
                 viewModel.isConfirmingSignOut = true
             }
 
-            Button("탈퇴하기") {
-                // TODO: Step 7 - 탈퇴 안내 화면으로 이동
-                viewModel.requestDeletion()
+            // 탈퇴 안내(정책) 화면을 거쳐서 탈퇴
+            NavigationLink("탈퇴하기") {
+                AccountDeletionView(viewModel: viewModel)
             }
         }
         .font(Font.Pretendard.caption)
@@ -183,18 +156,10 @@ struct SettingsView: View {
 
     // MARK: - Private
 
-    private static let deletionWarning = "참여 중인 교환독서에서 모두 나가고 계정 정보가 삭제돼요. 되돌릴 수 없어요."
-
     /// 닉네임 저장 후 성공하면 세션의 사용자 정보도 교체 (다른 화면에도 새 닉네임 반영)
     private func saveNickname() async {
         if let updatedUser = await viewModel.saveNickname() {
             session.updateCurrentUser(updatedUser)
-        }
-    }
-
-    private func deleteAccount(_ action: () async -> Bool) async {
-        if await action() {
-            await session.refresh() // 계정이 없으므로 → signedOut → 로그인 화면
         }
     }
 }

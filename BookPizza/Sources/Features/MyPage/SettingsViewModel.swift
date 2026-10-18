@@ -49,8 +49,10 @@ final class SettingsViewModel {
     /// 이메일 계정 탈퇴: 비밀번호 입력 알럿 (확인 겸 본인 확인)
     var isAskingPassword = false
     var password = ""
-    /// 에러 등 안내 알럿 (nil이면 닫힘)
+    /// 닉네임 / 알림 설정 등 설정 화면의 안내 알럿 (nil이면 닫힘)
     var alert: AlertContent?
+    /// 탈퇴 실패 안내 (탈퇴 안내 화면에서 표시). 설정 화면 알럿과 겹치지 않게 따로 둠
+    var deletionErrorMessage: String?
 
     private(set) var isProcessing = false
     /// 로그인 방식 (화면에 들어올 때 load()로 확인)
@@ -60,6 +62,7 @@ final class SettingsViewModel {
     private let authService: any AuthService
     private let userService: any UserService
     private let roomService: any RoomService
+    private let reviewService: any ReviewService
     /// Apple 재인증 창이 떠 있는 동안 살아 있어야 해서 프로퍼티로 보관
     private let appleSignIn = AppleSignInCoordinator()
 
@@ -69,6 +72,7 @@ final class SettingsViewModel {
         self.authService = services.auth
         self.userService = services.user
         self.roomService = services.room
+        self.reviewService = services.review
         if let user { apply(user) }
     }
 
@@ -161,8 +165,9 @@ final class SettingsViewModel {
     /// 탈퇴 공통 순서. 성공하면 true (화면에서 session.refresh() 호출 → 로그인 화면)
     /// 1. 본인 확인 (실패하면 아무것도 지우지 않고 중단)
     /// 2. 참여 중인 방에서 모두 나가기
-    /// 3. users 문서 삭제
-    /// 4. Auth 계정 삭제
+    /// 3. 내가 쓴 리뷰 모두 삭제 (애플 정책: 공개된 콘텐츠도 함께 삭제)
+    /// 4. users 문서 삭제
+    /// 5. Auth 계정 삭제
     private func deleteAccount(reauthenticate: () async throws -> Void) async -> Bool {
         isProcessing = true
         defer { isProcessing = false }
@@ -174,6 +179,7 @@ final class SettingsViewModel {
             for room in rooms {
                 try await roomService.leaveRoom(roomId: room.id, userId: userId)
             }
+            try await reviewService.deleteReviews(userId: userId)
             try await userService.deleteUser(id: userId)
 
             try await authService.deleteAccount()
@@ -181,7 +187,7 @@ final class SettingsViewModel {
         } catch AppleSignInCoordinator.SignInError.canceled {
             return false // Apple 창을 닫음: 탈퇴 취소
         } catch {
-            alert = AlertContent(title: "탈퇴 실패", message: error.localizedDescription)
+            deletionErrorMessage = error.localizedDescription
             return false
         }
     }
