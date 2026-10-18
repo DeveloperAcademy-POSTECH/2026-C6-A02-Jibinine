@@ -15,6 +15,8 @@ nonisolated enum FirestoreCollection {
     static let rooms = "rooms"
     static let participants = "participants"
     static let reviews = "reviews"
+    /// rooms/{roomId}/annotations 하위 컬렉션 (교환독서 메모)
+    static let annotations = "annotations"
 }
 
 nonisolated extension DocumentReference {

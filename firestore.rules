@@ -77,5 +77,43 @@ service cloud.firestore {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isOwner(resource.data.userId);
     }
+
+    // MARK: - annotations: 교환독서 메모 (Reading/annotation.firestore.rules.example 병합)
+    // 방 참여자만 읽기·작성, 수정·삭제는 작성자 본인만
+    // 회원 탈퇴 시 방을 나가기 전에 내 메모를 지우는 것도 이 delete 규칙을 사용
+
+    match /rooms/{roomId}/annotations/{annotationId} {
+      function member() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/participants/$(roomId + '_' + request.auth.uid));
+      }
+      function valid(data) {
+        return data.keys().hasAll(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
+            'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
+            'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt'])
+          && data.id == annotationId && data.roomId == roomId
+          && data.bookId == get(/databases/$(database)/documents/rooms/$(roomId)).data.bookId
+          && data.authorId is string && data.editionID is string && data.editionID.size() > 0
+          && data.editionID.size() <= 256 && data.pageKey is string && data.pageKey.size() == 64
+          && data.color in ['color1', 'color2', 'color3', 'color4', 'color5', 'color6', 'color7']
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+          && data.x is number && data.y is number && data.width is number && data.height is number
+          && data.x >= 0 && data.y >= 0 && data.width >= 0.2 && data.height >= 0.075
+          && data.x + data.width <= 1.000001 && data.y + data.height <= 1.000001
+          && data.fontSize is number && data.fontSize >= 12 && data.fontSize <= 36
+          && data.createdAt is timestamp && data.updatedAt is timestamp;
+      }
+      allow read: if member();
+      allow create: if member() && valid(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if member() && resource.data.authorId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['text', 'x', 'y', 'width', 'height', 'fontSize', 'updatedAt'])
+        && valid(request.resource.data) && request.resource.data.updatedAt == request.time;
+      allow delete: if member() && resource.data.authorId == request.auth.uid;
+    }
   }
 }

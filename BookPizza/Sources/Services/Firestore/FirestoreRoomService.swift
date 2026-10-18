@@ -113,6 +113,24 @@ nonisolated struct FirestoreRoomService: RoomService {
         try await ref.delete()
     }
 
+    func deleteAnnotations(roomId: String, authorId: String) async throws {
+        let documents = try await rooms
+            .document(roomId)
+            .collection(FirestoreCollection.annotations)
+            .whereField("authorId", isEqualTo: authorId)
+            .getDocuments()
+            .documents
+
+        // batch 한 번에 최대 500개까지 → 500개씩 나눠서 삭제
+        for start in stride(from: 0, to: documents.count, by: 500) {
+            let batch = db.batch()
+            for document in documents[start..<min(start + 500, documents.count)] {
+                batch.deleteDocument(document.reference)
+            }
+            try await batch.commit()
+        }
+    }
+
     func updateColor(roomId: String, userId: String, color: ParticipantColor) async throws {
         let members = try await fetchParticipants(roomId: roomId)
         let isTaken = members.contains { $0.userId != userId && $0.color == color }

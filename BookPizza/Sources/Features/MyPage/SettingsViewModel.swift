@@ -164,8 +164,9 @@ final class SettingsViewModel {
 
     /// 탈퇴 공통 순서. 성공하면 true (화면에서 session.refresh() 호출 → 로그인 화면)
     /// 1. 본인 확인 (실패하면 아무것도 지우지 않고 중단)
-    /// 2. 참여 중인 방에서 모두 나가기
-    /// 3. 내가 쓴 리뷰 모두 삭제 (애플 정책: 공개된 콘텐츠도 함께 삭제)
+    /// 2. 참여 중인 방마다: 내가 남긴 메모 삭제 → 방 나가기 (메모는 참여자만 지울 수 있어서 나가기 전에)
+    /// 3. 내가 쓴 리뷰 모두 삭제
+    ///    (2, 3: 애플 정책 - 다른 사람에게 공개된 콘텐츠도 탈퇴 시 함께 삭제)
     /// 4. users 문서 삭제
     /// 5. Auth 계정 삭제
     private func deleteAccount(reauthenticate: () async throws -> Void) async -> Bool {
@@ -177,6 +178,7 @@ final class SettingsViewModel {
 
             let rooms = try await roomService.fetchRooms(userId: userId)
             for room in rooms {
+                try await roomService.deleteAnnotations(roomId: room.id, authorId: userId)
                 try await roomService.leaveRoom(roomId: room.id, userId: userId)
             }
             try await reviewService.deleteReviews(userId: userId)
