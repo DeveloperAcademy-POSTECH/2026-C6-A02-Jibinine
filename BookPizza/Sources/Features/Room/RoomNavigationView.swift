@@ -11,6 +11,7 @@ import SwiftUI
 struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     @State private var path: [Route] = []
+    @State private var navigationSessionID = UUID()
 
     private let detailForRoom: @MainActor (String) -> RoomDetailDisplayData?
     private let coverAssetNameForBook: (String) -> String?
@@ -69,6 +70,7 @@ struct RoomNavigationView: View {
                 }
             }
         }
+        .id(navigationSessionID)
     }
 
     @ViewBuilder
@@ -84,7 +86,8 @@ struct RoomNavigationView: View {
                 onOpenDiscussion: onOpenDiscussion,
                 onRoomNameChanged: { roomId, name in
                     listViewModel.updateRoomName(roomId: roomId, name: name)
-                }
+                },
+                onRoomLeft: handleRoomLeft
             )
             .toolbar(.hidden, for: .tabBar)
         } else {
@@ -101,6 +104,17 @@ struct RoomNavigationView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .toolbar(.hidden, for: .tabBar)
+        }
+    }
+
+    private func handleRoomLeft(_ roomId: String) {
+        listViewModel.removeRoom(roomId: roomId)
+        // 요청이 끝나기 전에 다른 방으로 이동했을 수 있다. 해당 방을 보고 있을 때만 목록으로 돌아간다.
+        if path.last == .detail(roomId: roomId) {
+            path.removeAll()
+            // 설정의 Bool 목적지는 path 밖에 있으므로 스택도 새로 만들어 함께 닫는다.
+            // 목록 ViewModel은 유지해 검색어·필터와 다른 방 목록을 보존한다.
+            navigationSessionID = UUID()
         }
     }
 }

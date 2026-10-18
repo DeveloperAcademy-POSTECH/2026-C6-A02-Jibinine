@@ -36,11 +36,35 @@ enum RoomListPreviewData {
     /// 긴 제목 예시도 다른 방을 수정하지 않고, 자신의 ID로 Mock 저장을 검증한다.
     static func makeServices() -> AppServices {
         let services = AppServices.makeMock(isSignedIn: true)
+        let participants = cards.flatMap { card -> [Participant] in
+            guard let detail = detail(for: card.id) else {
+                preconditionFailure("목록 Preview와 상세 Preview의 방 정보가 일치해야 합니다.")
+            }
+            return detail.members.map { member in
+                // 저장 모델의 색은 기존 사용자 목업의 값을 복사한다.
+                // 화면용 캐릭터와 ParticipantColor 사이의 대응 관계를 정하지 않는다.
+                guard let source = Participant.mocks.first(where: { $0.userId == member.userId }) else {
+                    preconditionFailure("Preview 참여자에 대응하는 사용자 목업이 필요합니다.")
+                }
+                return Participant(
+                    id: member.id,
+                    roomId: detail.id,
+                    userId: member.userId,
+                    color: source.color,
+                    currentPage: member.currentPage,
+                    joinedAt: detail.startDate,
+                    finishedAt: member.finishedAt
+                )
+            }
+        }
         return AppServices(
             auth: services.auth,
             book: services.book,
             user: services.user,
-            room: MockRoomService(rooms: detailSources.values.map { $0.room }),
+            room: MockRoomService(
+                rooms: detailSources.values.map { $0.room },
+                participants: participants
+            ),
             review: services.review
         )
     }

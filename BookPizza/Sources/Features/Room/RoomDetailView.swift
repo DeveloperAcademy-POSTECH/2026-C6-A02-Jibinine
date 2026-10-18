@@ -22,6 +22,7 @@ struct RoomDetailView: View {
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
     private let onRoomNameChanged: (String, String) -> Void
+    private let onRoomLeft: (String) -> Void
 
     init(
         viewModel: RoomDetailViewModel,
@@ -30,7 +31,8 @@ struct RoomDetailView: View {
         onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
         onOpenDiscussion: @escaping (String, Int) -> Void,
-        onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in }
+        onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in },
+        onRoomLeft: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
@@ -39,6 +41,7 @@ struct RoomDetailView: View {
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
         self.onRoomNameChanged = onRoomNameChanged
+        self.onRoomLeft = onRoomLeft
     }
 
     var body: some View {
@@ -129,12 +132,15 @@ struct RoomDetailView: View {
                     roomName: viewModel.detail.name,
                     inviteCode: viewModel.detail.inviteCode,
                     myCharacter: viewModel.myMember?.character,
-                    roomService: services.room
+                    roomService: services.room,
+                    currentUserId: viewModel.myMember?.userId,
+                    participantCount: viewModel.detail.members.count
                 ),
                 onRoomNameSaved: { roomId, name in
                     viewModel.updateRoomName(roomId: roomId, name: name)
                     onRoomNameChanged(roomId, name)
-                }
+                },
+                onRoomLeft: onRoomLeft
             )
         }
         .fullScreenCover(item: $selectedBookDetail) { selection in
@@ -168,6 +174,7 @@ private struct RoomDetailPreview: View {
     @State private var viewModel = RoomDetailViewModel(detail: RoomDetailPreviewData.reading)
     @State private var showsEmptyDiscussions = false
     @State private var services = AppServices.makeMock(isSignedIn: true)
+    @State private var didLeaveRoom = false
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -176,14 +183,20 @@ private struct RoomDetailPreview: View {
     var body: some View {
         VStack(spacing: 0) {
             NavigationStack {
-                RoomDetailView(
-                    viewModel: viewModel,
-                    coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
-                    onReadBook: { _ in },
-                    onWriteReview: { _ in },
-                    onOpenAllDiscussions: { _ in },
-                    onOpenDiscussion: { _, _ in }
-                )
+                if didLeaveRoom {
+                    Text("나가기 완료 · Preview")
+                        .font(Font.Pretendard.title2)
+                } else {
+                    RoomDetailView(
+                        viewModel: viewModel,
+                        coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
+                        onReadBook: { _ in },
+                        onWriteReview: { _ in },
+                        onOpenAllDiscussions: { _ in },
+                        onOpenDiscussion: { _, _ in },
+                        onRoomLeft: { _ in didLeaveRoom = true }
+                    )
+                }
             }
 
             // 실제 화면 밖에 두는 Preview 전용 상태 선택 메뉴.
@@ -200,6 +213,17 @@ private struct RoomDetailPreview: View {
 
                 Toggle("대화 없는 상태", isOn: $showsEmptyDiscussions)
                     .fixedSize()
+
+                if didLeaveRoom {
+                    Button("Preview 초기화") {
+                        services = .makeMock(isSignedIn: true)
+                        viewModel.updateDetail(RoomDetailPreviewData.detail(
+                            for: scenario,
+                            discussions: showsEmptyDiscussions ? [] : nil
+                        ))
+                        didLeaveRoom = false
+                    }
+                }
             }
             .font(Font.Pretendard.caption)
             .padding(12)

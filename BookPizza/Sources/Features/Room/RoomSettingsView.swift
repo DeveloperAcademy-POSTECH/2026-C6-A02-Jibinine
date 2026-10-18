@@ -13,15 +13,19 @@ struct RoomSettingsView: View {
     @State private var viewModel: RoomSettingsViewModel
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isRoomNameFocused: Bool
+    @State private var isConfirmingLeave = false
 
     private let onRoomNameSaved: (String, String) -> Void
+    private let onRoomLeft: (String) -> Void
 
     init(
         viewModel: RoomSettingsViewModel,
-        onRoomNameSaved: @escaping (String, String) -> Void = { _, _ in }
+        onRoomNameSaved: @escaping (String, String) -> Void = { _, _ in },
+        onRoomLeft: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onRoomNameSaved = onRoomNameSaved
+        self.onRoomLeft = onRoomLeft
     }
 
     var body: some View {
@@ -44,16 +48,34 @@ struct RoomSettingsView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button {
-                // TODO: 마지막 참여자 여부에 따른 나가기 확인과 Service 처리를 연결한다.
-            } label: {
-                Text("방 나가기")
+            VStack(spacing: 0) {
+                if let message = viewModel.leaveErrorMessage {
+                    // 확인창이 닫히는 중에도 실패 안내가 유실되지 않도록 화면에 남긴다.
+                    Text(message)
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textError)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                        .padding(.top, 8)
+                }
+
+                Button(action: requestLeaving) {
+                    HStack(spacing: 8) {
+                        if viewModel.isLeavingRoom {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
+                    }
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .padding(.vertical, 12)
                     .padding(.horizontal, 32)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
             }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
             .background(Color.surfaceCanvas)
         }
         .overlay(alignment: .bottom) {
@@ -74,6 +96,12 @@ struct RoomSettingsView: View {
             } catch {
                 // 새 안내가 표시되거나 화면을 떠나면 이전 타이머를 취소한다.
             }
+        }
+        .alert("방에서 나갈까요?", isPresented: $isConfirmingLeave) {
+            Button("취소", role: .cancel) {}
+            Button("나가기", role: .destructive) { confirmLeaving() }
+        } message: {
+            Text(viewModel.leaveConfirmationMessage)
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -112,7 +140,7 @@ struct RoomSettingsView: View {
                         .focused($isRoomNameFocused)
                         .submitLabel(.done)
                         .onSubmit(saveRoomName)
-                        .disabled(viewModel.isSavingRoomName)
+                        .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
                         .padding(.horizontal, 20)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
@@ -190,6 +218,7 @@ struct RoomSettingsView: View {
                 .buttonStyle(.primary)
                 .frame(width: 52)
                 .clipShape(.circle)
+                .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
             }
         }
     }
@@ -223,7 +252,7 @@ struct RoomSettingsView: View {
                 }
                 .buttonStyle(.primary)
                 .frame(width: 140)
-                .disabled(viewModel.inviteCode == nil)
+                .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
             }
         }
     }
@@ -234,6 +263,22 @@ struct RoomSettingsView: View {
         Task {
             if let name = await viewModel.saveRoomName() {
                 onRoomNameSaved(viewModel.roomId, name)
+            }
+        }
+    }
+
+    private func requestLeaving() {
+        isRoomNameFocused = false
+        if viewModel.prepareToLeave() {
+            isConfirmingLeave = true
+        }
+    }
+
+    private func confirmLeaving() {
+        Task {
+            if await viewModel.leaveRoom() {
+                // 설정 화면에서 두 번 dismiss하지 않고, 목록을 소유한 부모가 한 번에 이동하도록 한다.
+                onRoomLeft(viewModel.roomId)
             }
         }
     }
@@ -276,25 +321,72 @@ struct RoomSettingsView: View {
 }
 
 private struct RoomSettingsPreview: View {
-    @State private var roomService = MockRoomService()
+    private enum Scenario: String, CaseIterable, Identifiable {
+        case group = "여러 명"
+        case last = "마지막 1명"
+        case missing = "참여 정보 없음"
+        case failed = "나가기 실패"
+
+        var id: Self { self }
+    }
+
+    @State private var scenario = Scenario.group
+    @State private var viewModel: RoomSettingsViewModel
+    @State private var didLeaveRoom = false
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
+        _viewModel = State(initialValue: Self.makeViewModel(for: .group))
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            NavigationStack {
+                if didLeaveRoom {
+                    Text("나가기 완료 · Preview")
+                        .font(Font.Pretendard.title2)
+                } else {
+                    RoomSettingsView(viewModel: viewModel, onRoomLeft: { _ in didLeaveRoom = true })
+                        .id(ObjectIdentifier(viewModel))
+                }
+            }
+
+            HStack {
+                Picker("Preview 상태", selection: $scenario) {
+                    ForEach(Scenario.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Button("Preview 초기화", action: resetPreview)
+            }
+            .font(Font.Pretendard.caption)
+            .padding(12)
+        }
+        .onChange(of: scenario) { _, _ in resetPreview() }
+    }
+
+    private func resetPreview() {
+        viewModel = Self.makeViewModel(for: scenario)
+        didLeaveRoom = false
+    }
+
+    private static func makeViewModel(for scenario: Scenario) -> RoomSettingsViewModel {
         let detail = RoomDetailPreviewData.reading
         let myMember = detail.members.first { $0.id == detail.myMemberId }
-
-        NavigationStack {
-            RoomSettingsView(viewModel: RoomSettingsViewModel(
-                roomId: detail.id,
-                roomName: detail.name,
-                inviteCode: detail.inviteCode,
-                myCharacter: myMember?.character,
-                roomService: roomService
-            ))
+        let members = Participant.mocksInRoom(detail.id)
+        let participants: [Participant]
+        switch scenario {
+        case .last: participants = members.filter { $0.userId == myMember?.userId }
+        case .failed: participants = []
+        case .group, .missing: participants = members
         }
+        return RoomSettingsViewModel(
+            roomId: detail.id,
+            roomName: detail.name,
+            inviteCode: detail.inviteCode,
+            myCharacter: myMember?.character,
+            roomService: MockRoomService(rooms: [.mockReading], participants: participants),
+            currentUserId: scenario == .missing ? nil : myMember?.userId,
+            participantCount: scenario == .last ? 1 : members.count
+        )
     }
 }
 

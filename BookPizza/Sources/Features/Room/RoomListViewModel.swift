@@ -62,4 +62,9 @@ final class RoomListViewModel {
         updatedDetail.name = name
         return updatedDetail
     }
+
+    func removeRoom(roomId: String) {
+        cards.removeAll { $0.id == roomId }
+        savedRoomNames.removeValue(forKey: roomId)
+    }
 }
