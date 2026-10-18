@@ -14,17 +14,21 @@ struct RoomSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isRoomNameFocused: Bool
     @State private var isConfirmingLeave = false
+    @State private var toppingSelection: ToppingSelection?
 
     private let onRoomNameSaved: (String, String) -> Void
+    private let onCharacterSaved: (String, String, RoomCardCharacter) -> Void
     private let onRoomLeft: (String) -> Void
 
     init(
         viewModel: RoomSettingsViewModel,
         onRoomNameSaved: @escaping (String, String) -> Void = { _, _ in },
+        onCharacterSaved: @escaping (String, String, RoomCardCharacter) -> Void = { _, _, _ in },
         onRoomLeft: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onRoomNameSaved = onRoomNameSaved
+        self.onCharacterSaved = onCharacterSaved
         self.onRoomLeft = onRoomLeft
     }
 
@@ -80,7 +84,7 @@ struct RoomSettingsView: View {
         }
         .overlay(alignment: .bottom) {
             if let feedback = viewModel.feedback {
-                BookcaseFeedbackView(message: feedback.message)
+                FeedbackToastView(message: feedback.message)
                     .padding(.horizontal, 32)
                     // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
                     .padding(.bottom, 56)
@@ -102,6 +106,21 @@ struct RoomSettingsView: View {
             Button("나가기", role: .destructive) { confirmLeaving() }
         } message: {
             Text(viewModel.leaveConfirmationMessage)
+        }
+        .fullScreenCover(item: $toppingSelection) { selection in
+            NavigationStack {
+                RoomToppingSelectionView(
+                    viewModel: selection.viewModel,
+                    onDismiss: { toppingSelection = nil },
+                    onComplete: { completion in
+                        guard case .colorUpdated(let color) = completion,
+                              let change = viewModel.applyUpdatedColor(color) else { return }
+                        toppingSelection = nil
+                        onCharacterSaved(viewModel.roomId, change.userId, change.character)
+                    }
+                )
+            }
+            .interactiveDismissDisabled(selection.viewModel.submissionState == .submitting)
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -206,9 +225,7 @@ struct RoomSettingsView: View {
                 .frame(height: 52)
                 .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
 
-                Button {
-                    // TODO: 이브의 토핑 선택 화면이 완성되면 현재 방·내 토핑을 전달한다.
-                } label: {
+                Button(action: openToppingSelection) {
                     Image("chevron-right")
                         .renderingMode(.template)
                         .resizable()
@@ -219,6 +236,12 @@ struct RoomSettingsView: View {
                 .frame(width: 52)
                 .clipShape(.circle)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+            }
+
+            if let message = viewModel.toppingErrorMessage {
+                Text(message)
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textError)
             }
         }
     }
@@ -265,6 +288,18 @@ struct RoomSettingsView: View {
                 onRoomNameSaved(viewModel.roomId, name)
             }
         }
+    }
+
+    private struct ToppingSelection: Identifiable {
+        let id = UUID()
+        let viewModel: RoomToppingSelectionViewModel
+    }
+
+    private func openToppingSelection() {
+        isRoomNameFocused = false
+        guard let selectionViewModel = viewModel.makeToppingSelectionViewModel() else { return }
+        // 열 때마다 새로 조회해 다른 참여자가 현재 사용 중인 토핑을 반영한다.
+        toppingSelection = ToppingSelection(viewModel: selectionViewModel)
     }
 
     private func requestLeaving() {
@@ -315,7 +350,7 @@ struct RoomSettingsView: View {
         case .tomato: .textCharacterTomato
         case .olive: .textCharacterOlive
         case .shrimp: .textCharacterShrimp
-        case .pineapple: .textCharacterCheese
+        case .pineapple: .textCharacterPineapple
         }
     }
 }
@@ -369,9 +404,11 @@ private struct RoomSettingsPreview: View {
     }
 
     private static func makeViewModel(for scenario: Scenario) -> RoomSettingsViewModel {
-        let detail = RoomDetailPreviewData.reading
+        guard let detail = RoomListPreviewData.detail(for: Room.mockReading.id) else {
+            preconditionFailure("방 설정 Preview에 읽는 중 방 정보가 필요합니다.")
+        }
         let myMember = detail.members.first { $0.id == detail.myMemberId }
-        let members = Participant.mocksInRoom(detail.id)
+        let members = RoomListPreviewData.makeParticipants(for: detail)
         let participants: [Participant]
         switch scenario {
         case .last: participants = members.filter { $0.userId == myMember?.userId }

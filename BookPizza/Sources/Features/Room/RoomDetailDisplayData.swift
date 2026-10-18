@@ -23,7 +23,7 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     let coverImageURL: URL?
     let pageCount: Int
     // TODO: Service 연결 시 방별 캐릭터와 로그인 사용자의 참여자 ID를 함께 주입한다.
-    let members: [Member]
+    var members: [Member]
     /// members의 id 중 현재 사용자에 해당하는 참여자 ID.
     let myMemberId: String?
     /// 리뷰 작성 여부는 방 ID가 아닌 현재 사용자 ID + 책 ID로 판단한다.
@@ -35,8 +35,8 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
         let id: String
         let userId: String
         let nickname: String
-        /// 이 방에서 선택한 캐릭터. 저장 모델의 색상과 임의로 대응시키지 않는다.
-        let character: RoomCardCharacter?
+        /// 이 방에서 선택한 캐릭터. 저장 색상은 공용 RoomCardCharacter 변환 규칙을 사용한다.
+        var character: RoomCardCharacter?
         /// 이 참여자가 마지막으로 읽은 페이지.
         let currentPage: Int
         /// Participant.finishedAt과 동일하게 명시적인 완독 처리 시각을 사용한다.

@@ -22,6 +22,7 @@ struct RoomDetailView: View {
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
     private let onRoomNameChanged: (String, String) -> Void
+    private let onCharacterChanged: (String, String, RoomCardCharacter) -> Void
     private let onRoomLeft: (String) -> Void
 
     init(
@@ -32,6 +33,7 @@ struct RoomDetailView: View {
         onOpenAllDiscussions: @escaping (String) -> Void,
         onOpenDiscussion: @escaping (String, Int) -> Void,
         onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in },
+        onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void = { _, _, _ in },
         onRoomLeft: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -41,6 +43,7 @@ struct RoomDetailView: View {
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
         self.onRoomNameChanged = onRoomNameChanged
+        self.onCharacterChanged = onCharacterChanged
         self.onRoomLeft = onRoomLeft
     }
 
@@ -140,6 +143,10 @@ struct RoomDetailView: View {
                     viewModel.updateRoomName(roomId: roomId, name: name)
                     onRoomNameChanged(roomId, name)
                 },
+                onCharacterSaved: { roomId, userId, character in
+                    viewModel.updateCharacter(roomId: roomId, userId: userId, character: character)
+                    onCharacterChanged(roomId, userId, character)
+                },
                 onRoomLeft: onRoomLeft
             )
         }
@@ -173,7 +180,7 @@ private struct RoomDetailPreview: View {
     @State private var scenario = RoomDetailPreviewData.Scenario.reading
     @State private var viewModel = RoomDetailViewModel(detail: RoomDetailPreviewData.reading)
     @State private var showsEmptyDiscussions = false
-    @State private var services = AppServices.makeMock(isSignedIn: true)
+    @State private var services = RoomListPreviewData.makeServices(for: RoomDetailPreviewData.reading)
     @State private var didLeaveRoom = false
 
     init() {
@@ -216,11 +223,12 @@ private struct RoomDetailPreview: View {
 
                 if didLeaveRoom {
                     Button("Preview 초기화") {
-                        services = .makeMock(isSignedIn: true)
-                        viewModel.updateDetail(RoomDetailPreviewData.detail(
+                        let detail = RoomDetailPreviewData.detail(
                             for: scenario,
                             discussions: showsEmptyDiscussions ? [] : nil
-                        ))
+                        )
+                        services = RoomListPreviewData.makeServices(for: detail)
+                        viewModel.updateDetail(detail)
                         didLeaveRoom = false
                     }
                 }
@@ -238,7 +246,13 @@ private struct RoomDetailPreview: View {
             for: scenario,
             discussions: showsEmptyDiscussions ? [] : nil
         )
+        // Preview 상태를 바꿔도 이미 저장한 방 이름·토핑은 유지한다.
         detail.name = viewModel.detail.name
+        for index in detail.members.indices {
+            if let previous = viewModel.detail.members.first(where: { $0.userId == detail.members[index].userId }) {
+                detail.members[index].character = previous.character
+            }
+        }
         viewModel.updateDetail(detail)
     }
 }

@@ -97,4 +97,10 @@ final class RoomDetailViewModel {
         guard detail.id == roomId else { return }
         detail.name = name
     }
+
+    func updateCharacter(roomId: String, userId: String, character: RoomCardCharacter) {
+        guard detail.id == roomId,
+              let index = detail.members.firstIndex(where: { $0.userId == userId }) else { return }
+        detail.members[index].character = character
+    }
 }

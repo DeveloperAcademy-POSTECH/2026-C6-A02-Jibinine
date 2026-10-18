@@ -76,7 +76,7 @@ struct RoomNavigationView: View {
     @ViewBuilder
     private func detailDestination(roomId: String) -> some View {
         if let sourceDetail = detailForRoom(roomId), sourceDetail.id == roomId {
-            let detail = listViewModel.applyingSavedRoomName(to: sourceDetail)
+            let detail = listViewModel.applyingSavedChanges(to: sourceDetail)
             RoomDetailView(
                 viewModel: RoomDetailViewModel(detail: detail),
                 coverAssetName: coverAssetNameForBook(detail.bookId),
@@ -86,6 +86,9 @@ struct RoomNavigationView: View {
                 onOpenDiscussion: onOpenDiscussion,
                 onRoomNameChanged: { roomId, name in
                     listViewModel.updateRoomName(roomId: roomId, name: name)
+                },
+                onCharacterChanged: { roomId, userId, character in
+                    listViewModel.updateCharacter(roomId: roomId, userId: userId, character: character)
                 },
                 onRoomLeft: handleRoomLeft
             )

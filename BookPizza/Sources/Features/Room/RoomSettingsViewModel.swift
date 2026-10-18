@@ -8,7 +8,7 @@
 import Foundation
 import Observation
 
-/// 방 설정의 입력 검증·이름 저장과 작업 결과 안내를 관리한다.
+/// 방 설정의 입력 검증·이름 저장·토핑 변경 연결과 작업 결과 안내를 관리한다.
 @MainActor
 @Observable
 final class RoomSettingsViewModel {
@@ -19,7 +19,7 @@ final class RoomSettingsViewModel {
 
     let roomId: String
     let inviteCode: String?
-    let myCharacter: RoomCardCharacter?
+    private(set) var myCharacter: RoomCardCharacter?
     var roomName: String {
         didSet { saveErrorMessage = nil }
     }
@@ -28,6 +28,7 @@ final class RoomSettingsViewModel {
     private(set) var isLeavingRoom = false
     private(set) var hasLeftRoom = false
     private(set) var leaveErrorMessage: String?
+    private(set) var toppingErrorMessage: String?
 
     private var savedRoomName: String
     private var saveErrorMessage: String?
@@ -116,6 +117,39 @@ final class RoomSettingsViewModel {
     func dismissFeedback(id: Feedback.ID) {
         guard feedback?.id == id else { return }
         feedback = nil
+    }
+
+    func makeToppingSelectionViewModel() -> RoomToppingSelectionViewModel? {
+        guard !isBusy, !hasLeftRoom else { return nil }
+        guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let myCharacter else {
+            toppingErrorMessage = "참여자와 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            return nil
+        }
+        toppingErrorMessage = nil
+        return RoomToppingSelectionViewModel(
+            mode: .edit(
+                roomID: roomId,
+                roomName: savedRoomName,
+                currentColor: myCharacter.participantColor
+            ),
+            userID: currentUserId,
+            roomService: roomService
+        )
+    }
+
+    /// 저장은 공통 선택 ViewModel이 담당한다. 성공 결과만 반영해 중복 저장을 방지한다.
+    func applyUpdatedColor(_ color: ParticipantColor) -> (userId: String, character: RoomCardCharacter)? {
+        guard !isBusy, !hasLeftRoom else { return nil }
+        guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let character = RoomCardCharacter(participantColor: color) else {
+            toppingErrorMessage = "변경한 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            return nil
+        }
+        myCharacter = character
+        toppingErrorMessage = nil
+        feedback = Feedback(message: "토핑이 변경되었어요.")
+        return (currentUserId, character)
     }
 
     func prepareToLeave() -> Bool {

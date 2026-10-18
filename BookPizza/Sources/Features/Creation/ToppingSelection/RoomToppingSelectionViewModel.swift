@@ -108,6 +108,13 @@ final class RoomToppingSelectionViewModel {
         }
     }
 
+    var actionTitle: String {
+        switch mode {
+        case .create, .join: "방 입장하기"
+        case .edit: "방 토핑 바꾸기"
+        }
+    }
+
     /// 선택·조회·제출 상태를 모두 반영한 완료 버튼 활성 조건
     var canSubmit: Bool {
         selectedCharacter != nil
