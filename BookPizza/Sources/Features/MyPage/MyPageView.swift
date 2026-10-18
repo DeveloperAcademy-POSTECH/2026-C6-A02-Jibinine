@@ -231,7 +231,11 @@ struct MyPageView: View {
         switch route {
         case .settings:
             SettingsView(
-                viewModel: SettingsViewModel(userId: session.currentUser?.id ?? "", services: session.services)
+                viewModel: SettingsViewModel(
+                    userId: session.currentUser?.id ?? "",
+                    services: session.services,
+                    user: viewModel.user // 마이페이지에서 이미 받은 정보로 바로 채움
+                )
             )
         case .wishlist:
             WishlistView(viewModel: viewModel)
