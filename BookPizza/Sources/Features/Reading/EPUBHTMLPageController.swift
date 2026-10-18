@@ -91,7 +91,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
             } catch is CancellationError {
             } catch {
                 guard self.initialTaskID == identifier else { return }
-                self.errorLabel.text = "이 페이지를 표시할 수 없어요.\n\(error.localizedDescription)"
+                self.errorLabel.text = "페이지를 표시하지 못했어요."
                 self.errorLabel.isHidden = false
             }
             if self.initialTaskID == identifier { self.initialPreparationTask = nil }
@@ -211,14 +211,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         didPrepareInitialPage = false
         if continuation != nil { finish(.failure(EPUBReadingError.renderingStopped)) }
         else {
-            errorLabel.text = "페이지 표시가 중단됐어요. 다른 페이지로 이동한 뒤 다시 열어 주세요."
+            errorLabel.text = "페이지를 다시 열어 주세요."
             errorLabel.isHidden = false
         }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        // 링크 탭/팝업은 MVP에서 비활성화. 본문 안의 외부 페이지로 벗어나지 않음.
+        // 본문 밖으로 이동하는 링크와 팝업을 차단한다.
         let isLocal = navigationAction.request.url?.scheme == EPUBResourceServer.scheme
         decisionHandler(isLocal && navigationAction.navigationType == .other ? .allow : .cancel)
     }

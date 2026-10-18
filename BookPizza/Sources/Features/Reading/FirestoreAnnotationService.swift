@@ -3,10 +3,10 @@ import FirebaseAuth
 import FirebaseFirestore
 import Foundation
 
-/// AppServices를 변경하지 않고 ReadingView에 직접 주입하는 기능 전용 서비스.
 @MainActor
 final class FirestoreAnnotationService: AnnotationService {
     private var database: Firestore { Firestore.firestore() }
+    private var annotations: CollectionReference { database.collection("annotations") }
 
     func observeColors(roomID: String, viewerID: String,
                        onChange: @escaping @MainActor (Result<[String: ParticipantColor], Error>) -> Void) -> AnyCancellable {
@@ -49,7 +49,8 @@ final class FirestoreAnnotationService: AnnotationService {
             onChange(.failure(AnnotationError.invalidData))
             return AnyCancellable {}
         }
-        let listener = collection(roomID: scope.roomId)
+        let listener = annotations
+            .whereField("roomId", isEqualTo: scope.roomId)
             .whereField("pageKey", in: scope.pageKeys)
             .addSnapshotListener { snapshot, error in
                 Task { @MainActor in
@@ -80,11 +81,13 @@ final class FirestoreAnnotationService: AnnotationService {
     func update(_ annotation: Annotation, actorID: String) async throws {
         try validate(annotation, actorID: actorID)
         // 삭제된 메모를 재생성하지 않도록 setData(merge:) 대신 updateData를 사용한다.
-        try await reference(annotation).updateData([
+        var data: [String: Any] = [
             "text": annotation.text, "x": annotation.x, "y": annotation.y,
             "width": annotation.width, "height": annotation.height,
             "fontSize": annotation.fontSize, "updatedAt": FieldValue.serverTimestamp()
-        ])
+        ]
+        if let drawingData = annotation.drawingData { data["drawingData"] = drawingData }
+        try await reference(annotation).updateData(data)
     }
 
     func delete(_ annotation: Annotation, actorID: String) async throws {
@@ -103,11 +106,7 @@ final class FirestoreAnnotationService: AnnotationService {
         guard annotation.isValid else { throw AnnotationError.invalidData }
     }
 
-    private func collection(roomID: String) -> CollectionReference {
-        database.collection("rooms").document(roomID).collection("annotations")
-    }
-
     private func reference(_ annotation: Annotation) -> DocumentReference {
-        collection(roomID: annotation.roomId).document(annotation.id)
+        annotations.document(annotation.id)
     }
 }

@@ -17,16 +17,16 @@ enum EPUBReadingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidFile: return "로컬 EPUB 파일을 확인해 주세요."
-        case .noReadableContent: return "표시할 수 있는 EPUB 본문이 없어요."
-        case .protectedBook: return "이 버전은 DRM이 없는 EPUB만 열 수 있어요."
-        case .unsupportedLayout: return "현재는 가로쓰기·왼쪽에서 오른쪽으로 읽는 재배치형 EPUB을 지원해요."
-        case .unsupportedResource: return "EPUB 안의 자원을 찾을 수 없거나 외부 자원을 참조하고 있어요."
-        case .unsupportedEncoding: return "본문의 문자 인코딩을 읽을 수 없어요."
-        case .resourceTooLarge: return "이 EPUB의 파일 또는 내부 자원이 MVP의 처리 범위를 넘었어요."
-        case .invalidPagination: return "이 EPUB을 공통 크기의 페이지로 나눌 수 없어요."
-        case .layoutTimedOut: return "본문·이미지·폰트를 준비하는 데 시간이 오래 걸려요. 다시 시도해 주세요."
-        case .renderingStopped: return "본문 표시가 중단됐어요. 다시 열어 주세요."
+        case .invalidFile: return "책 파일을 확인해 주세요."
+        case .noReadableContent: return "책 본문이 없어요."
+        case .protectedBook: return "암호화된 책은 지원하지 않아요."
+        case .unsupportedLayout: return "지원하지 않는 책 레이아웃이에요."
+        case .unsupportedResource: return "책의 일부 파일을 불러오지 못했어요."
+        case .unsupportedEncoding: return "본문을 읽지 못했어요."
+        case .resourceTooLarge: return "책 파일이 너무 커요."
+        case .invalidPagination: return "페이지를 나누지 못했어요."
+        case .layoutTimedOut: return "책을 여는 시간이 초과됐어요."
+        case .renderingStopped: return "책을 다시 열어 주세요."
         }
     }
 }
@@ -38,29 +38,25 @@ struct EPUBPageLocation: Hashable {
     let href: String
 }
 
-/// 모델/Firestore를 변경하지 않기 위한 Reading 내부 문서 어댑터.
 @MainActor
 final class EPUBReadingDocument: Identifiable {
     let id = UUID()
     let sourceURL: URL
     let sourceFingerprint: String
-    let title: String
     let pages: [EPUBPageLocation]
     let layout: EPUBLayoutProfile
     let server: EPUBResourceServer
-    let renderingEnvironment = "WebKit / iPadOS \(UIDevice.current.systemVersion)"
     private let fileAccess: EPUBFileAccess
 
     var pageCount: Int { pages.count }
     // 필기는 같은 EPUB 원본/페이지 분할 설정에서만 공유한다.
     var editionID: String { "\(sourceFingerprint):\(layout.identifier)" }
 
-    fileprivate init(sourceURL: URL, fingerprint: String, title: String,
+    fileprivate init(sourceURL: URL, fingerprint: String,
                      pages: [EPUBPageLocation], layout: EPUBLayoutProfile,
                      server: EPUBResourceServer, fileAccess: EPUBFileAccess) {
         self.sourceURL = sourceURL
         sourceFingerprint = fingerprint
-        self.title = title
         self.pages = pages
         self.layout = layout
         self.server = server
@@ -144,7 +140,6 @@ final class EPUBDocumentLoader: ObservableObject {
             guard loadID == identifier else { return }
             document = EPUBReadingDocument(
                 sourceURL: url, fingerprint: try Self.fingerprint(url),
-                title: publication.metadata.title ?? url.deletingPathExtension().lastPathComponent,
                 pages: pages, layout: layout, server: server, fileAccess: fileAccess
             )
             preparationController = nil
@@ -157,7 +152,7 @@ final class EPUBDocumentLoader: ObservableObject {
             guard loadID == identifier else { return }
             preparationController?.cancelPreparation()
             preparationController = nil
-            errorMessage = error.localizedDescription
+            errorMessage = (error as? EPUBReadingError)?.errorDescription ?? "책 파일을 확인해 주세요."
         }
     }
 

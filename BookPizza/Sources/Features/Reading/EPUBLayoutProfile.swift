@@ -1,9 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// One app-owned edition geometry. Rotation scales pages; it must not repaginate them.
-/// Bump `identifier` whenever typography, pagination CSS, or the page dimensions change.
-/// This is a reflowable-EPUB prototype, not a replacement for EPUB conformance testing.
+/// 페이지 크기·서체·분할 CSS를 변경하면 저장된 필기와 구분하도록 identifier도 변경한다.
 struct EPUBLayoutProfile {
     static let shared = Self()
 
@@ -16,9 +14,6 @@ struct EPUBLayoutProfile {
     var pageSize: CGSize { CGSize(width: width, height: height) }
     var identifier: String { "bookpizza-epub-ltr-600x800-georgia18-v1" }
 
-    /// Install at document end in an isolated content world. The page's original scripts
-    /// must be disabled independently in WKWebpagePreferences. Keep the publisher's head
-    /// styles and markup, then constrain the chapter to an app-owned column geometry.
     var installScript: String {
         #"""
         (() => {
@@ -72,7 +67,7 @@ struct EPUBLayoutProfile {
                 for (const element of [root, body]) {
                     const style = getComputedStyle(element);
                     if (style.writingMode !== "horizontal-tb" || style.direction === "rtl") {
-                        fail("현재 고정 페이지 시제품은 가로쓰기·왼쪽에서 오른쪽 읽기만 지원해요.");
+                        fail("지원하지 않는 본문 방향이에요.");
                     }
                 }
 
@@ -260,8 +255,6 @@ struct EPUBLayoutProfile {
         """#
     }
 
-    /// Async JavaScript function body for WKWebView.callAsyncJavaScript.
-    /// Returns the chapter's actual column count (an integer), not a spine-item count.
     static var measureScript: String {
         #"""
         const layout = window.__bpLayout;
@@ -272,8 +265,6 @@ struct EPUBLayoutProfile {
         """#
     }
 
-    /// Call in the same isolated WKContentWorld used for `installScript`.
-    /// Returns the actual chapter page count after moving the requested local column.
     func pageScript(column: Int) -> String {
         #"""
         const layout = window.__bpLayout;

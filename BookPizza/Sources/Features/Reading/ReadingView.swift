@@ -22,15 +22,13 @@ struct ReadingView: View {
     @State private var showsPageError = false
     @FocusState private var isPageInputFocused: Bool
 
-    /// documentURL을 넘기면 해당 EPUB을 열고, 생략하면 제공된 Sample.epub을 사용.
-    init(book: Book, participant: Participant, documentURL: URL? = nil,
-         annotationService: (any AnnotationService)? = nil) {
+    init(book: Book, participant: Participant, documentURL: URL? = nil) {
         self.book = book
         self.documentURL = documentURL ?? Bundle.main.url(forResource: "Sample", withExtension: "epub")
         _participant = State(initialValue: participant)
         _annotations = StateObject(wrappedValue: ReadingAnnotationsViewModel(
             bookID: book.id, participant: participant,
-            service: annotationService ?? FirestoreAnnotationService()
+            service: FirestoreAnnotationService()
         ))
     }
 
@@ -44,7 +42,6 @@ struct ReadingView: View {
     }
 
     // 모델의 페이지 번호 ↔ 리더의 0-based 페이지 인덱스 변환
-    // 별도 페이지 상태를 저장하지 않고 participant에 직접 연결
     private var pageIndexBinding: Binding<Int> {
         Binding(
             get: {
@@ -83,6 +80,7 @@ struct ReadingView: View {
                 annotationStatus.background(.background)
             }
             .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
+                guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
                 annotations.observe(annotationScope(displaysTwoPages: displaysTwoPages))
             }
         }
@@ -103,6 +101,7 @@ struct ReadingView: View {
                 availableWidth: windowSize?.width ?? 834,
                 isReady: epubLoader.document != nil,
                 isTextToolSelected: annotations.tool == .text,
+                isDrawToolSelected: annotations.tool == .draw,
                 onBack: {
                     isPageInputFocused = false
                     annotations.finishEditing()
@@ -111,6 +110,10 @@ struct ReadingView: View {
                 onText: {
                     isPageInputFocused = false
                     annotations.setTool(.text)
+                },
+                onDraw: {
+                    isPageInputFocused = false
+                    annotations.setTool(.draw)
                 },
                 onRead: {
                     isPageInputFocused = false
@@ -158,7 +161,7 @@ struct ReadingView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(24)
                 }
-                .navigationTitle("참여자의 메모")
+                .navigationTitle("메모")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -209,7 +212,7 @@ struct ReadingView: View {
                 .id("\(document.id)-\(displaysTwoPages)")
             } else if let message = epubLoader.errorMessage {
                 ContentUnavailableView {
-                    Label("EPUB을 열 수 없어요", systemImage: "book.closed")
+                    Label("책을 열지 못했어요", systemImage: "book.closed")
                 } description: {
                     Text(message)
                 } actions: {
@@ -228,7 +231,7 @@ struct ReadingView: View {
                 }
             }
         } else {
-            ContentUnavailableView("Sample.epub을 찾을 수 없어요", systemImage: "book.closed")
+            ContentUnavailableView("책 파일이 없어요", systemImage: "book.closed")
         }
     }
 
@@ -371,12 +374,7 @@ struct ReadingView: View {
     NavigationStack {
         ReadingView(
             book: .mock,
-            participant: Participant(
-                roomId: "room-1",
-                userId: "user-1",
-                color: .color1
-            ),
-            annotationService: MockAnnotationService()
+            participant: Participant(roomId: "preview-room", userId: "preview-user", color: .color1)
         )
     }
 }
@@ -385,12 +383,7 @@ struct ReadingView: View {
     NavigationStack {
         ReadingView(
             book: .mock,
-            participant: Participant(
-                roomId: "room-1",
-                userId: "user-1",
-                color: .color1
-            ),
-            annotationService: MockAnnotationService()
+            participant: Participant(roomId: "preview-room", userId: "preview-user", color: .color1)
         )
     }
 }
