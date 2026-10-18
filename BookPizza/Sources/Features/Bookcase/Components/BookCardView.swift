@@ -11,6 +11,8 @@ struct BookCardView: View {
     enum Presentation: Equatable {
         case bookcase
         case roomSelection
+        /// 마이페이지 위시리스트 (방 선택과 같은 작은 표지 + 하트)
+        case wishlist
     }
 
     /// 적응형 그리드에서 사용하는 카드 기준 너비
@@ -50,12 +52,12 @@ struct BookCardView: View {
         ZStack(alignment: .topTrailing) {
             selectionButton
 
-            if presentation == .bookcase {
+            if presentation.showsWishlistButton {
                 wishlistButton
-                    .padding(.trailing, Layout.coverHorizontalInset)
+                    .padding(.trailing, presentation.coverHorizontalInset)
             }
         }
-        .padding(.top, Layout.contentTopInset)
+        .padding(.top, presentation.contentTopInset)
         .frame(
             width: presentation.cardWidth,
             height: presentation.cardHeight,
@@ -181,8 +183,6 @@ struct BookCardView: View {
 private extension BookCardView {
     enum Layout {
         static let coverCornerRadius: CGFloat = 8
-        static let coverHorizontalInset: CGFloat = 13.5
-        static let contentTopInset: CGFloat = 10
         static let selectionCornerRadius: CGFloat = 16
         static let contentSpacing: CGFloat = 12
         static let informationSpacing: CGFloat = 2
@@ -198,6 +198,7 @@ private extension BookCardView.Presentation {
         switch self {
         case .bookcase: BookCardView.preferredWidth
         case .roomSelection: 112
+        case .wishlist: 100
         }
     }
 
@@ -205,26 +206,42 @@ private extension BookCardView.Presentation {
         switch self {
         case .bookcase: 278
         case .roomSelection: 221
+        case .wishlist: 201
         }
     }
 
     var coverWidth: CGFloat {
         switch self {
         case .bookcase: 120
-        case .roomSelection: 88
+        case .roomSelection, .wishlist: 88
         }
     }
 
     var coverHeight: CGFloat {
         switch self {
         case .bookcase: 218
-        case .roomSelection: 160
+        case .roomSelection, .wishlist: 160
         }
+    }
+
+    /// 하트(위시리스트) 버튼 노출 여부 (방 선택에서는 숨김)
+    var showsWishlistButton: Bool {
+        self != .roomSelection
+    }
+
+    /// 선택 배경과 표지 사이 위쪽 여백 (선택 배경이 없는 위시리스트는 0)
+    var contentTopInset: CGFloat {
+        self == .wishlist ? 0 : 10
+    }
+
+    /// 카드 안에서 표지 좌우 여백 = 하트를 표지 오른쪽 끝에 맞추기 위한 값
+    var coverHorizontalInset: CGFloat {
+        (cardWidth - coverWidth) / 2
     }
 
     var accessibilityHint: String {
         switch self {
-        case .bookcase: "책 상세 보기"
+        case .bookcase, .wishlist: "책 상세 보기"
         case .roomSelection: "교환독서 책 선택"
         }
     }
@@ -252,6 +269,18 @@ private extension BookCardView.Presentation {
         isSelected: isSelected,
         presentation: .roomSelection,
         onSelect: { isSelected.toggle() }
+    )
+    .padding(32)
+    .background(Color.surfaceCanvas)
+}
+
+#Preview("Wishlist") {
+    BookCardView(
+        book: .mock,
+        coverAssetName: Book.mockCoverAssetNames[Book.mock.id],
+        isWishlisted: true,
+        presentation: .wishlist,
+        onSelect: {}
     )
     .padding(32)
     .background(Color.surfaceCanvas)

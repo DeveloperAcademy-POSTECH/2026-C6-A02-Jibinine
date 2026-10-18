@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 앱 메인 탭 화면. 탭마다 NavigationStack을 따로 둬서 탭을 오가도 각 탭의 화면 이동 상태가 유지된다.
 struct MainTabView: View {
+    @Environment(SessionStore.self) private var session
     @State private var selectedTab: AppTab = .home
 
     var body: some View {
@@ -37,7 +38,12 @@ struct MainTabView: View {
 
             Tab(value: AppTab.myPage) {
                 NavigationStack {
-                    MyPageView()
+                    MyPageView(
+                        viewModel: MyPageViewModel(
+                            userId: session.currentUser?.id ?? "",
+                            services: session.services
+                        )
+                    )
                 }
             } label: {
                 tabLabel(.myPage)

@@ -111,6 +111,9 @@ final class MyPageViewModel {
             wishlistBooks = user.wishlistBookIds.compactMap { bookByID[$0] } // compactMap: nil을 결과에서 제외
             reviewItems = reviews.map { ReviewItem(review: $0, book: bookByID[$0.bookId]) }
             loadState = .loaded
+        } catch is CancellationError {
+            // 불러오는 중에 화면을 벗어나 작업이 취소됨 → 실패가 아니므로 그대로 둠 (다시 들어오면 재시도)
+            return
         } catch {
             // 이미 보여주던 데이터가 있으면 유지하고, 처음 불러오다 실패했을 때만 실패 화면
             if loadState != .loaded {
