@@ -1,0 +1,179 @@
+//
+//  EPUBDocumentLoader.swift
+//  BookPizza
+//
+
+import Combine
+import CryptoKit
+import Foundation
+import ReadiumShared
+import ReadiumStreamer
+import UIKit
+
+enum EPUBReadingError: LocalizedError {
+    case invalidFile, noReadableContent, protectedBook, unsupportedLayout
+    case unsupportedResource, unsupportedEncoding, resourceTooLarge
+    case invalidPagination, layoutTimedOut, renderingStopped
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidFile: return "책 파일을 확인해 주세요."
+        case .noReadableContent: return "책 본문이 없어요."
+        case .protectedBook: return "암호화된 책은 지원하지 않아요."
+        case .unsupportedLayout: return "지원하지 않는 책 레이아웃이에요."
+        case .unsupportedResource: return "책의 일부 파일을 불러오지 못했어요."
+        case .unsupportedEncoding: return "본문을 읽지 못했어요."
+        case .resourceTooLarge: return "책 파일이 너무 커요."
+        case .invalidPagination: return "페이지를 나누지 못했어요."
+        case .layoutTimedOut: return "책을 여는 시간이 초과됐어요."
+        case .renderingStopped: return "책을 다시 열어 주세요."
+        }
+    }
+}
+
+/// 이 번호는 종이책 쪽수나 Readium positions가 아닌, 공통 레이아웃으로 나눈 페이지.
+struct EPUBPageLocation: Hashable {
+    let spineIndex: Int
+    let columnIndex: Int
+    let href: String
+}
+
+@MainActor
+final class EPUBReadingDocument: Identifiable {
+    let id = UUID()
+    let sourceURL: URL
+    let sourceFingerprint: String
+    let pages: [EPUBPageLocation]
+    let layout: EPUBLayoutProfile
+    let server: EPUBResourceServer
+    private let fileAccess: EPUBFileAccess
+
+    var pageCount: Int { pages.count }
+    // 필기는 같은 EPUB 원본/페이지 분할 설정에서만 공유한다.
+    var editionID: String { "\(sourceFingerprint):\(layout.identifier)" }
+
+    fileprivate init(sourceURL: URL, fingerprint: String,
+                     pages: [EPUBPageLocation], layout: EPUBLayoutProfile,
+                     server: EPUBResourceServer, fileAccess: EPUBFileAccess) {
+        self.sourceURL = sourceURL
+        sourceFingerprint = fingerprint
+        self.pages = pages
+        self.layout = layout
+        self.server = server
+        self.fileAccess = fileAccess
+    }
+
+    func annotationPageKey(at index: Int) -> String {
+        let page = pages[index]
+        return AnnotationScope.pageKey(editionID: editionID, href: page.href, column: page.columnIndex)
+    }
+
+    func pageController(at index: Int, annotations: ReadingAnnotationsViewModel) -> UIViewController {
+        let page = pages[index]
+        let link = server.publication.readingOrder[page.spineIndex]
+        let controller = EPUBHTMLPageController(
+            server: server, layout: layout, page: (link, page.columnIndex),
+            annotations: annotations, annotationPageKey: annotationPageKey(at: index)
+        )
+        return controller
+    }
+}
+
+@MainActor
+final class EPUBDocumentLoader: ObservableObject {
+    @Published private(set) var document: EPUBReadingDocument?
+    @Published private(set) var preparationController: EPUBHTMLPageController?
+    @Published private(set) var errorMessage: String?
+    private var loadID = UUID()
+
+    func load(url: URL, force: Bool = false) async {
+        if !force, document?.sourceURL == url { return }
+        preparationController?.cancelPreparation()
+        let identifier = UUID()
+        loadID = identifier
+        document = nil
+        errorMessage = nil
+
+        do {
+            guard url.isFileURL, url.pathExtension.lowercased() == "epub",
+                  let fileURL = FileURL(url: url) else { throw EPUBReadingError.invalidFile }
+            let fileAccess = EPUBFileAccess(url: url)
+            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size > 0, size <= 200 * 1024 * 1024 else {
+                throw EPUBReadingError.resourceTooLarge
+            }
+            let httpClient = DefaultHTTPClient()
+            let retriever = AssetRetriever(httpClient: httpClient)
+            let opener = PublicationOpener(parser: EPUBParser())
+            let asset = try await retriever.retrieve(url: fileURL).get()
+            let publication = try await opener.open(asset: asset, allowUserInteraction: false).get()
+            try Task.checkCancellation()
+            guard loadID == identifier else { return }
+            guard !publication.isRestricted else { throw EPUBReadingError.protectedBook }
+            guard publication.metadata.layout != .fixed,
+                  publication.metadata.layout != .scrolled,
+                  [.auto, .ltr].contains(publication.metadata.readingProgression) else {
+                throw EPUBReadingError.unsupportedLayout
+            }
+            let readingOrder = publication.readingOrder
+            guard !readingOrder.isEmpty,
+                  readingOrder.allSatisfy({ $0.mediaType?.isHTML == true }) else {
+                throw EPUBReadingError.noReadableContent
+            }
+
+            let server = try EPUBResourceServer(publication: publication)
+            let layout = EPUBLayoutProfile.shared
+            let controller = EPUBHTMLPageController(server: server, layout: layout)
+            // SwiftUI에 실제로 붙여 WebKit의 폰트·이미지·레이아웃 준비가 동작하게 함.
+            preparationController = controller
+            var pages: [EPUBPageLocation] = []
+            for (spineIndex, link) in readingOrder.enumerated() {
+                try Task.checkCancellation()
+                guard loadID == identifier else { return }
+                let count = try await controller.prepare(link: link)
+                guard pages.count + count <= 5000 else { throw EPUBReadingError.invalidPagination }
+                pages += (0..<count).map {
+                    EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: link.href)
+                }
+            }
+            try Task.checkCancellation()
+            guard loadID == identifier else { return }
+            document = EPUBReadingDocument(
+                sourceURL: url, fingerprint: try Self.fingerprint(url),
+                pages: pages, layout: layout, server: server, fileAccess: fileAccess
+            )
+            preparationController = nil
+        } catch is CancellationError {
+            if loadID == identifier {
+                preparationController?.cancelPreparation()
+                preparationController = nil
+            }
+        } catch {
+            guard loadID == identifier else { return }
+            preparationController?.cancelPreparation()
+            preparationController = nil
+            errorMessage = (error as? EPUBReadingError)?.errorDescription ?? "책 파일을 확인해 주세요."
+        }
+    }
+
+    private static func fingerprint(_ url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hash = SHA256()
+        while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
+            hash.update(data: data)
+        }
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// 문서 제공자로부터 받은 URL도 문서가 살아 있는 동안 접근 권한을 유지.
+fileprivate final class EPUBFileAccess {
+    let url: URL
+    let acquired: Bool
+    init(url: URL) {
+        self.url = url
+        acquired = url.startAccessingSecurityScopedResource()
+    }
+    deinit { if acquired { url.stopAccessingSecurityScopedResource() } }
+}

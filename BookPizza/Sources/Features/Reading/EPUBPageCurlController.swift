@@ -1,0 +1,257 @@
+//
+//  EPUBPageCurlController.swift
+//  BookPizza
+//
+
+import UIKit
+
+/// EPUB 페이지의 내용과 관계없이 한 장 또는 두 장의 종이를 넘기는 컨테이너.
+/// 문서나 한 화면의 쪽 수가 바뀌면 새 인스턴스로 교체한다.
+final class EPUBPageCurlController: UIPageViewController,
+    UIPageViewControllerDataSource, UIPageViewControllerDelegate {
+
+    var onPageTurn: ((Int) -> Void)?
+
+    private let logicalPageCount: Int
+    private let displaysTwoPages: Bool
+    private let makePage: (Int) -> UIViewController
+    private var selectedPageIndex: Int
+    private var pages: [Int: EPUBCurlLeafController] = [:]
+    private var isTurning = false
+    private var isActive = true
+    private var selectionRevision: UInt = 0
+    private var gestureStartRevision: UInt?
+    private var pagingEnabled = true
+
+    init(
+        pageCount: Int,
+        selectedPageIndex: Int,
+        displaysTwoPages: Bool,
+        makePage: @escaping (Int) -> UIViewController
+    ) {
+        logicalPageCount = max(pageCount, 0)
+        self.selectedPageIndex = min(
+            max(selectedPageIndex, 0),
+            max(logicalPageCount - 1, 0)
+        )
+        self.displaysTwoPages = displaysTwoPages
+        self.makePage = makePage
+
+        super.init(
+            transitionStyle: .pageCurl,
+            navigationOrientation: .horizontal,
+            options: [
+                .spineLocation: displaysTwoPages
+                    ? UIPageViewController.SpineLocation.mid.rawValue
+                    : UIPageViewController.SpineLocation.min.rawValue
+            ]
+        )
+
+        isDoubleSided = displaysTwoPages
+        delegate = self
+        dataSource = logicalPageCount > 0 ? self : nil
+        view.backgroundColor = .white
+        synchronizePages(animated: false)
+        disableTapToTurn()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        disableTapToTurn()
+    }
+
+    func showPage(at index: Int, animated: Bool) {
+        guard isActive else { return }
+        let target = min(max(index, 0), max(logicalPageCount - 1, 0))
+        // 네이티브 드래그가 이미 표시한 쪽수를 Binding으로 돌려받은 것은 이동 명령이 아니다.
+        guard target != selectedPageIndex else { return }
+        selectedPageIndex = target
+        selectionRevision &+= 1
+
+        // 애니메이션 도중의 요청은 선택만 갱신하고, 완료 후 가장 최근 요청을 적용.
+        guard !isTurning else { return }
+        synchronizePages(animated: animated)
+    }
+
+    func stopPaging() {
+        isActive = false
+        onPageTurn = nil
+        dataSource = nil
+        delegate = nil
+        gestureStartRevision = nil
+        pages.removeAll()
+    }
+
+    func setPagingEnabled(_ enabled: Bool) {
+        pagingEnabled = enabled
+        for gesture in gestureRecognizers where gesture is UIPanGestureRecognizer {
+            if gesture.isEnabled != enabled { gesture.isEnabled = enabled }
+        }
+    }
+
+    private var pagesPerSpread: Int {
+        displaysTwoPages ? 2 : 1
+    }
+
+    private var selectedSpreadStart: Int {
+        displaysTwoPages ? selectedPageIndex - selectedPageIndex % 2 : selectedPageIndex
+    }
+
+    private var leafCount: Int {
+        if displaysTwoPages {
+            // 홀수 쪽수의 마지막 오른쪽은 빈 종이. 빈 문서도 가운데 책등은 두 장 필요.
+            return max(logicalPageCount + logicalPageCount % 2, 2)
+        }
+        return max(logicalPageCount, 1)
+    }
+
+    private var visibleSpreadStart: Int? {
+        viewControllers?
+            .compactMap { ($0 as? EPUBCurlLeafController)?.logicalIndex }
+            .min()
+    }
+
+    private func synchronizePages(animated: Bool) {
+        guard isActive, !isTurning else { return }
+        let target = selectedSpreadStart
+        let current = visibleSpreadStart
+        guard current != target || viewControllers?.count != pagesPerSpread else { return }
+
+        let direction: UIPageViewController.NavigationDirection =
+            target < (current ?? target) ? .reverse : .forward
+        let shouldAnimate = animated
+            && current.map { abs(target - $0) == pagesPerSpread } == true
+            && view.window != nil
+        let controllers: [UIViewController] = (0..<pagesPerSpread).map {
+            leaf(at: target + $0)
+        }
+
+        isTurning = true
+        setViewControllers(
+            controllers,
+            direction: direction,
+            animated: shouldAnimate
+        ) { [weak self] _ in
+            guard let self, self.isActive else { return }
+            self.isTurning = false
+            self.prunePages()
+            self.disableTapToTurn()
+            self.synchronizePages(animated: false)
+        }
+    }
+
+    private func leaf(at index: Int) -> EPUBCurlLeafController {
+        if let cached = pages[index] { return cached }
+        let content = index >= 0 && index < logicalPageCount ? makePage(index) : nil
+        let page = EPUBCurlLeafController(logicalIndex: index, content: content)
+        pages[index] = page
+        return page
+    }
+
+    private func prunePages() {
+        let start = visibleSpreadStart ?? selectedSpreadStart
+        let lowerBound = max(start - pagesPerSpread, 0)
+        let upperBound = min(start + pagesPerSpread * 2 - 1, leafCount - 1)
+        pages = pages.filter { $0.key >= lowerBound && $0.key <= upperBound }
+    }
+
+    private func disableTapToTurn() {
+        // 본문 탭은 키보드 닫기 등에 사용하고, 종이는 드래그로만 넘긴다.
+        gestureRecognizers.compactMap { $0 as? UITapGestureRecognizer }
+            .forEach { $0.isEnabled = false }
+        setPagingEnabled(pagingEnabled)
+    }
+
+    func pageViewController(
+        _ pageViewController: UIPageViewController,
+        viewControllerBefore viewController: UIViewController
+    ) -> UIViewController? {
+        guard isActive, logicalPageCount > 0,
+              let page = viewController as? EPUBCurlLeafController,
+              page.logicalIndex > 0 else { return nil }
+        return leaf(at: page.logicalIndex - 1)
+    }
+
+    func pageViewController(
+        _ pageViewController: UIPageViewController,
+        viewControllerAfter viewController: UIViewController
+    ) -> UIViewController? {
+        guard isActive, logicalPageCount > 0,
+              let page = viewController as? EPUBCurlLeafController,
+              page.logicalIndex + 1 < leafCount else { return nil }
+        // 두 쪽 모드도 UIKit이 앞/뒤 종이를 차례로 요청하므로 한 장씩 반환.
+        return leaf(at: page.logicalIndex + 1)
+    }
+
+    func pageViewController(
+        _ pageViewController: UIPageViewController,
+        willTransitionTo pendingViewControllers: [UIViewController]
+    ) {
+        guard isActive else { return }
+        isTurning = true
+        gestureStartRevision = selectionRevision
+    }
+
+    func pageViewController(
+        _ pageViewController: UIPageViewController,
+        didFinishAnimating finished: Bool,
+        previousViewControllers: [UIViewController],
+        transitionCompleted completed: Bool
+    ) {
+        guard isActive else { return }
+
+        // 취소한 드래그는 쪽수를 바꾸지 않음. 드래그 중 입력된 새 선택도 덮어쓰지 않음.
+        if completed,
+           gestureStartRevision == selectionRevision,
+           let first = visibleSpreadStart,
+           first >= 0, first < logicalPageCount {
+            selectedPageIndex = first
+            onPageTurn?(first)
+        }
+
+        gestureStartRevision = nil
+        // Binding 반영 중 SwiftUI가 재진입해도 네이티브 전환 도중 새 애니메이션을 시작하지 않는다.
+        isTurning = false
+        guard isActive else { return }
+        prunePages()
+        synchronizePages(animated: false)
+    }
+}
+
+/// 읽기 컨트롤러를 담고, 원본 본문과 무관한 논리 쪽 번호를 보존하는 종이.
+private final class EPUBCurlLeafController: UIViewController {
+    let logicalIndex: Int
+    private let content: UIViewController?
+
+    init(logicalIndex: Int, content: UIViewController?) {
+        self.logicalIndex = logicalIndex
+        self.content = content
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func loadView() {
+        view = UIView()
+        view.backgroundColor = .white
+        guard let content else { return }
+
+        addChild(content)
+        content.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(content.view)
+        NSLayoutConstraint.activate([
+            content.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            content.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            content.view.topAnchor.constraint(equalTo: view.topAnchor),
+            content.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        content.didMove(toParent: self)
+        view.accessibilityLabel = "\(logicalIndex + 1)쪽"
+    }
+}

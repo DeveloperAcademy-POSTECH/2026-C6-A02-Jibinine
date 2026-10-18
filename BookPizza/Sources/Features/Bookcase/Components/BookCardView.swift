@@ -7,6 +7,12 @@ import SwiftUI
 
 /// 책 표지, 위시리스트, 제목, 작가를 조합한 책 카드
 struct BookCardView: View {
+    /// 사용하는 화면에 따른 카드 규격과 부가 기능 구성
+    enum Presentation: Equatable {
+        case bookcase
+        case roomSelection
+    }
+
     /// 적응형 그리드에서 사용하는 카드 기준 너비
     static let preferredWidth: CGFloat = 147
 
@@ -15,6 +21,7 @@ struct BookCardView: View {
     let isSelected: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
+    private let presentation: Presentation
     let onSelect: () -> Void
     let onToggleWishlist: () -> Void
 
@@ -23,16 +30,18 @@ struct BookCardView: View {
         book: Book,
         coverAssetName: String? = nil,
         isSelected: Bool = false,
-        isWishlisted: Bool,
-        isWishlistUpdating: Bool,
+        isWishlisted: Bool = false,
+        isWishlistUpdating: Bool = false,
+        presentation: Presentation = .bookcase,
         onSelect: @escaping () -> Void,
-        onToggleWishlist: @escaping () -> Void
+        onToggleWishlist: @escaping () -> Void = {}
     ) {
         self.book = book
         self.coverAssetName = coverAssetName
         self.isSelected = isSelected
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
+        self.presentation = presentation
         self.onSelect = onSelect
         self.onToggleWishlist = onToggleWishlist
     }
@@ -40,13 +49,16 @@ struct BookCardView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             selectionButton
-            wishlistButton
-                .padding(.trailing, Layout.coverHorizontalInset)
+
+            if presentation == .bookcase {
+                wishlistButton
+                    .padding(.trailing, Layout.coverHorizontalInset)
+            }
         }
         .padding(.top, Layout.contentTopInset)
         .frame(
-            width: Layout.cardWidth,
-            height: Layout.cardHeight,
+            width: presentation.cardWidth,
+            height: presentation.cardHeight,
             alignment: .top
         )
         .background {
@@ -70,7 +82,7 @@ struct BookCardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(book.title), \(book.author)")
-        .accessibilityHint("책 상세 보기")
+        .accessibilityHint(presentation.accessibilityHint)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -97,7 +109,7 @@ struct BookCardView: View {
                 coverPlaceholder
             }
         }
-        .frame(width: Layout.coverWidth, height: Layout.coverHeight)
+        .frame(width: presentation.coverWidth, height: presentation.coverHeight)
         .clipShape(.rect(cornerRadius: Layout.coverCornerRadius))
         .accessibilityHidden(true)
     }
@@ -168,10 +180,6 @@ struct BookCardView: View {
 
 private extension BookCardView {
     enum Layout {
-        static let cardWidth = BookCardView.preferredWidth
-        static let cardHeight: CGFloat = 278
-        static let coverWidth: CGFloat = 120
-        static let coverHeight: CGFloat = 218
         static let coverCornerRadius: CGFloat = 8
         static let coverHorizontalInset: CGFloat = 13.5
         static let contentTopInset: CGFloat = 10
@@ -185,7 +193,44 @@ private extension BookCardView {
     }
 }
 
-#Preview{
+private extension BookCardView.Presentation {
+    var cardWidth: CGFloat {
+        switch self {
+        case .bookcase: BookCardView.preferredWidth
+        case .roomSelection: 112
+        }
+    }
+
+    var cardHeight: CGFloat {
+        switch self {
+        case .bookcase: 278
+        case .roomSelection: 221
+        }
+    }
+
+    var coverWidth: CGFloat {
+        switch self {
+        case .bookcase: 120
+        case .roomSelection: 88
+        }
+    }
+
+    var coverHeight: CGFloat {
+        switch self {
+        case .bookcase: 218
+        case .roomSelection: 160
+        }
+    }
+
+    var accessibilityHint: String {
+        switch self {
+        case .bookcase: "책 상세 보기"
+        case .roomSelection: "교환독서 책 선택"
+        }
+    }
+}
+
+#Preview("Bookcase") {
     @Previewable @State var isSelected = false
 
     BookCardView(
@@ -196,4 +241,18 @@ private extension BookCardView {
         onSelect: { isSelected.toggle() },
         onToggleWishlist: {}
     )
+}
+
+#Preview("Room Selection") {
+    @Previewable @State var isSelected = false
+
+    BookCardView(
+        book: .mock,
+        coverAssetName: Book.mockCoverAssetNames[Book.mock.id],
+        isSelected: isSelected,
+        presentation: .roomSelection,
+        onSelect: { isSelected.toggle() }
+    )
+    .padding(32)
+    .background(Color.surfaceCanvas)
 }

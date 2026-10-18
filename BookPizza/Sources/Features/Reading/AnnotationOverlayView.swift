@@ -1,0 +1,223 @@
+import Combine
+import UIKit
+
+@MainActor
+final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
+    private let model: ReadingAnnotationsViewModel
+    private let pageKey: String
+    private let drawingView: DrawingAnnotationView
+    private var boxes: [String: AnnotationTextBox] = [:]
+    private var observation: AnyCancellable?
+
+    init(model: ReadingAnnotationsViewModel, pageKey: String) {
+        self.model = model
+        self.pageKey = pageKey
+        drawingView = DrawingAnnotationView(model: model, pageKey: pageKey)
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        clipsToBounds = true
+        addSubview(drawingView)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tappedBackground(_:)))
+        tap.delegate = self
+        addGestureRecognizer(tap)
+        observation = model.objectWillChange.sink { [weak self] in
+            // @Published의 willChange 시점 이후 값으로 렌더링한다.
+            DispatchQueue.main.async { [weak self] in self?.render() }
+        }
+        render()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        drawingView.frame = bounds
+        render()
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, alpha > 0, bounds.contains(point) else { return nil }
+        if let hit = super.hitTest(point, with: event), hit !== self { return hit }
+        // 읽기 모드의 빈 영역에서는 네이티브 책장 넘기기 제스처를 방해하지 않는다.
+        return model.tool == .text || model.selectedID != nil ? self : nil
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        touch.view === self
+    }
+
+    @objc private func tappedBackground(_ gesture: UITapGestureRecognizer) {
+        if model.selectedID != nil {
+            model.finishEditing()
+        } else if bounds.width > 0, bounds.height > 0 {
+            let point = gesture.location(in: self)
+            model.create(pageKey: pageKey, x: point.x / bounds.width, y: point.y / bounds.height)
+        }
+    }
+
+    private func render() {
+        drawingView.render()
+        let values = model.annotations.filter { $0.pageKey == pageKey && !$0.isDrawing }
+        let ids = Set(values.map(\.id))
+        for id in Array(boxes.keys) where !ids.contains(id) {
+            boxes.removeValue(forKey: id)?.removeFromSuperview()
+        }
+        for value in values {
+            let box: AnnotationTextBox
+            if let existing = boxes[value.id] { box = existing }
+            else {
+                box = AnnotationTextBox(model: model, id: value.id)
+                boxes[value.id] = box
+                addSubview(box)
+            }
+            box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
+                               width: value.width * bounds.width, height: value.height * bounds.height)
+            box.configure(value, selected: model.selectedID == value.id)
+            box.isUserInteractionEnabled = model.tool != .draw
+        }
+        if let selectedID = model.selectedID, let box = boxes[selectedID] { bringSubviewToFront(box) }
+    }
+}
+
+@MainActor
+private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate {
+    private let model: ReadingAnnotationsViewModel
+    private let id: String
+    private let editor = UITextView()
+    private let header = UILabel()
+    private let deleteButton = UIButton(type: .system)
+    private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
+    private var selected = false
+    private var value: Annotation?
+    private var initialFrame = CGRect.zero
+    private var focusRevision = 0
+
+    init(model: ReadingAnnotationsViewModel, id: String) {
+        self.model = model
+        self.id = id
+        super.init(frame: .zero)
+        layer.cornerRadius = 6
+        editor.backgroundColor = .clear
+        editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
+        editor.textContainer.lineFragmentPadding = 0
+        editor.delegate = self
+        editor.accessibilityLabel = "페이지 텍스트 메모"
+        addSubview(editor)
+
+        header.text = "⠿"
+        header.font = .systemFont(ofSize: 12, weight: .medium)
+        header.isUserInteractionEnabled = true
+        header.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:))))
+        header.accessibilityLabel = "메모 이동 핸들"
+        addSubview(header)
+        deleteButton.setImage(UIImage(systemName: "trash"), for: .normal)
+        deleteButton.accessibilityLabel = "내 메모 삭제"
+        deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
+        addSubview(deleteButton)
+        resizeHandle.contentMode = .center
+        resizeHandle.isUserInteractionEnabled = true
+        resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
+        resizeHandle.accessibilityLabel = "메모 크기 조절 핸들"
+        addSubview(resizeHandle)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
+        tap.delegate = self
+        addGestureRecognizer(tap)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(_ value: Annotation, selected: Bool) {
+        let newlySelected = selected && !self.selected
+        self.value = value
+        self.selected = selected
+        let own = value.authorId == model.userID
+        let color = model.displayColor(for: value).annotationUIColor
+        isUserInteractionEnabled = true
+        editor.isEditable = own && selected
+        editor.isSelectable = own && selected
+        editor.isUserInteractionEnabled = own && selected
+        editor.textColor = color
+        editor.font = .systemFont(ofSize: value.fontSize)
+        // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
+        if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
+        header.textColor = color
+        deleteButton.tintColor = color
+        resizeHandle.tintColor = color
+        header.isHidden = !selected
+        deleteButton.isHidden = !selected
+        resizeHandle.isHidden = !selected
+        layer.borderWidth = selected ? 1 : 0
+        layer.borderColor = color.cgColor
+        backgroundColor = selected ? UIColor.systemBackground.withAlphaComponent(0.94) : .clear
+        editor.accessibilityValue = own ? "내 메모" : "다른 참여자의 메모"
+        if selected {
+            model.registerEditor(id: id) { [weak self] in self?.commitAndResign() }
+        } else if editor.isFirstResponder {
+            commitAndResign()
+        }
+        if newlySelected {
+            focusRevision += 1
+            let revision = focusRevision
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.selected, self.focusRevision == revision, self.window != nil else { return }
+                self.editor.becomeFirstResponder()
+            }
+        }
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // 헤더 공간을 항상 남겨 선택 전/후의 글자 위치가 변하지 않게 한다.
+        header.frame = CGRect(x: 6, y: 0, width: max(bounds.width - 42, 0), height: 28)
+        deleteButton.frame = CGRect(x: max(bounds.width - 36, 0), y: 0, width: 36, height: 28)
+        editor.frame = CGRect(x: 4, y: 28, width: max(bounds.width - 8, 0), height: max(bounds.height - 32, 0))
+        resizeHandle.frame = CGRect(x: max(bounds.width - 28, 0), y: max(bounds.height - 28, 0), width: 28, height: 28)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        !selected // 선택된 editor의 텍스트 선택/버튼 터치를 가로채지 않는다.
+    }
+
+    @objc private func selectNote() {
+        if value?.authorId == model.userID { model.select(id) }
+        else { model.inspect(id) }
+    }
+    @objc private func removeNote() { model.delete(id) }
+
+    func textViewDidChange(_ textView: UITextView) {
+        guard textView.markedTextRange == nil else { return }
+        let limited = String(textView.text.prefix(2000))
+        if textView.text != limited { textView.text = limited }
+        model.updateText(id: id, text: limited)
+    }
+
+    func textViewDidEndEditing(_ textView: UITextView) {
+        model.updateText(id: id, text: textView.text)
+    }
+
+    private func commitAndResign() {
+        editor.unmarkText()
+        model.updateText(id: id, text: editor.text)
+        editor.resignFirstResponder()
+    }
+
+    @objc private func dragNote(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: false) }
+    @objc private func resize(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: true) }
+
+    private func transformBox(_ gesture: UIPanGestureRecognizer, resizing: Bool) {
+        guard selected, let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
+        if gesture.state == .began {
+            commitAndResign()
+            initialFrame = frame
+        }
+        let delta = gesture.translation(in: canvas)
+        var rect = initialFrame
+        if resizing { rect.size.width += delta.x; rect.size.height += delta.y }
+        else { rect.origin.x += delta.x; rect.origin.y += delta.y }
+        let ended = gesture.state == .ended || gesture.state == .cancelled || gesture.state == .failed
+        model.updateFrame(id: id, x: rect.minX / canvas.bounds.width, y: rect.minY / canvas.bounds.height,
+                          width: rect.width / canvas.bounds.width, height: rect.height / canvas.bounds.height,
+                          persist: ended)
+    }
+}

@@ -1,0 +1,121 @@
+import SwiftUI
+
+struct ReadingToolbar: ToolbarContent {
+    let title: String
+    let pageStatus: String
+    let availableWidth: CGFloat
+    let isReady: Bool
+    let isTextToolSelected: Bool
+    let isDrawToolSelected: Bool
+    let onBack: () -> Void
+    let onText: () -> Void
+    let onDraw: () -> Void
+    let onRead: () -> Void
+
+    private enum Metrics {
+        static let button: CGFloat = 50
+        static let icon: CGFloat = 24
+        static let buttonGap: CGFloat = 4
+        static let groupGap: CGFloat = 28
+        static let toolsWidth: CGFloat = 476
+    }
+
+    private var titleMaxWidth: CGFloat {
+        max(80, min(260, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
+    }
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            HStack(spacing: 16) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 20, weight: .medium))
+                }
+                .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
+                .accessibilityLabel("뒤로")
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(Font.Pretendard.headline)
+                        .foregroundStyle(Color.textPrimary)
+                    if !pageStatus.isEmpty {
+                        Text(pageStatus)
+                            .font(Font.Pretendard.caption)
+                            .foregroundStyle(Color.textSecondary)
+                            .monospacedDigit()
+                    }
+                }
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: titleMaxWidth, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+            .padding(.leading, 16)
+        }
+        .sharedBackgroundVisibility(.hidden)
+
+        ToolbarItem(placement: .topBarTrailing) {
+            HStack(spacing: Metrics.groupGap) {
+                HStack(spacing: Metrics.buttonGap) {
+                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
+                    iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
+                    iconButton("image", label: "사진 메모", action: {}).disabled(true)
+                    iconButton("mic", label: "음성 메모", action: {}).disabled(true)
+                    iconButton("emoji", label: "이모지", action: {}).disabled(true)
+                }
+
+                HStack(spacing: Metrics.buttonGap) {
+                    iconButton("touch", label: "읽기 모드, 페이지 넘기기",
+                               selected: !isTextToolSelected && !isDrawToolSelected, action: onRead)
+                    iconButton("comment-plus", label: "대화", action: {}).disabled(true)
+                }
+
+                iconButton("eye-on", label: "필기 보기", action: {}).disabled(true)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(!isReady)
+            .padding(.trailing, 16)
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+
+    private func iconButton(_ asset: String, label: String, selected: Bool = false,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(asset)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Metrics.icon, height: Metrics.icon)
+                .accessibilityHidden(true)
+        }
+        .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, isSelected: selected))
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private struct ReadingToolbarButtonStyle: ButtonStyle {
+    let diameter: CGFloat
+    var isSelected = false
+    var iconColor: Color = .iconAccent
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Group {
+            if isSelected || configuration.isPressed {
+                configuration.label
+                    .foregroundStyle(Color.iconOnAccent)
+                    .frame(width: diameter, height: diameter)
+                    .background(Color.iconAccent, in: Circle())
+            } else {
+                configuration.label
+                    .foregroundStyle(iconColor)
+                    .frame(width: diameter, height: diameter)
+                    .glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Circle())
+            }
+        }
+        .contentShape(Circle())
+        .opacity(isEnabled ? 1 : 0.4)
+    }
+}
