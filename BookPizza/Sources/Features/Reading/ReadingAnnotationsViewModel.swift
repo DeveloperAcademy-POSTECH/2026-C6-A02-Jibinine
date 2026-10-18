@@ -3,7 +3,7 @@ import Foundation
 
 @MainActor
 final class ReadingAnnotationsViewModel: ObservableObject {
-    enum Tool { case read, text }
+    enum Tool { case read, text, draw }
 
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
@@ -17,7 +17,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     let userID: String
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    var blocksPageTurning: Bool { tool == .text || selectedID != nil }
+    var blocksPageTurning: Bool { tool != .read || selectedID != nil }
 
     private let service: any AnnotationService
     private var scope: AnnotationScope?
@@ -34,6 +34,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var revisions: [String: Int] = [:]
     private var workers: [String: Task<Void, Never>] = [:]
     private var editorCommit: (() -> Void)?
+    private var drawingCommits: [ObjectIdentifier: () -> Void] = [:]
 
     init(bookID: String, participant: Participant, service: any AnnotationService) {
         self.bookID = bookID
@@ -123,7 +124,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func select(_ id: String) {
-        guard let value = annotation(id), value.authorId == userID, !deleted.contains(id) else { return }
+        guard let value = annotation(id), !value.isDrawing,
+              value.authorId == userID, !deleted.contains(id) else { return }
         if selectedID != id { finishEditing() }
         drafts[id] = annotation(id)
         selectedID = id
@@ -132,7 +134,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func inspect(_ id: String) {
         finishEditing()
-        inspectedAnnotation = annotation(id)
+        guard let value = annotation(id), !value.isDrawing else { return }
+        inspectedAnnotation = value
     }
 
     func dismissInspection() { inspectedAnnotation = nil }
@@ -143,7 +146,44 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         editorCommit = commit
     }
 
+    func registerDrawingEditor(_ id: ObjectIdentifier, commit: @escaping () -> Void) {
+        drawingCommits[id] = commit
+    }
+
+    func unregisterDrawingEditor(_ id: ObjectIdentifier) {
+        drawingCommits[id] = nil
+    }
+
+    @discardableResult
+    func saveStroke(id: String, pageKey: String, data: Data) -> Bool {
+        guard !data.isEmpty, data.count <= 512 * 1024 else {
+            errorMessage = "필기를 저장하지 못했어요."
+            return false
+        }
+        if var value = editable(id) {
+            guard value.isDrawing, value.pageKey == pageKey else { return false }
+            if value.drawingData != data {
+                value.drawingData = data
+                changed(value, debounce: true)
+            }
+            return true
+        }
+        guard annotation(id) == nil, !deleted.contains(id),
+              let scope, scope.pageKeys.contains(pageKey) else { return false }
+        let value = Annotation(
+            id: id, roomId: roomID, bookId: bookID, authorId: userID,
+            editionID: scope.editionID, pageKey: pageKey, color: color,
+            text: "", drawingData: data, x: 0, y: 0, width: 1, height: 1,
+            fontSize: 18, createdAt: .now, updatedAt: .now
+        )
+        drafts[id] = value
+        newDrafts.insert(id)
+        changed(value, debounce: true)
+        return true
+    }
+
     func finishEditing() {
+        for commit in Array(drawingCommits.values) { commit() }
         guard selectedID != nil || editorCommit != nil else { return }
         let commit = editorCommit
         editorCommit = nil
@@ -160,7 +200,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func updateText(id: String, text: String) {
-        guard var value = editable(id) else { return }
+        guard var value = editable(id), !value.isDrawing else { return }
         let limited = String(text.prefix(2000))
         guard value.text != limited else { return }
         value.text = limited
@@ -169,7 +209,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func updateFrame(id: String, x: Double, y: Double, width: Double, height: Double,
                      persist: Bool) {
-        guard var value = editable(id), [x, y, width, height].allSatisfy(\.isFinite) else { return }
+        guard var value = editable(id), !value.isDrawing,
+              [x, y, width, height].allSatisfy(\.isFinite) else { return }
         value.width = min(max(width, 0.2), 1)
         value.height = min(max(height, 0.075), 1)
         value.x = min(max(x, 0), 1 - value.width)

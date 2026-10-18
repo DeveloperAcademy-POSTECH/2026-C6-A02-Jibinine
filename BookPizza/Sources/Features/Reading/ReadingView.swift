@@ -101,6 +101,7 @@ struct ReadingView: View {
                 availableWidth: windowSize?.width ?? 834,
                 isReady: epubLoader.document != nil,
                 isTextToolSelected: annotations.tool == .text,
+                isDrawToolSelected: annotations.tool == .draw,
                 onBack: {
                     isPageInputFocused = false
                     annotations.finishEditing()
@@ -109,6 +110,10 @@ struct ReadingView: View {
                 onText: {
                     isPageInputFocused = false
                     annotations.setTool(.text)
+                },
+                onDraw: {
+                    isPageInputFocused = false
+                    annotations.setTool(.draw)
                 },
                 onRead: {
                     isPageInputFocused = false

@@ -6,8 +6,10 @@ struct ReadingToolbar: ToolbarContent {
     let availableWidth: CGFloat
     let isReady: Bool
     let isTextToolSelected: Bool
+    let isDrawToolSelected: Bool
     let onBack: () -> Void
     let onText: () -> Void
+    let onDraw: () -> Void
     let onRead: () -> Void
 
     private enum Metrics {
@@ -56,7 +58,7 @@ struct ReadingToolbar: ToolbarContent {
             HStack(spacing: Metrics.groupGap) {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
-                    iconButton("draw", label: "펜 필기", action: {}).disabled(true)
+                    iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
                     iconButton("image", label: "사진 메모", action: {}).disabled(true)
                     iconButton("mic", label: "음성 메모", action: {}).disabled(true)
                     iconButton("emoji", label: "이모지", action: {}).disabled(true)
@@ -64,7 +66,7 @@ struct ReadingToolbar: ToolbarContent {
 
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("touch", label: "읽기 모드, 페이지 넘기기",
-                               selected: !isTextToolSelected, action: onRead)
+                               selected: !isTextToolSelected && !isDrawToolSelected, action: onRead)
                     iconButton("comment-plus", label: "대화", action: {}).disabled(true)
                 }
 

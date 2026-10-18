@@ -5,15 +5,18 @@ import UIKit
 final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
     private let pageKey: String
+    private let drawingView: DrawingAnnotationView
     private var boxes: [String: AnnotationTextBox] = [:]
     private var observation: AnyCancellable?
 
     init(model: ReadingAnnotationsViewModel, pageKey: String) {
         self.model = model
         self.pageKey = pageKey
+        drawingView = DrawingAnnotationView(model: model, pageKey: pageKey)
         super.init(frame: .zero)
         backgroundColor = .clear
         clipsToBounds = true
+        addSubview(drawingView)
         let tap = UITapGestureRecognizer(target: self, action: #selector(tappedBackground(_:)))
         tap.delegate = self
         addGestureRecognizer(tap)
@@ -28,6 +31,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        drawingView.frame = bounds
         render()
     }
 
@@ -52,7 +56,8 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func render() {
-        let values = model.annotations.filter { $0.pageKey == pageKey }
+        drawingView.render()
+        let values = model.annotations.filter { $0.pageKey == pageKey && !$0.isDrawing }
         let ids = Set(values.map(\.id))
         for id in Array(boxes.keys) where !ids.contains(id) {
             boxes.removeValue(forKey: id)?.removeFromSuperview()
@@ -68,6 +73,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
+            box.isUserInteractionEnabled = model.tool != .draw
         }
         if let selectedID = model.selectedID, let box = boxes[selectedID] { bringSubviewToFront(box) }
     }
