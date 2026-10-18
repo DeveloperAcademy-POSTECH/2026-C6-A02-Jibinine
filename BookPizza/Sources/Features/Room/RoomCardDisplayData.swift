@@ -10,7 +10,7 @@ import Foundation
 /// 방 카드에 필요한 표시 정보. Firestore에 저장하는 모델과 분리한다.
 nonisolated struct RoomCardDisplayData: Identifiable {
     let id: String
-    let name: String
+    var name: String
     let bookTitle: String
     let bookSubtitle: String
     let coverImageURL: URL?

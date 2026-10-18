@@ -92,4 +92,9 @@ final class RoomDetailViewModel {
     func updateDetail(_ detail: RoomDetailDisplayData) {
         self.detail = detail
     }
+
+    func updateRoomName(roomId: String, name: String) {
+        guard detail.id == roomId else { return }
+        detail.name = name
+    }
 }

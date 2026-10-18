@@ -247,6 +247,7 @@ private enum RoomListStyle {
 private struct RoomListPreview: View {
     @State private var viewModel = RoomListViewModel(cards: RoomListPreviewData.cards)
     @State private var lastAction = "버튼을 눌러 전달되는 방 ID를 확인하세요."
+    @State private var services = RoomListPreviewData.makeServices()
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -264,6 +265,7 @@ private struct RoomListPreview: View {
             onCreateRoom: { lastAction = "새 방 만들기 선택" },
             onJoinWithCode: { lastAction = "초대코드로 참여하기 선택" }
         )
+        .environment(\.services, services)
         .safeAreaInset(edge: .bottom) {
             HStack {
                 Text(lastAction)

@@ -21,6 +21,7 @@ struct RoomDetailView: View {
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
+    private let onRoomNameChanged: (String, String) -> Void
 
     init(
         viewModel: RoomDetailViewModel,
@@ -28,7 +29,8 @@ struct RoomDetailView: View {
         onReadBook: @escaping (String) -> Void,
         onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
-        onOpenDiscussion: @escaping (String, Int) -> Void
+        onOpenDiscussion: @escaping (String, Int) -> Void,
+        onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
@@ -36,6 +38,7 @@ struct RoomDetailView: View {
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
+        self.onRoomNameChanged = onRoomNameChanged
     }
 
     var body: some View {
@@ -120,12 +123,19 @@ struct RoomDetailView: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .navigationDestination(isPresented: $showsSettings) {
-            RoomSettingsView(viewModel: RoomSettingsViewModel(
-                roomId: viewModel.detail.id,
-                roomName: viewModel.detail.name,
-                inviteCode: viewModel.detail.inviteCode,
-                myCharacter: viewModel.myMember?.character
-            ))
+            RoomSettingsView(
+                viewModel: RoomSettingsViewModel(
+                    roomId: viewModel.detail.id,
+                    roomName: viewModel.detail.name,
+                    inviteCode: viewModel.detail.inviteCode,
+                    myCharacter: viewModel.myMember?.character,
+                    roomService: services.room
+                ),
+                onRoomNameSaved: { roomId, name in
+                    viewModel.updateRoomName(roomId: roomId, name: name)
+                    onRoomNameChanged(roomId, name)
+                }
+            )
         }
         .fullScreenCover(item: $selectedBookDetail) { selection in
             RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
@@ -157,6 +167,7 @@ private struct RoomDetailPreview: View {
     @State private var scenario = RoomDetailPreviewData.Scenario.reading
     @State private var viewModel = RoomDetailViewModel(detail: RoomDetailPreviewData.reading)
     @State private var showsEmptyDiscussions = false
+    @State private var services = AppServices.makeMock(isSignedIn: true)
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -195,13 +206,16 @@ private struct RoomDetailPreview: View {
         }
         .onChange(of: scenario) { _, _ in updatePreview() }
         .onChange(of: showsEmptyDiscussions) { _, _ in updatePreview() }
+        .environment(\.services, services)
     }
 
     private func updatePreview() {
-        viewModel.updateDetail(RoomDetailPreviewData.detail(
+        var detail = RoomDetailPreviewData.detail(
             for: scenario,
             discussions: showsEmptyDiscussions ? [] : nil
-        ))
+        )
+        detail.name = viewModel.detail.name
+        viewModel.updateDetail(detail)
     }
 }
 

@@ -33,6 +33,18 @@ enum RoomListPreviewData {
         )
     }()
 
+    /// 긴 제목 예시도 다른 방을 수정하지 않고, 자신의 ID로 Mock 저장을 검증한다.
+    static func makeServices() -> AppServices {
+        let services = AppServices.makeMock(isSignedIn: true)
+        return AppServices(
+            auth: services.auth,
+            book: services.book,
+            user: services.user,
+            room: MockRoomService(rooms: detailSources.values.map { $0.room }),
+            review: services.review
+        )
+    }
+
     /// 목록 카드와 같은 방·책·참여자를 보여주는 상세 Preview 데이터.
     static func detail(for roomId: String) -> RoomDetailDisplayData? {
         guard let card = cards.first(where: { $0.id == roomId }),
@@ -72,6 +84,18 @@ enum RoomListPreviewData {
     private static let detailSources: [String: (room: Room, book: Book, pages: [Int])] = [
         Room.mockReading.id: (.mockReading, Book.mocks[0], [96, 48, 48, 48]),
         Room.mockFinished.id: (.mockFinished, Book.mocks[2], [200, 200, 200]),
-        "room-preview-long-title": (.mockReading, Book.mocks[0], [240, 168, 168, 168, 168, 168])
+        "room-preview-long-title": (longTitleRoom, Book.mocks[0], [240, 168, 168, 168, 168, 168])
     ]
+
+    private static let longTitleRoom = Room(
+        id: longTitle.id,
+        name: longTitle.name,
+        bookId: Book.mock.id,
+        hostId: Room.mockReading.hostId,
+        // Preview 전용 고정 값. 실제 코드 생성·입장 로직에는 사용하지 않는다.
+        code: "ABC234",
+        status: .reading,
+        startDate: Room.mockReading.startDate,
+        endDate: nil
+    )
 }

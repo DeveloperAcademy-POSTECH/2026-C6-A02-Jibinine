@@ -6,14 +6,22 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// 방 이름·내 토핑·초대코드를 보여주는 방 설정 화면.
 struct RoomSettingsView: View {
     @State private var viewModel: RoomSettingsViewModel
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var isRoomNameFocused: Bool
 
-    init(viewModel: RoomSettingsViewModel) {
+    private let onRoomNameSaved: (String, String) -> Void
+
+    init(
+        viewModel: RoomSettingsViewModel,
+        onRoomNameSaved: @escaping (String, String) -> Void = { _, _ in }
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.onRoomNameSaved = onRoomNameSaved
     }
 
     var body: some View {
@@ -48,6 +56,25 @@ struct RoomSettingsView: View {
             .buttonStyle(.plain)
             .background(Color.surfaceCanvas)
         }
+        .overlay(alignment: .bottom) {
+            if let feedback = viewModel.feedback {
+                BookcaseFeedbackView(message: feedback.message)
+                    .padding(.horizontal, 32)
+                    // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
+                    .padding(.bottom, 56)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+        .task(id: viewModel.feedback?.id) {
+            guard let feedback = viewModel.feedback else { return }
+            do {
+                try await Task.sleep(for: .seconds(2))
+                viewModel.dismissFeedback(id: feedback.id)
+            } catch {
+                // 새 안내가 표시되거나 화면을 떠나면 이전 타이머를 취소한다.
+            }
+        }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -76,21 +103,49 @@ struct RoomSettingsView: View {
         @Bindable var viewModel = viewModel
 
         return section("방 이름 수정") {
-            HStack(spacing: 10) {
-                TextField("방 이름", text: $viewModel.roomName)
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textPrimary)
-                    .autocorrectionDisabled()
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField("방 이름", text: $viewModel.roomName)
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textPrimary)
+                        .autocorrectionDisabled()
+                        .focused($isRoomNameFocused)
+                        .submitLabel(.done)
+                        .onSubmit(saveRoomName)
+                        .disabled(viewModel.isSavingRoomName)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay {
+                            if viewModel.roomNameErrorMessage != nil {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .strokeBorder(Color.borderError, lineWidth: 1)
+                            }
+                        }
 
-                Button("수정하기") {
-                    // TODO: 방 이름 검증·저장과 방 상세 이름 갱신을 연결한다. 모든 참여자가 수정할 수 있다.
+                    if let message = viewModel.roomNameErrorMessage {
+                        Text(message)
+                            .font(Font.Pretendard.caption)
+                            .foregroundStyle(Color.textError)
+                    }
+                }
+
+                Button(action: saveRoomName) {
+                    if viewModel.isSavingRoomName {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(Color.textOnAccent)
+                            Text("저장 중")
+                        }
+                    } else {
+                        Text("수정하기")
+                    }
                 }
                 .buttonStyle(.primary)
                 .frame(width: 140)
+                .disabled(!viewModel.canSaveRoomName)
             }
         }
     }
@@ -155,7 +210,7 @@ struct RoomSettingsView: View {
                 .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
 
                 Button {
-                    // TODO: 실제 초대코드 복사와 완료 피드백을 연결한다.
+                    viewModel.copyInviteCode { UIPasteboard.general.string = $0 }
                 } label: {
                     HStack(spacing: 4) {
                         Image("copy")
@@ -169,6 +224,16 @@ struct RoomSettingsView: View {
                 .buttonStyle(.primary)
                 .frame(width: 140)
                 .disabled(viewModel.inviteCode == nil)
+            }
+        }
+    }
+
+    private func saveRoomName() {
+        guard viewModel.canSaveRoomName else { return }
+        isRoomNameFocused = false
+        Task {
+            if let name = await viewModel.saveRoomName() {
+                onRoomNameSaved(viewModel.roomId, name)
             }
         }
     }
@@ -211,6 +276,8 @@ struct RoomSettingsView: View {
 }
 
 private struct RoomSettingsPreview: View {
+    @State private var roomService = MockRoomService()
+
     init() {
         RoomPreviewFonts.registerIfNeeded()
     }
@@ -224,7 +291,8 @@ private struct RoomSettingsPreview: View {
                 roomId: detail.id,
                 roomName: detail.name,
                 inviteCode: detail.inviteCode,
-                myCharacter: myMember?.character
+                myCharacter: myMember?.character,
+                roomService: roomService
             ))
         }
     }
