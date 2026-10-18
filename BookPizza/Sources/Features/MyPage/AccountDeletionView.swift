@@ -24,7 +24,8 @@ struct AccountDeletionView: View {
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
-            policyBox
+            PolicyDocumentBox(document: .accountDeletion)
+                .padding(.bottom, Layout.boxBottomPadding)
         }
         .padding(.horizontal, Layout.horizontalPadding)
         .padding(.top, Layout.topPadding)
@@ -81,44 +82,6 @@ struct AccountDeletionView: View {
         }
     }
 
-    // MARK: - 탈퇴 정책
-
-    /// 회색 박스 안에서 스크롤되는 정책 본문
-    private var policyBox: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                Text(AccountDeletionPolicy.title)
-                    .font(Font.Pretendard.title2)
-                    .foregroundStyle(Color.textPrimary)
-
-                policyText(AccountDeletionPolicy.introduction)
-
-                ForEach(AccountDeletionPolicy.sections) { section in
-                    VStack(alignment: .leading, spacing: Layout.sectionTitleSpacing) {
-                        Text(section.title)
-                            .font(Font.Pretendard.headline)
-                            .foregroundStyle(Color.textPrimary)
-
-                        policyText(section.body)
-                    }
-                }
-            }
-            .padding(Layout.boxPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled) // 이메일 주소 복사할 수 있게
-        }
-        .background(Color.surfaceInput, in: .rect(cornerRadius: Layout.boxCornerRadius))
-        .padding(.bottom, Layout.boxBottomPadding)
-    }
-
-    private func policyText(_ text: String) -> some View {
-        Text(text)
-            .font(Font.Pretendard.body)
-            .lineSpacing(Layout.bodyLineSpacing)
-            .foregroundStyle(Color.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
     // MARK: - Private
 
     /// 탈퇴 성공 → 세션 갱신 (계정이 없으므로 signedOut → 로그인 화면)
@@ -136,15 +99,7 @@ private extension AccountDeletionView {
         /// 타이틀과 정책 박스 사이
         static let titleSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56
-        static let boxPadding: CGFloat = 20
-        static let boxCornerRadius: CGFloat = 16
         static let boxBottomPadding: CGFloat = 12
-        /// 정책 항목 사이
-        static let sectionSpacing: CGFloat = 24
-        /// 항목 제목과 내용 사이
-        static let sectionTitleSpacing: CGFloat = 8
-        /// Body 줄 높이 20pt (폰트 16pt + 4)
-        static let bodyLineSpacing: CGFloat = 4
         static let bottomButtonPadding: CGFloat = 12
     }
 }

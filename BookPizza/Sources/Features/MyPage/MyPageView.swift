@@ -15,9 +15,14 @@ struct MyPageView: View {
         case settings
         case wishlist
         case reviews
+        case termsOfService
+        case privacyPolicy
     }
     
     @Environment(SessionStore.self) private var session
+    @Environment(\.openURL) private var openURL
+    /// 메일 앱을 열 수 없을 때 이메일 주소 안내 알럿
+    @State private var isShowingMailFallback = false
     @Environment(\.selectTab) private var selectTab
     @State private var viewModel: MyPageViewModel
     /// 위시리스트 책을 눌렀을 때 띄울 책 상세 (nil이면 닫힘)
@@ -58,6 +63,14 @@ struct MyPageView: View {
         }
         .myPageFeedbackToast(viewModel)
         .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
+        .alert("메일 앱을 열 수 없어요", isPresented: $isShowingMailFallback) {
+            Button("이메일 주소 복사") {
+                SupportMail.copyAddress()
+            }
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("아래 주소로 문의해 주세요.\n\(PolicyInfo.contactEmail)")
+        }
     }
     
     // MARK: - 상단
@@ -207,13 +220,13 @@ struct MyPageView: View {
     // MARK: - 하단 링크
     
     private var footer: some View {
-        // TODO: 이용약관 / 개인정보처리방침 / 오류신고 연결할 곳이 정해지면 링크로 교체
         HStack(spacing: Layout.footerSpacing) {
-            Text("이용약관")
-            Text("개인정보처리방침")
-            Text("오류신고")
+            NavigationLink("이용약관", value: Route.termsOfService)
+            NavigationLink("개인정보 처리방침", value: Route.privacyPolicy)
+            Button("문의하기", action: openSupportMail)
             Text("App version \(Self.appVersion)")
         }
+        .buttonStyle(.plain)
         .font(Font.Pretendard.caption3)
         .foregroundStyle(Color.textSecondary)
         .frame(maxWidth: .infinity)
@@ -241,6 +254,23 @@ struct MyPageView: View {
             WishlistView(viewModel: viewModel)
         case .reviews:
             MyReviewListView(viewModel: viewModel)
+        case .termsOfService:
+            PolicyDocumentView(title: "이용약관", document: .termsOfService)
+        case .privacyPolicy:
+            PolicyDocumentView(title: "개인정보 처리방침", document: .privacyPolicy)
+        }
+    }
+
+    // MARK: - 문의하기
+
+    /// 팀 이메일로 메일 작성 화면 열기. 메일 앱을 열 수 없으면 주소 안내 알럿
+    private func openSupportMail() {
+        guard let url = SupportMail.makeURL() else {
+            isShowingMailFallback = true
+            return
+        }
+        openURL(url) { accepted in
+            if !accepted { isShowingMailFallback = true }
         }
     }
 }
