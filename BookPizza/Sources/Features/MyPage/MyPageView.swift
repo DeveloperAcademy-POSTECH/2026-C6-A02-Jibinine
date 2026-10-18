@@ -18,6 +18,7 @@ struct MyPageView: View {
     }
     
     @Environment(SessionStore.self) private var session
+    @Environment(\.selectTab) private var selectTab
     @State private var viewModel: MyPageViewModel
     /// 위시리스트 책을 눌렀을 때 띄울 책 상세 (nil이면 닫힘)
     @State private var detailSelection: WishlistBookDetailSelection?
@@ -143,7 +144,7 @@ struct MyPageView: View {
                     imageName: "pizza-heart-broken",
                     buttonTitle: "책 살펴보기"
                 ) {
-                    // TODO: Step 5 - 책장 탭으로 이동
+                    selectTab(.bookcase)
                 }
             } else {
                 wishlistScroller

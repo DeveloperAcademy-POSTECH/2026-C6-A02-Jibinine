@@ -11,7 +11,7 @@ import SwiftUI
 enum AppTab: Hashable, CaseIterable {
     case home
     case exchange
-    case bookshelf
+    case bookcase
     case myPage
 
     /// 접근성(VoiceOver)용 이름. 탭바에는 아이콘만 보임
@@ -19,7 +19,7 @@ enum AppTab: Hashable, CaseIterable {
         switch self {
         case .home: "홈"
         case .exchange: "교환독서"
-        case .bookshelf: "책장"
+        case .bookcase: "책장"
         case .myPage: "마이페이지"
         }
     }
@@ -31,7 +31,7 @@ enum AppTab: Hashable, CaseIterable {
             Image(isSelected ? "tab_home_selected" : "tab_home")
         case .exchange:
             Image(isSelected ? "tab_exchange_selected" : "tab_exchange")
-        case .bookshelf:
+        case .bookcase:
             Image(isSelected ? "tab_bookcase_selected" : "tab_bookcase")
         case .myPage:
             Image(isSelected ? "tab_mypage_selected" : "tab_mypage")

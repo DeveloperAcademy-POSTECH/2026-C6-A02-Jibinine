@@ -10,6 +10,7 @@ import SwiftUI
 /// 책 위시리스트 전체보기
 /// - 마이페이지와 같은 MyPageViewModel을 넘겨받아 사용 (여기서 하트를 빼면 마이페이지에도 바로 반영)
 struct WishlistView: View {
+    @Environment(\.selectTab) private var selectTab
     let viewModel: MyPageViewModel
     @State private var detailSelection: WishlistBookDetailSelection?
 
@@ -34,7 +35,7 @@ struct WishlistView: View {
         .safeAreaInset(edge: .bottom) {
             if viewModel.wishlistBooks.isEmpty {
                 Button("책 살펴보기") {
-                    // TODO: Step 5 - 책장 탭으로 이동
+                    selectTab(.bookcase)
                 }
                 .buttonStyle(.primary)
                 .padding(.horizontal, Layout.horizontalPadding)

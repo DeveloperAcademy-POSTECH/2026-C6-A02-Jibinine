@@ -28,12 +28,12 @@ struct MainTabView: View {
                 tabLabel(.exchange)
             }
 
-            Tab(value: AppTab.bookshelf) {
+            Tab(value: AppTab.bookcase) {
                 NavigationStack {
                     BookcaseView()
                 }
             } label: {
-                tabLabel(.bookshelf)
+                tabLabel(.bookcase)
             }
 
             Tab(value: AppTab.myPage) {
@@ -49,6 +49,10 @@ struct MainTabView: View {
                 tabLabel(.myPage)
             }
         }
+        // 하위 화면에서 @Environment(\.selectTab)으로 탭을 바꿀 수 있게 내려줌
+        .environment(\.selectTab, SelectTabAction { tab in
+            selectedTab = tab
+        })
     }
 
     /// 탭바에 들어가는 아이콘 (텍스트 없이 아이콘만, VoiceOver는 title로 읽음)
