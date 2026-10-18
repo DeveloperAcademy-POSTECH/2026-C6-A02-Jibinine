@@ -19,7 +19,11 @@ struct MyPageView: View {
     
     @Environment(SessionStore.self) private var session
     @State private var viewModel: MyPageViewModel
+    /// 위시리스트 책을 눌렀을 때 띄울 책 상세 (nil이면 닫힘)
+    @State private var detailSelection: WishlistBookDetailSelection?
     
+    // State(initialValue:) : 처음 한 번만 그 값을 쓰고 그다음부터 새로 들어오는 값은 무시하고 처음 것을 계속 유지함
+    // 부모가 ViewModel을 다시 만들어 넘겨도 마이페이지는 처음 만든 ViewModel과 그 안의 데이터를 그대로 씀
     init(viewModel: MyPageViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
@@ -51,13 +55,8 @@ struct MyPageView: View {
         .task {
             await viewModel.load()
         }
-        .overlay(alignment: .bottom) {
-            feedbackOverlay
-        }
-        .animation(.easeInOut(duration: Layout.feedbackAnimationDuration), value: viewModel.feedback?.id)
-        .task(id: viewModel.feedback?.id) {
-            await dismissFeedbackAfterDelay()
-        }
+        .myPageFeedbackToast(viewModel)
+        .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
     }
     
     // MARK: - 상단
@@ -164,10 +163,13 @@ struct MyPageView: View {
                         isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                         presentation: .wishlist,
                         onSelect: {
-                            // TODO: Step 4 - 책 상세 열기
+                            detailSelection = WishlistBookDetailSelection(
+                                books: viewModel.wishlistBooks,
+                                initialBookID: book.id
+                            )
                         },
                         onToggleWishlist: {
-                            Task { await viewModel.removeFromWishlist(book) }
+                            Task { await viewModel.toggleWishlist(book) }
                         }
                     )
                 }
@@ -230,32 +232,11 @@ struct MyPageView: View {
             SettingsView(
                 viewModel: SettingsViewModel(userId: session.currentUser?.id ?? "", services: session.services)
             )
-        case .wishlist, .reviews:
-            // TODO: Step 4 - 위시리스트 / 리뷰 전체보기
-            ContentUnavailableView("준비 중이에요", systemImage: "hammer")
+        case .wishlist:
+            WishlistView(viewModel: viewModel)
+        case .reviews:
+            MyReviewListView(viewModel: viewModel)
         }
-    }
-    
-    // MARK: - 토스트
-    
-    @ViewBuilder
-    private var feedbackOverlay: some View {
-        if let feedback = viewModel.feedback {
-            BookcaseFeedbackView(message: feedback.message)
-                .padding(.bottom, Layout.feedbackBottomPadding)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
-    }
-    
-    /// 토스트가 뜨고 2초 뒤 자동으로 닫기
-    private func dismissFeedbackAfterDelay() async {
-        guard let feedback = viewModel.feedback else { return }
-        do {
-            try await Task.sleep(for: .seconds(Layout.feedbackDisplayDuration))
-        } catch {
-            return // 새 토스트가 떠서 이전 대기가 취소됨
-        }
-        viewModel.dismissFeedback(id: feedback.id)
     }
 }
 
@@ -280,9 +261,6 @@ private extension MyPageView {
         ]
         static let footerSpacing: CGFloat = 20
         static let stateMinimumHeight: CGFloat = 300
-        static let feedbackBottomPadding: CGFloat = 12
-        static let feedbackDisplayDuration: Double = 2
-        static let feedbackAnimationDuration: Double = 0.2
     }
 }
 

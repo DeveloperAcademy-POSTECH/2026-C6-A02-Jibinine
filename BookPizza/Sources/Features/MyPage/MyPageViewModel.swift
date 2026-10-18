@@ -47,7 +47,7 @@ final class MyPageViewModel {
     private(set) var wishlistBooks: [Book] = []
     /// 최신순 리뷰
     private(set) var reviewItems: [ReviewItem] = []
-    /// 위시리스트 제거 요청이 진행 중인 책 (중복 탭 방지)
+    /// 위시리스트 변경 요청이 진행 중인 책 (중복 탭 방지)
     private(set) var updatingWishlistBookIDs: Set<Book.ID> = []
     private(set) var feedback: Feedback?
 
@@ -124,24 +124,51 @@ final class MyPageViewModel {
 
     // MARK: - 위시리스트
 
+    func isWishlisted(_ book: Book) -> Bool {
+        wishlistBooks.contains(book)
+    }
+
     func isUpdatingWishlist(_ book: Book) -> Bool {
         updatingWishlistBookIDs.contains(book.id)
     }
 
-    /// 하트 탭: 화면에서 먼저 빼고(낙관적 업데이트), 실패하면 원래 자리로 되돌림
-    func removeFromWishlist(_ book: Book) async {
-        guard !updatingWishlistBookIDs.contains(book.id),
-              let index = wishlistBooks.firstIndex(of: book) else { return }
+    /// 하트 탭: 위시리스트에 있으면 빼고, 없으면 다시 담기
+    /// - 마이페이지 / 위시리스트 카드에서는 항상 "빼기"
+    /// - 책 상세에서 하트를 껐다가 다시 켜면 "담기"
+    func toggleWishlist(_ book: Book) async {
+        guard !updatingWishlistBookIDs.contains(book.id) else { return }
 
         updatingWishlistBookIDs.insert(book.id)
         defer { updatingWishlistBookIDs.remove(book.id) }
 
+        if let index = wishlistBooks.firstIndex(of: book) {
+            await remove(book, at: index)
+        } else {
+            await add(book)
+        }
+    }
+
+    /// 화면에서 먼저 빼고(낙관적 업데이트), 실패하면 원래 자리로 되돌림
+    private func remove(_ book: Book, at index: Int) async {
         wishlistBooks.remove(at: index)
 
         do {
             try await userService.removeFromWishlist(userId: userId, bookId: book.id)
         } catch {
             wishlistBooks.insert(book, at: min(index, wishlistBooks.count))
+            feedback = Feedback(message: "위시리스트를 변경하지 못했어요.")
+        }
+    }
+
+    /// 맨 뒤에 먼저 추가하고(서버도 배열 끝에 추가됨), 실패하면 다시 뺌
+    private func add(_ book: Book) async {
+        wishlistBooks.append(book)
+
+        do {
+            try await userService.addToWishlist(userId: userId, bookId: book.id)
+            feedback = Feedback(message: "위시리스트에 추가되었어요.")
+        } catch {
+            wishlistBooks.removeAll { $0.id == book.id }
             feedback = Feedback(message: "위시리스트를 변경하지 못했어요.")
         }
     }
