@@ -15,9 +15,7 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab(value: AppTab.home) {
-                NavigationStack {
-                    HomeView()
-                }
+                HomeNavigationView()
             } label: {
                 tabLabel(.home)
             }

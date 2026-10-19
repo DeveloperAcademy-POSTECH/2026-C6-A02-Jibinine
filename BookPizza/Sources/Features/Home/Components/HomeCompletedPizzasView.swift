@@ -1,0 +1,59 @@
+//
+//  HomeCompletedPizzasView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/19/26.
+//
+
+import SwiftUI
+
+/// ViewModel이 분류한 전원 완독 방을 피자로 표시한다. 피자를 누르는 동작은 없다.
+struct HomeCompletedPizzasView: View {
+    let rooms: [RoomCardDisplayData]
+
+    var body: some View {
+        if rooms.isEmpty {
+            VStack(spacing: 24) {
+                Image("home-pizza-chef")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 110, height: 107)
+
+                Text("아직 구워진 피자가 없어요.")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 413)
+        } else {
+            // 330pt 카드에서는 3열이고, 카드가 넓어지면 피자 크기를 유지하며 열 수만 늘린다.
+            // 개수 제한이나 내부 스크롤을 두지 않아 홈을 스크롤하면 모든 완독 방을 볼 수 있다.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 20)], spacing: 24) {
+                ForEach(rooms) { room in
+                    VStack(spacing: 12) {
+                        RoomPizzaView(
+                            roomId: room.id,
+                            toppings: room.members.compactMap(\.character),
+                            progress: 1
+                        )
+                        .frame(width: 60, height: 60)
+
+                        VStack(spacing: 4) {
+                            Text(room.name)
+                                .font(Font.Pretendard.label)
+                                .foregroundStyle(Color.textPrimary)
+                            Text(room.bookTitle)
+                                .font(Font.Pretendard.caption3)
+                                .foregroundStyle(Color.textSecondary)
+                        }
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+}
