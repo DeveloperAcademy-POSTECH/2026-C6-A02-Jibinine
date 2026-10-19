@@ -50,7 +50,7 @@ struct HomeView: View {
                     if let room = viewModel.selectedRoom {
                         HomeReadingRoomCard(
                             data: room,
-                            rooms: viewModel.readingRooms,
+                            rooms: viewModel.rooms,
                             coverAssetName: coverAssetNameForRoom(room.id),
                             onSelectRoom: { viewModel.selectRoom(id: $0) },
                             // TODO: 화면 연결 단계에서 읽는 중·방 상세 이동 동작을 주입한다.
@@ -79,20 +79,8 @@ struct HomeView: View {
 
     private var readingSupplementarySections: some View {
         HStack(alignment: .top, spacing: 32) {
-            // TODO: 다음 커밋에서 완독한 방의 피자 목록과 이 빈 상태를 전환한다.
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
-                VStack(spacing: 24) {
-                    Image("home-pizza-chef")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 110, height: 107)
-
-                    Text("아직 구워진 피자가 없어요.")
-                        .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 413)
+                HomeCompletedPizzasView(rooms: viewModel.completedRooms)
             }
             .frame(width: 330)
 
@@ -102,7 +90,7 @@ struct HomeView: View {
 }
 
 private struct HomePreview: View {
-    @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.rooms)
+    @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.allRooms)
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -118,8 +106,17 @@ private struct HomePreview: View {
             }
 
             Menu("Preview 상태") {
-                Button("진행 중인 방") {
+                Button("진행 중 · 완독 피자 있음") {
+                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.allRooms)
+                }
+                Button("진행 중 · 완독 피자 없음") {
                     viewModel.updateRooms(roomsByRecentReading: HomePreviewData.rooms)
+                }
+                Button("완독한 방만 있음") {
+                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.completedRooms)
+                }
+                Button("완독 피자 13개") {
+                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.rooms + HomePreviewData.manyCompletedRooms)
                 }
                 Button("빈 상태") {
                     viewModel.updateRooms(roomsByRecentReading: [])

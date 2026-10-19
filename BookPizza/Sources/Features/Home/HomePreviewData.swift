@@ -30,8 +30,15 @@ enum HomePreviewData {
         makeLongTitleRoom()
     ]
 
+    static let completedRooms = makeCompletedRooms(count: 6)
+    static let manyCompletedRooms = makeCompletedRooms(count: 13)
+    static let allRooms = rooms + completedRooms
+
     static func coverAssetName(for roomId: String) -> String? {
-        switch roomId {
+        if let index = manyCompletedRooms.firstIndex(where: { $0.id == roomId }) {
+            return Book.mockCoverAssetNames[Book.mocks[index % Book.mocks.count].id]
+        }
+        return switch roomId {
         case RoomCardPreviewData.reading.id: "book-1"
         case "home-preview-my-finished": "book-2"
         case "home-preview-long-title": "book-1"
@@ -54,5 +61,35 @@ enum HomePreviewData {
             readButtonTitle: "책 읽기",
             myMemberId: card.myMemberId
         )
+    }
+
+    private static func makeCompletedRooms(count: Int) -> [RoomCardDisplayData] {
+        let toppingGroups: [[RoomCardCharacter]] = [
+            RoomCardCharacter.allCases,
+            [.tomato, .shrimp],
+            [.basil, .pineapple, .olive],
+            [.mushroom],
+            [.pineapple, .mushroom, .olive],
+            [.tomato]
+        ]
+        return (0..<count).map { index in
+            let book = Book.mocks[index % Book.mocks.count]
+            let toppings = toppingGroups[index % toppingGroups.count]
+            return RoomCardDisplayData(
+                id: "home-preview-completed-\(index)",
+                name: index == 1 ? "끝까지 함께 읽으며 이야기를 나눈 친구들" : "완독 피자 \(index + 1)",
+                bookTitle: book.title,
+                bookSubtitle: "\(book.author) · \(book.publisher) · \(book.publishedYear)",
+                coverImageURL: nil,
+                members: toppings.enumerated().map { memberIndex, topping in
+                    .init(id: "user-\(memberIndex + 1)", nickname: "메이트 \(memberIndex + 1)", character: topping)
+                },
+                status: .finished,
+                overallProgress: 1,
+                myProgress: 1,
+                readButtonTitle: "책 읽기",
+                myMemberId: "user-1"
+            )
+        }
     }
 }

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 홈 상단의 책 정보·피자 진도와 진행 중인 방 선택 메뉴.
+/// 홈 상단의 책 정보·피자 진도와 방 선택 메뉴. 완독한 방도 다시 읽을 수 있다.
 struct HomeReadingRoomCard: View {
     let data: RoomCardDisplayData
     let rooms: [RoomCardDisplayData]
@@ -17,7 +17,7 @@ struct HomeReadingRoomCard: View {
     let onOpenRoom: (String) -> Void
 
     var body: some View {
-        HomeSectionCard(title: "진행 중인 교환독서", iconName: "book", accessory: {
+        HomeSectionCard(title: sectionTitle, iconName: "book", accessory: {
             roomPicker
         }) {
             HStack(alignment: .top, spacing: 20) {
@@ -32,7 +32,7 @@ struct HomeReadingRoomCard: View {
 
                     HStack(spacing: 12) {
                         Button { onReadBook(data.id) } label: {
-                            actionLabel(data.readButtonTitle, iconName: "book")
+                            actionLabel(readButtonTitle, iconName: "book")
                         }
                         .buttonStyle(.primary)
 
@@ -48,9 +48,18 @@ struct HomeReadingRoomCard: View {
         }
     }
 
+    private var sectionTitle: String {
+        data.status == .finished ? "교환독서" : "진행 중인 교환독서"
+    }
+
+    private var readButtonTitle: String {
+        // 홈에서는 전원 완독한 방도 다시 이어 읽을 수 있도록 같은 버튼을 유지한다.
+        data.status == .finished ? "책 이어 읽기" : data.readButtonTitle
+    }
+
     private var roomPicker: some View {
         Menu {
-            Picker("진행 중인 교환독서", selection: Binding(
+            Picker("교환독서 방", selection: Binding(
                 get: { data.id },
                 set: onSelectRoom
             )) {
