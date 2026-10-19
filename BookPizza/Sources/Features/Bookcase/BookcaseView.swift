@@ -16,6 +16,10 @@ struct BookcaseView: View {
     @State private var reviewListPresentation: ReviewListPresentation?
     /// 상세 시트가 닫히는 동안 보관하는 리뷰 전체보기 정보
     @State private var pendingReviewListPresentation: ReviewListPresentation?
+    /// 책 선택 상태로 시작할 방 생성 흐름의 대상 책
+    @State private var roomCreationBook: Book?
+    /// 상세 시트가 닫히는 동안 보관하는 방 생성 대상 책
+    @State private var pendingRoomCreationBook: Book?
 
     private let userID: AppUser.ID
     private let services: AppServices
@@ -81,7 +85,7 @@ struct BookcaseView: View {
         }
         .fullScreenCover(
             isPresented: isBookDetailPresented,
-            onDismiss: presentPendingReviewListIfNeeded
+            onDismiss: presentPendingDetailDestinationIfNeeded
         ) {
             bookDetailPresentation
                 .overlay(alignment: .bottom) {
@@ -105,6 +109,17 @@ struct BookcaseView: View {
                         }
                     }
             }
+        }
+        .fullScreenCover(item: $roomCreationBook) { book in
+            RoomCreationFlowView(
+                userID: userID,
+                services: services,
+                initialBook: book,
+                onDismiss: dismissRoomCreation,
+                onEnterRoom: { _ in
+                    dismissRoomCreation()
+                }
+            )
         }
     }
 }
@@ -269,7 +284,9 @@ private extension BookcaseView {
                         await viewModel.toggleWishlist(for: pageBook)
                     }
                 },
-                onStartExchangeReading: { _ in },
+                onStartExchangeReading: { pageBook in
+                    prepareRoomCreation(for: pageBook)
+                },
                 onShowAllReviews: { pageBook, reviewItems in
                     prepareReviewListPresentation(
                         for: pageBook,
@@ -303,17 +320,34 @@ private extension BookcaseView {
         clearSelection()
     }
 
-    /// 상세 시트 종료가 완료된 뒤 리뷰 전체보기 표시
-    func presentPendingReviewListIfNeeded() {
-        guard let pendingReviewListPresentation else { return }
+    /// 상세 시트 종료가 완료된 뒤 대기 중인 다음 화면 표시
+    func presentPendingDetailDestinationIfNeeded() {
+        if let pendingReviewListPresentation {
+            self.pendingReviewListPresentation = nil
+            reviewListPresentation = pendingReviewListPresentation
+            return
+        }
 
-        self.pendingReviewListPresentation = nil
-        reviewListPresentation = pendingReviewListPresentation
+        guard let pendingRoomCreationBook else { return }
+
+        self.pendingRoomCreationBook = nil
+        roomCreationBook = pendingRoomCreationBook
     }
 
     /// 리뷰 전체보기를 닫고 책장으로 복귀
     func dismissReviewList() {
         reviewListPresentation = nil
+    }
+
+    /// 선택한 책을 보관한 뒤 상세 시트 닫기 시작
+    func prepareRoomCreation(for book: Book) {
+        pendingRoomCreationBook = book
+        clearSelection()
+    }
+
+    /// 방 생성 흐름을 닫고 책장으로 복귀
+    func dismissRoomCreation() {
+        roomCreationBook = nil
     }
 
     struct ReviewListPresentation: Identifiable {
