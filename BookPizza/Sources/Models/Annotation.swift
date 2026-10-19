@@ -1,6 +1,17 @@
 import Foundation
 
-/// 방에서 공유하는 텍스트 또는 펜 필기.
+nonisolated struct AnnotationAttachment: Codable, Hashable, Sendable {
+    enum Kind: String, Codable, Sendable { case image, audio }
+
+    let kind: Kind
+    let storagePath: String
+    let duration: Double?
+
+    static func path(roomId: String, authorId: String, annotationId: String, kind: Kind) -> String {
+        "annotation-media/\(roomId)/\(authorId)/\(annotationId).\(kind == .image ? "jpg" : "m4a")"
+    }
+}
+
 nonisolated struct Annotation: Identifiable, Codable, Hashable {
     let id: String
     let roomId: String
@@ -14,7 +25,9 @@ nonisolated struct Annotation: Identifiable, Codable, Hashable {
     let color: ParticipantColor
     var text: String
     var drawingData: Data? = nil
+    var attachment: AnnotationAttachment? = nil
     var isDrawing: Bool { drawingData != nil }
+    var isText: Bool { drawingData == nil && attachment == nil }
     /// 기준 페이지 안에서의 비율(0...1). 회전이나 화면상의 배율과 무관하다.
     var x: Double
     var y: Double
@@ -27,7 +40,16 @@ nonisolated struct Annotation: Identifiable, Codable, Hashable {
     var isValid: Bool {
         let numbers = [x, y, width, height, fontSize]
         let contentIsValid: Bool
-        if let drawingData {
+        if let attachment {
+            let validIDs = [id, roomId, authorId].allSatisfy { !$0.isEmpty && !$0.contains("/") }
+            let validDuration = attachment.kind == .audio
+                ? attachment.duration.map { $0.isFinite && $0 > 0 } == true
+                : attachment.duration == nil
+            contentIsValid = drawingData == nil && text.isEmpty && validIDs && validDuration
+                && attachment.storagePath == AnnotationAttachment.path(
+                    roomId: roomId, authorId: authorId, annotationId: id, kind: attachment.kind
+                )
+        } else if let drawingData {
             contentIsValid = text.isEmpty && !drawingData.isEmpty && drawingData.count <= 512 * 1024
         } else {
             contentIsValid = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

@@ -3,23 +3,34 @@ import Foundation
 
 @MainActor
 final class ReadingAnnotationsViewModel: ObservableObject {
-    enum Tool { case read, text, draw }
+    enum Tool { case read, text, draw, erase, image, audio }
 
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
+    @Published private(set) var areAnnotationsVisible = true
     @Published private(set) var errorMessage: String?
     @Published private(set) var inspectedAnnotation: Annotation?
     @Published private(set) var participantColors: [String: ParticipantColor] = [:]
+    @Published private(set) var attachmentPlacement: AnnotationPlacement?
+    @Published private(set) var playingAudioID: String?
+    @Published private(set) var loadingAudioID: String?
 
     let roomID: String
     let bookID: String
     let userID: String
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    var blocksPageTurning: Bool { tool != .read || selectedID != nil }
+    var blocksPageTurning: Bool { areAnnotationsVisible && (tool != .read || selectedID != nil) }
+    var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
 
     private let service: any AnnotationService
+    private let mediaService: (any AnnotationMediaService)?
+    private let audioPlayback = AnnotationAudioPlayback()
+    private var audioTask: Task<Void, Never>?
+    private var audioRequestID = UUID()
+    private var uploads: Set<String> = []
+    private var removedDocuments: Set<String> = []
     private var scope: AnnotationScope?
     private var subscription: AnyCancellable?
     private var colorSubscription: AnyCancellable?
@@ -36,17 +47,20 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var editorCommit: (() -> Void)?
     private var drawingCommits: [ObjectIdentifier: () -> Void] = [:]
 
-    init(bookID: String, participant: Participant, service: any AnnotationService) {
+    init(bookID: String, participant: Participant, service: any AnnotationService,
+         mediaService: (any AnnotationMediaService)? = nil) {
         self.bookID = bookID
         roomID = participant.roomId
         userID = participant.userId
         initialColor = participant.color
         self.service = service
+        self.mediaService = mediaService
     }
 
     func observe(_ newScope: AnnotationScope?) {
         guard newScope != scope || subscription == nil else { return }
         finishEditing()
+        stopAudio()
         inspectedAnnotation = nil
         subscription = nil
         observationID = UUID()
@@ -77,6 +91,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func stopObserving() {
         finishEditing()
+        stopAudio()
+        attachmentPlacement = nil
         subscription = nil
         observationID = UUID()
         colorSubscription = nil
@@ -104,13 +120,115 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func setTool(_ value: Tool) {
+        guard areAnnotationsVisible || value == .read else { return }
         finishEditing()
+        if value == .audio { stopAudio() }
         tool = value
+    }
+
+    func toggleAnnotationsVisibility() {
+        finishEditing()
+        stopAudio()
+        attachmentPlacement = nil
+        inspectedAnnotation = nil
+        tool = .read
+        areAnnotationsVisible.toggle()
+    }
+
+    func tapPage(pageKey: String, x: Double, y: Double) {
+        guard areAnnotationsVisible else { return }
+        switch tool {
+        case .text: create(pageKey: pageKey, x: x, y: y)
+        case .image, .audio:
+            finishEditing()
+            stopAudio()
+            guard attachmentPlacement == nil, let scope, scope.pageKeys.contains(pageKey) else { return }
+            attachmentPlacement = AnnotationPlacement(
+                scope: scope, pageKey: pageKey, x: min(max(x, 0), 0.65), y: min(max(y, 0), 0.85),
+                kind: tool == .image ? .image : .audio
+            )
+        case .read, .draw, .erase: break
+        }
+    }
+
+    func dismissAttachmentPlacement() { attachmentPlacement = nil }
+
+    func saveAttachment(_ file: AnnotationMediaFile, at placement: AnnotationPlacement) async -> Bool {
+        guard let mediaService, file.kind == placement.kind,
+              placement.scope.roomId == roomID, placement.scope.bookId == bookID,
+              placement.scope.pageKeys.contains(placement.pageKey),
+              annotation(placement.id) == nil, !uploads.contains(placement.id) else { return false }
+        let path = AnnotationAttachment.path(roomId: roomID, authorId: userID,
+                                             annotationId: placement.id, kind: file.kind)
+        let width = file.kind == .image ? 0.35 : 0.24
+        let ratio = file.aspectRatio ?? 1
+        let height = file.kind == .image ? min(max(width * 0.75 / max(ratio, 0.01), 0.075), 0.55) : 0.075
+        let value = Annotation(
+            id: placement.id, roomId: roomID, bookId: bookID, authorId: userID,
+            editionID: placement.scope.editionID, pageKey: placement.pageKey, color: color,
+            text: "", attachment: AnnotationAttachment(kind: file.kind, storagePath: path, duration: file.duration),
+            x: min(placement.x, 1 - width), y: min(placement.y, 1 - height),
+            width: width, height: height, fontSize: 18, createdAt: .now, updatedAt: .now
+        )
+        guard value.isValid else { errorMessage = "파일을 저장하지 못했어요."; return false }
+        uploads.insert(placement.id)
+        defer { uploads.remove(placement.id) }
+        do {
+            try await mediaService.upload(file, path: path)
+            drafts[value.id] = value
+            newDrafts.insert(value.id)
+            changed(value, debounce: false)
+            return true
+        } catch {
+            errorMessage = "파일을 저장하지 못했어요."
+            return false
+        }
+    }
+
+    func mediaFile(for note: Annotation) async throws -> URL {
+        guard let mediaService, let attachment = note.attachment else { throw AnnotationError.invalidData }
+        return try await mediaService.localFile(path: attachment.storagePath)
+    }
+
+    func toggleAudio(_ id: String) {
+        guard areAnnotationsVisible, let value = annotation(id), value.attachment?.kind == .audio else { return }
+        if playingAudioID == id || loadingAudioID == id { stopAudio(); return }
+        stopAudio()
+        let request = UUID()
+        audioRequestID = request
+        loadingAudioID = id
+        audioTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let url = try await self.mediaFile(for: value)
+                try Task.checkCancellation()
+                guard self.audioRequestID == request else { return }
+                self.audioPlayback.onFinish = { [weak self] in
+                    guard let self, self.audioRequestID == request else { return }
+                    self.playingAudioID = nil
+                }
+                try self.audioPlayback.play(url: url)
+                self.playingAudioID = id
+            } catch is CancellationError {
+            } catch {
+                if self.audioRequestID == request { self.errorMessage = "음성을 재생하지 못했어요." }
+            }
+            if self.audioRequestID == request { self.loadingAudioID = nil }
+        }
+    }
+
+    func stopAudio() {
+        audioRequestID = UUID()
+        audioTask?.cancel()
+        audioTask = nil
+        audioPlayback.stop()
+        playingAudioID = nil
+        loadingAudioID = nil
     }
 
     func create(pageKey: String, x: Double, y: Double) {
         finishEditing()
-        guard tool == .text, let scope, scope.pageKeys.contains(pageKey) else { return }
+        guard areAnnotationsVisible, tool == .text, let scope, scope.pageKeys.contains(pageKey) else { return }
         let value = Annotation(
             id: UUID().uuidString, roomId: roomID, bookId: bookID, authorId: userID,
             editionID: scope.editionID, pageKey: pageKey, color: color, text: "",
@@ -124,7 +242,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func select(_ id: String) {
-        guard let value = annotation(id), !value.isDrawing,
+        guard areAnnotationsVisible, let value = annotation(id), !value.isDrawing,
               value.authorId == userID, !deleted.contains(id) else { return }
         if selectedID != id { finishEditing() }
         drafts[id] = annotation(id)
@@ -133,6 +251,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func inspect(_ id: String) {
+        guard areAnnotationsVisible else { return }
         finishEditing()
         guard let value = annotation(id), !value.isDrawing else { return }
         inspectedAnnotation = value
@@ -189,7 +308,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         editorCommit = nil
         commit?()
         if let id = selectedID, let value = annotation(id) {
-            if value.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if value.isText && value.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 delete(id)
             } else {
                 startWorker(id, debounce: false)
@@ -200,7 +319,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func updateText(id: String, text: String) {
-        guard var value = editable(id), !value.isDrawing else { return }
+        guard var value = editable(id), value.isText else { return }
         let limited = String(text.prefix(2000))
         guard value.text != limited else { return }
         value.text = limited
@@ -225,6 +344,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func delete(_ id: String) {
         guard let value = editable(id) else { return }
+        if playingAudioID == id || loadingAudioID == id { stopAudio() }
         // 키보드가 남지 않도록 실제 editor도 종료한다. 완료 콜백은 재귀 호출하지 않는다.
         if selectedID == id {
             let commit = editorCommit
@@ -292,7 +412,14 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                 if !isDelete && !value.isValid { return }
                 do {
                     if isDelete {
-                        if persisted.contains(id) { try await service.delete(value, actorID: userID) }
+                        if persisted.contains(id), !removedDocuments.contains(id) {
+                            try await service.delete(value, actorID: userID)
+                            removedDocuments.insert(id)
+                        }
+                        if let attachment = value.attachment {
+                            guard let mediaService else { throw AnnotationError.invalidData }
+                            try await mediaService.delete(path: attachment.storagePath)
+                        }
                     } else if persisted.contains(id) {
                         try await service.update(value, actorID: userID)
                     } else {
@@ -313,6 +440,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                         persisted.remove(id)
                         newDrafts.remove(id)
                         deleted.remove(id)
+                        removedDocuments.remove(id)
                     } else {
                         if scope?.contains(value) == true { remote[id] = value }
                         if selectedID != id { drafts[id] = nil }
