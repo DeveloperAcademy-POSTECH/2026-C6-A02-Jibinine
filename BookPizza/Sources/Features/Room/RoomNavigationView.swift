@@ -11,12 +11,11 @@ import SwiftUI
 struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     @State private var path: [Route] = []
+    @State private var navigationSessionID = UUID()
 
     private let detailForRoom: @MainActor (String) -> RoomDetailDisplayData?
     private let coverAssetNameForBook: (String) -> String?
     private let onReadBook: (String) -> Void
-    private let onOpenBook: (String) -> Void
-    private let onOpenSettings: (String) -> Void
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
@@ -33,8 +32,6 @@ struct RoomNavigationView: View {
         detailForRoom: @escaping @MainActor (String) -> RoomDetailDisplayData? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
-        onOpenBook: @escaping (String) -> Void = { _ in },
-        onOpenSettings: @escaping (String) -> Void = { _ in },
         onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in },
@@ -45,8 +42,6 @@ struct RoomNavigationView: View {
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
         self.onReadBook = onReadBook
-        self.onOpenBook = onOpenBook
-        self.onOpenSettings = onOpenSettings
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
@@ -75,20 +70,27 @@ struct RoomNavigationView: View {
                 }
             }
         }
+        .id(navigationSessionID)
     }
 
     @ViewBuilder
     private func detailDestination(roomId: String) -> some View {
-        if let detail = detailForRoom(roomId), detail.id == roomId {
+        if let sourceDetail = detailForRoom(roomId), sourceDetail.id == roomId {
+            let detail = listViewModel.applyingSavedChanges(to: sourceDetail)
             RoomDetailView(
                 viewModel: RoomDetailViewModel(detail: detail),
                 coverAssetName: coverAssetNameForBook(detail.bookId),
                 onReadBook: onReadBook,
-                onOpenBook: onOpenBook,
-                onOpenSettings: onOpenSettings,
                 onWriteReview: onWriteReview,
                 onOpenAllDiscussions: onOpenAllDiscussions,
-                onOpenDiscussion: onOpenDiscussion
+                onOpenDiscussion: onOpenDiscussion,
+                onRoomNameChanged: { roomId, name in
+                    listViewModel.updateRoomName(roomId: roomId, name: name)
+                },
+                onCharacterChanged: { roomId, userId, character in
+                    listViewModel.updateCharacter(roomId: roomId, userId: userId, character: character)
+                },
+                onRoomLeft: handleRoomLeft
             )
             .toolbar(.hidden, for: .tabBar)
         } else {
@@ -105,6 +107,17 @@ struct RoomNavigationView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .toolbar(.hidden, for: .tabBar)
+        }
+    }
+
+    private func handleRoomLeft(_ roomId: String) {
+        listViewModel.removeRoom(roomId: roomId)
+        // 요청이 끝나기 전에 다른 방으로 이동했을 수 있다. 해당 방을 보고 있을 때만 목록으로 돌아간다.
+        if path.last == .detail(roomId: roomId) {
+            path.removeAll()
+            // 설정의 Bool 목적지는 path 밖에 있으므로 스택도 새로 만들어 함께 닫는다.
+            // 목록 ViewModel은 유지해 검색어·필터와 다른 방 목록을 보존한다.
+            navigationSessionID = UUID()
         }
     }
 }

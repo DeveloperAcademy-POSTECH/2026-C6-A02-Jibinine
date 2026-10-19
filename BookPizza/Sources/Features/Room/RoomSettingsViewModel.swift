@@ -1,0 +1,188 @@
+//
+//  RoomSettingsViewModel.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/17/26.
+//
+
+import Foundation
+import Observation
+
+/// 방 설정의 입력 검증·이름 저장·토핑 변경 연결과 작업 결과 안내를 관리한다.
+@MainActor
+@Observable
+final class RoomSettingsViewModel {
+    struct Feedback: Identifiable {
+        let id = UUID()
+        let message: String
+    }
+
+    let roomId: String
+    let inviteCode: String?
+    private(set) var myCharacter: RoomCardCharacter?
+    var roomName: String {
+        didSet { saveErrorMessage = nil }
+    }
+    private(set) var isSavingRoomName = false
+    private(set) var feedback: Feedback?
+    private(set) var isLeavingRoom = false
+    private(set) var hasLeftRoom = false
+    private(set) var leaveErrorMessage: String?
+    private(set) var toppingErrorMessage: String?
+
+    private var savedRoomName: String
+    private var saveErrorMessage: String?
+    private let roomService: any RoomService
+    private let currentUserId: String?
+    private let participantCount: Int?
+
+    var isBusy: Bool { isSavingRoomName || isLeavingRoom }
+
+    var roomNameErrorMessage: String? {
+        if normalizedRoomName.isEmpty { return "방 이름을 입력해 주세요." }
+        return saveErrorMessage
+    }
+
+    var canSaveRoomName: Bool {
+        !isBusy && !hasLeftRoom && !normalizedRoomName.isEmpty && normalizedRoomName != savedRoomName
+    }
+
+    var leaveConfirmationMessage: String {
+        // 인원은 확인창을 위한 스냅샷이다. 확인하는 동안 다른 참여자가 나갈 수 있으므로
+        // 이 값으로 삭제 방식을 분기하지 않고, 최종 판단은 Service가 하도록 한다.
+        if participantCount == 1 {
+            return "마지막 참여자가 나가면 방과 방 전용 기록·대화가 삭제돼요. 개인 책 리뷰는 유지돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요."
+        }
+        return "다시 입장하면 진도와 완독 상태는 새로 시작해요.\n마지막 참여자까지 나가면 방과 방 전용 기록·대화가 삭제되고, 개인 책 리뷰는 유지돼요."
+    }
+
+    private var normalizedRoomName: String {
+        roomName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    init(
+        roomId: String,
+        roomName: String,
+        inviteCode: String?,
+        myCharacter: RoomCardCharacter?,
+        roomService: any RoomService,
+        currentUserId: String? = nil,
+        participantCount: Int? = nil
+    ) {
+        self.roomId = roomId
+        self.roomName = roomName
+        self.inviteCode = inviteCode.flatMap {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
+        }
+        self.myCharacter = myCharacter
+        self.savedRoomName = roomName.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.roomService = roomService
+        self.currentUserId = currentUserId
+        self.participantCount = participantCount
+    }
+
+    /// 저장에 성공한 이름만 호출부에 전달한다. 방장 여부와 관계없이 동일하게 동작한다.
+    func saveRoomName() async -> String? {
+        guard canSaveRoomName else { return nil }
+
+        let submittedDraft = roomName
+        let name = normalizedRoomName
+        isSavingRoomName = true
+        saveErrorMessage = nil
+        defer { isSavingRoomName = false }
+
+        do {
+            try await roomService.updateRoomName(roomId: roomId, name: name)
+            savedRoomName = name
+            if roomName == submittedDraft { roomName = name }
+            feedback = Feedback(message: "방 이름이 수정되었어요.")
+            return name
+        } catch {
+            if let serviceError = error as? ServiceError, serviceError == .notFound {
+                saveErrorMessage = "방을 찾을 수 없어요. 목록에서 방 상태를 확인해 주세요."
+            } else {
+                saveErrorMessage = "방 이름을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
+            }
+            return nil
+        }
+    }
+
+    /// 코드 생성·검증은 담당 화면에서 처리하며 여기서는 전달받은 값만 복사한다.
+    func copyInviteCode(using copy: (String) -> Void) {
+        guard !isLeavingRoom, !hasLeftRoom, let inviteCode else { return }
+        copy(inviteCode)
+        feedback = Feedback(message: "복사되었습니다.")
+    }
+
+    func dismissFeedback(id: Feedback.ID) {
+        guard feedback?.id == id else { return }
+        feedback = nil
+    }
+
+    func makeToppingSelectionViewModel() -> RoomToppingSelectionViewModel? {
+        guard !isBusy, !hasLeftRoom else { return nil }
+        guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let myCharacter else {
+            toppingErrorMessage = "참여자와 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            return nil
+        }
+        toppingErrorMessage = nil
+        return RoomToppingSelectionViewModel(
+            mode: .edit(
+                roomID: roomId,
+                roomName: savedRoomName,
+                currentColor: myCharacter.participantColor
+            ),
+            userID: currentUserId,
+            roomService: roomService
+        )
+    }
+
+    /// 저장은 공통 선택 ViewModel이 담당한다. 성공 결과만 반영해 중복 저장을 방지한다.
+    func applyUpdatedColor(_ color: ParticipantColor) -> (userId: String, character: RoomCardCharacter)? {
+        guard !isBusy, !hasLeftRoom else { return nil }
+        guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let character = RoomCardCharacter(participantColor: color) else {
+            toppingErrorMessage = "변경한 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            return nil
+        }
+        myCharacter = character
+        toppingErrorMessage = nil
+        feedback = Feedback(message: "토핑이 변경되었어요.")
+        return (currentUserId, character)
+    }
+
+    func prepareToLeave() -> Bool {
+        guard !isBusy, !hasLeftRoom else { return false }
+        guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let participantCount, participantCount > 0 else {
+            // 사용자 정보가 없다고 다른 참여자나 Mock 계정으로 대체하면 안 된다.
+            leaveErrorMessage = "참여 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            return false
+        }
+        leaveErrorMessage = nil
+        return true
+    }
+
+    func leaveRoom() async -> Bool {
+        guard prepareToLeave(), let currentUserId else { return false }
+        isLeavingRoom = true
+        defer { isLeavingRoom = false }
+
+        do {
+            // TODO(니야): 현재 API는 내 Participant만 삭제한다. 마지막 참여자 이탈 시
+            // 방·방 전용 기록·대화 정리를 Service 내부에서 함께 처리하도록 보완한다.
+            // 방장 여부나 화면에 표시된 인원수로 클라이언트가 직접 삭제하지 않는다.
+            try await roomService.leaveRoom(roomId: roomId, userId: currentUserId)
+            hasLeftRoom = true
+            return true
+        } catch {
+            if let serviceError = error as? ServiceError, serviceError == .notFound {
+                leaveErrorMessage = "방 참여 정보를 찾을 수 없어요. 목록에서 방 상태를 확인해 주세요."
+            } else {
+                leaveErrorMessage = "방에서 나가지 못했어요. 잠시 후 다시 시도해 주세요."
+            }
+            return false
+        }
+    }
+}

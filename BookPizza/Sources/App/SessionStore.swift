@@ -79,6 +79,13 @@ final class SessionStore {
         }
     }
 
+    /// 닉네임 등 프로필 수정 후: 로그인 상태는 그대로 두고 사용자 정보만 교체
+    /// - refresh()와 달리 서버를 다시 부르지 않아서, 네트워크 문제로 로그인 화면이 바뀌는 일이 없음
+    func updateCurrentUser(_ user: AppUser) {
+        guard case .signedIn = state else { return }
+        state = .signedIn(user)
+    }
+
     func signOut() async {
         try? await services.auth.signOut()
         state = .signedOut

@@ -1,0 +1,182 @@
+//
+//  RoomInvitationCodeView.swift
+//  BookPizza
+//
+
+import SwiftUI
+import UIKit
+
+/// 방 생성 직후 초대 코드 공유 화면
+struct RoomInvitationCodeView: View {
+    let room: Room
+    let onDismiss: () -> Void
+    let onEnterRoom: () -> Void
+
+    @State private var copyFeedbackID: UUID?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: Layout.messageToCodeSpacing) {
+                completionMessage
+                invitationCard
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.horizontal, Layout.horizontalPadding)
+        .padding(.top, Layout.topPadding)
+        .padding(.bottom, Layout.bottomPadding)
+        .background(Color.surfaceCanvas.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            enterRoomButton
+        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                }
+                .accessibilityLabel("닫기")
+            }
+        }
+        .overlay(alignment: .bottom) {
+            copyFeedback
+        }
+        .animation(
+            .easeInOut(duration: Layout.feedbackAnimationDuration),
+            value: copyFeedbackID
+        )
+        .task(id: copyFeedbackID) {
+            await dismissCopyFeedbackAfterDelay()
+        }
+        .sensoryFeedback(.success, trigger: copyFeedbackID)
+    }
+
+    private var enterRoomButton: some View {
+        Button("방 입장하기", action: onEnterRoom)
+            .buttonStyle(.primary)
+            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.vertical, Layout.enterButtonVerticalPadding)
+            .background(Color.surfaceCanvas)
+    }
+
+    private var completionMessage: some View {
+        VStack(spacing: Layout.illustrationToTextSpacing) {
+            Image("firepot-pizza")
+                .resizable()
+                .scaledToFit()
+                .frame(width: Layout.illustrationWidth, height: Layout.illustrationHeight)
+                .accessibilityHidden(true)
+
+            VStack(spacing: Layout.messageSpacing) {
+                Text("방 생성 완료!")
+                    .font(Font.Pretendard.title)
+                    .tracking(-0.44)
+                    .foregroundStyle(Color.textPrimary)
+
+                Text("아래의 초대코드를 복사해 공유하세요.")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    private var invitationCard: some View {
+        VStack(spacing: Layout.cardSpacing) {
+            HStack(spacing: Layout.codeSpacing) {
+                Label {
+                    Text("초대코드")
+                } icon: {
+                    Image("invite")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Layout.codeIconSize, height: Layout.codeIconSize)
+                }
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+
+                Text(room.code)
+                    .font(Font.Pretendard.title)
+                    .tracking(-0.44)
+                    .foregroundStyle(Color.textPrimary)
+                    .textSelection(.enabled)
+            }
+
+            Button(action: copyInvitationCode) {
+                Label {
+                    Text("복사하기")
+                } icon: {
+                    Image("copy")
+                        .renderingMode(.template)
+                }
+                .foregroundStyle(Color.textOnAccent)
+            }
+            .buttonStyle(.secondary)
+            .accessibilityHint("초대 코드를 클립보드에 복사")
+        }
+        .padding(Layout.cardPadding)
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
+        .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
+    }
+
+    private func copyInvitationCode() {
+        UIPasteboard.general.string = room.code
+        copyFeedbackID = UUID()
+    }
+
+    @ViewBuilder
+    private var copyFeedback: some View {
+        if copyFeedbackID != nil {
+            FeedbackToastView(message: "복사되었습니다.")
+                .padding(.bottom, Layout.feedbackBottomPadding)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// 최신 복사 안내 기준 자동 해제
+    private func dismissCopyFeedbackAfterDelay() async {
+        guard let feedbackID = copyFeedbackID else { return }
+
+        do {
+            try await Task.sleep(for: .seconds(2))
+        } catch {
+            return
+        }
+
+        guard copyFeedbackID == feedbackID else { return }
+        copyFeedbackID = nil
+    }
+}
+
+private extension RoomInvitationCodeView {
+    enum Layout {
+        static let horizontalPadding: CGFloat = 32
+        static let topPadding: CGFloat = 12
+        static let bottomPadding: CGFloat = 12
+        static let illustrationWidth: CGFloat = 135
+        static let illustrationHeight: CGFloat = 96
+        static let illustrationToTextSpacing: CGFloat = 20
+        static let messageSpacing: CGFloat = 8
+        static let messageToCodeSpacing: CGFloat = 40
+        static let cardSpacing: CGFloat = 20
+        static let cardPadding: CGFloat = 20
+        static let codeSpacing: CGFloat = 12
+        static let codeIconSize: CGFloat = 20
+        static let cornerRadius: CGFloat = 16
+        static let shadowRadius: CGFloat = 10
+        static let feedbackBottomPadding: CGFloat = 12
+        static let feedbackAnimationDuration: Double = 0.2
+        static let enterButtonVerticalPadding: CGFloat = 12
+    }
+}
+
+#Preview("Invite code") {
+    NavigationStack {
+        RoomInvitationCodeView(
+            room: .mockWaiting,
+            onDismiss: {},
+            onEnterRoom: {}
+        )
+    }
+}

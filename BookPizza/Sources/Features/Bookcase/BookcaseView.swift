@@ -95,7 +95,7 @@ private extension BookcaseView {
     @ViewBuilder
     var feedbackOverlay: some View {
         if let feedback = viewModel.feedback {
-            BookcaseFeedbackView(message: feedbackMessage(for: feedback.kind))
+            FeedbackToastView(message: feedbackMessage(for: feedback.kind))
                 .padding(.bottom, Layout.feedbackBottomPadding)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }

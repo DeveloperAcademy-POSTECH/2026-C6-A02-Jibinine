@@ -17,4 +17,7 @@ nonisolated protocol ReviewService: Sendable {
 
     /// 완독 직후: 별점 + 한줄평 남기기
     func createReview(_ review: Review) async throws
+
+    /// 회원 탈퇴: 이 사용자가 쓴 리뷰를 모두 삭제 (애플 정책: 다른 사람에게 공개된 콘텐츠도 함께 삭제)
+    func deleteReviews(userId: String) async throws
 }

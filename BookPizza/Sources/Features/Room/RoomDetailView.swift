@@ -10,34 +10,41 @@ import SwiftUI
 /// 교환독서 방 상세. 표시 정보와 화면 이동 동작을 외부에서 주입받는다.
 struct RoomDetailView: View {
     @State private var viewModel: RoomDetailViewModel
+    @State private var selectedBookDetail: BookDetailSelection?
+    @State private var showsMissingUserAlert = false
+    @State private var showsSettings = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.services) private var services
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
-    private let onOpenBook: (String) -> Void
-    private let onOpenSettings: (String) -> Void
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
+    private let onRoomNameChanged: (String, String) -> Void
+    private let onCharacterChanged: (String, String, RoomCardCharacter) -> Void
+    private let onRoomLeft: (String) -> Void
 
     init(
         viewModel: RoomDetailViewModel,
         coverAssetName: String? = nil,
         onReadBook: @escaping (String) -> Void,
-        onOpenBook: @escaping (String) -> Void,
-        onOpenSettings: @escaping (String) -> Void,
         onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
-        onOpenDiscussion: @escaping (String, Int) -> Void
+        onOpenDiscussion: @escaping (String, Int) -> Void,
+        onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in },
+        onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void = { _, _, _ in },
+        onRoomLeft: @escaping (String) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
         self.onReadBook = onReadBook
-        self.onOpenBook = onOpenBook
-        self.onOpenSettings = onOpenSettings
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
+        self.onRoomNameChanged = onRoomNameChanged
+        self.onCharacterChanged = onCharacterChanged
+        self.onRoomLeft = onRoomLeft
     }
 
     var body: some View {
@@ -50,9 +57,9 @@ struct RoomDetailView: View {
                     isRoomFinished: viewModel.isRoomFinished,
                     showsReviewButton: viewModel.showsReviewButton,
                     coverAssetName: coverAssetName,
-                    // TODO: 읽는 중·책 상세 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
+                    // TODO: 읽는 중 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
                     onReadBook: { onReadBook(viewModel.detail.id) },
-                    onOpenBook: { onOpenBook(viewModel.detail.bookId) },
+                    onOpenBook: openBookDetail,
                     // TODO: 개인 책 리뷰 작성 화면이 준비되면 책 ID로 연결한다.
                     onWriteReview: { onWriteReview(viewModel.detail.bookId) }
                 )
@@ -104,8 +111,7 @@ struct RoomDetailView: View {
             .sharedBackgroundVisibility(.hidden)
 
             ToolbarItem(placement: .topBarTrailing) {
-                // TODO: 방 설정 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
-                Button { onOpenSettings(viewModel.detail.id) } label: {
+                Button { showsSettings = true } label: {
                     Image("gear")
                         .renderingMode(.template)
                         .resizable()
@@ -122,6 +128,51 @@ struct RoomDetailView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
+        .navigationDestination(isPresented: $showsSettings) {
+            RoomSettingsView(
+                viewModel: RoomSettingsViewModel(
+                    roomId: viewModel.detail.id,
+                    roomName: viewModel.detail.name,
+                    inviteCode: viewModel.detail.inviteCode,
+                    myCharacter: viewModel.myMember?.character,
+                    roomService: services.room,
+                    currentUserId: viewModel.myMember?.userId,
+                    participantCount: viewModel.detail.members.count
+                ),
+                onRoomNameSaved: { roomId, name in
+                    viewModel.updateRoomName(roomId: roomId, name: name)
+                    onRoomNameChanged(roomId, name)
+                },
+                onCharacterSaved: { roomId, userId, character in
+                    viewModel.updateCharacter(roomId: roomId, userId: userId, character: character)
+                    onCharacterChanged(roomId, userId, character)
+                },
+                onRoomLeft: onRoomLeft
+            )
+        }
+        .fullScreenCover(item: $selectedBookDetail) { selection in
+            RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
+                .presentationBackground(.clear)
+        }
+        .alert("사용자 정보를 확인할 수 없어요.", isPresented: $showsMissingUserAlert) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("방 정보를 다시 불러온 뒤 시도해 주세요.")
+        }
+    }
+
+    private struct BookDetailSelection: Identifiable {
+        let id: Book.ID
+        let userID: AppUser.ID
+    }
+
+    private func openBookDetail() {
+        // TODO: 방 Service 연결 시 로그인 사용자에 해당하는 myMemberId를 주입한다.
+        guard let userID = viewModel.myMember?.userId, !userID.isEmpty else {
+            showsMissingUserAlert = true
+            return
+        }
+        selectedBookDetail = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
     }
 }
 
@@ -129,6 +180,8 @@ private struct RoomDetailPreview: View {
     @State private var scenario = RoomDetailPreviewData.Scenario.reading
     @State private var viewModel = RoomDetailViewModel(detail: RoomDetailPreviewData.reading)
     @State private var showsEmptyDiscussions = false
+    @State private var services = RoomListPreviewData.makeServices(for: RoomDetailPreviewData.reading)
+    @State private var didLeaveRoom = false
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -137,16 +190,20 @@ private struct RoomDetailPreview: View {
     var body: some View {
         VStack(spacing: 0) {
             NavigationStack {
-                RoomDetailView(
-                    viewModel: viewModel,
-                    coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
-                    onReadBook: { _ in },
-                    onOpenBook: { _ in },
-                    onOpenSettings: { _ in },
-                    onWriteReview: { _ in },
-                    onOpenAllDiscussions: { _ in },
-                    onOpenDiscussion: { _, _ in }
-                )
+                if didLeaveRoom {
+                    Text("나가기 완료 · Preview")
+                        .font(Font.Pretendard.title2)
+                } else {
+                    RoomDetailView(
+                        viewModel: viewModel,
+                        coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
+                        onReadBook: { _ in },
+                        onWriteReview: { _ in },
+                        onOpenAllDiscussions: { _ in },
+                        onOpenDiscussion: { _, _ in },
+                        onRoomLeft: { _ in didLeaveRoom = true }
+                    )
+                }
             }
 
             // 실제 화면 밖에 두는 Preview 전용 상태 선택 메뉴.
@@ -163,19 +220,40 @@ private struct RoomDetailPreview: View {
 
                 Toggle("대화 없는 상태", isOn: $showsEmptyDiscussions)
                     .fixedSize()
+
+                if didLeaveRoom {
+                    Button("Preview 초기화") {
+                        let detail = RoomDetailPreviewData.detail(
+                            for: scenario,
+                            discussions: showsEmptyDiscussions ? [] : nil
+                        )
+                        services = RoomListPreviewData.makeServices(for: detail)
+                        viewModel.updateDetail(detail)
+                        didLeaveRoom = false
+                    }
+                }
             }
             .font(Font.Pretendard.caption)
             .padding(12)
         }
         .onChange(of: scenario) { _, _ in updatePreview() }
         .onChange(of: showsEmptyDiscussions) { _, _ in updatePreview() }
+        .environment(\.services, services)
     }
 
     private func updatePreview() {
-        viewModel.updateDetail(RoomDetailPreviewData.detail(
+        var detail = RoomDetailPreviewData.detail(
             for: scenario,
             discussions: showsEmptyDiscussions ? [] : nil
-        ))
+        )
+        // Preview 상태를 바꿔도 이미 저장한 방 이름·토핑은 유지한다.
+        detail.name = viewModel.detail.name
+        for index in detail.members.indices {
+            if let previous = viewModel.detail.members.first(where: { $0.userId == detail.members[index].userId }) {
+                detail.members[index].character = previous.character
+            }
+        }
+        viewModel.updateDetail(detail)
     }
 }
 

@@ -32,4 +32,20 @@ nonisolated struct FirestoreReviewService: ReviewService {
     func createReview(_ review: Review) async throws {
         try await reviews.document(review.id).saveModel(review)
     }
+
+    func deleteReviews(userId: String) async throws {
+        let documents = try await reviews
+            .whereField("userId", isEqualTo: userId)
+            .getDocuments()
+            .documents
+
+        // batch 한 번에 최대 500개까지 → 500개씩 나눠서 삭제
+        for start in stride(from: 0, to: documents.count, by: 500) {
+            let batch = Firestore.firestore().batch()
+            for document in documents[start..<min(start + 500, documents.count)] {
+                batch.deleteDocument(document.reference)
+            }
+            try await batch.commit()
+        }
+    }
 }

@@ -247,38 +247,42 @@ private enum RoomListStyle {
 private struct RoomListPreview: View {
     @State private var viewModel = RoomListViewModel(cards: RoomListPreviewData.cards)
     @State private var lastAction = "버튼을 눌러 전달되는 방 ID를 확인하세요."
+    @State private var services = RoomListPreviewData.makeServices()
+    @State private var previewSessionID = UUID()
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
     }
 
     var body: some View {
-        RoomNavigationView(
-            listViewModel: viewModel,
-            detailForRoom: { RoomListPreviewData.detail(for: $0) },
-            coverAssetNameForBook: { Book.mockCoverAssetNames[$0] },
-            onReadBook: { lastAction = "책 읽기: \($0)" },
-            onOpenBook: { lastAction = "책 상세: \($0)" },
-            onOpenSettings: { lastAction = "방 설정: \($0)" },
-            onWriteReview: { lastAction = "책 리뷰: \($0)" },
-            onOpenAllDiscussions: { lastAction = "대화 전체보기: \($0)" },
-            onOpenDiscussion: { lastAction = "대화: \($0) · \($1)쪽" },
-            onCreateRoom: { lastAction = "새 방 만들기 선택" },
-            onJoinWithCode: { lastAction = "초대코드로 참여하기 선택" }
-        )
-        .safeAreaInset(edge: .bottom) {
+        VStack(spacing: 0) {
+            RoomNavigationView(
+                listViewModel: viewModel,
+                detailForRoom: { RoomListPreviewData.detail(for: $0) },
+                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] },
+                onReadBook: { lastAction = "책 읽기: \($0)" },
+                onWriteReview: { lastAction = "책 리뷰: \($0)" },
+                onOpenAllDiscussions: { lastAction = "대화 전체보기: \($0)" },
+                onOpenDiscussion: { lastAction = "대화: \($0) · \($1)쪽" },
+                onCreateRoom: { lastAction = "새 방 만들기 선택" },
+                onJoinWithCode: { lastAction = "초대코드로 참여하기 선택" }
+            )
+            .id(previewSessionID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // 안내 바는 이동 스택 밖에 두어 설정 화면의 하단 버튼을 가리지 않게 한다.
             HStack {
                 Text(lastAction)
                 Spacer()
                 Menu("Preview 데이터") {
-                    Button("방 목록") { viewModel.updateCards(RoomListPreviewData.cards) }
+                    Button("방 목록") { resetPreview(cards: RoomListPreviewData.cards) }
                     Button("완독 방 없는 목록") {
-                        viewModel.updateCards(RoomListPreviewData.cards.filter { $0.status != .finished })
+                        resetPreview(cards: RoomListPreviewData.cards.filter { $0.status != .finished })
                     }
                     Button("빈 목록") {
                         viewModel.searchText = ""
                         viewModel.selectedFilter = .all
-                        viewModel.updateCards([])
+                        resetPreview(cards: [])
                     }
                 }
             }
@@ -287,6 +291,14 @@ private struct RoomListPreview: View {
             .frame(maxWidth: .infinity)
             .background(.regularMaterial)
         }
+        .environment(\.services, services)
+    }
+
+    private func resetPreview(cards: [RoomCardDisplayData]) {
+        services = RoomListPreviewData.makeServices()
+        viewModel.updateCards(cards)
+        // 설정 화면이 이전 Mock Service를 보관하지 않도록 목록 이동 상태도 초기화한다.
+        previewSessionID = UUID()
     }
 }
 

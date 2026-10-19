@@ -39,6 +39,7 @@ struct RoomCreationView: View {
             nextButton
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .task { await viewModel.loadIfNeeded() }
         .onDisappear(perform: viewModel.cancelPendingTasks)
         .navigationBarBackButtonHidden(true)

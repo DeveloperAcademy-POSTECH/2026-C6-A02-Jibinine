@@ -1,12 +1,12 @@
 //
-//  BookcaseFeedbackView.swift
+//  FeedbackToastView.swift
 //  BookPizza
 //
 
 import SwiftUI
 
-/// 책장 작업 결과를 화면 하단에 안내하는 피드백 Toast
-struct BookcaseFeedbackView: View {
+/// 기능 작업 결과를 화면 하단에 안내하는 공통 Toast
+struct FeedbackToastView: View {
     let message: String
 
     var body: some View {
@@ -27,7 +27,7 @@ struct BookcaseFeedbackView: View {
     }
 }
 
-private extension BookcaseFeedbackView {
+private extension FeedbackToastView {
     enum Layout {
         static let contentPadding: CGFloat = 20
         static let cornerRadius: CGFloat = 16
@@ -35,6 +35,6 @@ private extension BookcaseFeedbackView {
 }
 
 #Preview {
-    BookcaseFeedbackView(message: "위시리스트에 추가되었어요.")
+    FeedbackToastView(message: "위시리스트에 추가되었어요.")
         .padding()
 }

@@ -15,6 +15,8 @@ final class RoomListViewModel {
     private(set) var cards: [RoomCardDisplayData]
     var searchText = ""
     var selectedFilter: RoomListFilter = .all
+    private var savedRoomNames: [String: String] = [:]
+    private var savedCharacters: [String: [String: RoomCardCharacter]] = [:]
 
     var hasSearchText: Bool {
         !searchQuery.isEmpty
@@ -45,5 +47,42 @@ final class RoomListViewModel {
     // TODO: Service 연결 전에 방 생성 즉시 reading으로 시작하고 참여 인원과 관계없이 읽을 수 있도록 공용 데이터 정책을 맞춘다.
     func updateCards(_ cards: [RoomCardDisplayData]) {
         self.cards = cards
+        savedRoomNames = [:]
+        savedCharacters = [:]
+    }
+
+    func updateRoomName(roomId: String, name: String) {
+        guard let index = cards.firstIndex(where: { $0.id == roomId }) else { return }
+        cards[index].name = name
+        savedRoomNames[roomId] = name
+    }
+
+    func updateCharacter(roomId: String, userId: String, character: RoomCardCharacter) {
+        guard let roomIndex = cards.firstIndex(where: { $0.id == roomId }),
+              let memberIndex = cards[roomIndex].members.firstIndex(where: { $0.id == userId }) else { return }
+        cards[roomIndex].members[memberIndex].character = character
+        savedCharacters[roomId, default: [:]][userId] = character
+    }
+
+    /// 상세 재진입에도 저장한 이름과 토핑을 사용한다. 새 조회 결과를 받으면 변경값을 초기화한다.
+    func applyingSavedChanges(to detail: RoomDetailDisplayData) -> RoomDetailDisplayData {
+        var updatedDetail = detail
+        if let name = savedRoomNames[detail.id] {
+            updatedDetail.name = name
+        }
+        if let characters = savedCharacters[detail.id] {
+            for index in updatedDetail.members.indices {
+                if let character = characters[updatedDetail.members[index].userId] {
+                    updatedDetail.members[index].character = character
+                }
+            }
+        }
+        return updatedDetail
+    }
+
+    func removeRoom(roomId: String) {
+        cards.removeAll { $0.id == roomId }
+        savedRoomNames.removeValue(forKey: roomId)
+        savedCharacters.removeValue(forKey: roomId)
     }
 }
