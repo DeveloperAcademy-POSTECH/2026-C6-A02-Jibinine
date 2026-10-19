@@ -12,6 +12,10 @@ struct BookcaseView: View {
     @State private var viewModel: BookcaseViewModel
     /// 책장 화면의 단일 카드 선택 상태
     @State private var selectedBookID: Book.ID?
+    /// 상세 시트 종료 후 표시할 리뷰 전체보기 정보
+    @State private var reviewListPresentation: ReviewListPresentation?
+    /// 상세 시트가 닫히는 동안 보관하는 리뷰 전체보기 정보
+    @State private var pendingReviewListPresentation: ReviewListPresentation?
 
     private let userID: AppUser.ID
     private let services: AppServices
@@ -75,7 +79,10 @@ struct BookcaseView: View {
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
         }
-        .fullScreenCover(isPresented: isBookDetailPresented) {
+        .fullScreenCover(
+            isPresented: isBookDetailPresented,
+            onDismiss: presentPendingReviewListIfNeeded
+        ) {
             bookDetailPresentation
                 .overlay(alignment: .bottom) {
                     feedbackOverlay
@@ -85,6 +92,19 @@ struct BookcaseView: View {
                     value: viewModel.feedback?.id
                 )
                 .presentationBackground(.clear)
+        }
+        .fullScreenCover(item: $reviewListPresentation) { presentation in
+            NavigationStack {
+                BookReviewListView(reviewItems: presentation.reviewItems)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(action: dismissReviewList) {
+                                Image(systemName: "chevron.left")
+                            }
+                            .accessibilityLabel("책장으로 돌아가기")
+                        }
+                    }
+            }
         }
     }
 }
@@ -250,7 +270,12 @@ private extension BookcaseView {
                     }
                 },
                 onStartExchangeReading: { _ in },
-                onShowAllReviews: { _, _ in },
+                onShowAllReviews: { pageBook, reviewItems in
+                    prepareReviewListPresentation(
+                        for: pageBook,
+                        reviewItems: reviewItems
+                    )
+                },
                 onVisibleBookChange: { bookID in
                     selectedBookID = bookID
                 },
@@ -264,6 +289,38 @@ private extension BookcaseView {
         withAnimation(.easeInOut) {
             selectedBookID = nil
         }
+    }
+
+    /// 현재 상세 데이터를 보관한 뒤 상세 시트 닫기 시작
+    func prepareReviewListPresentation(
+        for book: Book,
+        reviewItems: [BookDetailViewModel.ReviewItem]
+    ) {
+        pendingReviewListPresentation = ReviewListPresentation(
+            bookID: book.id,
+            reviewItems: reviewItems
+        )
+        clearSelection()
+    }
+
+    /// 상세 시트 종료가 완료된 뒤 리뷰 전체보기 표시
+    func presentPendingReviewListIfNeeded() {
+        guard let pendingReviewListPresentation else { return }
+
+        self.pendingReviewListPresentation = nil
+        reviewListPresentation = pendingReviewListPresentation
+    }
+
+    /// 리뷰 전체보기를 닫고 책장으로 복귀
+    func dismissReviewList() {
+        reviewListPresentation = nil
+    }
+
+    struct ReviewListPresentation: Identifiable {
+        let bookID: Book.ID
+        let reviewItems: [BookDetailViewModel.ReviewItem]
+
+        var id: Book.ID { bookID }
     }
 
     enum Layout {
