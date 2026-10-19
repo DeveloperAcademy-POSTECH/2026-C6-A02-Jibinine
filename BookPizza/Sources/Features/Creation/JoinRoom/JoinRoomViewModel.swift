@@ -39,6 +39,11 @@ final class JoinRoomViewModel {
             case .unknown: "방을 찾지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요."
             }
         }
+
+        /// 코드를 다시 입력하면 해결될 수 있는 경우 (오타, 일시적인 네트워크 오류)
+        var allowsRetry: Bool {
+            self == .notFound || self == .unknown
+        }
     }
 
     // MARK: - View State
@@ -79,7 +84,12 @@ final class JoinRoomViewModel {
 
     /// 코드로 방을 찾고 입장 가능 여부 확인. 입장 가능하면 그 방, 아니면 nil (이유는 rejection)
     func checkRoom() async -> Room? {
-        guard canSubmit else { return nil }
+        guard !isChecking else { return nil }
+        // 다이얼로그 버튼은 비활성화가 안 될 수도 있어서, 6자리가 아니면 여기서 한 번 더 막음
+        guard InviteCode.isComplete(code) else {
+            rejection = .notFound
+            return nil
+        }
         let code = self.code  // await 중 입력이 바뀌어도 보낸 코드 기준으로 판단
         isChecking = true
         rejection = nil
