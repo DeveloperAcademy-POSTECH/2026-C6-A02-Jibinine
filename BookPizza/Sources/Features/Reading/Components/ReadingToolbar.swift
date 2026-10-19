@@ -3,7 +3,7 @@ import SwiftUI
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: ToolbarContent {
     let title: String
-    let pageStatus: String
+    let roomName: String
     let availableWidth: CGFloat
     let isReady: Bool
     let areAnnotationsVisible: Bool
@@ -12,6 +12,7 @@ struct ReadingToolbar: ToolbarContent {
     let isEraseToolSelected: Bool
     let isImageToolSelected: Bool
     let isAudioToolSelected: Bool
+    let isDiscussionToolSelected: Bool
     let onBack: () -> Void
     let onText: () -> Void
     let onDraw: () -> Void
@@ -19,6 +20,7 @@ struct ReadingToolbar: ToolbarContent {
     let onImage: () -> Void
     let onAudio: () -> Void
     let onRead: () -> Void
+    let onDiscussion: () -> Void
     let onToggleAnnotations: () -> Void
 
     private enum Metrics {
@@ -48,11 +50,10 @@ struct ReadingToolbar: ToolbarContent {
                     Text(title)
                         .font(Font.Pretendard.headline)
                         .foregroundStyle(Color.textPrimary)
-                    if !pageStatus.isEmpty {
-                        Text(pageStatus)
+                    if !roomName.isEmpty {
+                        Text(roomName)
                             .font(Font.Pretendard.caption)
                             .foregroundStyle(Color.textSecondary)
-                            .monospacedDigit()
                     }
                 }
                 .lineLimit(1)
@@ -79,9 +80,12 @@ struct ReadingToolbar: ToolbarContent {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("touch", label: "읽기 모드, 페이지 넘기기",
                                selected: !isTextToolSelected && !isDrawToolSelected
-                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected,
+                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected
+                                && !isDiscussionToolSelected,
                                action: onRead)
-                    iconButton("comment-plus", label: "대화", action: {}).disabled(true)
+                    iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
+                               action: onDiscussion)
+                        .disabled(!areAnnotationsVisible)
                 }
 
                 iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",

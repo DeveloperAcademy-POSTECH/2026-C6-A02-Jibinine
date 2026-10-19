@@ -1,0 +1,179 @@
+import SwiftUI
+
+/// 생성·수정에서 같은 입력 화면을 사용한다. 투표가 시작되면 항목만 잠그고 제목·내용은 편집한다.
+struct ReadingDiscussionComposerView: View {
+    @ObservedObject var model: ReadingDiscussionsViewModel
+    let composer: ReadingDiscussionComposer
+    @State private var title: String
+    @State private var content: String
+    @State private var options: [Discussion.PollOption]
+    @State private var includesPoll: Bool
+    @State private var showsOptionLimit = false
+    @FocusState private var focusedField: Field?
+
+    private enum Field: Hashable { case title, content, option(String) }
+
+    init(model: ReadingDiscussionsViewModel, composer: ReadingDiscussionComposer) {
+        self.model = model; self.composer = composer
+        _title = State(initialValue: composer.discussion.title)
+        _content = State(initialValue: composer.discussion.body)
+        _includesPoll = State(initialValue: !composer.discussion.options.isEmpty)
+        _options = State(initialValue: composer.discussion.options.isEmpty
+                         ? [.init(), .init()] : composer.discussion.options)
+    }
+
+    private var pollLocked: Bool { model.pollIsLocked(for: composer) }
+    private var canSave: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (!includesPoll || ((2...8).contains(options.count)
+                && options.allSatisfy { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("제목", text: $title)
+                        .focused($focusedField, equals: .title)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 52)
+                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                }.listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+
+                Section {
+                    ZStack(alignment: .topLeading) {
+                        if content.isEmpty {
+                            Text("내용").foregroundStyle(Color.textTertiary)
+                                .padding(.top, 8).padding(.leading, 5).allowsHitTesting(false)
+                        }
+                        TextEditor(text: $content)
+                            .scrollContentBackground(.hidden)
+                            .focused($focusedField, equals: .content)
+                            .accessibilityLabel("내용")
+                    }
+                    .frame(height: 96)
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 20)
+                    .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                }.listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+
+                if includesPoll { pollSection }
+                else {
+                    Section {
+                        Button {
+                            includesPoll = true
+                            focusedField = nil
+                        } label: {
+                            HStack(spacing: 8) {
+                                Spacer()
+                                ReadingDiscussionIcon("vote", size: 24)
+                                Text("투표 만들기").font(Font.Pretendard.headline)
+                            }.foregroundStyle(Color.textAccent)
+                        }
+                    }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                }
+            }
+            .font(Font.Pretendard.body)
+            .foregroundStyle(Color.textPrimary)
+            .tint(Color.iconAccent)
+            .scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, 32, for: .scrollContent)
+            .scrollDismissesKeyboard(.interactively)
+            .listSectionSpacing(16)
+            .background(Color.surfaceCanvas)
+            .navigationTitle("대화의 장")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { model.cancelComposing() } label: { Image(systemName: "xmark") }
+                        .disabled(model.isSaving).accessibilityLabel("닫기")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        focusedField = nil
+                        Task { await model.save(title: title, body: content,
+                                                options: includesPoll ? options : [], composer: composer) }
+                    } label: {
+                        if model.isSaving { ProgressView().tint(Color.iconOnAccent) }
+                        else { ReadingDiscussionIcon("check", size: 24) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(canSave ? Color.iconAccent : Color.iconSecondary)
+                    .disabled(!canSave || model.isSaving)
+                    .accessibilityLabel("저장")
+                }
+            }
+            .disabled(model.isSaving)
+            .interactiveDismissDisabled(model.isSaving)
+            .task { if !composer.isEditing { focusedField = .title } }
+            .onChange(of: pollLocked) { _, locked in
+                // 편집 중 다른 참여자가 첫 표를 던졌다면 항목 초안은 서버 항목으로 되돌린다.
+                guard locked, let original = model.discussions.first(where: { $0.id == composer.discussion.id }) else { return }
+                options = original.options
+                includesPoll = !original.options.isEmpty
+            }
+            .alert("투표 항목은 최대 8개예요.", isPresented: $showsOptionLimit) {
+                Button("확인", role: .cancel) {}
+            }
+            .alert("저장하지 못했어요", isPresented: Binding(
+                get: { model.errorMessage != nil }, set: { if !$0 { model.clearError() } }
+            )) {
+                Button("확인", role: .cancel) { model.clearError() }
+            } message: { Text(model.errorMessage ?? "") }
+        }
+    }
+
+    private var pollSection: some View {
+        Section {
+            ForEach($options) { $option in
+                let index = options.firstIndex(where: { $0.id == option.id }) ?? 0
+                TextField("항목 \(index + 1)", text: $option.text)
+                    .focused($focusedField, equals: .option(option.id))
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 52)
+                    .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .listRowSeparator(.hidden)
+                    .disabled(pollLocked)
+                    .deleteDisabled(pollLocked || options.count <= 2)
+            }
+            .onDelete { offsets in
+                guard !pollLocked, options.count - offsets.count >= 2 else { return }
+                options.remove(atOffsets: offsets)
+            }
+            if !pollLocked {
+                Button {
+                    guard options.count < 8 else { showsOptionLimit = true; return }
+                    let option = Discussion.PollOption()
+                    options.append(option)
+                    focusedField = .option(option.id)
+                } label: {
+                    HStack(spacing: 8) {
+                        Spacer()
+                        ReadingDiscussionIcon("plus", size: 24)
+                        Text("항목 추가하기").font(Font.Pretendard.headline)
+                    }.foregroundStyle(Color.textAccent)
+                }.listRowBackground(Color.surfaceCanvas).listRowInsets(EdgeInsets())
+            }
+        } header: {
+            HStack(spacing: 8) {
+                ReadingDiscussionIcon("vote", size: 24)
+                Text("투표").font(Font.Pretendard.title2)
+            }.foregroundStyle(Color.textPrimary).textCase(nil)
+        }
+        .listRowBackground(Color.clear)
+    }
+}
+
+struct ReadingDiscussionIcon: View {
+    let name: String
+    let size: CGFloat
+    init(_ name: String, size: CGFloat) { self.name = name; self.size = size }
+    var body: some View {
+        Image(name).renderingMode(.template).resizable().scaledToFit()
+            .frame(width: size, height: size).accessibilityHidden(true)
+    }
+}

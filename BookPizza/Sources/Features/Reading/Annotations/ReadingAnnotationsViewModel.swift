@@ -5,7 +5,15 @@ import Foundation
 /// 화면은 이 객체에 작업을 요청하고, 실제 Firebase 접근은 주입된 서비스가 처리한다.
 @MainActor
 final class ReadingAnnotationsViewModel: ObservableObject {
-    enum Tool { case read, text, draw, erase, image, audio }
+    enum Tool { case read, text, draw, erase, image, audio, discussion }
+
+    /// 실제 대화 생성 전의 위치 표시. 현재 독서 화면에서만 보관하며 서버에는 저장하지 않는다.
+    struct DiscussionMarker: Identifiable, Equatable {
+        let id = UUID()
+        let pageKey: String
+        let x: Double
+        let y: Double
+    }
 
     // 현재 보이는 쪽의 메모와 도구·선택 상태. 값이 바뀌면 화면도 갱신된다.
     @Published private(set) var annotations: [Annotation] = []
@@ -18,14 +26,20 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var attachmentPlacement: AnnotationPlacement?
     @Published private(set) var playingAudioID: String?
     @Published private(set) var loadingAudioID: String?
+    @Published private(set) var discussionMarkers: [DiscussionMarker] = []
+    @Published private(set) var selectedDiscussionMarkerID: UUID?
+    @Published private(set) var showsDiscussionPlacementHint = false
 
     let roomID: String
     let bookID: String
     let userID: String
+    let discussions: ReadingDiscussionsViewModel?
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
     // 메모를 끌거나 필기하는 손동작이 책 넘김으로 동시에 처리되지 않도록 한다.
-    var blocksPageTurning: Bool { areAnnotationsVisible && (tool != .read || selectedID != nil) }
+    var blocksPageTurning: Bool {
+        areAnnotationsVisible && (tool != .read || selectedID != nil || discussions?.selectedID != nil)
+    }
     var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
 
     // service는 메모의 내용·위치, mediaService는 이미지·음성 파일을 담당한다.
@@ -54,15 +68,22 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var workers: [String: Task<Void, Never>] = [:]
     private var editorCommit: (() -> Void)?
     private var drawingCommits: [ObjectIdentifier: () -> Void] = [:]
+    private var discussionHintTask: Task<Void, Never>?
+    private var discussionObservation: AnyCancellable?
 
     init(bookID: String, participant: Participant, service: any AnnotationService,
-         mediaService: (any AnnotationMediaService)? = nil) {
+         mediaService: (any AnnotationMediaService)? = nil,
+         discussions: ReadingDiscussionsViewModel? = nil) {
         self.bookID = bookID
         roomID = participant.roomId
         userID = participant.userId
         initialColor = participant.color
         self.service = service
         self.mediaService = mediaService
+        self.discussions = discussions
+        discussionObservation = discussions?.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+        }
     }
 
     /// 현재 보이는 쪽이 바뀌면 이전 편집을 마무리하고 그 쪽의 실시간 구독으로 교체한다.
@@ -74,6 +95,10 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         subscription = nil
         observationID = UUID()
         scope = newScope
+        if let selected = discussionMarkers.first(where: { $0.id == selectedDiscussionMarkerID }),
+           newScope?.pageKeys.contains(selected.pageKey) != true {
+            selectedDiscussionMarkerID = nil
+        }
         remote = [:]
         refresh()
         guard let newScope else { return }
@@ -101,6 +126,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func stopObserving() {
         finishEditing()
         stopAudio()
+        hideDiscussionPlacementHint()
         attachmentPlacement = nil
         subscription = nil
         observationID = UUID()
@@ -132,8 +158,58 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func setTool(_ value: Tool) {
         guard areAnnotationsVisible || value == .read else { return }
         finishEditing()
+        hideDiscussionPlacementHint()
+        selectedDiscussionMarkerID = nil
+        discussions?.close()
         if value == .audio { stopAudio() }
         tool = value
+        if value == .discussion {
+            showsDiscussionPlacementHint = true
+            discussionHintTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard !Task.isCancelled else { return }
+                self?.showsDiscussionPlacementHint = false
+                self?.discussionHintTask = nil
+            }
+        }
+    }
+
+    /// 위치 표시를 다시 눌렀을 때만 그 원의 생성하기 말풍선을 연다.
+    func selectDiscussionMarker(_ id: UUID) {
+        guard areAnnotationsVisible, !usesDrawingCanvas,
+              let marker = discussionMarkers.first(where: { $0.id == id }),
+              scope?.pageKeys.contains(marker.pageKey) == true else { return }
+        finishEditing()
+        hideDiscussionPlacementHint()
+        tool = .discussion
+        selectedDiscussionMarkerID = id
+        discussions?.close()
+    }
+
+    func composeDiscussion(at id: UUID) {
+        guard areAnnotationsVisible, let marker = discussionMarkers.first(where: { $0.id == id }),
+              scope?.pageKeys.contains(marker.pageKey) == true else { return }
+        discussions?.beginCreating(markerID: id, pageKey: marker.pageKey, x: marker.x, y: marker.y)
+    }
+
+    func removeDiscussionMarker(_ id: UUID) {
+        discussionMarkers.removeAll { $0.id == id }
+        if selectedDiscussionMarkerID == id { selectedDiscussionMarkerID = nil }
+    }
+
+    func selectDiscussion(_ id: String) {
+        guard areAnnotationsVisible, !usesDrawingCanvas else { return }
+        finishEditing()
+        hideDiscussionPlacementHint()
+        selectedDiscussionMarkerID = nil
+        tool = .read
+        discussions?.select(id)
+    }
+
+    private func hideDiscussionPlacementHint() {
+        discussionHintTask?.cancel()
+        discussionHintTask = nil
+        showsDiscussionPlacementHint = false
     }
 
     /// 보기만 켜고 끈다. 메모를 삭제하거나 다른 참여자의 표시 상태를 바꾸지는 않는다.
@@ -142,6 +218,9 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         stopAudio()
         attachmentPlacement = nil
         inspectedAnnotation = nil
+        hideDiscussionPlacementHint()
+        selectedDiscussionMarkerID = nil
+        discussions?.close()
         tool = .read
         areAnnotationsVisible.toggle()
     }
@@ -151,6 +230,12 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         guard areAnnotationsVisible else { return }
         switch tool {
         case .text: create(pageKey: pageKey, x: x, y: y)
+        case .discussion:
+            guard scope?.pageKeys.contains(pageKey) == true, x.isFinite, y.isFinite else { return }
+            selectedDiscussionMarkerID = nil
+            discussions?.close()
+            discussionMarkers.append(DiscussionMarker(pageKey: pageKey,
+                                                      x: min(max(x, 0), 1), y: min(max(y, 0), 1)))
         case .image, .audio:
             finishEditing()
             stopAudio()

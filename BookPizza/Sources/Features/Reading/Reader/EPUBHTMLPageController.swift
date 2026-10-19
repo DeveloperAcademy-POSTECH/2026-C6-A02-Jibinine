@@ -122,6 +122,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         pageContainer.transform = CGAffineTransform(scaleX: scale, y: scale)
         webView.frame = pageContainer.bounds
         annotationOverlay?.frame = pageContainer.bounds
+        annotationOverlay?.displayScale = scale
         loadingCover.frame = view.bounds
         spinner.center = CGPoint(x: size.width / 2, y: size.height / 2)
         errorLabel.frame = view.bounds.insetBy(dx: 24, dy: 24)
