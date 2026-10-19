@@ -1,0 +1,104 @@
+//
+//  HomeNotificationsView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/19/26.
+//
+
+import SwiftUI
+
+/// 전체 방의 알림 목록. 현재 선택한 방으로 필터링하지 않는다.
+struct HomeNotificationsView: View {
+    let notifications: [HomeNotificationDisplayData]
+    let contentHeight: CGFloat
+
+    var body: some View {
+        HomeSectionCard(title: "알림", iconName: "bell", accessory: {
+            if !notifications.isEmpty {
+                // TODO: 전체 읽기 메뉴와 읽음 상태에 따른 불투명도는 디자인 확정 후 연결한다.
+                Image("more")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.iconPrimary)
+                    .frame(width: 24, height: 24)
+            }
+        }) {
+            if notifications.isEmpty {
+                Text("새 알림이 없어요.")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: contentHeight)
+            } else {
+                notificationList
+            }
+        }
+    }
+
+    private var notificationList: some View {
+        List {
+            ForEach(notifications) { notification in
+                HomeNotificationRow(data: notification)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden, edges: .top)
+                    .listRowSeparator(notification.id == notifications.last?.id ? .hidden : .visible, edges: .bottom)
+                    .listRowSeparatorTint(Color.borderList)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in -8 }
+                    .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 8 }
+            }
+        }
+        .listStyle(.plain)
+        .listRowSpacing(10)
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.all, 0, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        // 안쪽은 스크롤하지 않고, 모든 알림을 홈 전체의 스크롤로 표시한다.
+        .scrollDisabled(true)
+        .frame(height: max(contentHeight, listHeight))
+    }
+
+    private var listHeight: CGFloat {
+        // 본문 63pt + 위아래 여백 32pt. 구분선 1pt와 행 간격 10pt는 마지막 행을 제외한다.
+        CGFloat(notifications.count) * 95 + CGFloat(max(notifications.count - 1, 0)) * 11
+    }
+}
+
+private struct HomeNotificationRow: View {
+    let data: HomeNotificationDisplayData
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image("comments")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Color.iconAccent)
+                .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(Text(data.authorName).font(Font.Pretendard.headline))님이 내 대화의 장에 댓글을 달았어요.")
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textPrimary)
+                        .lineLimit(1)
+                        .frame(height: 20, alignment: .leading)
+
+                    Text(data.comment)
+                        .font(Font.Pretendard.bodySmall)
+                        .foregroundStyle(Color.textSecondary)
+                        .lineLimit(1)
+                        .frame(height: 17, alignment: .leading)
+                }
+
+                Text("\(data.roomName) · \(data.bookTitle) · \(data.page)쪽")
+                    .font(Font.Pretendard.caption2)
+                    .foregroundStyle(Color.textTertiary)
+                    .lineLimit(1)
+                    .frame(height: 14, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
