@@ -20,7 +20,7 @@ nonisolated struct Room: Identifiable, Codable, Hashable {
     let bookId: String
     /// 방을 만든 사람 → AppUser (방 생성 외 권한 차이는 없음)
     let hostId: String
-    /// 초대 코드 (형식 미정)
+    /// 초대 코드 (대문자+숫자 6자리, 규칙: InviteCode)
     let code: String
     var status: RoomStatus
     /// 방 생성일 = 교환독서 시작일
@@ -33,9 +33,8 @@ nonisolated struct Room: Identifiable, Codable, Hashable {
 }
 
 nonisolated extension Room {
-    /// 초대 코드 생성 (임시: 헷갈리는 문자 0/O, 1/I 제외한 대문자+숫자 6자리. 형식 확정 시 교체)
-    static func makeCode(length: Int = 6) -> String {
-        let characters = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-        return String((0..<length).map { _ in characters.randomElement()! })
+    /// 초대 코드 생성 (규칙은 InviteCode에서 관리)
+    static func makeCode() -> String {
+        InviteCode.make()
     }
 }
