@@ -22,7 +22,7 @@ struct HomeEmptyStateView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                notificationsEmptyCard
+                HomeNotificationsEmptyCard(contentHeight: 544)
                     .frame(width: 300)
             }
         } else {
@@ -31,7 +31,7 @@ struct HomeEmptyStateView: View {
 
                 HStack(alignment: .top, spacing: 32) {
                     readingEmptyCard
-                    notificationsEmptyCard
+                    HomeNotificationsEmptyCard(contentHeight: 220)
                         .frame(width: 300)
                 }
             }
@@ -92,17 +92,6 @@ struct HomeEmptyStateView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: usesLandscapeLayout ? 157 : 220)
-        }
-    }
-
-    private var notificationsEmptyCard: some View {
-        HomeSectionCard(title: "알림", iconName: "bell") {
-            // TODO: 알림 디자인 확정 후 목록·전체 읽기·읽음 표시를 연결한다.
-            Text("새 알림이 없어요.")
-                .font(Font.Pretendard.caption)
-                .foregroundStyle(Color.textSecondary)
-                .frame(maxWidth: .infinity)
-                .frame(height: usesLandscapeLayout ? 544 : 220)
         }
     }
 

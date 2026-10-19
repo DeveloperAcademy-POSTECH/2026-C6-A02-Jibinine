@@ -9,16 +9,33 @@ import SwiftUI
 
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
+    @State private var viewModel: HomeViewModel
+    private let coverAssetNameForRoom: (String) -> String?
+    private let onReadBook: (String) -> Void
+    private let onOpenRoom: (String) -> Void
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
 
     // TODO: 홈의 화면 연결 단계에서 방 만들기·초대코드 참여 동작을 주입한다.
     init(
+        viewModel: HomeViewModel,
+        coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
+        onReadBook: @escaping (String) -> Void = { _ in },
+        onOpenRoom: @escaping (String) -> Void = { _ in },
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {}
     ) {
+        _viewModel = State(initialValue: viewModel)
+        self.coverAssetNameForRoom = coverAssetNameForRoom
+        self.onReadBook = onReadBook
+        self.onOpenRoom = onOpenRoom
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
+    }
+
+    /// Service 연결 전 앱에서는 목업 방을 노출하지 않고 빈 상태로 시작한다.
+    init() {
+        self.init(viewModel: HomeViewModel())
     }
 
     var body: some View {
@@ -30,12 +47,25 @@ struct HomeView: View {
                         .tracking(-0.56)
                         .foregroundStyle(Color.textPrimary)
 
-                    // 빈 상태는 가로에서만 알림을 오른쪽에 두고, 세로에서는 아래에 둔다.
-                    HomeEmptyStateView(
-                        usesLandscapeLayout: geometry.size.width > geometry.size.height,
-                        onCreateRoom: onCreateRoom,
-                        onJoinWithCode: onJoinWithCode
-                    )
+                    if let room = viewModel.selectedRoom {
+                        HomeReadingRoomCard(
+                            data: room,
+                            rooms: viewModel.readingRooms,
+                            coverAssetName: coverAssetNameForRoom(room.id),
+                            onSelectRoom: { viewModel.selectRoom(id: $0) },
+                            // TODO: 화면 연결 단계에서 읽는 중·방 상세 이동 동작을 주입한다.
+                            onReadBook: onReadBook,
+                            onOpenRoom: onOpenRoom
+                        )
+                        readingSupplementarySections
+                    } else {
+                        // 빈 상태는 가로에서만 알림을 오른쪽에 두고, 세로에서는 아래에 둔다.
+                        HomeEmptyStateView(
+                            usesLandscapeLayout: geometry.size.width > geometry.size.height,
+                            onCreateRoom: onCreateRoom,
+                            onJoinWithCode: onJoinWithCode
+                        )
+                    }
                 }
                 .padding(.horizontal, 32)
                 .padding(.vertical, 32)
@@ -46,25 +76,66 @@ struct HomeView: View {
         .navigationTitle("홈")
         .toolbar(.hidden, for: .navigationBar)
     }
+
+    private var readingSupplementarySections: some View {
+        HStack(alignment: .top, spacing: 32) {
+            // TODO: 다음 커밋에서 완독한 방의 피자 목록과 이 빈 상태를 전환한다.
+            HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
+                VStack(spacing: 24) {
+                    Image("home-pizza-chef")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 110, height: 107)
+
+                    Text("아직 구워진 피자가 없어요.")
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 413)
+            }
+            .frame(width: 330)
+
+            HomeNotificationsEmptyCard(contentHeight: 413)
+        }
+    }
 }
 
 private struct HomePreview: View {
+    @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.rooms)
+
     init() {
         RoomPreviewFonts.registerIfNeeded()
     }
 
     var body: some View {
-        NavigationStack {
-            HomeView()
+        VStack(spacing: 0) {
+            NavigationStack {
+                HomeView(
+                    viewModel: viewModel,
+                    coverAssetNameForRoom: HomePreviewData.coverAssetName
+                )
+            }
+
+            Menu("Preview 상태") {
+                Button("진행 중인 방") {
+                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.rooms)
+                }
+                Button("빈 상태") {
+                    viewModel.updateRooms(roomsByRecentReading: [])
+                }
+            }
+            .font(Font.Pretendard.caption)
+            .padding(8)
         }
         .preferredColorScheme(.light)
     }
 }
 
-#Preview("홈 · 빈 상태 · 세로", traits: .portrait) {
+#Preview("홈 · 세로", traits: .portrait) {
     HomePreview()
 }
 
-#Preview("홈 · 빈 상태 · 가로", traits: .landscapeRight) {
+#Preview("홈 · 가로", traits: .landscapeRight) {
     HomePreview()
 }
