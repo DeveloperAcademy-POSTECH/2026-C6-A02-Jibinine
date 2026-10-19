@@ -1,6 +1,8 @@
 import Combine
 import UIKit
 
+/// EPUB 본문 위에 얹는 투명한 메모 레이어. 본문 HTML은 수정하지 않는다.
+/// 텍스트·사진·음성 상자와 펜 캔버스를 같은 페이지 좌표 안에 배치한다.
 @MainActor
 final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
@@ -36,6 +38,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
         render()
     }
 
+    // 터치를 메모가 받을지, 아래의 책 넘김 화면으로 통과시킬지 결정한다.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard model.areAnnotationsVisible, !isHidden, alpha > 0, bounds.contains(point) else { return nil }
         if let hit = super.hitTest(point, with: event), hit !== self { return hit }
@@ -56,6 +59,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
         }
     }
 
+    /// 현재 페이지의 메모만 표시한다. 저장된 0~1 비율 좌표를 페이지 안의 실제 좌표로 바꾼다.
     private func render() {
         isHidden = !model.areAnnotationsVisible
         drawingView.render()
@@ -104,6 +108,8 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 }
 
+/// 텍스트 메모 하나의 입력·이동·크기 조절을 담당한다.
+/// 한글 조합과 키보드 포커스를 직접 제어하기 위해 UITextView를 사용한다.
 @MainActor
 private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
@@ -158,6 +164,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         else if window == nil { focusRevision += 1 }
     }
 
+    /// 내 메모를 선택한 경우에만 입력과 편집 핸들을 켠다. 다른 사람의 메모는 읽기만 가능하다.
     func configure(_ value: Annotation, selected: Bool) {
         let newlySelected = selected && !self.selected
         self.value = value
@@ -223,6 +230,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     @objc private func removeNote() { model.delete(id) }
 
     func textViewDidChange(_ textView: UITextView) {
+        // 'ㅎ → 하 → 한'처럼 조합 중인 글자는 덮어쓰지 않고, 조합이 확정된 뒤 반영한다.
         guard textView.markedTextRange == nil else { return }
         let limited = String(textView.text.prefix(2000))
         if textView.text != limited { textView.text = limited }
@@ -233,6 +241,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         model.updateText(id: id, text: textView.text)
     }
 
+    /// 마지막 한글 조합까지 확정하고, 실제 입력창의 포커스와 키보드를 내려놓는다.
     private func commitAndResign() {
         focusRevision += 1
         editor.unmarkText()
@@ -240,6 +249,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.resignFirstResponder()
     }
 
+    /// 새 상자가 화면에 붙은 뒤 포커스를 준다. 이후 선택이 바뀌면 이전 요청은 무시한다.
     private func requestEditorFocus() {
         focusRevision += 1
         focusEditor(revision: focusRevision, attempts: 3)
@@ -263,6 +273,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     @objc private func dragNote(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: false) }
     @objc private func resize(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: true) }
 
+    /// 드래그 시작 위치에 이동량을 더하고, 손을 놓을 때만 최종 좌표의 저장을 요청한다.
     private func transformBox(_ gesture: UIPanGestureRecognizer, resizing: Bool) {
         guard selected, let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
         if gesture.state == .began {

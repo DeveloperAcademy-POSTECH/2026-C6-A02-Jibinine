@@ -38,6 +38,7 @@ struct EPUBPageLocation: Hashable {
     let href: String
 }
 
+/// 준비가 끝난 책. 원본 파일, 분할된 페이지 목록, 메모에 사용할 판본 식별자를 함께 보관한다.
 @MainActor
 final class EPUBReadingDocument: Identifiable {
     let id = UUID()
@@ -63,6 +64,7 @@ final class EPUBReadingDocument: Identifiable {
         self.fileAccess = fileAccess
     }
 
+    /// 단순 쪽수 대신 판본·본문 파일·분할 위치로 메모가 붙을 페이지를 식별한다.
     func annotationPageKey(at index: Int) -> String {
         let page = pages[index]
         return AnnotationScope.pageKey(editionID: editionID, href: page.href, column: page.columnIndex)
@@ -79,6 +81,7 @@ final class EPUBReadingDocument: Identifiable {
     }
 }
 
+/// Readium으로 EPUB을 열고, 고정된 기준 크기로 본문을 나눠 전체 페이지 목록을 만든다.
 @MainActor
 final class EPUBDocumentLoader: ObservableObject {
     @Published private(set) var document: EPUBReadingDocument?
@@ -86,6 +89,8 @@ final class EPUBDocumentLoader: ObservableObject {
     @Published private(set) var errorMessage: String?
     private var loadID = UUID()
 
+    /// 같은 파일은 재사용하며, force=true인 재시도에서는 다시 연다.
+    /// loadID로 요청을 구분해 이전 책의 늦은 준비 결과가 새 책을 덮지 못하게 한다.
     func load(url: URL, force: Bool = false) async {
         if !force, document?.sourceURL == url { return }
         preparationController?.cancelPreparation()
@@ -127,6 +132,7 @@ final class EPUBDocumentLoader: ObservableObject {
             // SwiftUI에 실제로 붙여 WebKit의 폰트·이미지·레이아웃 준비가 동작하게 함.
             preparationController = controller
             var pages: [EPUBPageLocation] = []
+            // EPUB은 여러 HTML 파일로 구성된다. 각 파일이 몇 쪽으로 나뉘는지 순서대로 측정한다.
             for (spineIndex, link) in readingOrder.enumerated() {
                 try Task.checkCancellation()
                 guard loadID == identifier else { return }
@@ -156,6 +162,7 @@ final class EPUBDocumentLoader: ObservableObject {
         }
     }
 
+    /// 파일 이름이 같아도 내용이 다르면 다른 판본으로 구분하도록 원본 데이터의 해시를 만든다.
     private static func fingerprint(_ url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }

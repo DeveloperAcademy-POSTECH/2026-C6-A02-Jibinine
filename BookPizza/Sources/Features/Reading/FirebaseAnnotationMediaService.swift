@@ -4,6 +4,8 @@ import FirebaseCore
 import FirebaseStorage
 import Foundation
 
+/// 사진·음성 파일은 Firebase Storage에, 내려받은 사본은 기기의 캐시 폴더에 보관한다.
+/// 메모 문서에는 이 서비스가 사용하는 Storage 경로만 기록한다.
 @MainActor
 final class FirebaseAnnotationMediaService: AnnotationMediaService {
     private let userID: String
@@ -12,6 +14,7 @@ final class FirebaseAnnotationMediaService: AnnotationMediaService {
 
     init(userID: String) { self.userID = userID }
 
+    /// 내 경로에 파일을 업로드한다. 올린 직후 다시 내려받지 않도록 캐시에도 사본을 남긴다.
     func upload(_ file: AnnotationMediaFile, path: String) async throws {
         try requireUser()
         try validate(path: path, owned: true)
@@ -27,6 +30,7 @@ final class FirebaseAnnotationMediaService: AnnotationMediaService {
         }
     }
 
+    /// 캐시가 있으면 재사용하고, 같은 파일의 다운로드가 진행 중이면 그 결과를 함께 기다린다.
     func localFile(path: String) async throws -> URL {
         try requireUser()
         try validate(path: path, owned: false)
@@ -51,6 +55,7 @@ final class FirebaseAnnotationMediaService: AnnotationMediaService {
         return try await task.value
     }
 
+    /// 서버 파일과 캐시를 함께 지운다. 이미 서버에서 지워진 파일은 삭제 완료로 처리한다.
     func delete(path: String) async throws {
         try requireUser()
         try validate(path: path, owned: true)
@@ -72,6 +77,7 @@ final class FirebaseAnnotationMediaService: AnnotationMediaService {
         return Storage.storage()
     }
 
+    // 경로 형식과 내 파일 여부를 확인한다. 실제 방 접근 권한은 Storage 보안 규칙에서 검사해야 한다.
     private func validate(path: String, owned: Bool) throws {
         let components = path.split(separator: "/", omittingEmptySubsequences: false)
         guard components.count == 4, components[0] == "annotation-media",
@@ -80,6 +86,7 @@ final class FirebaseAnnotationMediaService: AnnotationMediaService {
               ["jpg", "m4a"].contains((path as NSString).pathExtension) else { throw AnnotationError.invalidData }
     }
 
+    /// 프로젝트·계정·경로를 합친 해시로 캐시 이름을 만들어 계정 사이의 파일 이름 충돌을 피한다.
     private func cacheURL(path: String) throws -> URL {
         let directory = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask,
                                                     appropriateFor: nil, create: true)

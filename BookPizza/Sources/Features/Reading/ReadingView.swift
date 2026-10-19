@@ -7,10 +7,10 @@
 
 import SwiftUI
 import UIKit
-#if DEBUG
 import Combine
-#endif
 
+/// 독서 화면 전체를 조립한다. 본문 표시, 상단 도구, 페이지 입력, 첨부 화면을 연결한다.
+/// 메모의 편집·저장은 annotations가, EPUB 파일 준비는 epubLoader가 담당한다.
 struct ReadingView: View {
     let book: Book
     let documentURL: URL?
@@ -18,11 +18,17 @@ struct ReadingView: View {
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.services) private var services
     @State private var windowSize: CGSize?
+    // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
+    // 페이지 이동 즉시 갱신하고, 뒤로갈 때 RoomService로 마지막 쪽수를 저장한다.
     @State private var participant: Participant
+    // 입력 중에는 빈 문자열도 필요하므로 실제 쪽수와 별도로 보관한다.
     @State private var pageInput = ""
     @State private var pageErrorMessage = ""
     @State private var showsPageError = false
+    @State private var isSavingProgress = false
+    @State private var showsProgressSaveError = false
     @FocusState private var isPageInputFocused: Bool
 
     init(book: Book, participant: Participant, documentURL: URL? = nil) {
@@ -33,13 +39,13 @@ struct ReadingView: View {
     }
 
     private static func makeAnnotations(bookID: String, participant: Participant) -> ReadingAnnotationsViewModel {
-        #if DEBUG
+        // 빌드 설정이 아니라 실행 환경으로 구분한다. Xcode 프리뷰에서만 임시 저장소를 쓴다.
         if ReadingPreviewStore.isRunning {
             let store = ReadingPreviewStore(participant: participant)
             return ReadingAnnotationsViewModel(bookID: bookID, participant: participant,
                                                service: store, mediaService: store)
         }
-        #endif
+        // 시뮬레이터를 포함한 일반 앱 실행은 실제 Firebase 서비스를 사용한다.
         return ReadingAnnotationsViewModel(
             bookID: bookID, participant: participant,
             service: FirestoreAnnotationService(),
@@ -63,11 +69,7 @@ struct ReadingView: View {
                 max(displayedPage - 1, 0)
             },
             set: { pageIndex in
-                guard pageCount > 0 else { return }
-                participant.currentPage = min(
-                    max(pageIndex + 1, 1),
-                    pageCount
-                )
+                updateCurrentPage(pageIndex + 1)
                 annotations.finishEditing()
             }
         )
@@ -75,12 +77,14 @@ struct ReadingView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            // 키보드 때문에 줄어든 본문 높이가 아니라 창 크기로 한 쪽/두 쪽을 결정한다.
             let size = windowSize ?? geometry.size
             let displaysTwoPages = size.width > size.height
 
             VStack(spacing: 16) {
                 readerContent(displaysTwoPages: displaysTwoPages)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
                     .simultaneousGesture(TapGesture().onEnded {
                         if isPageInputFocused { isPageInputFocused = false }
                     }, isEnabled: isPageInputFocused)
@@ -94,9 +98,15 @@ struct ReadingView: View {
             .overlay(alignment: .top) {
                 annotationStatus.background(.background)
             }
+            // 페이지나 화면 방향이 바뀌면, 현재 보이는 쪽의 메모 구독으로 교체한다.
             .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
                 annotations.observe(annotationScope(displaysTwoPages: displaysTwoPages))
             }
+        }
+        // 마지막 쪽수를 저장하는 동안 추가 터치로 페이지가 바뀌지 않게 한다.
+        .allowsHitTesting(!isSavingProgress)
+        .overlay {
+            if isSavingProgress { ProgressView() }
         }
         // 본문과 메모는 고정된 같은 캔버스. 키보드는 그 위를 덮고 책을 축소/이동시키지 않는다.
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -108,23 +118,20 @@ struct ReadingView: View {
         .navigationBarBackButtonHidden()
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
+        // 도구 버튼은 상태 변경만 요청하고, 편집 마무리와 저장은 ViewModel에서 처리한다.
         .toolbar {
             ReadingToolbar(
                 title: book.title,
                 pageStatus: pageCount > 0 ? "\(displayedPage)/\(pageCount)쪽" : "",
                 availableWidth: windowSize?.width ?? 834,
-                isReady: epubLoader.document != nil,
+                isReady: epubLoader.document != nil && !isSavingProgress,
                 areAnnotationsVisible: annotations.areAnnotationsVisible,
                 isTextToolSelected: annotations.tool == .text,
                 isDrawToolSelected: annotations.tool == .draw,
                 isEraseToolSelected: annotations.tool == .erase,
                 isImageToolSelected: annotations.tool == .image,
                 isAudioToolSelected: annotations.tool == .audio,
-                onBack: {
-                    isPageInputFocused = false
-                    annotations.finishEditing()
-                    dismiss()
-                },
+                onBack: saveProgressAndDismiss,
                 onText: {
                     isPageInputFocused = false
                     annotations.setTool(.text)
@@ -155,12 +162,13 @@ struct ReadingView: View {
                 }
             )
         }
+        // 다른 책 파일이 전달되었을 때만 EPUB 준비 작업을 새로 시작한다.
         .task(id: documentURL) {
             if let documentURL { await epubLoader.load(url: documentURL) }
         }
         .onChange(of: epubLoader.document?.id) { _, _ in
             if pageCount > 0 {
-                participant.currentPage = min(max(participant.currentPage, 1), pageCount)
+                updateCurrentPage(participant.currentPage)
             }
         }
         .onAppear {
@@ -178,10 +186,12 @@ struct ReadingView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             if isPageInputFocused { isPageInputFocused = false }
         }
+        // 앱을 잠시 벗어나도 마지막 입력·펜 획을 놓치지 않도록 먼저 편집을 확정한다.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { annotations.finishEditing(); annotations.stopAudio() }
         }
         .onDisappear { annotations.stopObserving() }
+        // 다른 사람의 글이나 이미지는 편집 상자 대신 읽기 전용 상세 화면으로 연다.
         .sheet(item: Binding(
             get: { annotations.inspectedAnnotation },
             set: { _ in annotations.dismissInspection() }
@@ -219,8 +229,13 @@ struct ReadingView: View {
         } message: {
             Text(pageErrorMessage)
         }
+        .alert("진도를 저장하지 못했어요", isPresented: $showsProgressSaveError) {
+            Button("다시 시도") { saveProgressAndDismiss() }
+            Button("취소", role: .cancel) {}
+        }
     }
 
+    /// 첨부를 시작할 때의 페이지·좌표를 유지한다. 선택 도중 다른 쪽으로 가도 위치가 섞이지 않는다.
     @ViewBuilder
     private func attachmentComposer(for placement: AnnotationPlacement) -> some View {
         switch placement.kind {
@@ -259,6 +274,7 @@ struct ReadingView: View {
         }
     }
 
+    /// 방·책·판본과 현재 보이는 페이지 키를 묶어, 불러올 메모의 범위를 만든다.
     private func annotationScope(displaysTwoPages: Bool) -> AnnotationScope? {
         guard let document = epubLoader.document, document.pageCount > 0 else { return nil }
         let index = displayedPage - 1
@@ -268,6 +284,7 @@ struct ReadingView: View {
                                pageKeys: (first..<end).map { document.annotationPageKey(at: $0) })
     }
 
+    /// 준비 중 / 준비 완료 / 실패 상태에 따라 본문 영역을 교체한다.
     @ViewBuilder
     private func readerContent(displaysTwoPages: Bool) -> some View {
         if let documentURL {
@@ -305,6 +322,7 @@ struct ReadingView: View {
         }
     }
 
+    /// 하단 이전·다음 버튼과 쪽수 입력창. 이동 범위를 벗어나면 버튼을 비활성화한다.
     private func pageControls(displaysTwoPages: Bool) -> some View {
         HStack(spacing: 4) {
             Button {
@@ -339,6 +357,7 @@ struct ReadingView: View {
         )
     }
 
+    /// 평소에는 쪽수 범위를, 누르면 숫자 입력창을 표시한다. 유효한 숫자는 입력 즉시 반영한다.
     private func pageNumberControl(displaysTwoPages: Bool) -> some View {
         let label = pageLabel(displaysTwoPages: displaysTwoPages)
         let width = displaysTwoPages ? max(96, CGFloat(label.count) * 12) : 64
@@ -357,7 +376,7 @@ struct ReadingView: View {
                       let page = Int(text),
                       (1...pageCount).contains(page) else { return }
 
-                participant.currentPage = page
+                updateCurrentPage(page)
             }
             .onSubmit {
                 moveToTypedPage()
@@ -385,6 +404,7 @@ struct ReadingView: View {
             .disabled(pageCount <= 0)
     }
 
+    /// 가로에서는 같은 펼침에 속하는 쪽을 '1–2', '3–4'처럼 표시한다.
     private func pageLabel(displaysTwoPages: Bool) -> String {
         guard displaysTwoPages, pageCount > 0 else {
             return String(displayedPage)
@@ -395,6 +415,7 @@ struct ReadingView: View {
         return first == last ? String(first) : "\(first)–\(last)"
     }
 
+    /// 세로는 한 쪽, 가로는 펼침 시작 쪽을 기준으로 두 쪽씩 이동한다.
     private func adjacentPage(by direction: Int, displaysTwoPages: Bool) -> Int? {
         guard pageCount > 0 else { return nil }
 
@@ -416,11 +437,12 @@ struct ReadingView: View {
         ) else { return }
 
         annotations.setTool(.read)
-        participant.currentPage = page
+        updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
     }
 
+    /// 입력을 마칠 때 범위를 확인하고, 비었거나 잘못된 쪽수이면 현재 쪽으로 되돌린다.
     private func moveToTypedPage() {
         let text = pageInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard pageCount > 0,
@@ -434,13 +456,54 @@ struct ReadingView: View {
         }
 
         annotations.setTool(.read)
-        participant.currentPage = page
+        updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
     }
+
+    /// 손으로 넘기기·화살표·숫자 입력 모두 내 참여 정보의 같은 쪽수를 갱신한다.
+    /// 가장 멀리 읽은 쪽수가 아니라 현재 위치이므로, 앞쪽으로 돌아가면 진도도 그 쪽으로 바뀐다.
+    private func updateCurrentPage(_ page: Int) {
+        guard pageCount > 0, !isSavingProgress else { return }
+        participant.currentPage = min(max(page, 1), pageCount)
+    }
+
+    /// 마지막 쪽수를 저장한 뒤 화면을 닫는다. 실패하면 리더에 머물러 재시도할 수 있다.
+    private func saveProgressAndDismiss() {
+        guard !isSavingProgress else { return }
+        isPageInputFocused = false
+        annotations.finishEditing()
+        annotations.stopAudio()
+
+        // 책이 아직 준비되지 않았으면 기존 진도를 0쪽으로 덮어쓰지 않는다.
+        // 프리뷰는 실제 참여자 문서를 수정하지 않고 화면만 닫는다.
+        guard pageCount > 0, !ReadingPreviewStore.isRunning else {
+            dismiss()
+            return
+        }
+
+        let page = displayedPage
+        let roomId = participant.roomId
+        let userId = participant.userId
+        let roomService = services.room
+        isSavingProgress = true
+        showsProgressSaveError = false
+
+        Task { @MainActor in
+            do {
+                try await roomService.updateCurrentPage(roomId: roomId, userId: userId, page: page)
+                isSavingProgress = false
+                dismiss()
+            } catch {
+                isSavingProgress = false
+                showsProgressSaveError = true
+            }
+        }
+    }
 }
 
-#if DEBUG
+/// Xcode 프리뷰에서만 사용하는 메모·첨부 저장소. 실제 앱에서는 Firebase 구현을 주입한다.
+/// 메모는 메모리에, 첨부는 임시 폴더에 보관하므로 앱의 영구 저장소가 아니다.
 @MainActor
 private final class ReadingPreviewStore: AnnotationService, AnnotationMediaService {
     static var isRunning: Bool {
@@ -448,6 +511,7 @@ private final class ReadingPreviewStore: AnnotationService, AnnotationMediaServi
     }
 
     private let participant: Participant
+    // 값이 바뀔 때마다 구독자에게 알려 프리뷰에서도 작성·수정 결과가 바로 표시되게 한다.
     private let documents = CurrentValueSubject<[String: Annotation], Never>([:])
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent("reading-preview-\(UUID().uuidString)", isDirectory: true)
@@ -500,6 +564,7 @@ private final class ReadingPreviewStore: AnnotationService, AnnotationMediaServi
         documents.send(values)
     }
 
+    // 선택·녹음 화면이 원본 임시 파일을 정리해도 첨부가 남도록 별도 사본을 보관한다.
     func upload(_ file: AnnotationMediaFile, path: String) async throws {
         try validate(path: path)
         guard path.hasSuffix(file.kind == .image ? ".jpg" : ".m4a") else { throw AnnotationError.invalidData }
@@ -547,7 +612,6 @@ private final class ReadingPreviewStore: AnnotationService, AnnotationMediaServi
         documents.send(values)
     }
 }
-#endif
 
 #Preview("세로", traits: .portrait) {
     NavigationStack {

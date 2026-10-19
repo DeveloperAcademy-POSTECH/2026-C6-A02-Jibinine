@@ -13,6 +13,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
     private let server: EPUBResourceServer
     private let layout: EPUBLayoutProfile
     private let webView: WKWebView
+    // 본문과 메모를 함께 담는다. 이 컨테이너 하나만 확대·축소해야 둘의 위치가 어긋나지 않는다.
     private let pageContainer = UIView()
     private let annotationOverlay: AnnotationOverlayView?
     private let initialPage: (Link, Int)?
@@ -126,6 +127,8 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         errorLabel.frame = view.bounds.insetBy(dx: 24, dy: 24)
     }
 
+    /// HTML과 폰트·이미지가 준비될 때까지 기다린다. 반환값은 이 HTML의 분할 페이지 수다.
+    /// column이 있으면 해당 쪽을 표시하고, 없으면 전체 쪽수만 측정한다.
     func prepare(link: Link, column: Int? = nil) async throws -> Int {
         cancelPreparation()
         loadViewIfNeeded()
@@ -155,6 +158,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         }
     }
 
+    /// 이전 로딩과 대기 중인 작업을 함께 끝내, 책 변경·페이지 이탈 때 결과가 섞이지 않게 한다.
     func cancelPreparation() {
         requestID = UUID()
         timeout?.cancel()

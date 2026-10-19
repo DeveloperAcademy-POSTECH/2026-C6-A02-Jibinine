@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 녹음 시작·정지·저장을 연결하는 시트. 실제 마이크 제어는 AudioMemoRecorder가 담당한다.
 struct AudioMemoRecordingView: View {
     let color: Color
     let onSave: @MainActor (AnnotationMediaFile) async -> Bool
@@ -49,12 +50,14 @@ struct AudioMemoRecordingView: View {
         }
         .presentationDetents([.height(260)])
         .interactiveDismissDisabled(recorder.isRecording || isSaving)
+        // 정지 후 녹음 파일이 확정되면 별도의 완료 버튼 없이 저장을 요청한다.
         .onChange(of: recorder.recordedURL) { _, url in
             if url != nil { saveRecording() }
         }
         .onDisappear { if !isSaving { recorder.cancel() } }
     }
 
+    /// 저장에 성공한 뒤에만 임시 녹음 파일을 지운다. 실패 시에는 재시도를 위해 남겨 둔다.
     private func saveRecording() {
         guard !isSaving, let url = recorder.recordedURL else { return }
         let file = AnnotationMediaFile(url: url, kind: .audio, duration: recorder.duration)
@@ -69,6 +72,7 @@ struct AudioMemoRecordingView: View {
     }
 }
 
+/// 녹음·재생 시간을 '분:초'로 표시하는 공통 변환 함수.
 nonisolated enum AnnotationTime {
     static func label(_ duration: TimeInterval) -> String {
         guard duration.isFinite, duration >= 0, duration < Double(Int.max) else { return "0:00" }

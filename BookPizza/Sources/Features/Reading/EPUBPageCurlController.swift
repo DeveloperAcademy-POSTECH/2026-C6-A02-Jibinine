@@ -115,6 +115,7 @@ final class EPUBPageCurlController: UIPageViewController,
             .min()
     }
 
+    /// 선택한 쪽이 속한 펼침을 표시한다. 멀리 떨어진 쪽으로 점프할 때는 넘김 애니메이션을 생략한다.
     private func synchronizePages(animated: Bool) {
         guard isActive, !isTurning else { return }
         let target = selectedSpreadStart
@@ -159,6 +160,7 @@ final class EPUBPageCurlController: UIPageViewController,
         pages = pages.filter { $0.key >= lowerBound && $0.key <= upperBound }
     }
 
+    /// 책 위를 누르는 동작은 메모에 쓰고, 책장은 드래그로만 넘기도록 기본 탭 넘김을 끈다.
     private func disableTapToTurn() {
         // 본문 탭은 키보드 닫기 등에 사용하고, 종이는 드래그로만 넘긴다.
         gestureRecognizers.compactMap { $0 as? UITapGestureRecognizer }

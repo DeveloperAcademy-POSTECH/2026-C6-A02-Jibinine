@@ -2,6 +2,7 @@ import AVFAudio
 import Combine
 import Foundation
 
+/// 내려받은 로컬 음성 파일을 재생한다. 다운로드·서버 저장은 이 객체가 아닌 서비스가 담당한다.
 @MainActor
 final class AnnotationAudioPlayback: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
@@ -9,6 +10,7 @@ final class AnnotationAudioPlayback: NSObject, AVAudioPlayerDelegate {
     private var ownsAudioSession = false
     var onFinish: (() -> Void)?
 
+    /// 기존 재생을 먼저 정지해 음성 메모가 여러 개 동시에 재생되지 않게 한다.
     func play(url: URL) throws {
         stop()
         #if os(iOS)

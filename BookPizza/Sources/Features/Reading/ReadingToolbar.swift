@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: ToolbarContent {
     let title: String
     let pageStatus: String
@@ -28,6 +29,7 @@ struct ReadingToolbar: ToolbarContent {
         static let toolsWidth: CGFloat = 476
     }
 
+    // 세로 화면에서도 도구가 밀려나지 않게, 남은 공간 안에서 책 제목의 폭을 제한한다.
     private var titleMaxWidth: CGFloat {
         max(80, min(260, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
     }
@@ -111,6 +113,7 @@ struct ReadingToolbar: ToolbarContent {
     }
 }
 
+/// 선택됐거나 누르는 중에는 accent 배경과 onAccent 아이콘으로 통일한다.
 private struct ReadingToolbarButtonStyle: ButtonStyle {
     let diameter: CGFloat
     var isSelected = false
