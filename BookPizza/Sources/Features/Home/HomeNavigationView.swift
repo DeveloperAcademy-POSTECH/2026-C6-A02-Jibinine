@@ -17,12 +17,13 @@ struct HomeNavigationView: View {
     @State private var refreshRequestID: UUID?
     @State private var showsRefreshError = false
     @State private var services: AppServices
+    /// 초대코드 입력 다이얼로그 표시 여부
+    @State private var showsJoinWithCode = false
 
     private let userId: String
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
     private let onReadBook: (String) -> Void
-    private let onJoinWithCode: () -> Void
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
@@ -38,7 +39,6 @@ struct HomeNavigationView: View {
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
-        onJoinWithCode: @escaping () -> Void = {},
         onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
@@ -50,7 +50,6 @@ struct HomeNavigationView: View {
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
         self.onReadBook = onReadBook
-        self.onJoinWithCode = onJoinWithCode
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
@@ -88,8 +87,7 @@ struct HomeNavigationView: View {
                 onReadBook: onReadBook,
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onCreateRoom: { showsCreation = true },
-                // TODO: 초대코드 입력·참여 화면이 병합되면 이 동작을 연결한다.
-                onJoinWithCode: onJoinWithCode
+                onJoinWithCode: { showsJoinWithCode = true }
             )
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -126,6 +124,15 @@ struct HomeNavigationView: View {
             )
             .environment(\.services, services)
         }
+        // 초대코드 입력 → 토핑 선택 → 입장. 모달이 닫힌 뒤 방 상세로 이동 (방 만들기와 같은 흐름)
+        .joinRoomWithCode(
+            isPresented: $showsJoinWithCode,
+            userID: userId,
+            services: services,
+            onEnterRoom: { room in
+                path.append(.detail(roomId: room.id))
+            }
+        )
         .environment(\.services, services)
         .task(id: refreshRequestID) {
             guard refreshRequestID != nil else { return }
