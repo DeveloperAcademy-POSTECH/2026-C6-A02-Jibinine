@@ -15,7 +15,7 @@ struct BookDetailPresentationView: View {
     let isWishlistUpdating: (Book) -> Bool
     let onToggleWishlist: (Book) -> Void
     let onStartExchangeReading: (Book) -> Void
-    let onShowAllReviews: (Book) -> Void
+    let onShowAllReviews: (Book, [BookDetailViewModel.ReviewItem]) -> Void
     let onVisibleBookChange: (Book.ID) -> Void
     let onDismiss: () -> Void
 
@@ -35,7 +35,7 @@ struct BookDetailPresentationView: View {
         isWishlistUpdating: @escaping (Book) -> Bool,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
-        onShowAllReviews: @escaping (Book) -> Void,
+        onShowAllReviews: @escaping (Book, [BookDetailViewModel.ReviewItem]) -> Void,
         onVisibleBookChange: @escaping (Book.ID) -> Void,
         onDismiss: @escaping () -> Void
     ) {
@@ -51,6 +51,37 @@ struct BookDetailPresentationView: View {
         self.onVisibleBookChange = onVisibleBookChange
         self.onDismiss = onDismiss
         _visibleBookID = State(initialValue: initialBookID)
+    }
+
+    /// 리뷰 데이터 전달이 필요하지 않은 기존 화면을 위한 호환 생성자
+    init(
+        books: [Book],
+        initialBookID: Book.ID,
+        userID: AppUser.ID,
+        services: AppServices,
+        isWishlisted: @escaping (Book) -> Bool,
+        isWishlistUpdating: @escaping (Book) -> Bool,
+        onToggleWishlist: @escaping (Book) -> Void,
+        onStartExchangeReading: @escaping (Book) -> Void,
+        onShowAllReviews: @escaping (Book) -> Void,
+        onVisibleBookChange: @escaping (Book.ID) -> Void,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.init(
+            books: books,
+            initialBookID: initialBookID,
+            userID: userID,
+            services: services,
+            isWishlisted: isWishlisted,
+            isWishlistUpdating: isWishlistUpdating,
+            onToggleWishlist: onToggleWishlist,
+            onStartExchangeReading: onStartExchangeReading,
+            onShowAllReviews: { book, _ in
+                onShowAllReviews(book)
+            },
+            onVisibleBookChange: onVisibleBookChange,
+            onDismiss: onDismiss
+        )
     }
 
     var body: some View {
@@ -196,8 +227,8 @@ private extension BookDetailPresentationView {
                 onStartExchangeReading: {
                     onStartExchangeReading(book)
                 },
-                onShowAllReviews: {
-                    onShowAllReviews(book)
+                onShowAllReviews: { reviewItems in
+                    onShowAllReviews(book, reviewItems)
                 }
             )
         }

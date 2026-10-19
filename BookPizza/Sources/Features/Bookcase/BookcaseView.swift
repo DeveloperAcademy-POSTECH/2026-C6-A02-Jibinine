@@ -250,7 +250,7 @@ private extension BookcaseView {
                     }
                 },
                 onStartExchangeReading: { _ in },
-                onShowAllReviews: { _ in },
+                onShowAllReviews: { _, _ in },
                 onVisibleBookChange: { bookID in
                     selectedBookID = bookID
                 },
