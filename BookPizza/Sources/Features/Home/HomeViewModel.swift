@@ -13,8 +13,12 @@ import Observation
 @Observable
 final class HomeViewModel {
     private(set) var rooms: [RoomCardDisplayData]
-    private(set) var completedRooms: [RoomCardDisplayData]
     private(set) var selectedRoomId: String?
+    private var bookIdsByRoom: [String: String] = [:]
+
+    var completedRooms: [RoomCardDisplayData] {
+        rooms.filter { $0.status == .finished }
+    }
 
     var selectedRoom: RoomCardDisplayData? {
         rooms.first { $0.id == selectedRoomId }
@@ -25,7 +29,6 @@ final class HomeViewModel {
     // TODO: 데이터 연동 시 로그인 사용자의 마지막 독서 시각을 저장·조회하는 방식에 맞춰 정렬한 목록을 전달한다.
     init(roomsByRecentReading: [RoomCardDisplayData] = []) {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
-        completedRooms = roomsByRecentReading.filter { $0.status == .finished }
         selectedRoomId = rooms.first?.id
     }
 
@@ -37,9 +40,64 @@ final class HomeViewModel {
     /// 새 조회 결과에도 직접 고른 방을 유지한다. 방이 사라지면 완독 여부와 관계없이 최근 독서 방으로 돌아간다.
     func updateRooms(roomsByRecentReading: [RoomCardDisplayData]) {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
-        completedRooms = roomsByRecentReading.filter { $0.status == .finished }
+        bookIdsByRoom = bookIdsByRoom.filter { roomId, _ in rooms.contains { $0.id == roomId } }
         if !rooms.contains(where: { $0.id == selectedRoomId }) {
             selectedRoomId = rooms.first?.id
         }
+    }
+
+    /// 상세를 열기만 했을 때는 최근 독서 순서를 바꾸지 않고 표시 정보만 갱신한다.
+    func applyDetail(_ detail: RoomDetailDisplayData) {
+        bookIdsByRoom[detail.id] = detail.bookId
+        let detailViewModel = RoomDetailViewModel(detail: detail)
+        let card = RoomCardDisplayData(
+            id: detail.id,
+            name: detail.name,
+            bookTitle: detail.bookTitle,
+            bookSubtitle: detail.bookSubtitle,
+            coverImageURL: detail.coverImageURL,
+            members: detail.members.map {
+                .init(id: $0.userId, nickname: $0.nickname, character: $0.character)
+            },
+            status: detail.status,
+            overallProgress: detailViewModel.overallProgress,
+            myProgress: detailViewModel.myProgress,
+            readButtonTitle: detailViewModel.isMyReadingFinished ? "책 읽기" : "책 이어 읽기",
+            myMemberId: detailViewModel.myMember?.userId,
+            hasUnreadNotifications: rooms.first(where: { $0.id == detail.id })?.hasUnreadNotifications ?? false
+        )
+        if let index = rooms.firstIndex(where: { $0.id == detail.id }) {
+            rooms[index] = card
+        } else {
+            rooms.append(card)
+        }
+        if selectedRoomId == nil { selectedRoomId = card.id }
+    }
+
+    func updateRoomName(roomId: String, name: String) {
+        guard let index = rooms.firstIndex(where: { $0.id == roomId }) else { return }
+        rooms[index].name = name
+    }
+
+    func updateCharacter(roomId: String, userId: String, character: RoomCardCharacter) {
+        guard let roomIndex = rooms.firstIndex(where: { $0.id == roomId }),
+              let memberIndex = rooms[roomIndex].members.firstIndex(where: { $0.id == userId }) else { return }
+        rooms[roomIndex].members[memberIndex].character = character
+    }
+
+    func removeRoom(id: String) {
+        rooms.removeAll { $0.id == id }
+        bookIdsByRoom.removeValue(forKey: id)
+        if selectedRoomId == id { selectedRoomId = rooms.first?.id }
+    }
+
+    func bookId(forRoom id: String) -> String? {
+        bookIdsByRoom[id]
+    }
+
+    func importNewRooms(using loader: HomeRoomLoader) async throws {
+        let details = try await loader.loadNewRooms(excluding: Set(rooms.map(\.id)))
+        try Task.checkCancellation()
+        for detail in details { applyDetail(detail) }
     }
 }

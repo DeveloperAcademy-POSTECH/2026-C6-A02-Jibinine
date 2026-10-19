@@ -46,6 +46,47 @@ enum HomePreviewData {
         }
     }
 
+    /// 화면에 표시한 방·참여자·진도를 같은 Mock 저장소에 넣어 상세와 설정까지 확인한다.
+    static func makeServices(cards: [RoomCardDisplayData]) -> AppServices {
+        let startDate = Date.mock(2026, 10, 1)
+        let completionDate = Date.mock(2026, 10, 15)
+        var rooms: [Room] = []
+        var participants: [Participant] = []
+        for card in cards {
+            guard let assetName = coverAssetName(for: card.id),
+                  let book = Book.mocks.first(where: { Book.mockCoverAssetNames[$0.id] == assetName }),
+                  let hostId = card.members.first?.id else {
+                preconditionFailure("홈 Preview 방의 책·참여자 정보가 필요합니다.")
+            }
+            rooms.append(Room(
+                id: card.id, name: card.name, bookId: book.id, hostId: hostId,
+                code: Room.makeCode(), status: card.status, startDate: startDate,
+                endDate: card.status == .finished ? completionDate : nil
+            ))
+            let myProgress = card.myProgress ?? 0
+            let otherProgress = card.members.count > 1
+                ? min(max(((card.overallProgress ?? 0) * Double(card.members.count) - myProgress) / Double(card.members.count - 1), 0), 1)
+                : myProgress
+            for member in card.members {
+                guard let character = member.character else {
+                    preconditionFailure("홈 Preview 참여자에게는 토핑이 필요합니다.")
+                }
+                let progress = card.status == .finished ? 1 : member.id == card.myMemberId ? myProgress : otherProgress
+                participants.append(Participant(
+                    id: Participant.makeId(roomId: card.id, userId: member.id),
+                    roomId: card.id, userId: member.id, color: character.participantColor,
+                    currentPage: Int((progress * Double(book.pageCount)).rounded()), joinedAt: startDate,
+                    finishedAt: progress == 1 ? completionDate : nil
+                ))
+            }
+        }
+        let services = AppServices.makeMock(isSignedIn: true)
+        return AppServices(
+            auth: services.auth, book: services.book, user: services.user,
+            room: MockRoomService(rooms: rooms, participants: participants), review: services.review
+        )
+    }
+
     private static func makeLongTitleRoom() -> RoomCardDisplayData {
         let card = RoomCardPreviewData.longTitle
         return RoomCardDisplayData(

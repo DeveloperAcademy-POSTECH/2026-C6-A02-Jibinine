@@ -1,0 +1,164 @@
+//
+//  HomeNavigationView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/19/26.
+//
+
+import SwiftUI
+
+/// 홈 → 방 상세와 방 만들기 흐름을 조합한다. 다른 담당 화면은 콜백으로 연결한다.
+struct HomeNavigationView: View {
+    @State private var viewModel: HomeViewModel
+    @State private var path: [Route] = []
+    @State private var navigationSessionID = UUID()
+    @State private var showsCreation = false
+    @State private var createdRoomIdToOpen: String?
+    @State private var refreshRequestID: UUID?
+    @State private var showsRefreshError = false
+    @State private var services: AppServices
+
+    private let userId: String
+    private let coverAssetNameForRoom: (String) -> String?
+    private let coverAssetNameForBook: (String) -> String?
+    private let onReadBook: (String) -> Void
+    private let onJoinWithCode: () -> Void
+    private let onWriteReview: (String) -> Void
+    private let onOpenAllDiscussions: (String) -> Void
+    private let onOpenDiscussion: (String, Int) -> Void
+
+    private enum Route: Hashable {
+        case detail(roomId: String)
+    }
+
+    init(
+        viewModel: HomeViewModel,
+        userId: String,
+        services: AppServices,
+        coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
+        onReadBook: @escaping (String) -> Void = { _ in },
+        onJoinWithCode: @escaping () -> Void = {},
+        onWriteReview: @escaping (String) -> Void = { _ in },
+        onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
+        onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.userId = userId
+        // 부모 탭이 다시 그려져도 생성·설정에 사용한 같은 Mock actor들을 유지한다.
+        _services = State(initialValue: services)
+        self.coverAssetNameForRoom = coverAssetNameForRoom
+        self.coverAssetNameForBook = coverAssetNameForBook
+        self.onReadBook = onReadBook
+        self.onJoinWithCode = onJoinWithCode
+        self.onWriteReview = onWriteReview
+        self.onOpenAllDiscussions = onOpenAllDiscussions
+        self.onOpenDiscussion = onOpenDiscussion
+    }
+
+    private var loader: HomeRoomLoader {
+        HomeRoomLoader(
+            userId: userId, roomService: services.room, bookService: services.book,
+            userService: services.user, reviewService: services.review
+        )
+    }
+
+    /// Firebase 연결 전에는 홈 안의 생성·설정도 Mock으로만 동작한다. 기존 목업 방은 앱에 노출하지 않는다.
+    // TODO: 팀 협의 후 로그인 사용자·실제 Service·최근 독서 순서로 조회한 홈 ViewModel을 주입한다.
+    init() {
+        let mock = AppServices.makeMock(isSignedIn: true)
+        let services = AppServices(
+            auth: mock.auth, book: mock.book, user: mock.user,
+            room: MockRoomService(rooms: [], participants: []), review: mock.review
+        )
+        self.init(
+            viewModel: HomeViewModel(), userId: AppUser.mock.id, services: services,
+            coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
+        )
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            HomeView(
+                viewModel: viewModel,
+                coverAssetNameForRoom: { roomId in
+                    coverAssetNameForRoom(roomId) ?? viewModel.bookId(forRoom: roomId).flatMap(coverAssetNameForBook)
+                },
+                // TODO: 빈의 읽는 중 화면은 서비스 주입 경계 합의 후 연결한다.
+                onReadBook: onReadBook,
+                onOpenRoom: { path.append(.detail(roomId: $0)) },
+                onCreateRoom: { showsCreation = true },
+                // TODO: 초대코드 입력·참여 화면이 병합되면 이 동작을 연결한다.
+                onJoinWithCode: onJoinWithCode
+            )
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case let .detail(roomId):
+                    HomeRoomDestinationView(
+                        roomId: roomId,
+                        loader: loader,
+                        coverAssetNameForBook: coverAssetNameForBook,
+                        onDetailLoaded: { viewModel.applyDetail($0) },
+                        onReadBook: onReadBook,
+                        onWriteReview: onWriteReview,
+                        onOpenAllDiscussions: onOpenAllDiscussions,
+                        onOpenDiscussion: onOpenDiscussion,
+                        onRoomNameChanged: { viewModel.updateRoomName(roomId: $0, name: $1) },
+                        onCharacterChanged: { viewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
+                        onRoomLeft: handleRoomLeft
+                    )
+                    .id(roomId)
+                    .toolbar(.hidden, for: .tabBar)
+                }
+            }
+        }
+        .id(navigationSessionID)
+        .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
+            RoomCreationFlowView(
+                userID: userId,
+                services: services,
+                coverAssetNames: Book.mockCoverAssetNames,
+                onDismiss: { showsCreation = false },
+                onEnterRoom: { room in
+                    createdRoomIdToOpen = room.id
+                    showsCreation = false
+                }
+            )
+            .environment(\.services, services)
+        }
+        .environment(\.services, services)
+        .task(id: refreshRequestID) {
+            guard refreshRequestID != nil else { return }
+            do {
+                try await viewModel.importNewRooms(using: loader)
+            } catch {
+                if !Task.isCancelled { showsRefreshError = true }
+            }
+        }
+        .alert("방 목록을 갱신하지 못했어요.", isPresented: $showsRefreshError) {
+            Button("다시 시도") { refreshRequestID = UUID() }
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("잠시 후 다시 시도해 주세요.")
+        }
+    }
+
+    private func finishCreationPresentation() {
+        // 모달이 완전히 닫힌 뒤 상세로 이동해 두 화면의 전환이 겹치지 않게 한다.
+        if let roomId = createdRoomIdToOpen {
+            createdRoomIdToOpen = nil
+            path.append(.detail(roomId: roomId))
+        } else {
+            refreshRequestID = UUID()
+        }
+    }
+
+    private func handleRoomLeft(_ roomId: String) {
+        viewModel.removeRoom(id: roomId)
+        if path.last == .detail(roomId: roomId) {
+            path.removeAll()
+            // 설정 화면의 Bool 목적지도 함께 닫고 홈의 선택 상태는 그대로 유지한다.
+            navigationSessionID = UUID()
+        }
+    }
+}

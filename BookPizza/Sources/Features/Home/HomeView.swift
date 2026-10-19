@@ -16,7 +16,7 @@ struct HomeView: View {
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
 
-    // TODO: 홈의 화면 연결 단계에서 방 만들기·초대코드 참여 동작을 주입한다.
+    // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
     init(
         viewModel: HomeViewModel,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
@@ -53,7 +53,6 @@ struct HomeView: View {
                             rooms: viewModel.rooms,
                             coverAssetName: coverAssetNameForRoom(room.id),
                             onSelectRoom: { viewModel.selectRoom(id: $0) },
-                            // TODO: 화면 연결 단계에서 읽는 중·방 상세 이동 동작을 주입한다.
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
                         )
@@ -91,6 +90,8 @@ struct HomeView: View {
 
 private struct HomePreview: View {
     @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.allRooms)
+    @State private var services = HomePreviewData.makeServices(cards: HomePreviewData.allRooms)
+    @State private var previewSessionID = UUID()
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
@@ -98,34 +99,44 @@ private struct HomePreview: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavigationStack {
-                HomeView(
-                    viewModel: viewModel,
-                    coverAssetNameForRoom: HomePreviewData.coverAssetName
-                )
-            }
+            HomeNavigationView(
+                viewModel: viewModel,
+                userId: AppUser.mock.id,
+                services: services,
+                coverAssetNameForRoom: { HomePreviewData.coverAssetName(for: $0) },
+                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
+            )
+            .id(previewSessionID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Menu("Preview 상태") {
                 Button("진행 중 · 완독 피자 있음") {
-                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.allRooms)
+                    resetPreview(cards: HomePreviewData.allRooms)
                 }
                 Button("진행 중 · 완독 피자 없음") {
-                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.rooms)
+                    resetPreview(cards: HomePreviewData.rooms)
                 }
                 Button("완독한 방만 있음") {
-                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.completedRooms)
+                    resetPreview(cards: HomePreviewData.completedRooms)
                 }
                 Button("완독 피자 13개") {
-                    viewModel.updateRooms(roomsByRecentReading: HomePreviewData.rooms + HomePreviewData.manyCompletedRooms)
+                    resetPreview(cards: HomePreviewData.rooms + HomePreviewData.manyCompletedRooms)
                 }
                 Button("빈 상태") {
-                    viewModel.updateRooms(roomsByRecentReading: [])
+                    resetPreview(cards: [])
                 }
             }
             .font(Font.Pretendard.caption)
             .padding(8)
         }
         .preferredColorScheme(.light)
+    }
+
+    private func resetPreview(cards: [RoomCardDisplayData]) {
+        viewModel.updateRooms(roomsByRecentReading: cards)
+        services = HomePreviewData.makeServices(cards: cards)
+        // 상세·설정이 이전 Mock 저장소를 계속 보관하지 않도록 이동 상태도 새로 만든다.
+        previewSessionID = UUID()
     }
 }
 
