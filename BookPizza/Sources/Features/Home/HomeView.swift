@@ -61,6 +61,7 @@ struct HomeView: View {
                         // 빈 상태는 가로에서만 알림을 오른쪽에 두고, 세로에서는 아래에 둔다.
                         HomeEmptyStateView(
                             usesLandscapeLayout: geometry.size.width > geometry.size.height,
+                            notifications: viewModel.notifications,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
                         )
@@ -83,13 +84,16 @@ struct HomeView: View {
             }
             .frame(width: 330)
 
-            HomeNotificationsEmptyCard(contentHeight: 413)
+            HomeNotificationsView(notifications: viewModel.notifications, contentHeight: 413)
         }
     }
 }
 
 private struct HomePreview: View {
-    @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.allRooms)
+    @State private var viewModel = HomeViewModel(
+        roomsByRecentReading: HomePreviewData.allRooms,
+        notifications: HomePreviewData.notifications
+    )
     @State private var services = HomePreviewData.makeServices(cards: HomePreviewData.allRooms)
     @State private var previewSessionID = UUID()
 
@@ -116,6 +120,9 @@ private struct HomePreview: View {
                 Button("진행 중 · 완독 피자 없음") {
                     resetPreview(cards: HomePreviewData.rooms)
                 }
+                Button("알림 없음") {
+                    resetPreview(cards: HomePreviewData.allRooms, showsNotifications: false)
+                }
                 Button("완독한 방만 있음") {
                     resetPreview(cards: HomePreviewData.completedRooms)
                 }
@@ -132,8 +139,9 @@ private struct HomePreview: View {
         .preferredColorScheme(.light)
     }
 
-    private func resetPreview(cards: [RoomCardDisplayData]) {
+    private func resetPreview(cards: [RoomCardDisplayData], showsNotifications: Bool = true) {
         viewModel.updateRooms(roomsByRecentReading: cards)
+        viewModel.updateNotifications(showsNotifications ? HomePreviewData.notifications(in: cards) : [])
         services = HomePreviewData.makeServices(cards: cards)
         // 상세·설정이 이전 Mock 저장소를 계속 보관하지 않도록 이동 상태도 새로 만든다.
         previewSessionID = UUID()

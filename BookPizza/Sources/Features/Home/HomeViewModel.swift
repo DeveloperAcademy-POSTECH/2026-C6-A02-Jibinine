@@ -14,6 +14,7 @@ import Observation
 final class HomeViewModel {
     private(set) var rooms: [RoomCardDisplayData]
     private(set) var selectedRoomId: String?
+    private(set) var notifications: [HomeNotificationDisplayData]
     private var bookIdsByRoom: [String: String] = [:]
 
     var completedRooms: [RoomCardDisplayData] {
@@ -27,8 +28,12 @@ final class HomeViewModel {
     /// 최근에 책을 읽은 순서로 전달한다. 생성일·진도율로 최근 독서 순서를 추측하지 않는다.
     /// 완독한 방도 상단 카드와 방 선택 메뉴에서 다시 읽을 수 있으므로 함께 유지한다.
     // TODO: 데이터 연동 시 로그인 사용자의 마지막 독서 시각을 저장·조회하는 방식에 맞춰 정렬한 목록을 전달한다.
-    init(roomsByRecentReading: [RoomCardDisplayData] = []) {
+    init(
+        roomsByRecentReading: [RoomCardDisplayData] = [],
+        notifications: [HomeNotificationDisplayData] = []
+    ) {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
+        self.notifications = notifications
         selectedRoomId = rooms.first?.id
     }
 
@@ -77,6 +82,9 @@ final class HomeViewModel {
     func updateRoomName(roomId: String, name: String) {
         guard let index = rooms.firstIndex(where: { $0.id == roomId }) else { return }
         rooms[index].name = name
+        for index in notifications.indices where notifications[index].roomId == roomId {
+            notifications[index].roomName = name
+        }
     }
 
     func updateCharacter(roomId: String, userId: String, character: RoomCardCharacter) {
@@ -87,12 +95,18 @@ final class HomeViewModel {
 
     func removeRoom(id: String) {
         rooms.removeAll { $0.id == id }
+        notifications.removeAll { $0.roomId == id }
         bookIdsByRoom.removeValue(forKey: id)
         if selectedRoomId == id { selectedRoomId = rooms.first?.id }
     }
 
     func bookId(forRoom id: String) -> String? {
         bookIdsByRoom[id]
+    }
+
+    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다. 읽음 상태와 실제 조회는 추후 연결한다.
+    func updateNotifications(_ notifications: [HomeNotificationDisplayData]) {
+        self.notifications = notifications
     }
 
     func importNewRooms(using loader: HomeRoomLoader) async throws {

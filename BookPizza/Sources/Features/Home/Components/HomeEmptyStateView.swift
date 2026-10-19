@@ -10,6 +10,7 @@ import SwiftUI
 /// 진행 중인 방과 완독한 방이 없는 홈의 기본 구성.
 struct HomeEmptyStateView: View {
     let usesLandscapeLayout: Bool
+    let notifications: [HomeNotificationDisplayData]
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
@@ -22,7 +23,7 @@ struct HomeEmptyStateView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                HomeNotificationsEmptyCard(contentHeight: 544)
+                HomeNotificationsView(notifications: notifications, contentHeight: 544)
                     .frame(width: 300)
             }
         } else {
@@ -31,7 +32,7 @@ struct HomeEmptyStateView: View {
 
                 HStack(alignment: .top, spacing: 32) {
                     readingEmptyCard
-                    HomeNotificationsEmptyCard(contentHeight: 220)
+                    HomeNotificationsView(notifications: notifications, contentHeight: 220)
                         .frame(width: 300)
                 }
             }

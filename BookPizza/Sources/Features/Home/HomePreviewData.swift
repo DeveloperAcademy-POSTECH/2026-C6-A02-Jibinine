@@ -34,6 +34,36 @@ enum HomePreviewData {
     static let manyCompletedRooms = makeCompletedRooms(count: 13)
     static let allRooms = rooms + completedRooms
 
+    /// 서로 다른 방의 댓글 알림을 함께 보여주는 Preview 전용 목록.
+    static let notifications: [HomeNotificationDisplayData] = [
+        .init(
+            id: "home-comment-1", roomId: RoomCardPreviewData.reading.id,
+            roomName: RoomCardPreviewData.reading.name, bookTitle: Book.mock.title, page: 102,
+            authorName: "니야",
+            comment: "너무 흥미로운 내용이야~ 댓글은 최대 한 줄만 미리보기로 보여질 거야"
+        ),
+        .init(
+            id: "home-comment-2", roomId: "home-preview-my-finished",
+            roomName: "모순 함께 읽기", bookTitle: Book.mocks[1].title, page: 84,
+            authorName: "빈", comment: "이 장면은 다시 읽어도 다른 느낌이 드는 것 같아요."
+        ),
+        .init(
+            id: "home-comment-3", roomId: "home-preview-completed-0",
+            roomName: "완독 피자 1", bookTitle: Book.mock.title, page: 215,
+            authorName: "이브", comment: "함께 이야기하면서 읽으니 더 재미있었어요!"
+        ),
+        .init(
+            id: "home-comment-4", roomId: "home-preview-long-title",
+            roomName: RoomCardPreviewData.longTitle.name, bookTitle: Book.mock.title, page: 156,
+            authorName: "잭키", comment: "다들 이 부분을 어떻게 생각했는지 궁금해요."
+        )
+    ]
+
+    static func notifications(in cards: [RoomCardDisplayData]) -> [HomeNotificationDisplayData] {
+        let roomIds = Set(cards.map(\.id))
+        return notifications.filter { roomIds.contains($0.roomId) }
+    }
+
     static func coverAssetName(for roomId: String) -> String? {
         if let index = manyCompletedRooms.firstIndex(where: { $0.id == roomId }) {
             return Book.mockCoverAssetNames[Book.mocks[index % Book.mocks.count].id]
