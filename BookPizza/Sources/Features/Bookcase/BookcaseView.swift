@@ -16,23 +16,6 @@ struct BookcaseView: View {
     private let userID: AppUser.ID
     private let services: AppServices
 
-    /// 인증 연결 전 화면 개발용 Mock ViewModel 구성
-    init() {
-        let services = AppServices.mock
-        let userID = AppUser.mock.id
-
-        self.services = services
-        self.userID = userID
-        _viewModel = State(
-            initialValue: BookcaseViewModel(
-                userID: userID,
-                bookService: services.book,
-                userService: services.user
-            )
-        )
-        _selectedBookID = State(initialValue: nil)
-    }
-
     /// 인증된 사용자와 앱 서비스를 전달받아 실제 책장 ViewModel을 구성
     init(
         userID: AppUser.ID,
@@ -302,6 +285,9 @@ private extension BookcaseView {
 
 #Preview {
     NavigationStack {
-        BookcaseView()
+        BookcaseView(
+            userID: AppUser.mock.id,
+            services: .mock
+        )
     }
 }
