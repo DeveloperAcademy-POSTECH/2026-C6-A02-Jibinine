@@ -30,4 +30,8 @@ actor MockReviewService: ReviewService {
     func createReview(_ review: Review) async throws {
         reviews.append(review)
     }
+
+    func deleteReviews(userId: String) async throws {
+        reviews.removeAll { $0.userId == userId }
+    }
 }
