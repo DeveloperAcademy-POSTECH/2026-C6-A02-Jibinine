@@ -33,6 +33,22 @@ struct BookcaseView: View {
         _selectedBookID = State(initialValue: nil)
     }
 
+    /// 인증된 사용자와 앱 서비스를 전달받아 실제 책장 ViewModel을 구성
+    init(
+        userID: AppUser.ID,
+        services: AppServices
+    ) {
+        self.init(
+            viewModel: BookcaseViewModel(
+                userID: userID,
+                bookService: services.book,
+                userService: services.user
+            ),
+            userID: userID,
+            services: services
+        )
+    }
+
     /// 인증 연결 이후 실제 사용자 ViewModel 주입 경계
     init(
         viewModel: BookcaseViewModel,
