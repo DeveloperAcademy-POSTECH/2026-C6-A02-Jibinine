@@ -13,6 +13,8 @@ nonisolated enum FirestoreCollection {
     static let books = "books"
     static let users = "users"
     static let rooms = "rooms"
+    /// 초대 코드 예약 (문서 ID = 코드, 필드 roomId). 코드 중복 방지용
+    static let roomCodes = "roomCodes"
     static let participants = "participants"
     static let reviews = "reviews"
     /// rooms/{roomId}/annotations 하위 컬렉션 (교환독서 메모)
