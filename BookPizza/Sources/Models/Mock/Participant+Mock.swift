@@ -17,7 +17,7 @@ nonisolated extension Participant {
         make(room: "room-1", user: "user-2", color: .color2, page: 200, joined: .mock(2026, 1, 3)),
         make(room: "room-1", user: "user-3", color: .color3, page: 60, joined: .mock(2026, 1, 4)),
         make(room: "room-1", user: "user-4", color: .color4, page: 120, joined: .mock(2026, 1, 5)),
-        // room-2 치즈피자 (book-2, 320쪽) - 대기 중
+        // room-2 치즈피자 (book-2, 320쪽) - 진행 중 (방장 혼자)
         make(room: "room-2", user: "user-1", color: .color2, page: 0, joined: .mock(2026, 10, 1)),
         // room-3 그루비룸 책 읽자잉 (book-3, 200쪽) - 전원 완독
         make(room: "room-3", user: "user-1", color: .color1, page: 200, joined: .mock(2026, 1, 3), finished: .mock(2026, 9, 1)),

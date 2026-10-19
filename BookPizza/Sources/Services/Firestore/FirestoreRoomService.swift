@@ -51,7 +51,7 @@ nonisolated struct FirestoreRoomService: RoomService {
             bookId: bookId,
             hostId: hostId,
             code: code,
-            status: .waiting,
+            status: .reading,
             startDate: .now,
             endDate: nil
         )
@@ -81,9 +81,12 @@ nonisolated struct FirestoreRoomService: RoomService {
     }
 
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
-        let room = try await fetchRoom(id: roomId)
+        let room = try await fetchRoom(id: roomId) // 없는 방이면 notFound
         let members = try await fetchParticipants(roomId: roomId)
-
+        
+        guard room.status != .finished else {
+            throw ServiceError.notFound   // 완독한 방은 입장 불가 (에러 종류는 아래 참고)
+        }
         guard !members.contains(where: { $0.userId == userId }) else {
             throw ServiceError.alreadyJoined
         }
@@ -96,14 +99,8 @@ nonisolated struct FirestoreRoomService: RoomService {
 
         let participant = Participant(roomId: roomId, userId: userId, color: color)
         let participantData = try Firestore.Encoder().encode(participant)
-        let batch = db.batch()
-        batch.setData(participantData, forDocument: participants.document(participant.id))
-
-        // 최소 인원이 모이면 대기 → 진행 중
-        if room.status == .waiting, members.count + 1 >= Room.minMembers {
-            batch.updateData(["status": RoomStatus.reading.rawValue], forDocument: rooms.document(roomId))
-        }
-        try await batch.commit()
+        try await participants.document(participant.id).setData(participantData)
+        
         return participant
     }
 

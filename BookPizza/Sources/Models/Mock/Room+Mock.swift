@@ -21,14 +21,14 @@ nonisolated extension Room {
         endDate: nil
     )
 
-    /// 대기 중 (방장 혼자)
-    static let mockWaiting = Room(
+    /// 진행 중 (방장 혼자)
+    static let mockSolo = Room(
         id: "room-2",
         name: "치즈피자",
         bookId: "book-2",
         hostId: "user-1",
         code: "PZZA45",
-        status: .waiting,
+        status: .reading,
         startDate: .mock(2026, 10, 1),
         endDate: nil
     )
@@ -46,5 +46,5 @@ nonisolated extension Room {
     )
 
     static let mock = mockReading
-    static let mocks: [Room] = [mockReading, mockWaiting, mockFinished]
+    static let mocks: [Room] = [mockReading, mockSolo, mockFinished]
 }

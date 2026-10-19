@@ -8,7 +8,6 @@
 import Foundation
 
 nonisolated enum RoomStatus: String, Codable {
-    case waiting   // 참여자 2명 미만 (방장 혼자)
     case reading   // 진행 중
     case finished  // 전원 완독
 

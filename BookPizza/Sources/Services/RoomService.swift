@@ -20,7 +20,7 @@ nonisolated protocol RoomService: Sendable {
     /// 교환독서 참여하기: 초대 코드로 방 찾기
     func fetchRoom(code: String) async throws -> Room
 
-    /// 방 만들기: 방 생성 + 방장을 첫 참여자로 등록 (status는 waiting으로 시작)
+    /// 방 만들기: 방 생성 + 방장을 첫 참여자로 등록 (status는 reading으로 시작)
     func createRoom(name: String, bookId: String, hostId: String, hostColor: ParticipantColor) async throws -> Room
 
     /// 방 설정 > 방 이름 수정

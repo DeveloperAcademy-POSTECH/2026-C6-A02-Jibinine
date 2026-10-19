@@ -9,8 +9,6 @@ import Foundation
 
 /// 교환독서 방
 nonisolated struct Room: Identifiable, Codable, Hashable {
-    /// 최소 인원 (이 인원이 되기 전까지 status는 waiting)
-    static let minMembers = 2
     /// 최대 인원 (고정)
     static let maxMembers = 6
 
