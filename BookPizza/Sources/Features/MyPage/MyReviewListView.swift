@@ -12,41 +12,17 @@ struct MyReviewListView: View {
     let viewModel: MyPageViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Layout.titleSpacing) {
-            Text("내가 쓴 리뷰")
-                .font(Font.Pretendard.display)
-                .tracking(Layout.displayTracking)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, Layout.horizontalPadding)
-
-            if viewModel.reviewItems.isEmpty {
-                MyPageEmptyMessageView(message: "작성한 리뷰가 없어요.", imageName: "pizza-star-broken")
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: Layout.cardSpacing) {
-                        ForEach(viewModel.reviewItems) { item in
-                            MyReviewCardView(item: item, style: .full)
-                        }
-                    }
-                    .padding(.horizontal, Layout.horizontalPadding)
-                    .padding(.bottom, Layout.horizontalPadding)
-                }
-            }
+        ReviewListLayout(
+            title: "내가 쓴 리뷰",
+            items: viewModel.reviewItems
+        ) {
+            MyPageEmptyMessageView(
+                message: "작성한 리뷰가 없어요.",
+                imageName: "pizza-star-broken"
+            )
+        } rowContent: { item in
+            MyReviewCardView(item: item, style: .full)
         }
-        .padding(.top, Layout.topPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.surfaceCanvas)
-    }
-}
-
-private extension MyReviewListView {
-    enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 24
-        static let titleSpacing: CGFloat = 32
-        static let displayTracking: CGFloat = -0.56
-        static let cardSpacing: CGFloat = 12
     }
 }
 
