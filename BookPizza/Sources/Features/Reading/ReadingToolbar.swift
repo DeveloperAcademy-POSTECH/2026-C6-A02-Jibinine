@@ -5,12 +5,20 @@ struct ReadingToolbar: ToolbarContent {
     let pageStatus: String
     let availableWidth: CGFloat
     let isReady: Bool
+    let areAnnotationsVisible: Bool
     let isTextToolSelected: Bool
     let isDrawToolSelected: Bool
+    let isEraseToolSelected: Bool
+    let isImageToolSelected: Bool
+    let isAudioToolSelected: Bool
     let onBack: () -> Void
     let onText: () -> Void
     let onDraw: () -> Void
+    let onErase: () -> Void
+    let onImage: () -> Void
+    let onAudio: () -> Void
     let onRead: () -> Void
+    let onToggleAnnotations: () -> Void
 
     private enum Metrics {
         static let button: CGFloat = 50
@@ -59,18 +67,25 @@ struct ReadingToolbar: ToolbarContent {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
                     iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
-                    iconButton("image", label: "사진 메모", action: {}).disabled(true)
-                    iconButton("mic", label: "음성 메모", action: {}).disabled(true)
-                    iconButton("emoji", label: "이모지", action: {}).disabled(true)
+                    iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
+                               systemImage: true, action: onErase)
+                    iconButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
+                    iconButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
                 }
+                .disabled(!areAnnotationsVisible)
 
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("touch", label: "읽기 모드, 페이지 넘기기",
-                               selected: !isTextToolSelected && !isDrawToolSelected, action: onRead)
+                               selected: !isTextToolSelected && !isDrawToolSelected
+                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected,
+                               action: onRead)
                     iconButton("comment-plus", label: "대화", action: {}).disabled(true)
                 }
 
-                iconButton("eye-on", label: "필기 보기", action: {}).disabled(true)
+                iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
+                           label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+                           selected: areAnnotationsVisible, action: onToggleAnnotations)
+                    .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
             }
             .fixedSize(horizontal: true, vertical: false)
             .disabled(!isReady)
@@ -80,9 +95,10 @@ struct ReadingToolbar: ToolbarContent {
     }
 
     private func iconButton(_ asset: String, label: String, selected: Bool = false,
+                            systemImage: Bool = false,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(asset)
+            (systemImage ? Image(systemName: asset) : Image(asset))
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()

@@ -7,6 +7,9 @@
 
 import SwiftUI
 import UIKit
+#if DEBUG
+import Combine
+#endif
 
 struct ReadingView: View {
     let book: Book
@@ -26,10 +29,22 @@ struct ReadingView: View {
         self.book = book
         self.documentURL = documentURL ?? Bundle.main.url(forResource: "Sample", withExtension: "epub")
         _participant = State(initialValue: participant)
-        _annotations = StateObject(wrappedValue: ReadingAnnotationsViewModel(
-            bookID: book.id, participant: participant,
-            service: FirestoreAnnotationService()
-        ))
+        _annotations = StateObject(wrappedValue: Self.makeAnnotations(bookID: book.id, participant: participant))
+    }
+
+    private static func makeAnnotations(bookID: String, participant: Participant) -> ReadingAnnotationsViewModel {
+        #if DEBUG
+        if ReadingPreviewStore.isRunning {
+            let store = ReadingPreviewStore(participant: participant)
+            return ReadingAnnotationsViewModel(bookID: bookID, participant: participant,
+                                               service: store, mediaService: store)
+        }
+        #endif
+        return ReadingAnnotationsViewModel(
+            bookID: bookID, participant: participant,
+            service: FirestoreAnnotationService(),
+            mediaService: FirebaseAnnotationMediaService(userID: participant.userId)
+        )
     }
 
     // 종이책 쪽수가 아닌 실제 EPUB 고정 레이아웃의 측정값.
@@ -67,8 +82,8 @@ struct ReadingView: View {
                 readerContent(displaysTwoPages: displaysTwoPages)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .simultaneousGesture(TapGesture().onEnded {
-                        isPageInputFocused = false
-                    })
+                        if isPageInputFocused { isPageInputFocused = false }
+                    }, isEnabled: isPageInputFocused)
 
                 if documentURL != nil, pageCount > 0 {
                     pageControls(displaysTwoPages: displaysTwoPages)
@@ -80,7 +95,6 @@ struct ReadingView: View {
                 annotationStatus.background(.background)
             }
             .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
-                guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
                 annotations.observe(annotationScope(displaysTwoPages: displaysTwoPages))
             }
         }
@@ -100,8 +114,12 @@ struct ReadingView: View {
                 pageStatus: pageCount > 0 ? "\(displayedPage)/\(pageCount)쪽" : "",
                 availableWidth: windowSize?.width ?? 834,
                 isReady: epubLoader.document != nil,
+                areAnnotationsVisible: annotations.areAnnotationsVisible,
                 isTextToolSelected: annotations.tool == .text,
                 isDrawToolSelected: annotations.tool == .draw,
+                isEraseToolSelected: annotations.tool == .erase,
+                isImageToolSelected: annotations.tool == .image,
+                isAudioToolSelected: annotations.tool == .audio,
                 onBack: {
                     isPageInputFocused = false
                     annotations.finishEditing()
@@ -115,9 +133,25 @@ struct ReadingView: View {
                     isPageInputFocused = false
                     annotations.setTool(.draw)
                 },
+                onErase: {
+                    isPageInputFocused = false
+                    annotations.setTool(.erase)
+                },
+                onImage: {
+                    isPageInputFocused = false
+                    annotations.setTool(.image)
+                },
+                onAudio: {
+                    isPageInputFocused = false
+                    annotations.setTool(.audio)
+                },
                 onRead: {
                     isPageInputFocused = false
                     annotations.setTool(.read)
+                },
+                onToggleAnnotations: {
+                    isPageInputFocused = false
+                    annotations.toggleAnnotationsVisibility()
                 }
             )
         }
@@ -142,10 +176,10 @@ struct ReadingView: View {
             pageInput = String(displayedPage)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
-            isPageInputFocused = false
+            if isPageInputFocused { isPageInputFocused = false }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { annotations.finishEditing() }
+            if phase != .active { annotations.finishEditing(); annotations.stopAudio() }
         }
         .onDisappear { annotations.stopObserving() }
         .sheet(item: Binding(
@@ -154,12 +188,16 @@ struct ReadingView: View {
         )) { note in
             NavigationStack {
                 ScrollView {
-                    Text(note.text)
-                        .font(.title3)
-                        .foregroundStyle(Color(annotations.displayColor(for: note).annotationUIColor))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(24)
+                    if note.attachment?.kind == .image {
+                        ReadingAttachmentImage(note: note, model: annotations).padding(24)
+                    } else {
+                        Text(note.text)
+                            .font(.title3)
+                            .foregroundStyle(Color(annotations.displayColor(for: note).annotationUIColor))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(24)
+                    }
                 }
                 .navigationTitle("메모")
                 .navigationBarTitleDisplayMode(.inline)
@@ -170,6 +208,12 @@ struct ReadingView: View {
                 }
             }
         }
+        .sheet(item: Binding(
+            get: { annotations.attachmentPlacement },
+            set: { _ in annotations.dismissAttachmentPlacement() }
+        )) { placement in
+            attachmentComposer(for: placement)
+        }
         .alert("페이지를 확인해 주세요", isPresented: $showsPageError) {
             Button("확인", role: .cancel) {}
         } message: {
@@ -178,8 +222,34 @@ struct ReadingView: View {
     }
 
     @ViewBuilder
+    private func attachmentComposer(for placement: AnnotationPlacement) -> some View {
+        switch placement.kind {
+        case .image:
+            ImageMemoAttachmentView(onSave: { file in
+                guard annotations.attachmentPlacement?.id == placement.id else {
+                    file.removeTemporaryFile()
+                    return false
+                }
+                let saved = await annotations.saveAttachment(file, at: placement)
+                if saved { annotations.dismissAttachmentPlacement() }
+                return saved
+            }, onCancel: { annotations.dismissAttachmentPlacement() })
+        case .audio:
+            AudioMemoRecordingView(color: Color(annotations.color.annotationUIColor), onSave: { file in
+                guard annotations.attachmentPlacement?.id == placement.id else {
+                    file.removeTemporaryFile()
+                    return false
+                }
+                let saved = await annotations.saveAttachment(file, at: placement)
+                if saved { annotations.dismissAttachmentPlacement() }
+                return saved
+            }, onCancel: { annotations.dismissAttachmentPlacement() })
+        }
+    }
+
+    @ViewBuilder
     private var annotationStatus: some View {
-        if let message = annotations.errorMessage {
+        if annotations.areAnnotationsVisible, let message = annotations.errorMessage {
             HStack(alignment: .top, spacing: 12) {
                 Text(message).font(.caption).foregroundStyle(.red)
                 Spacer(minLength: 0)
@@ -369,6 +439,115 @@ struct ReadingView: View {
         isPageInputFocused = false
     }
 }
+
+#if DEBUG
+@MainActor
+private final class ReadingPreviewStore: AnnotationService, AnnotationMediaService {
+    static var isRunning: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }
+
+    private let participant: Participant
+    private let documents = CurrentValueSubject<[String: Annotation], Never>([:])
+    private let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("reading-preview-\(UUID().uuidString)", isDirectory: true)
+    private var files: [String: URL] = [:]
+
+    init(participant: Participant) { self.participant = participant }
+
+    deinit { try? FileManager.default.removeItem(at: directory) }
+
+    func observeColors(roomID: String, viewerID: String,
+                       onChange: @escaping @MainActor (Result<[String: ParticipantColor], Error>) -> Void) -> AnyCancellable {
+        guard roomID == participant.roomId, viewerID == participant.userId else {
+            onChange(.failure(AnnotationError.notOwner))
+            return AnyCancellable {}
+        }
+        onChange(.success([participant.userId: participant.color]))
+        return AnyCancellable {}
+    }
+
+    func observe(scope: AnnotationScope, viewerID: String,
+                 onChange: @escaping @MainActor (Result<[Annotation], Error>) -> Void) -> AnyCancellable {
+        guard scope.roomId == participant.roomId, viewerID == participant.userId else {
+            onChange(.failure(AnnotationError.notOwner))
+            return AnyCancellable {}
+        }
+        return documents.sink { values in
+            onChange(.success(values.values.filter(scope.contains)))
+        }
+    }
+
+    func create(_ annotation: Annotation, actorID: String) async throws {
+        try validate(annotation, actorID: actorID)
+        guard documents.value[annotation.id] == nil else { throw AnnotationError.invalidData }
+        store(annotation)
+    }
+
+    func update(_ annotation: Annotation, actorID: String) async throws {
+        try validate(annotation, actorID: actorID)
+        guard let original = documents.value[annotation.id], original.authorId == actorID,
+              original.bookId == annotation.bookId, original.editionID == annotation.editionID,
+              original.pageKey == annotation.pageKey else { throw AnnotationError.invalidData }
+        store(annotation)
+    }
+
+    func delete(_ annotation: Annotation, actorID: String) async throws {
+        guard actorID == participant.userId, annotation.authorId == actorID,
+              annotation.roomId == participant.roomId else { throw AnnotationError.notOwner }
+        var values = documents.value
+        values[annotation.id] = nil
+        documents.send(values)
+    }
+
+    func upload(_ file: AnnotationMediaFile, path: String) async throws {
+        try validate(path: path)
+        guard path.hasSuffix(file.kind == .image ? ".jpg" : ".m4a") else { throw AnnotationError.invalidData }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let destination = directory.appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(file.kind == .image ? "jpg" : "m4a")
+        try FileManager.default.copyItem(at: file.url, to: destination)
+        if let previous = files[path] { try? FileManager.default.removeItem(at: previous) }
+        files[path] = destination
+    }
+
+    func localFile(path: String) async throws -> URL {
+        try validate(path: path)
+        guard let url = files[path], FileManager.default.fileExists(atPath: url.path) else {
+            throw AnnotationError.invalidData
+        }
+        return url
+    }
+
+    func delete(path: String) async throws {
+        try validate(path: path)
+        if let url = files[path] { try FileManager.default.removeItem(at: url) }
+        files[path] = nil
+    }
+
+    private func validate(_ annotation: Annotation, actorID: String) throws {
+        guard actorID == participant.userId, annotation.authorId == actorID,
+              annotation.roomId == participant.roomId else { throw AnnotationError.notOwner }
+        guard annotation.isValid else { throw AnnotationError.invalidData }
+    }
+
+    private func validate(path: String) throws {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 4, parts[0] == "annotation-media",
+              parts[1] == participant.roomId, parts[2] == participant.userId,
+              parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
+              parts[3].hasSuffix(".jpg") || parts[3].hasSuffix(".m4a") else {
+            throw AnnotationError.invalidData
+        }
+    }
+
+    private func store(_ annotation: Annotation) {
+        var values = documents.value
+        values[annotation.id] = annotation
+        documents.send(values)
+    }
+}
+#endif
 
 #Preview("세로", traits: .portrait) {
     NavigationStack {

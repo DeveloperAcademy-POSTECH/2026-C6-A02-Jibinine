@@ -7,6 +7,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private let pageKey: String
     private let drawingView: DrawingAnnotationView
     private var boxes: [String: AnnotationTextBox] = [:]
+    private var mediaBoxes: [String: MediaAnnotationBox] = [:]
     private var observation: AnyCancellable?
 
     init(model: ReadingAnnotationsViewModel, pageKey: String) {
@@ -36,10 +37,10 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard !isHidden, alpha > 0, bounds.contains(point) else { return nil }
+        guard model.areAnnotationsVisible, !isHidden, alpha > 0, bounds.contains(point) else { return nil }
         if let hit = super.hitTest(point, with: event), hit !== self { return hit }
         // 읽기 모드의 빈 영역에서는 네이티브 책장 넘기기 제스처를 방해하지 않는다.
-        return model.tool == .text || model.selectedID != nil ? self : nil
+        return model.tool != .read || model.selectedID != nil ? self : nil
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -51,13 +52,15 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             model.finishEditing()
         } else if bounds.width > 0, bounds.height > 0 {
             let point = gesture.location(in: self)
-            model.create(pageKey: pageKey, x: point.x / bounds.width, y: point.y / bounds.height)
+            model.tapPage(pageKey: pageKey, x: point.x / bounds.width, y: point.y / bounds.height)
         }
     }
 
     private func render() {
+        isHidden = !model.areAnnotationsVisible
         drawingView.render()
-        let values = model.annotations.filter { $0.pageKey == pageKey && !$0.isDrawing }
+        guard model.areAnnotationsVisible else { return }
+        let values = model.annotations.filter { $0.pageKey == pageKey && $0.isText }
         let ids = Set(values.map(\.id))
         for id in Array(boxes.keys) where !ids.contains(id) {
             boxes.removeValue(forKey: id)?.removeFromSuperview()
@@ -73,9 +76,31 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
-            box.isUserInteractionEnabled = model.tool != .draw
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
-        if let selectedID = model.selectedID, let box = boxes[selectedID] { bringSubviewToFront(box) }
+        let attachments = model.annotations.filter { $0.pageKey == pageKey && $0.attachment != nil }
+        let mediaIDs = Set(attachments.map(\.id))
+        for id in Array(mediaBoxes.keys) where !mediaIDs.contains(id) {
+            mediaBoxes.removeValue(forKey: id)?.removeFromSuperview()
+        }
+        for value in attachments {
+            let box: MediaAnnotationBox
+            if let existing = mediaBoxes[value.id] { box = existing }
+            else {
+                box = MediaAnnotationBox(model: model, id: value.id)
+                mediaBoxes[value.id] = box
+                addSubview(box)
+            }
+            box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
+                               width: value.width * bounds.width, height: value.height * bounds.height)
+            box.configure(value, selected: model.selectedID == value.id)
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas
+        }
+        bringSubviewToFront(drawingView)
+        if let selectedID = model.selectedID {
+            if let box = mediaBoxes[selectedID] { bringSubviewToFront(box) }
+            else if let box = boxes[selectedID] { bringSubviewToFront(box) }
+        }
     }
 }
 
@@ -120,11 +145,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         resizeHandle.accessibilityLabel = "메모 크기 조절 핸들"
         addSubview(resizeHandle)
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
+        tap.cancelsTouchesInView = false
         tap.delegate = self
         addGestureRecognizer(tap)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, selected { requestEditorFocus() }
+        else if window == nil { focusRevision += 1 }
+    }
 
     func configure(_ value: Annotation, selected: Bool) {
         let newlySelected = selected && !self.selected
@@ -133,11 +165,13 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         let own = value.authorId == model.userID
         let color = model.displayColor(for: value).annotationUIColor
         isUserInteractionEnabled = true
-        editor.isEditable = own && selected
-        editor.isSelectable = own && selected
-        editor.isUserInteractionEnabled = own && selected
-        editor.textColor = color
-        editor.font = .systemFont(ofSize: value.fontSize)
+        let editable = own && selected
+        if editor.isEditable != editable { editor.isEditable = editable }
+        if editor.isSelectable != editable { editor.isSelectable = editable }
+        if editor.isUserInteractionEnabled != editable { editor.isUserInteractionEnabled = editable }
+        if editor.textColor != color { editor.textColor = color }
+        let font = UIFont.systemFont(ofSize: value.fontSize)
+        if editor.font != font { editor.font = font }
         // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
         if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
         header.textColor = color
@@ -155,14 +189,8 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         } else if editor.isFirstResponder {
             commitAndResign()
         }
-        if newlySelected {
-            focusRevision += 1
-            let revision = focusRevision
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.selected, self.focusRevision == revision, self.window != nil else { return }
-                self.editor.becomeFirstResponder()
-            }
-        }
+        if newlySelected { requestEditorFocus() }
+        else if !selected { focusRevision += 1 }
         setNeedsLayout()
     }
 
@@ -176,11 +204,20 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        !selected // 선택된 editor의 텍스트 선택/버튼 터치를 가로채지 않는다.
+        guard selected else { return true }
+        return touch.view === editor || touch.view?.isDescendant(of: editor) == true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        true
     }
 
     @objc private func selectNote() {
-        if value?.authorId == model.userID { model.select(id) }
+        if value?.authorId == model.userID {
+            if model.selectedID != id { model.select(id) }
+            if selected { requestEditorFocus() }
+        }
         else { model.inspect(id) }
     }
     @objc private func removeNote() { model.delete(id) }
@@ -197,9 +234,30 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     private func commitAndResign() {
+        focusRevision += 1
         editor.unmarkText()
         model.updateText(id: id, text: editor.text)
         editor.resignFirstResponder()
+    }
+
+    private func requestEditorFocus() {
+        focusRevision += 1
+        focusEditor(revision: focusRevision, attempts: 3)
+    }
+
+    private func focusEditor(revision: Int, attempts: Int) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.focusRevision == revision,
+                  self.selected, self.model.selectedID == self.id,
+                  self.model.areAnnotationsVisible, self.window != nil else { return }
+            self.layoutIfNeeded()
+            guard !self.editor.isFirstResponder else { return }
+            if !self.editor.becomeFirstResponder(), attempts > 1 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) { [weak self] in
+                    self?.focusEditor(revision: revision, attempts: attempts - 1)
+                }
+            }
+        }
     }
 
     @objc private func dragNote(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: false) }
