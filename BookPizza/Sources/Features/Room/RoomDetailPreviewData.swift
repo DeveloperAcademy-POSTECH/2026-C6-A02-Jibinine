@@ -38,6 +38,7 @@ enum RoomDetailPreviewData {
         return RoomDetailDisplayData(
             id: room.id,
             name: room.name,
+            inviteCode: room.code,
             startDate: room.startDate,
             status: .reading,
             endDate: nil,
@@ -89,6 +90,7 @@ enum RoomDetailPreviewData {
         return RoomDetailDisplayData(
             id: base.id,
             name: base.name,
+            inviteCode: base.inviteCode,
             startDate: base.startDate,
             status: allFinished ? .finished : .reading,
             endDate: allFinished ? endDate : nil,

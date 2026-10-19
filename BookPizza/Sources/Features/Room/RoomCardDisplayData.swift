@@ -10,11 +10,11 @@ import Foundation
 /// 방 카드에 필요한 표시 정보. Firestore에 저장하는 모델과 분리한다.
 nonisolated struct RoomCardDisplayData: Identifiable {
     let id: String
-    let name: String
+    var name: String
     let bookTitle: String
     let bookSubtitle: String
     let coverImageURL: URL?
-    let members: [Member]
+    var members: [Member]
     let status: RoomStatus
     /// 이 방에서 현재 사용자가 읽지 않은 알림이 있는지 여부. 방의 진행 상태와 무관하다.
     // TODO: 알림 데이터 연결 시 사용자별 미확인 알림 여부를 전달하고, 모두 읽으면 false로 갱신한다.
@@ -65,11 +65,12 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     }
 
     nonisolated struct Member: Identifiable {
+        /// 사용자 ID. 상세 화면의 방별 Participant ID와 구분한다.
         let id: String
         let nickname: String
         /// 프로필 공통 값이 아니라 이 방에서 선택한 캐릭터.
         // TODO: Service 연결 시 참여자의 방별 캐릭터 선택값을 변환해 전달한다.
-        let character: RoomCardCharacter?
+        var character: RoomCardCharacter?
 
         init(id: String, nickname: String, character: RoomCardCharacter? = nil) {
             self.id = id

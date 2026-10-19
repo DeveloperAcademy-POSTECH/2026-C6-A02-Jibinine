@@ -50,6 +50,7 @@ struct RoomToppingSelectionView: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                 }
+                .disabled(viewModel.submissionState == .submitting)
                 .accessibilityLabel("닫기")
             }
         }
@@ -57,7 +58,7 @@ struct RoomToppingSelectionView: View {
 
     private var screenTitle: some View {
         Text(
-            "\(Text(viewModel.roomName).foregroundStyle(Color.textAccent)) \(Text("방 입장하기").foregroundStyle(Color.textPrimary))"
+            "\(Text(viewModel.roomName).foregroundStyle(Color.textAccent)) \(Text(viewModel.actionTitle).foregroundStyle(Color.textPrimary))"
         )
         .font(Font.Pretendard.display)
         .tracking(-0.56)

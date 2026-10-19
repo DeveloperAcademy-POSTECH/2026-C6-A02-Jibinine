@@ -1,0 +1,436 @@
+//
+//  RoomSettingsView.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/17/26.
+//
+
+import SwiftUI
+import UIKit
+
+/// 방 이름·내 토핑·초대코드를 보여주는 방 설정 화면.
+struct RoomSettingsView: View {
+    @State private var viewModel: RoomSettingsViewModel
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var isRoomNameFocused: Bool
+    @State private var isConfirmingLeave = false
+    @State private var toppingSelection: ToppingSelection?
+
+    private let onRoomNameSaved: (String, String) -> Void
+    private let onCharacterSaved: (String, String, RoomCardCharacter) -> Void
+    private let onRoomLeft: (String) -> Void
+
+    init(
+        viewModel: RoomSettingsViewModel,
+        onRoomNameSaved: @escaping (String, String) -> Void = { _, _ in },
+        onCharacterSaved: @escaping (String, String, RoomCardCharacter) -> Void = { _, _, _ in },
+        onRoomLeft: @escaping (String) -> Void
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.onRoomNameSaved = onRoomNameSaved
+        self.onCharacterSaved = onCharacterSaved
+        self.onRoomLeft = onRoomLeft
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                Text("방 설정")
+                    .font(Font.Pretendard.display)
+                    .tracking(-0.56)
+
+                roomNameSection
+                characterSection
+                inviteCodeSection
+            }
+            .foregroundStyle(Color.textPrimary)
+            .padding(.horizontal, 32)
+            .padding(.top, 48)
+            .padding(.bottom, 32)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.surfaceCanvas.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if let message = viewModel.leaveErrorMessage {
+                    // 확인창이 닫히는 중에도 실패 안내가 유실되지 않도록 화면에 남긴다.
+                    Text(message)
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textError)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                        .padding(.top, 8)
+                }
+
+                Button(action: requestLeaving) {
+                    HStack(spacing: 8) {
+                        if viewModel.isLeavingRoom {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
+                    }
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 32)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Color.surfaceCanvas)
+        }
+        .overlay(alignment: .bottom) {
+            if let feedback = viewModel.feedback {
+                FeedbackToastView(message: feedback.message)
+                    .padding(.horizontal, 32)
+                    // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
+                    .padding(.bottom, 56)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+        .task(id: viewModel.feedback?.id) {
+            guard let feedback = viewModel.feedback else { return }
+            do {
+                try await Task.sleep(for: .seconds(2))
+                viewModel.dismissFeedback(id: feedback.id)
+            } catch {
+                // 새 안내가 표시되거나 화면을 떠나면 이전 타이머를 취소한다.
+            }
+        }
+        .alert("방에서 나갈까요?", isPresented: $isConfirmingLeave) {
+            Button("취소", role: .cancel) {}
+            Button("나가기", role: .destructive) { confirmLeaving() }
+        } message: {
+            Text(viewModel.leaveConfirmationMessage)
+        }
+        .fullScreenCover(item: $toppingSelection) { selection in
+            NavigationStack {
+                RoomToppingSelectionView(
+                    viewModel: selection.viewModel,
+                    onDismiss: { toppingSelection = nil },
+                    onComplete: { completion in
+                        guard case .colorUpdated(let color) = completion,
+                              let change = viewModel.applyUpdatedColor(color) else { return }
+                        toppingSelection = nil
+                        onCharacterSaved(viewModel.roomId, change.userId, change.character)
+                    }
+                )
+            }
+            .interactiveDismissDisabled(selection.viewModel.submissionState == .submitting)
+        }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(Color.iconPrimary)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .buttonSizing(.flexible)
+                .frame(width: 50, height: 50)
+                .padding(.leading, 16)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private var roomNameSection: some View {
+        @Bindable var viewModel = viewModel
+
+        return section("방 이름 수정") {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField("방 이름", text: $viewModel.roomName)
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textPrimary)
+                        .autocorrectionDisabled()
+                        .focused($isRoomNameFocused)
+                        .submitLabel(.done)
+                        .onSubmit(saveRoomName)
+                        .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay {
+                            if viewModel.roomNameErrorMessage != nil {
+                                RoundedRectangle(cornerRadius: 16)
+                                    .strokeBorder(Color.borderError, lineWidth: 1)
+                            }
+                        }
+
+                    if let message = viewModel.roomNameErrorMessage {
+                        Text(message)
+                            .font(Font.Pretendard.caption)
+                            .foregroundStyle(Color.textError)
+                    }
+                }
+
+                Button(action: saveRoomName) {
+                    if viewModel.isSavingRoomName {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(Color.textOnAccent)
+                            Text("저장 중")
+                        }
+                    } else {
+                        Text("수정하기")
+                    }
+                }
+                .buttonStyle(.primary)
+                .frame(width: 140)
+                .disabled(!viewModel.canSaveRoomName)
+            }
+        }
+    }
+
+    private var characterSection: some View {
+        section("내 토핑 바꾸기") {
+            HStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    fieldLabel("현재 내 토핑", icon: "pizza")
+                    Spacer(minLength: 10)
+
+                    if let character = viewModel.myCharacter {
+                        HStack(spacing: 6) {
+                            Image(character.assetName)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 28, height: 28)
+                            Text(character.title)
+                                .font(Font.Pretendard.headline)
+                                .foregroundStyle(characterTextColor(character))
+                        }
+                    } else {
+                        Text("토핑 정보 없음")
+                            .font(Font.Pretendard.body)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+
+                Button(action: openToppingSelection) {
+                    Image("chevron-right")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.primary)
+                .frame(width: 52)
+                .clipShape(.circle)
+                .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+            }
+
+            if let message = viewModel.toppingErrorMessage {
+                Text(message)
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textError)
+            }
+        }
+    }
+
+    private var inviteCodeSection: some View {
+        section("방 초대코드") {
+            HStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    fieldLabel("초대코드", icon: "invite")
+                    Spacer(minLength: 10)
+                    Text(viewModel.inviteCode ?? "확인할 수 없음")
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
+                }
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+
+                Button {
+                    viewModel.copyInviteCode { UIPasteboard.general.string = $0 }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image("copy")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 20, height: 20)
+                        Text("복사하기")
+                    }
+                }
+                .buttonStyle(.primary)
+                .frame(width: 140)
+                .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
+            }
+        }
+    }
+
+    private func saveRoomName() {
+        guard viewModel.canSaveRoomName else { return }
+        isRoomNameFocused = false
+        Task {
+            if let name = await viewModel.saveRoomName() {
+                onRoomNameSaved(viewModel.roomId, name)
+            }
+        }
+    }
+
+    private struct ToppingSelection: Identifiable {
+        let id = UUID()
+        let viewModel: RoomToppingSelectionViewModel
+    }
+
+    private func openToppingSelection() {
+        isRoomNameFocused = false
+        guard let selectionViewModel = viewModel.makeToppingSelectionViewModel() else { return }
+        // 열 때마다 새로 조회해 다른 참여자가 현재 사용 중인 토핑을 반영한다.
+        toppingSelection = ToppingSelection(viewModel: selectionViewModel)
+    }
+
+    private func requestLeaving() {
+        isRoomNameFocused = false
+        if viewModel.prepareToLeave() {
+            isConfirmingLeave = true
+        }
+    }
+
+    private func confirmLeaving() {
+        Task {
+            if await viewModel.leaveRoom() {
+                // 설정 화면에서 두 번 dismiss하지 않고, 목록을 소유한 부모가 한 번에 이동하도록 한다.
+                onRoomLeft(viewModel.roomId)
+            }
+        }
+    }
+
+    private func section<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title)
+                .font(Font.Pretendard.title2)
+                .tracking(-0.36)
+            content()
+        }
+    }
+
+    private func fieldLabel(_ title: String, icon: String) -> some View {
+        HStack(spacing: 6) {
+            Image(icon)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+            Text(title)
+                .font(Font.Pretendard.headline)
+        }
+        .foregroundStyle(Color.textAccent)
+    }
+
+    private func characterTextColor(_ character: RoomCardCharacter) -> Color {
+        switch character {
+        case .basil: .textCharacterBasil
+        case .mushroom: .textCharacterMushroom
+        case .tomato: .textCharacterTomato
+        case .olive: .textCharacterOlive
+        case .shrimp: .textCharacterShrimp
+        case .pineapple: .textCharacterPineapple
+        }
+    }
+}
+
+private struct RoomSettingsPreview: View {
+    private enum Scenario: String, CaseIterable, Identifiable {
+        case group = "여러 명"
+        case last = "마지막 1명"
+        case missing = "참여 정보 없음"
+        case failed = "나가기 실패"
+
+        var id: Self { self }
+    }
+
+    @State private var scenario = Scenario.group
+    @State private var viewModel: RoomSettingsViewModel
+    @State private var didLeaveRoom = false
+
+    init() {
+        RoomPreviewFonts.registerIfNeeded()
+        _viewModel = State(initialValue: Self.makeViewModel(for: .group))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NavigationStack {
+                if didLeaveRoom {
+                    Text("나가기 완료 · Preview")
+                        .font(Font.Pretendard.title2)
+                } else {
+                    RoomSettingsView(viewModel: viewModel, onRoomLeft: { _ in didLeaveRoom = true })
+                        .id(ObjectIdentifier(viewModel))
+                }
+            }
+
+            HStack {
+                Picker("Preview 상태", selection: $scenario) {
+                    ForEach(Scenario.allCases) { Text($0.rawValue).tag($0) }
+                }
+                Button("Preview 초기화", action: resetPreview)
+            }
+            .font(Font.Pretendard.caption)
+            .padding(12)
+        }
+        .onChange(of: scenario) { _, _ in resetPreview() }
+    }
+
+    private func resetPreview() {
+        viewModel = Self.makeViewModel(for: scenario)
+        didLeaveRoom = false
+    }
+
+    private static func makeViewModel(for scenario: Scenario) -> RoomSettingsViewModel {
+        guard let detail = RoomListPreviewData.detail(for: Room.mockReading.id) else {
+            preconditionFailure("방 설정 Preview에 읽는 중 방 정보가 필요합니다.")
+        }
+        let myMember = detail.members.first { $0.id == detail.myMemberId }
+        let members = RoomListPreviewData.makeParticipants(for: detail)
+        let participants: [Participant]
+        switch scenario {
+        case .last: participants = members.filter { $0.userId == myMember?.userId }
+        case .failed: participants = []
+        case .group, .missing: participants = members
+        }
+        return RoomSettingsViewModel(
+            roomId: detail.id,
+            roomName: detail.name,
+            inviteCode: detail.inviteCode,
+            myCharacter: myMember?.character,
+            roomService: MockRoomService(rooms: [.mockReading], participants: participants),
+            currentUserId: scenario == .missing ? nil : myMember?.userId,
+            participantCount: scenario == .last ? 1 : members.count
+        )
+    }
+}
+
+#Preview("방 설정 · 세로", traits: .portrait) {
+    RoomSettingsPreview()
+}
+
+#Preview("방 설정 · 가로", traits: .landscapeRight) {
+    RoomSettingsPreview()
+}
