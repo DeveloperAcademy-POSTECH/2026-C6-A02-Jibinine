@@ -7,18 +7,151 @@
 
 import SwiftUI
 
-/// 홈 탭
+/// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
+    @State private var viewModel: HomeViewModel
+    private let coverAssetNameForRoom: (String) -> String?
+    private let onReadBook: (String) -> Void
+    private let onOpenRoom: (String) -> Void
+    private let onCreateRoom: () -> Void
+    private let onJoinWithCode: () -> Void
+
+    // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
+    init(
+        viewModel: HomeViewModel,
+        coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
+        onReadBook: @escaping (String) -> Void = { _ in },
+        onOpenRoom: @escaping (String) -> Void = { _ in },
+        onCreateRoom: @escaping () -> Void = {},
+        onJoinWithCode: @escaping () -> Void = {}
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.coverAssetNameForRoom = coverAssetNameForRoom
+        self.onReadBook = onReadBook
+        self.onOpenRoom = onOpenRoom
+        self.onCreateRoom = onCreateRoom
+        self.onJoinWithCode = onJoinWithCode
+    }
+
+    /// Service 연결 전 앱에서는 목업 방을 노출하지 않고 빈 상태로 시작한다.
+    init() {
+        self.init(viewModel: HomeViewModel())
+    }
+
     var body: some View {
-        ScrollView {
-            // TODO: 진행 중인 교환독서, 알림
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    Text("홈")
+                        .font(Font.Pretendard.display)
+                        .tracking(-0.56)
+                        .foregroundStyle(Color.textPrimary)
+
+                    if let room = viewModel.selectedRoom {
+                        HomeReadingRoomCard(
+                            data: room,
+                            rooms: viewModel.rooms,
+                            coverAssetName: coverAssetNameForRoom(room.id),
+                            onSelectRoom: { viewModel.selectRoom(id: $0) },
+                            onReadBook: onReadBook,
+                            onOpenRoom: onOpenRoom
+                        )
+                        readingSupplementarySections
+                    } else {
+                        // 빈 상태는 가로에서만 알림을 오른쪽에 두고, 세로에서는 아래에 둔다.
+                        HomeEmptyStateView(
+                            usesLandscapeLayout: geometry.size.width > geometry.size.height,
+                            notifications: viewModel.notifications,
+                            onCreateRoom: onCreateRoom,
+                            onJoinWithCode: onJoinWithCode
+                        )
+                    }
+                }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 32)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
         }
+        .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var readingSupplementarySections: some View {
+        HStack(alignment: .top, spacing: 32) {
+            HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
+                HomeCompletedPizzasView(rooms: viewModel.completedRooms)
+            }
+            .frame(width: 330)
+
+            HomeNotificationsView(notifications: viewModel.notifications, contentHeight: 413)
+        }
     }
 }
 
-#Preview {
-    NavigationStack {
-        HomeView()
+private struct HomePreview: View {
+    @State private var viewModel = HomeViewModel(
+        roomsByRecentReading: HomePreviewData.allRooms,
+        notifications: HomePreviewData.notifications
+    )
+    @State private var services = HomePreviewData.makeServices(cards: HomePreviewData.allRooms)
+    @State private var previewSessionID = UUID()
+
+    init() {
+        RoomPreviewFonts.registerIfNeeded()
     }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HomeNavigationView(
+                viewModel: viewModel,
+                userId: AppUser.mock.id,
+                services: services,
+                coverAssetNameForRoom: { HomePreviewData.coverAssetName(for: $0) },
+                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
+            )
+            .id(previewSessionID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            Menu("Preview 상태") {
+                Button("진행 중 · 완독 피자 있음") {
+                    resetPreview(cards: HomePreviewData.allRooms)
+                }
+                Button("진행 중 · 완독 피자 없음") {
+                    resetPreview(cards: HomePreviewData.rooms)
+                }
+                Button("알림 없음") {
+                    resetPreview(cards: HomePreviewData.allRooms, showsNotifications: false)
+                }
+                Button("완독한 방만 있음") {
+                    resetPreview(cards: HomePreviewData.completedRooms)
+                }
+                Button("완독 피자 13개") {
+                    resetPreview(cards: HomePreviewData.rooms + HomePreviewData.manyCompletedRooms)
+                }
+                Button("빈 상태") {
+                    resetPreview(cards: [])
+                }
+            }
+            .font(Font.Pretendard.caption)
+            .padding(8)
+        }
+        .preferredColorScheme(.light)
+    }
+
+    private func resetPreview(cards: [RoomCardDisplayData], showsNotifications: Bool = true) {
+        viewModel.updateRooms(roomsByRecentReading: cards)
+        viewModel.updateNotifications(showsNotifications ? HomePreviewData.notifications(in: cards) : [])
+        services = HomePreviewData.makeServices(cards: cards)
+        // 상세·설정이 이전 Mock 저장소를 계속 보관하지 않도록 이동 상태도 새로 만든다.
+        previewSessionID = UUID()
+    }
+}
+
+#Preview("홈 · 세로", traits: .portrait) {
+    HomePreview()
+}
+
+#Preview("홈 · 가로", traits: .landscapeRight) {
+    HomePreview()
 }

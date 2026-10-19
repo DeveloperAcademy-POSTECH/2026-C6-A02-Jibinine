@@ -1,0 +1,66 @@
+//
+//  HomeSectionCard.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/19/26.
+//
+
+import SwiftUI
+
+/// 홈 섹션의 아이콘·제목과 카드 외형을 공통으로 적용한다.
+struct HomeSectionCard<Content: View, Accessory: View>: View {
+    let title: String
+    let iconName: String
+    private let content: Content
+    private let accessory: Accessory
+
+    init(
+        title: String,
+        iconName: String,
+        @ViewBuilder accessory: () -> Accessory,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.iconName = iconName
+        self.content = content()
+        self.accessory = accessory()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 6) {
+                Image(iconName)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Color.iconAccent)
+                    .frame(width: 24, height: 24)
+
+                Text(title)
+                    .font(Font.Pretendard.title2)
+                    .tracking(-0.36)
+                    .foregroundStyle(Color.textAccent)
+
+                Spacer(minLength: 12)
+                accessory
+            }
+            .frame(height: 24)
+
+            content
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.surfaceEmphasized)
+                .shadow(color: .shadowCard, radius: 10)
+        }
+    }
+}
+
+// 제목 옆 메뉴가 없는 섹션은 accessory를 전달하지 않아도 같은 카드 외형을 사용한다.
+extension HomeSectionCard where Accessory == EmptyView {
+    init(title: String, iconName: String, @ViewBuilder content: () -> Content) {
+        self.init(title: title, iconName: iconName, accessory: { EmptyView() }, content: content)
+    }
+}
