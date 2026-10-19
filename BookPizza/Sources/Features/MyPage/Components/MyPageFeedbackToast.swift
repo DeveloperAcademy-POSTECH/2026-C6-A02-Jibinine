@@ -17,7 +17,7 @@ private struct MyPageFeedbackToast: ViewModifier {
         content
             .overlay(alignment: .bottom) {
                 if let feedback = viewModel.feedback {
-                    BookcaseFeedbackView(message: feedback.message)
+                    FeedbackToastView(message: feedback.message)
                         .padding(.bottom, Layout.bottomPadding)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
