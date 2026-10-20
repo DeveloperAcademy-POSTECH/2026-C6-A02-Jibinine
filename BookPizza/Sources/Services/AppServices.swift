@@ -11,6 +11,7 @@ import Foundation
 nonisolated struct AppServices: Sendable {
     let auth: any AuthService
     let book: any BookService
+    let bookDocument: any BookDocumentService
     let user: any UserService
     let room: any RoomService
     let review: any ReviewService
@@ -25,6 +26,7 @@ nonisolated extension AppServices {
         AppServices(
             auth: MockAuthService(isSignedIn: isSignedIn),
             book: MockBookService(),
+            bookDocument: MockBookDocumentService(),
             user: MockUserService(),
             room: MockRoomService(),
             review: MockReviewService()
@@ -35,6 +37,7 @@ nonisolated extension AppServices {
     static let firestore = AppServices(
         auth: FirebaseAuthService(),
         book: FirestoreBookService(),
+        bookDocument: FirebaseBookDocumentService(),
         user: FirestoreUserService(),
         room: FirestoreRoomService(),
         review: FirestoreReviewService()

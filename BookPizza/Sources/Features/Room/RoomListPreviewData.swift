@@ -68,6 +68,7 @@ enum RoomListPreviewData {
         return AppServices(
             auth: services.auth,
             book: services.book,
+            bookDocument: services.bookDocument,
             user: services.user,
             room: MockRoomService(rooms: rooms, participants: participants),
             review: services.review

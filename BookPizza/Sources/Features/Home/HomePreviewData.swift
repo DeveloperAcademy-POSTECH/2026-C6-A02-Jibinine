@@ -112,7 +112,8 @@ enum HomePreviewData {
         }
         let services = AppServices.makeMock(isSignedIn: true)
         return AppServices(
-            auth: services.auth, book: services.book, user: services.user,
+            auth: services.auth, book: services.book, bookDocument: services.bookDocument,
+            user: services.user,
             room: MockRoomService(rooms: rooms, participants: participants), review: services.review
         )
     }
