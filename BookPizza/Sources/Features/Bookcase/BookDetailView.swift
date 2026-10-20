@@ -14,7 +14,7 @@ struct BookDetailView: View {
     let isWishlistUpdating: Bool
     let onToggleWishlist: () -> Void
     let onStartExchangeReading: () -> Void
-    let onShowAllReviews: () -> Void
+    let onShowAllReviews: ([BookDetailViewModel.ReviewItem]) -> Void
 
     /// 실제 표지 URL과 Preview 에셋을 분리한 상세 화면 입력 구성
     init(
@@ -24,7 +24,7 @@ struct BookDetailView: View {
         isWishlistUpdating: Bool,
         onToggleWishlist: @escaping () -> Void,
         onStartExchangeReading: @escaping () -> Void,
-        onShowAllReviews: @escaping () -> Void
+        onShowAllReviews: @escaping ([BookDetailViewModel.ReviewItem]) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
@@ -58,7 +58,9 @@ struct BookDetailView: View {
                     onRetry: {
                         await viewModel.retryLoading()
                     },
-                    onShowAllReviews: onShowAllReviews
+                    onShowAllReviews: {
+                        onShowAllReviews(viewModel.reviewItems)
+                    }
                 )
             }
             .padding(.horizontal, Layout.horizontalPadding)
@@ -102,7 +104,7 @@ private extension BookDetailView {
             isWishlistUpdating: false,
             onToggleWishlist: { isWishlisted.toggle() },
             onStartExchangeReading: {},
-            onShowAllReviews: {}
+            onShowAllReviews: { _ in }
         )
     }
 }

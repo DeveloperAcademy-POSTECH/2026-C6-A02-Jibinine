@@ -28,7 +28,14 @@ struct MainTabView: View {
 
             Tab(value: AppTab.bookcase) {
                 NavigationStack {
-                    BookcaseView()
+                    if let currentUser = session.currentUser {
+                        BookcaseView(
+                            userID: currentUser.id,
+                            services: session.services
+                        )
+                    } else {
+                        ProgressView()
+                    }
                 }
             } label: {
                 tabLabel(.bookcase)

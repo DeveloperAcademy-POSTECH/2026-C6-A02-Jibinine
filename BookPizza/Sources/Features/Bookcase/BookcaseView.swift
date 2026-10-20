@@ -12,35 +12,47 @@ struct BookcaseView: View {
     @State private var viewModel: BookcaseViewModel
     /// 책장 화면의 단일 카드 선택 상태
     @State private var selectedBookID: Book.ID?
+    /// 상세 시트 종료 후 표시할 리뷰 전체보기 정보
+    @State private var reviewListPresentation: ReviewListPresentation?
+    /// 상세 시트가 닫히는 동안 보관하는 리뷰 전체보기 정보
+    @State private var pendingReviewListPresentation: ReviewListPresentation?
+    /// 책 선택 상태로 시작할 방 생성 흐름의 대상 책
+    @State private var roomCreationBook: Book?
+    /// 상세 시트가 닫히는 동안 보관하는 방 생성 대상 책
+    @State private var pendingRoomCreationBook: Book?
 
     private let userID: AppUser.ID
     private let services: AppServices
+    private let coverAssetNames: [Book.ID: String]
 
-    /// 인증 연결 전 화면 개발용 Mock ViewModel 구성
-    init() {
-        let services = AppServices.mock
-        let userID = AppUser.mock.id
-
-        self.services = services
-        self.userID = userID
-        _viewModel = State(
-            initialValue: BookcaseViewModel(
+    /// 인증된 사용자와 앱 서비스를 전달받아 실제 책장 ViewModel을 구성
+    init(
+        userID: AppUser.ID,
+        services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:]
+    ) {
+        self.init(
+            viewModel: BookcaseViewModel(
                 userID: userID,
                 bookService: services.book,
                 userService: services.user
-            )
+            ),
+            userID: userID,
+            services: services,
+            coverAssetNames: coverAssetNames
         )
-        _selectedBookID = State(initialValue: nil)
     }
 
     /// 인증 연결 이후 실제 사용자 ViewModel 주입 경계
     init(
         viewModel: BookcaseViewModel,
         userID: AppUser.ID,
-        services: AppServices
+        services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:]
     ) {
         self.userID = userID
         self.services = services
+        self.coverAssetNames = coverAssetNames
         _viewModel = State(initialValue: viewModel)
         _selectedBookID = State(initialValue: nil)
     }
@@ -76,7 +88,10 @@ struct BookcaseView: View {
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
         }
-        .fullScreenCover(isPresented: isBookDetailPresented) {
+        .fullScreenCover(
+            isPresented: isBookDetailPresented,
+            onDismiss: presentPendingDetailDestinationIfNeeded
+        ) {
             bookDetailPresentation
                 .overlay(alignment: .bottom) {
                     feedbackOverlay
@@ -86,6 +101,31 @@ struct BookcaseView: View {
                     value: viewModel.feedback?.id
                 )
                 .presentationBackground(.clear)
+        }
+        .fullScreenCover(item: $reviewListPresentation) { presentation in
+            NavigationStack {
+                BookReviewListView(reviewItems: presentation.reviewItems)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(action: dismissReviewList) {
+                                Image(systemName: "chevron.left")
+                            }
+                            .accessibilityLabel("책장으로 돌아가기")
+                        }
+                    }
+            }
+        }
+        .fullScreenCover(item: $roomCreationBook) { book in
+            RoomCreationFlowView(
+                userID: userID,
+                services: services,
+                initialBook: book,
+                bookSelectionPolicy: .locked,
+                onDismiss: dismissRoomCreation,
+                onEnterRoom: { _ in
+                    dismissRoomCreation()
+                }
+            )
         }
     }
 }
@@ -176,7 +216,7 @@ private extension BookcaseView {
             ForEach(viewModel.books) { book in
                 BookCardView(
                     book: book,
-                    coverAssetName: Book.mockCoverAssetNames[book.id],
+                    coverAssetName: coverAssetNames[book.id],
                     isSelected: selectedBookID == book.id,
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
@@ -239,6 +279,7 @@ private extension BookcaseView {
                 initialBookID: book.id,
                 userID: userID,
                 services: services,
+                coverAssetNames: coverAssetNames,
                 isWishlisted: { pageBook in
                     viewModel.isWishlisted(pageBook)
                 },
@@ -250,8 +291,15 @@ private extension BookcaseView {
                         await viewModel.toggleWishlist(for: pageBook)
                     }
                 },
-                onStartExchangeReading: { _ in },
-                onShowAllReviews: { _ in },
+                onStartExchangeReading: { pageBook in
+                    prepareRoomCreation(for: pageBook)
+                },
+                onShowAllReviews: { pageBook, reviewItems in
+                    prepareReviewListPresentation(
+                        for: pageBook,
+                        reviewItems: reviewItems
+                    )
+                },
                 onVisibleBookChange: { bookID in
                     selectedBookID = bookID
                 },
@@ -265,6 +313,55 @@ private extension BookcaseView {
         withAnimation(.easeInOut) {
             selectedBookID = nil
         }
+    }
+
+    /// 현재 상세 데이터를 보관한 뒤 상세 시트 닫기 시작
+    func prepareReviewListPresentation(
+        for book: Book,
+        reviewItems: [BookDetailViewModel.ReviewItem]
+    ) {
+        pendingReviewListPresentation = ReviewListPresentation(
+            bookID: book.id,
+            reviewItems: reviewItems
+        )
+        clearSelection()
+    }
+
+    /// 상세 시트 종료가 완료된 뒤 대기 중인 다음 화면 표시
+    func presentPendingDetailDestinationIfNeeded() {
+        if let pendingReviewListPresentation {
+            self.pendingReviewListPresentation = nil
+            reviewListPresentation = pendingReviewListPresentation
+            return
+        }
+
+        guard let pendingRoomCreationBook else { return }
+
+        self.pendingRoomCreationBook = nil
+        roomCreationBook = pendingRoomCreationBook
+    }
+
+    /// 리뷰 전체보기를 닫고 책장으로 복귀
+    func dismissReviewList() {
+        reviewListPresentation = nil
+    }
+
+    /// 선택한 책을 보관한 뒤 상세 시트 닫기 시작
+    func prepareRoomCreation(for book: Book) {
+        pendingRoomCreationBook = book
+        clearSelection()
+    }
+
+    /// 방 생성 흐름을 닫고 책장으로 복귀
+    func dismissRoomCreation() {
+        roomCreationBook = nil
+    }
+
+    struct ReviewListPresentation: Identifiable {
+        let bookID: Book.ID
+        let reviewItems: [BookDetailViewModel.ReviewItem]
+
+        var id: Book.ID { bookID }
     }
 
     enum Layout {
@@ -286,6 +383,10 @@ private extension BookcaseView {
 
 #Preview {
     NavigationStack {
-        BookcaseView()
+        BookcaseView(
+            userID: AppUser.mock.id,
+            services: .mock,
+            coverAssetNames: Book.mockCoverAssetNames
+        )
     }
 }
