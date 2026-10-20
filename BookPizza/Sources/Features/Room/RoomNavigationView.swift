@@ -25,19 +25,27 @@ struct RoomNavigationView: View {
     /// 처음 목록을 다 불러오기 전에는 빈 상태 대신 로딩을 보여준다
     @State private var hasLoadedRooms = false
     @State private var showsLoadError = false
+    /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
+    @State private var detailRefreshID = UUID()
     /// 부모 탭이 다시 그려져도 같은 Service(Mock actor 포함)를 유지
     @State private var services: AppServices
 
     private let userId: String
     private let detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)?
     private let coverAssetNameForBook: (String) -> String?
-    private let onReadBook: (String) -> Void
     private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
+        /// 책 읽기 (ReadingDestinationView)
+        case reading(roomId: String)
+
+        var isReading: Bool {
+            if case .reading = self { return true }
+            return false
+        }
     }
 
     init(
@@ -46,7 +54,6 @@ struct RoomNavigationView: View {
         services: AppServices,
         detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)? = nil,
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onReadBook: @escaping (String) -> Void = { _ in },
         onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
@@ -56,7 +63,6 @@ struct RoomNavigationView: View {
         _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onReadBook = onReadBook
         self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
@@ -82,7 +88,7 @@ struct RoomNavigationView: View {
             RoomListView(
                 viewModel: listViewModel,
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
-                onReadBook: onReadBook,
+                onReadBook: openReading,
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true }
             )
@@ -97,10 +103,19 @@ struct RoomNavigationView: View {
                 switch route {
                 case let .detail(roomId):
                     detailDestination(roomId: roomId)
+                case let .reading(roomId):
+                    ReadingDestinationView(roomId: roomId, userId: userId, services: services)
                 }
             }
         }
         .id(navigationSessionID)
+        // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
+        .onChange(of: path) { oldPath, newPath in
+            if oldPath.last?.isReading == true, newPath.last?.isReading != true {
+                detailRefreshID = UUID()
+                refreshRequestID = UUID()
+            }
+        }
         // 방 만들기 → 토핑 선택 → 초대코드. 모달이 닫힌 뒤 방 상세로 이동 (홈과 같은 흐름)
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
             RoomCreationFlowView(
@@ -144,7 +159,7 @@ struct RoomNavigationView: View {
                 loader: loader,
                 coverAssetNameForBook: coverAssetNameForBook,
                 onDetailLoaded: { listViewModel.applyDetail($0) },
-                onReadBook: onReadBook,
+                onReadBook: openReading,
                 onWriteReview: onWriteReview,
                 onOpenAllDiscussions: onOpenAllDiscussions,
                 onOpenDiscussion: onOpenDiscussion,
@@ -153,14 +168,14 @@ struct RoomNavigationView: View {
                 onRoomLeft: handleRoomLeft,
                 backButtonTitle: "목록으로 돌아가기"
             )
-            .id(roomId)
+            .id("\(roomId)#\(detailRefreshID)")
             .toolbar(.hidden, for: .tabBar)
         } else if let sourceDetail = detailForRoom?(roomId), sourceDetail.id == roomId {
             let detail = listViewModel.applyingSavedChanges(to: sourceDetail)
             RoomDetailView(
                 viewModel: RoomDetailViewModel(detail: detail),
                 coverAssetName: coverAssetNameForBook(detail.bookId),
-                onReadBook: onReadBook,
+                onReadBook: openReading,
                 onWriteReview: onWriteReview,
                 onOpenAllDiscussions: onOpenAllDiscussions,
                 onOpenDiscussion: onOpenDiscussion,
@@ -188,6 +203,10 @@ struct RoomNavigationView: View {
             .toolbar(.visible, for: .navigationBar)
             .toolbar(.hidden, for: .tabBar)
         }
+    }
+
+    private func openReading(_ roomId: String) {
+        path.append(.reading(roomId: roomId))
     }
 
     private func loadRooms() async {
