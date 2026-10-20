@@ -21,10 +21,12 @@ struct HomeRoomDestinationView: View {
     let onRoomNameChanged: (String, String) -> Void
     let onCharacterChanged: (String, String, RoomCardCharacter) -> Void
     let onRoomLeft: (String) -> Void
+    /// 불러오기 화면의 돌아가기 버튼 문구 (교환독서 탭에서는 "목록으로 돌아가기")
+    let backButtonTitle: String
 
     init(
         roomId: String,
-        loader: HomeRoomLoader,
+        loader: RoomDetailLoader,
         coverAssetNameForBook: @escaping (String) -> String?,
         onDetailLoaded: @escaping (RoomDetailDisplayData) -> Void,
         onReadBook: @escaping (String) -> Void,
@@ -33,7 +35,8 @@ struct HomeRoomDestinationView: View {
         onOpenDiscussion: @escaping (String, Int) -> Void,
         onRoomNameChanged: @escaping (String, String) -> Void,
         onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void,
-        onRoomLeft: @escaping (String) -> Void
+        onRoomLeft: @escaping (String) -> Void,
+        backButtonTitle: String = "홈으로 돌아가기"
     ) {
         _viewModel = State(initialValue: HomeRoomDestinationViewModel(roomId: roomId, loader: loader))
         self.coverAssetNameForBook = coverAssetNameForBook
@@ -45,6 +48,7 @@ struct HomeRoomDestinationView: View {
         self.onRoomNameChanged = onRoomNameChanged
         self.onCharacterChanged = onCharacterChanged
         self.onRoomLeft = onRoomLeft
+        self.backButtonTitle = backButtonTitle
     }
 
     var body: some View {
@@ -86,7 +90,7 @@ struct HomeRoomDestinationView: View {
                 Text("방 정보를 불러오는 중이에요.")
                     .font(Font.Pretendard.body)
             }
-            Button("홈으로 돌아가기") { dismiss() }
+            Button(backButtonTitle) { dismiss() }
                 .font(Font.Pretendard.headline)
         }
         .foregroundStyle(Color.textSecondary)

@@ -19,9 +19,9 @@ final class HomeRoomDestinationViewModel {
     private(set) var loadState: LoadState = .idle
     private(set) var detailViewModel: RoomDetailViewModel?
     let roomId: String
-    private let loader: HomeRoomLoader
+    private let loader: RoomDetailLoader
 
-    init(roomId: String, loader: HomeRoomLoader) {
+    init(roomId: String, loader: RoomDetailLoader) {
         self.roomId = roomId
         self.loader = loader
     }

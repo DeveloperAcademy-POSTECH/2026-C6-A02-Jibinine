@@ -1,5 +1,5 @@
 //
-//  HomeRoomLoader.swift
+//  RoomDetailLoader.swift
 //  BookPizza
 //
 //  Created by JISEOK SONG on 10/19/26.
@@ -9,7 +9,7 @@ import Foundation
 
 /// 주입받은 서비스 결과를 기존 방 상세의 표시 정보로 조합한다.
 /// 홈에서는 Mock으로 사용하고, 실제 서비스 주입은 팀의 Firebase 연결 단계에서 진행한다.
-nonisolated struct HomeRoomLoader: Sendable {
+nonisolated struct RoomDetailLoader: Sendable {
     let userId: String
     let roomService: any RoomService
     let bookService: any BookService
@@ -76,7 +76,7 @@ nonisolated struct HomeRoomLoader: Sendable {
                 throw CancellationError()
             } catch {
                 #if DEBUG
-                print("[HomeRoomLoader] 방 \(room.id)를 불러오지 못함: \(error)")
+                print("[RoomDetailLoader] 방 \(room.id)를 불러오지 못함: \(error)")
                 #endif
             }
         }

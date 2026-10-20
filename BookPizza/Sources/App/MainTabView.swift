@@ -30,7 +30,6 @@ struct MainTabView: View {
 
             Tab(value: AppTab.exchange) {
                 if let currentUser = session.currentUser {
-                    // TODO: Step 2에서 방 목록 조회·상세 연결
                     RoomNavigationView(
                         listViewModel: RoomListViewModel(),
                         userId: currentUser.id,

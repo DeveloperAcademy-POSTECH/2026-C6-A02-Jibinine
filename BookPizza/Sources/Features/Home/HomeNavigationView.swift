@@ -57,8 +57,8 @@ struct HomeNavigationView: View {
         self.onOpenDiscussion = onOpenDiscussion
     }
 
-    private var loader: HomeRoomLoader {
-        HomeRoomLoader(
+    private var loader: RoomDetailLoader {
+        RoomDetailLoader(
             userId: userId, roomService: services.room, bookService: services.book,
             userService: services.user, reviewService: services.review
         )

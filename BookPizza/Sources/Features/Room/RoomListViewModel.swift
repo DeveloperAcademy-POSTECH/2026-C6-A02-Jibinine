@@ -43,8 +43,32 @@ final class RoomListViewModel {
         self.cards = cards
     }
 
-    // TODO: 로그인 사용자·Service 연결 후 조회한 방 정보를 표시 데이터로 변환해 전달한다.
-    // TODO: Service 연결 전에 방 생성 즉시 reading으로 시작하고 참여 인원과 관계없이 읽을 수 있도록 공용 데이터 정책을 맞춘다.
+    /// 내 방 전체를 다시 불러와 교체한다 (fetchRooms 순서: 시작일 최신순)
+    func reloadRooms(using loader: RoomDetailLoader) async throws {
+        let details = try await loader.loadRooms()
+        try Task.checkCancellation()
+        updateCards(details.map { detail in
+            RoomCardDisplayData(
+                detail: detail,
+                hasUnreadNotifications: cards.first(where: { $0.id == detail.id })?.hasUnreadNotifications ?? false
+            )
+        })
+    }
+
+    /// 상세에서 새로 불러온 정보를 카드에 반영한다. 목록에 없으면(방금 만들거나 참여한 방) 맨 앞에 추가
+    func applyDetail(_ detail: RoomDetailDisplayData) {
+        let index = cards.firstIndex(where: { $0.id == detail.id })
+        let card = RoomCardDisplayData(
+            detail: detail,
+            hasUnreadNotifications: index.map { cards[$0].hasUnreadNotifications } ?? false
+        )
+        if let index {
+            cards[index] = card
+        } else {
+            cards.insert(card, at: 0)
+        }
+    }
+
     func updateCards(_ cards: [RoomCardDisplayData]) {
         self.cards = cards
         savedRoomNames = [:]
