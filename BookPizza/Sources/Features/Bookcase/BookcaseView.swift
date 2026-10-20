@@ -23,11 +23,13 @@ struct BookcaseView: View {
 
     private let userID: AppUser.ID
     private let services: AppServices
+    private let coverAssetNames: [Book.ID: String]
 
     /// 인증된 사용자와 앱 서비스를 전달받아 실제 책장 ViewModel을 구성
     init(
         userID: AppUser.ID,
-        services: AppServices
+        services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:]
     ) {
         self.init(
             viewModel: BookcaseViewModel(
@@ -36,7 +38,8 @@ struct BookcaseView: View {
                 userService: services.user
             ),
             userID: userID,
-            services: services
+            services: services,
+            coverAssetNames: coverAssetNames
         )
     }
 
@@ -44,10 +47,12 @@ struct BookcaseView: View {
     init(
         viewModel: BookcaseViewModel,
         userID: AppUser.ID,
-        services: AppServices
+        services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:]
     ) {
         self.userID = userID
         self.services = services
+        self.coverAssetNames = coverAssetNames
         _viewModel = State(initialValue: viewModel)
         _selectedBookID = State(initialValue: nil)
     }
@@ -211,7 +216,7 @@ private extension BookcaseView {
             ForEach(viewModel.books) { book in
                 BookCardView(
                     book: book,
-                    coverAssetName: Book.mockCoverAssetNames[book.id],
+                    coverAssetName: coverAssetNames[book.id],
                     isSelected: selectedBookID == book.id,
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
@@ -274,6 +279,7 @@ private extension BookcaseView {
                 initialBookID: book.id,
                 userID: userID,
                 services: services,
+                coverAssetNames: coverAssetNames,
                 isWishlisted: { pageBook in
                     viewModel.isWishlisted(pageBook)
                 },
@@ -379,7 +385,8 @@ private extension BookcaseView {
     NavigationStack {
         BookcaseView(
             userID: AppUser.mock.id,
-            services: .mock
+            services: .mock,
+            coverAssetNames: Book.mockCoverAssetNames
         )
     }
 }

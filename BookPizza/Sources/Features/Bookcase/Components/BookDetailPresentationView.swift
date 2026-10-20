@@ -11,6 +11,7 @@ struct BookDetailPresentationView: View {
     let initialBookID: Book.ID
     let userID: AppUser.ID
     let services: AppServices
+    let coverAssetNames: [Book.ID: String]
     let isWishlisted: (Book) -> Bool
     let isWishlistUpdating: (Book) -> Bool
     let onToggleWishlist: (Book) -> Void
@@ -31,6 +32,7 @@ struct BookDetailPresentationView: View {
         initialBookID: Book.ID,
         userID: AppUser.ID,
         services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
         isWishlistUpdating: @escaping (Book) -> Bool,
         onToggleWishlist: @escaping (Book) -> Void,
@@ -43,6 +45,7 @@ struct BookDetailPresentationView: View {
         self.initialBookID = initialBookID
         self.userID = userID
         self.services = services
+        self.coverAssetNames = coverAssetNames
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
         self.onToggleWishlist = onToggleWishlist
@@ -59,6 +62,7 @@ struct BookDetailPresentationView: View {
         initialBookID: Book.ID,
         userID: AppUser.ID,
         services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
         isWishlistUpdating: @escaping (Book) -> Bool,
         onToggleWishlist: @escaping (Book) -> Void,
@@ -72,6 +76,7 @@ struct BookDetailPresentationView: View {
             initialBookID: initialBookID,
             userID: userID,
             services: services,
+            coverAssetNames: coverAssetNames,
             isWishlisted: isWishlisted,
             isWishlistUpdating: isWishlistUpdating,
             onToggleWishlist: onToggleWishlist,
@@ -218,7 +223,7 @@ private extension BookDetailPresentationView {
                     userService: services.user,
                     completedReadingCount: nil
                 ),
-                coverAssetName: Book.mockCoverAssetNames[book.id],
+                coverAssetName: coverAssetNames[book.id],
                 isWishlisted: isWishlisted(book),
                 isWishlistUpdating: isWishlistUpdating(book),
                 onToggleWishlist: {
@@ -338,6 +343,7 @@ private extension BookDetailPresentationView {
         initialBookID: Book.mocks[1].id,
         userID: AppUser.mock.id,
         services: .mock,
+        coverAssetNames: Book.mockCoverAssetNames,
         isWishlisted: { _ in false },
         isWishlistUpdating: { _ in false },
         onToggleWishlist: { _ in },
