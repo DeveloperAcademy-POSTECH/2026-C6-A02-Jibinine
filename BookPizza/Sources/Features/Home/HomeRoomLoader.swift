@@ -1,0 +1,77 @@
+//
+//  HomeRoomLoader.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 10/19/26.
+//
+
+import Foundation
+
+/// 주입받은 서비스 결과를 기존 방 상세의 표시 정보로 조합한다.
+/// 홈에서는 Mock으로 사용하고, 실제 서비스 주입은 팀의 Firebase 연결 단계에서 진행한다.
+nonisolated struct HomeRoomLoader: Sendable {
+    let userId: String
+    let roomService: any RoomService
+    let bookService: any BookService
+    let userService: any UserService
+    let reviewService: any ReviewService
+
+    func loadDetail(roomId: String) async throws -> RoomDetailDisplayData {
+        let room = try await roomService.fetchRoom(id: roomId)
+        guard room.id == roomId else { throw ServiceError.notFound }
+
+        async let bookResult = bookService.fetchBook(id: room.bookId)
+        async let membersResult = roomService.fetchParticipants(roomId: roomId)
+        async let reviewsResult = reviewService.fetchReviews(bookId: room.bookId)
+        let (book, members, reviews) = try await (bookResult, membersResult, reviewsResult)
+        let participants = members.filter { $0.roomId == roomId }.sorted {
+            $0.joinedAt == $1.joinedAt ? $0.userId < $1.userId : $0.joinedAt < $1.joinedAt
+        }
+        guard let me = participants.first(where: { $0.userId == userId }) else {
+            throw ServiceError.notFound
+        }
+        let users = try await userService.fetchUsers(ids: participants.map(\.userId))
+        let usersById = Dictionary(uniqueKeysWithValues: users.map { ($0.id, $0) })
+        try Task.checkCancellation()
+
+        return RoomDetailDisplayData(
+            id: room.id,
+            name: room.name,
+            inviteCode: room.code,
+            startDate: room.startDate,
+            // 공용 Service는 아직 waiting으로 생성한다. 저장값은 건드리지 않고 화면에서는 즉시 읽을 수 있게 표시한다.
+            // TODO: 공용 방 생성 정책이 reading으로 정리되면 이 호환 처리를 제거한다.
+            status: room.status == .finished ? .finished : .reading,
+            endDate: room.endDate,
+            bookId: book.id,
+            bookTitle: book.title,
+            bookSubtitle: "\(book.author) · \(book.publisher) · \(book.publishedYear)",
+            coverImageURL: book.coverImageURL.flatMap(URL.init(string:)),
+            pageCount: book.pageCount,
+            members: participants.map { participant in
+                RoomDetailDisplayData.Member(
+                    id: participant.id,
+                    userId: participant.userId,
+                    nickname: usersById[participant.userId]?.nickname ?? "알 수 없는 사용자",
+                    character: RoomCardCharacter(participantColor: participant.color),
+                    currentPage: participant.currentPage,
+                    finishedAt: participant.finishedAt
+                )
+            },
+            myMemberId: me.id,
+            reviews: reviews,
+            // TODO: 대화의 장 공용 조회가 연결되면 해당 방의 표시 데이터를 전달한다.
+            discussions: []
+        )
+    }
+
+    /// 생성 완료 화면을 X로 닫아도 새 방을 홈에 반영한다. 기존 방의 최근 독서 순서는 바꾸지 않는다.
+    func loadNewRooms(excluding roomIds: Set<String>) async throws -> [RoomDetailDisplayData] {
+        let rooms = try await roomService.fetchRooms(userId: userId)
+        var details: [RoomDetailDisplayData] = []
+        for room in rooms where !roomIds.contains(room.id) {
+            details.append(try await loadDetail(roomId: room.id))
+        }
+        return details
+    }
+}
