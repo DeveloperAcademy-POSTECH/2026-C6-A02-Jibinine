@@ -28,14 +28,20 @@ struct RoomCreationBookPickerView: View {
                     .foregroundStyle(Color.textPrimary)
 
                 Spacer()
-                searchModeButton
+                if viewModel.bookSelectionPolicy == .editable {
+                    searchModeButton
+                }
             }
 
-            switch viewModel.selectionMode {
-            case .wishlist:
-                wishlistSelectionContent
-            case .search:
-                searchSelectionContent
+            if viewModel.bookSelectionPolicy == .locked {
+                selectedBookRow
+            } else {
+                switch viewModel.selectionMode {
+                case .wishlist:
+                    wishlistSelectionContent
+                case .search:
+                    searchSelectionContent
+                }
             }
         }
     }
@@ -78,16 +84,18 @@ struct RoomCreationBookPickerView: View {
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
 
-                Button(action: viewModel.clearSelection) {
-                    Image("x")
-                        .renderingMode(.template)
-                        .scaledToFit()
-                        .foregroundStyle(.accent)
+                if viewModel.bookSelectionPolicy == .editable {
+                    Button(action: viewModel.clearSelection) {
+                        Image("x")
+                            .renderingMode(.template)
+                            .scaledToFit()
+                            .foregroundStyle(.accent)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.small)
+                    .accessibilityLabel("선택한 책 해제")
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.small)
-                .accessibilityLabel("선택한 책 해제")
             } else {
                 Text("아직 선택한 책이 없어요.")
                     .font(Font.Pretendard.body)
@@ -263,6 +271,20 @@ private extension RoomCreationBookPickerView {
         userID: AppUser.mock.id,
         services: .mock,
         selectionMode: .search
+    )
+
+    RoomCreationBookPickerView(
+        viewModel: viewModel,
+        coverAssetNames: Book.mockCoverAssetNames
+    )
+}
+
+#Preview("Locked") {
+    @Previewable @State var viewModel = RoomCreationViewModel(
+        userID: AppUser.mock.id,
+        services: .mock,
+        selectedBook: Book.mock,
+        bookSelectionPolicy: .locked
     )
 
     RoomCreationBookPickerView(

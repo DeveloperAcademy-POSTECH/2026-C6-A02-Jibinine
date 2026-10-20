@@ -10,6 +10,11 @@ import Observation
 @MainActor
 @Observable
 final class RoomCreationViewModel {
+    enum BookSelectionPolicy: Equatable {
+        case editable
+        case locked
+    }
+
     enum BookSelectionMode: Equatable {
         case wishlist
         case search
@@ -35,6 +40,7 @@ final class RoomCreationViewModel {
     private(set) var searchState: SearchState = .idle
 
     private(set) var roomName = ""
+    let bookSelectionPolicy: BookSelectionPolicy
     var selectionMode: BookSelectionMode = .wishlist
     private(set) var searchText = ""
     private(set) var searchField: BookSearchField = .title
@@ -61,6 +67,7 @@ final class RoomCreationViewModel {
         userService: any UserService,
         roomName: String = "",
         selectedBook: Book? = nil,
+        bookSelectionPolicy: BookSelectionPolicy = .editable,
         selectionMode: BookSelectionMode = .wishlist
     ) {
         self.userID = userID
@@ -68,7 +75,8 @@ final class RoomCreationViewModel {
         self.userService = userService
         self.roomName = String(roomName.prefix(Self.maximumRoomNameLength))
         self.selectedBook = selectedBook
-        self.selectionMode = selectionMode
+        self.bookSelectionPolicy = bookSelectionPolicy
+        self.selectionMode = bookSelectionPolicy == .locked ? .wishlist : selectionMode
     }
 
     /// AppServices의 Mock 또는 Firestore 구현체 단위 주입
@@ -77,6 +85,7 @@ final class RoomCreationViewModel {
         services: AppServices,
         roomName: String = "",
         selectedBook: Book? = nil,
+        bookSelectionPolicy: BookSelectionPolicy = .editable,
         selectionMode: BookSelectionMode = .wishlist
     ) {
         self.init(
@@ -85,6 +94,7 @@ final class RoomCreationViewModel {
             userService: services.user,
             roomName: roomName,
             selectedBook: selectedBook,
+            bookSelectionPolicy: bookSelectionPolicy,
             selectionMode: selectionMode
         )
     }
@@ -96,12 +106,14 @@ final class RoomCreationViewModel {
 
     /// 로그인 사용자의 위시리스트 ID를 실제 책 정보로 변환
     func loadIfNeeded() async {
+        guard bookSelectionPolicy == .editable else { return }
         guard loadState == .idle else { return }
         await loadWishlist()
     }
 
     /// 위시리스트 조회 실패 이후 재시도
     func retryLoading() async {
+        guard bookSelectionPolicy == .editable else { return }
         await loadWishlist()
     }
 
@@ -127,15 +139,18 @@ final class RoomCreationViewModel {
 
     /// 카드 재선택 시 해제를 포함한 단일 책 선택
     func toggleSelection(_ book: Book) {
+        guard bookSelectionPolicy == .editable else { return }
         selectedBook = selectedBook?.id == book.id ? nil : book
     }
 
     func clearSelection() {
+        guard bookSelectionPolicy == .editable else { return }
         selectedBook = nil
     }
 
     /// 검색 화면 전환과 이전 검색 상태 초기화
     func setSearchPresented(_ isPresented: Bool) {
+        guard bookSelectionPolicy == .editable else { return }
         selectionMode = isPresented ? .search : .wishlist
 
         guard !isPresented else { return }
@@ -144,6 +159,7 @@ final class RoomCreationViewModel {
 
     /// 연속 입력에 따른 서버 요청 감소용 검색 예약
     func updateSearchText(_ text: String) {
+        guard bookSelectionPolicy == .editable else { return }
         searchText = text
 
         guard hasSearchKeyword else {
@@ -158,6 +174,7 @@ final class RoomCreationViewModel {
 
     /// 검색 기준 변경 후 현재 검색어 즉시 재검색
     func selectSearchField(_ field: BookSearchField) {
+        guard bookSelectionPolicy == .editable else { return }
         guard searchField != field else { return }
         searchField = field
         guard hasSearchKeyword else { return }
@@ -165,6 +182,7 @@ final class RoomCreationViewModel {
     }
 
     func retrySearch() {
+        guard bookSelectionPolicy == .editable else { return }
         guard hasSearchKeyword else { return }
         scheduleSearch(delay: .zero)
     }

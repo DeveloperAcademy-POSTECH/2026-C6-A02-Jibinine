@@ -20,6 +20,7 @@ struct RoomCreationFlowView: View {
         userID: AppUser.ID,
         services: AppServices,
         initialBook: Book? = nil,
+        bookSelectionPolicy: RoomCreationViewModel.BookSelectionPolicy = .editable,
         coverAssetNames: [Book.ID: String] = [:],
         onDismiss: @escaping () -> Void,
         onEnterRoom: @escaping (Room) -> Void
@@ -33,7 +34,8 @@ struct RoomCreationFlowView: View {
             initialValue: RoomCreationViewModel(
                 userID: userID,
                 services: services,
-                selectedBook: initialBook
+                selectedBook: initialBook,
+                bookSelectionPolicy: bookSelectionPolicy
             )
         )
     }
