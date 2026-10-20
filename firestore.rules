@@ -148,7 +148,9 @@ service cloud.firestore {
           && data.fontSize is number && data.fontSize >= 12 && data.fontSize <= 36
           && data.createdAt is timestamp && data.updatedAt is timestamp;
       }
-      allow read: if isMemberOf(resource.data.roomId);
+      // get: 트랜잭션이 "아직 없는 문서"인지 확인할 때(resource == null)도 허용 (없는 문서라 알려지는 정보 없음)
+      allow get: if isSignedIn() && (resource == null || isMemberOf(resource.data.roomId));
+      allow list: if isMemberOf(resource.data.roomId);
       allow create: if isMemberOf(request.resource.data.roomId)
         && valid(request.resource.data)
         && request.resource.data.authorId == request.auth.uid
@@ -195,7 +197,9 @@ service cloud.firestore {
         return resource.data.authorId == request.auth.uid;
       }
 
-      allow read: if isMemberOf(resource.data.roomId);
+      // get: 트랜잭션이 "아직 없는 문서"인지 확인할 때(resource == null)도 허용 (없는 문서라 알려지는 정보 없음)
+      allow get: if isSignedIn() && (resource == null || isMemberOf(resource.data.roomId));
+      allow list: if isMemberOf(resource.data.roomId);
       allow create: if isMemberOf(request.resource.data.roomId)
         && validDiscussion(request.resource.data)
         && request.resource.data.authorId == request.auth.uid
@@ -242,7 +246,9 @@ service cloud.firestore {
         return /databases/$(database)/documents/discussions/$(discussionId);
       }
 
-      allow read: if isMemberOf(resource.data.roomId);
+      // get: 트랜잭션이 "아직 없는 문서"인지 확인할 때(resource == null)도 허용 (없는 문서라 알려지는 정보 없음)
+      allow get: if isSignedIn() && (resource == null || isMemberOf(resource.data.roomId));
+      allow list: if isMemberOf(resource.data.roomId);
       allow create: if isMemberOf(request.resource.data.roomId)
         && request.resource.data.keys().hasAll(['id', 'discussionId', 'roomId', 'authorId', 'text', 'createdAt'])
         && request.resource.data.keys().hasOnly(['id', 'discussionId', 'roomId', 'authorId', 'text', 'createdAt'])
