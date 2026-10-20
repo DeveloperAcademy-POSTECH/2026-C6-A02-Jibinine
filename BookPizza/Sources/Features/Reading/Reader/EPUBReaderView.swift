@@ -6,6 +6,7 @@
 import SwiftUI
 import UIKit
 
+/// SwiftUI의 페이지 상태와 UIKit의 책장 넘김 컨트롤러를 연결한다.
 struct EPUBReaderView: UIViewControllerRepresentable {
     let document: EPUBReadingDocument
     @Binding var currentPageIndex: Int
@@ -23,6 +24,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
                 document.pageController(at: index, annotations: annotations)
             }
         )
+        // 손으로 넘김을 완료한 쪽수를 ReadingView의 participant.currentPage까지 돌려보낸다.
         controller.onPageTurn = { [weak coordinator = context.coordinator] index in
             coordinator?.parent.currentPageIndex = index
         }

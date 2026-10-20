@@ -2,6 +2,7 @@ import AVFAudio
 import Combine
 import UIKit
 
+/// 마이크 권한과 녹음 상태를 관리하고, 업로드 전의 임시 m4a 파일을 만든다.
 @MainActor
 final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
     @Published private(set) var isRequestingPermission = false
@@ -29,6 +30,7 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
             }.store(in: &notifications)
     }
 
+    /// 사용자가 시작을 누를 때만 권한을 요청한다. 취소 후 늦게 도착한 허용 응답은 무시한다.
     func start() async {
         guard !isRecording, !isRequestingPermission else { return }
         cancel()
@@ -74,6 +76,7 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
         }
     }
 
+    /// 녹음을 끝내고 recordedURL을 공개한다. 파일 삭제나 Firebase 업로드는 여기서 하지 않는다.
     func stop() {
         guard isRecording, let recorder else { return }
         duration = max(duration, recorder.currentTime)
@@ -86,6 +89,7 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
         recordedURL = recorder.url
     }
 
+    /// 권한 대기·녹음·타이머를 중단하고, 이 녹음기가 만든 임시 파일을 정리한다.
     func cancel() {
         requestID = UUID()
         isRequestingPermission = false

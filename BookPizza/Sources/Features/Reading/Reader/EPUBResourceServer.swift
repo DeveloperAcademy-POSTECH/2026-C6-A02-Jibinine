@@ -47,6 +47,7 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
         return components.url
     }
 
+    /// 책 내부의 파일만 읽는 WebView를 만든다. 본문 스크롤 대신 페이지 분할 코드로 이동한다.
     func makeWebView(layout: EPUBLayoutProfile) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
@@ -71,6 +72,8 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
         return webView
     }
 
+    // book-epub:// 요청을 받으면 Readium에서 해당 HTML·CSS·이미지 데이터를 찾아 전달한다.
+    // 이름은 Server지만 별도의 인터넷 서버를 띄우는 것은 아니다.
     func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
         let identifier = ObjectIdentifier(urlSchemeTask)
         tasks[identifier] = Task { @MainActor [weak self] in

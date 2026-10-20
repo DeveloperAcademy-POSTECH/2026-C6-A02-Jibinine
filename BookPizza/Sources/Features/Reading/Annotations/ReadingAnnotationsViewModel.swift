@@ -1,10 +1,21 @@
 import Combine
 import Foundation
 
+/// 방 안의 메모를 구독하고, 편집 중인 내용과 서버 내용을 합쳐 화면에 전달한다.
+/// 화면은 이 객체에 작업을 요청하고, 실제 Firebase 접근은 주입된 서비스가 처리한다.
 @MainActor
 final class ReadingAnnotationsViewModel: ObservableObject {
-    enum Tool { case read, text, draw, erase, image, audio }
+    enum Tool { case read, text, draw, erase, image, audio, discussion }
 
+    /// 실제 대화 생성 전의 위치 표시. 현재 독서 화면에서만 보관하며 서버에는 저장하지 않는다.
+    struct DiscussionMarker: Identifiable, Equatable {
+        let id = UUID()
+        let pageKey: String
+        let x: Double
+        let y: Double
+    }
+
+    // 현재 보이는 쪽의 메모와 도구·선택 상태. 값이 바뀌면 화면도 갱신된다.
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
@@ -15,15 +26,23 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var attachmentPlacement: AnnotationPlacement?
     @Published private(set) var playingAudioID: String?
     @Published private(set) var loadingAudioID: String?
+    @Published private(set) var discussionMarkers: [DiscussionMarker] = []
+    @Published private(set) var selectedDiscussionMarkerID: UUID?
+    @Published private(set) var showsDiscussionPlacementHint = false
 
     let roomID: String
     let bookID: String
     let userID: String
+    let discussions: ReadingDiscussionsViewModel?
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    var blocksPageTurning: Bool { areAnnotationsVisible && (tool != .read || selectedID != nil) }
+    // 메모를 끌거나 필기하는 손동작이 책 넘김으로 동시에 처리되지 않도록 한다.
+    var blocksPageTurning: Bool {
+        areAnnotationsVisible && (tool != .read || selectedID != nil || discussions?.selectedID != nil)
+    }
     var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
 
+    // service는 메모의 내용·위치, mediaService는 이미지·음성 파일을 담당한다.
     private let service: any AnnotationService
     private let mediaService: (any AnnotationMediaService)?
     private let audioPlayback = AnnotationAudioPlayback()
@@ -36,27 +55,38 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var colorSubscription: AnyCancellable?
     private var colorObservationID = UUID()
     private var observationID = UUID()
+    // remote는 서버에서 받은 값, drafts는 아직 전송 중이거나 편집 중인 내 변경이다.
+    // 서버 응답이 늦어도 drafts를 먼저 표시해 입력한 글자가 되돌아가지 않게 한다.
     private var remote: [String: Annotation] = [:]
     private var drafts: [String: Annotation] = [:]
     private var persisted: Set<String> = []
     private var newDrafts: Set<String> = []
     private var dirty: Set<String> = []
     private var deleted: Set<String> = []
+    // 메모마다 변경 번호와 저장 작업을 따로 둬, 연속 입력의 생성·수정·삭제 순서를 지킨다.
     private var revisions: [String: Int] = [:]
     private var workers: [String: Task<Void, Never>] = [:]
     private var editorCommit: (() -> Void)?
     private var drawingCommits: [ObjectIdentifier: () -> Void] = [:]
+    private var discussionHintTask: Task<Void, Never>?
+    private var discussionObservation: AnyCancellable?
 
     init(bookID: String, participant: Participant, service: any AnnotationService,
-         mediaService: (any AnnotationMediaService)? = nil) {
+         mediaService: (any AnnotationMediaService)? = nil,
+         discussions: ReadingDiscussionsViewModel? = nil) {
         self.bookID = bookID
         roomID = participant.roomId
         userID = participant.userId
         initialColor = participant.color
         self.service = service
         self.mediaService = mediaService
+        self.discussions = discussions
+        discussionObservation = discussions?.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+        }
     }
 
+    /// 현재 보이는 쪽이 바뀌면 이전 편집을 마무리하고 그 쪽의 실시간 구독으로 교체한다.
     func observe(_ newScope: AnnotationScope?) {
         guard newScope != scope || subscription == nil else { return }
         finishEditing()
@@ -65,6 +95,10 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         subscription = nil
         observationID = UUID()
         scope = newScope
+        if let selected = discussionMarkers.first(where: { $0.id == selectedDiscussionMarkerID }),
+           newScope?.pageKeys.contains(selected.pageKey) != true {
+            selectedDiscussionMarkerID = nil
+        }
         remote = [:]
         refresh()
         guard let newScope else { return }
@@ -92,6 +126,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func stopObserving() {
         finishEditing()
         stopAudio()
+        hideDiscussionPlacementHint()
         attachmentPlacement = nil
         subscription = nil
         observationID = UUID()
@@ -100,6 +135,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         // 전송 중인 쓰기는 취소하지 않는다. 완료 전에 취소하면 생성/삭제 순서가 꼬일 수 있다.
     }
 
+    /// 작성 당시 색보다 현재 참여자 색을 우선하므로, 색 변경이 기존 메모에도 반영된다.
     func displayColor(for annotation: Annotation) -> ParticipantColor {
         participantColors[annotation.authorId]
             ?? (annotation.authorId == userID ? color : annotation.color)
@@ -122,23 +158,84 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func setTool(_ value: Tool) {
         guard areAnnotationsVisible || value == .read else { return }
         finishEditing()
+        hideDiscussionPlacementHint()
+        selectedDiscussionMarkerID = nil
+        discussions?.close()
         if value == .audio { stopAudio() }
         tool = value
+        if value == .discussion {
+            showsDiscussionPlacementHint = true
+            discussionHintTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard !Task.isCancelled else { return }
+                self?.showsDiscussionPlacementHint = false
+                self?.discussionHintTask = nil
+            }
+        }
     }
 
+    /// 위치 표시를 다시 눌렀을 때만 그 원의 생성하기 말풍선을 연다.
+    func selectDiscussionMarker(_ id: UUID) {
+        guard areAnnotationsVisible, !usesDrawingCanvas,
+              let marker = discussionMarkers.first(where: { $0.id == id }),
+              scope?.pageKeys.contains(marker.pageKey) == true else { return }
+        finishEditing()
+        hideDiscussionPlacementHint()
+        tool = .discussion
+        selectedDiscussionMarkerID = id
+        discussions?.close()
+    }
+
+    func composeDiscussion(at id: UUID) {
+        guard areAnnotationsVisible, let marker = discussionMarkers.first(where: { $0.id == id }),
+              scope?.pageKeys.contains(marker.pageKey) == true else { return }
+        discussions?.beginCreating(markerID: id, pageKey: marker.pageKey, x: marker.x, y: marker.y)
+    }
+
+    func removeDiscussionMarker(_ id: UUID) {
+        discussionMarkers.removeAll { $0.id == id }
+        if selectedDiscussionMarkerID == id { selectedDiscussionMarkerID = nil }
+    }
+
+    func selectDiscussion(_ id: String) {
+        guard areAnnotationsVisible, !usesDrawingCanvas else { return }
+        finishEditing()
+        hideDiscussionPlacementHint()
+        selectedDiscussionMarkerID = nil
+        tool = .read
+        discussions?.select(id)
+    }
+
+    private func hideDiscussionPlacementHint() {
+        discussionHintTask?.cancel()
+        discussionHintTask = nil
+        showsDiscussionPlacementHint = false
+    }
+
+    /// 보기만 켜고 끈다. 메모를 삭제하거나 다른 참여자의 표시 상태를 바꾸지는 않는다.
     func toggleAnnotationsVisibility() {
         finishEditing()
         stopAudio()
         attachmentPlacement = nil
         inspectedAnnotation = nil
+        hideDiscussionPlacementHint()
+        selectedDiscussionMarkerID = nil
+        discussions?.close()
         tool = .read
         areAnnotationsVisible.toggle()
     }
 
+    /// 페이지를 누른 위치는 기준 페이지의 0~1 비율 좌표로 전달받는다.
     func tapPage(pageKey: String, x: Double, y: Double) {
         guard areAnnotationsVisible else { return }
         switch tool {
         case .text: create(pageKey: pageKey, x: x, y: y)
+        case .discussion:
+            guard scope?.pageKeys.contains(pageKey) == true, x.isFinite, y.isFinite else { return }
+            selectedDiscussionMarkerID = nil
+            discussions?.close()
+            discussionMarkers.append(DiscussionMarker(pageKey: pageKey,
+                                                      x: min(max(x, 0), 1), y: min(max(y, 0), 1)))
         case .image, .audio:
             finishEditing()
             stopAudio()
@@ -153,6 +250,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func dismissAttachmentPlacement() { attachmentPlacement = nil }
 
+    /// 파일 업로드 후, 파일 경로·페이지·위치를 담은 메모 저장을 요청한다.
+    /// true는 업로드 후 메모 저장을 예약했다는 뜻이며, 메모 서버 저장 실패는 별도로 표시된다.
     func saveAttachment(_ file: AnnotationMediaFile, at placement: AnnotationPlacement) async -> Bool {
         guard let mediaService, file.kind == placement.kind,
               placement.scope.roomId == roomID, placement.scope.bookId == bookID,
@@ -273,6 +372,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         drawingCommits[id] = nil
     }
 
+    /// 펜 한 획의 데이터와 고유 ID를 받는다. 캔버스 전체가 아닌 획 단위로 저장한다.
     @discardableResult
     func saveStroke(id: String, pageKey: String, data: Data) -> Bool {
         guard !data.isEmpty, data.count <= 512 * 1024 else {
@@ -301,6 +401,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         return true
     }
 
+    /// 펜 획 → 한글 조합 중인 텍스트 순서로 확정하고 선택을 해제한다. 빈 텍스트 상자는 제거한다.
     func finishEditing() {
         for commit in Array(drawingCommits.values) { commit() }
         guard selectedID != nil || editorCommit != nil else { return }
@@ -326,6 +427,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         changed(value, debounce: true)
     }
 
+    /// 드래그 중에는 화면만 갱신하고, 손을 놓을 때 persist=true로 최종 위치를 저장한다.
     func updateFrame(id: String, x: Double, y: Double, width: Double, height: Double,
                      persist: Bool) {
         guard var value = editable(id), !value.isDrawing,
@@ -371,6 +473,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     private func annotation(_ id: String) -> Annotation? { drafts[id] ?? remote[id] }
 
+    // 내 메모만 수정·삭제할 수 있게 확인한다. 서버의 접근 권한 검사는 보안 규칙에서도 필요하다.
     private func editable(_ id: String) -> Annotation? {
         guard let value = annotation(id), value.authorId == userID, !deleted.contains(id) else { return nil }
         return value
@@ -386,6 +489,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         startWorker(value.id, debounce: debounce)
     }
 
+    /// 서버 값에 내 초안을 덮어 합친 뒤, 삭제 예정인 메모와 현재 쪽 밖의 메모를 제외한다.
     private func refresh() {
         var values = remote
         values.merge(drafts) { _, local in local }

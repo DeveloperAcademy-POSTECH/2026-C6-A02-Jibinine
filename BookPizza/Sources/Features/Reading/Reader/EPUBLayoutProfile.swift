@@ -5,6 +5,8 @@ import Foundation
 struct EPUBLayoutProfile {
     static let shared = Self()
 
+    // 모든 기기에서 같은 위치에 필기가 붙도록 기준 페이지 크기를 고정한다.
+    // 세로·가로 전환 시 이 크기를 바꾸지 않고, 표시 배율과 한 화면의 쪽수만 바꾼다.
     let width: CGFloat = 600
     let height: CGFloat = 800
     let margin: CGFloat = 48
@@ -14,6 +16,7 @@ struct EPUBLayoutProfile {
     var pageSize: CGSize { CGSize(width: width, height: height) }
     var identifier: String { "bookpizza-epub-ltr-600x800-georgia18-v1" }
 
+    /// 본문을 고정 크기의 CSS 단(column)으로 나누는 준비 코드를 WebKit에 주입한다.
     var installScript: String {
         #"""
         (() => {
@@ -46,8 +49,8 @@ struct EPUBLayoutProfile {
             }
 
             function nextFrame() {
-                // Keep the measuring WKWebView mounted underneath the loading UI.
-                // An unattached/hidden WebView can suspend animation frames entirely.
+                // 측정용 WebView는 로딩 화면 아래에 붙여 둔다.
+                // 화면에서 떼거나 숨기면 애니메이션 프레임이 멈춰 측정도 끝나지 않을 수 있다.
                 return withTimeout(new Promise(resolve => requestAnimationFrame(resolve)), "본문 화면 준비", 5000);
             }
 
@@ -71,8 +74,8 @@ struct EPUBLayoutProfile {
                     }
                 }
 
-                // A publisher viewport is device dependent. Replace only that metadata;
-                // do not remove the publisher's stylesheets, semantic markup, or <br>s.
+                // 기기마다 달라지는 viewport 설정만 교체한다.
+                // 출판사의 스타일시트와 본문 구조, 줄바꿈 태그는 지우지 않는다.
                 for (const meta of Array.from(document.querySelectorAll("meta[name='viewport']"))) meta.remove();
                 const viewportMeta = document.createElementNS(namespace, "meta");
                 viewportMeta.setAttribute("name", "viewport");
@@ -141,9 +144,8 @@ struct EPUBLayoutProfile {
                 `;
                 document.head.appendChild(style);
 
-                // Page breaks in publisher CSS need to become column breaks in this
-                // fixed-height horizontal flow. Empty forced final columns are trimmed
-                // by measuring actual text and visible media below.
+                // 출판사의 페이지 나눔 설정을 앱의 가로 단 나눔으로 바꾼다.
+                // 마지막에 생긴 빈 단은 아래에서 실제 글자·이미지 위치를 측정해 제외한다.
                 const elements = Array.from(flow.querySelectorAll("*"));
                 for (const element of elements) {
                     const computed = getComputedStyle(element);
@@ -158,8 +160,8 @@ struct EPUBLayoutProfile {
                     }
                 }
 
-                // Each spine resource already begins on a new app page. A forced
-                // break on its first visible ancestor chain must not add an empty leaf.
+                // 본문 HTML 파일마다 이미 새 쪽에서 시작하므로,
+                // 첫 요소의 강제 나눔 때문에 맨 앞에 빈 쪽이 하나 더 생기지 않게 한다.
                 let firstContainer = flow;
                 while (firstContainer) {
                     const first = Array.from(firstContainer.children).find(element =>
@@ -200,8 +202,8 @@ struct EPUBLayoutProfile {
                         const y = rect.top - flowBounds.top;
                         const column = Math.max(0, Math.floor((x + 1) / profile.width));
                         const localLeft = x - column * profile.width;
-                        // Wide media or unbreakable tables must not silently create
-                        // fictitious pages or be clipped while claiming success.
+                        // 너무 넓은 이미지나 나눌 수 없는 표가 영역을 넘으면 실패로 처리한다.
+                        // 내용이 잘렸는데도 페이지 구성이 성공한 것처럼 표시하지 않는다.
                         if (localLeft < -3 || localLeft + rect.width > contentWidth + 3 ||
                             y < -3 || y + rect.height > contentHeight + 3) {
                             fail("페이지 영역을 벗어나는 본문·이미지·표가 있어요. 이 EPUB의 레이아웃을 확인해 주세요.");
@@ -224,8 +226,8 @@ struct EPUBLayoutProfile {
                         for (const rect of Array.from(element.getClientRects())) inspectRect(rect);
                     }
 
-                    // The scroll-width formula gives the browser's fragmented extent.
-                    // Actual occupied fragments remove only trailing blank columns.
+                    // 스크롤 폭으로 전체 단 수를 구한 뒤, 실제 내용이 있는 마지막 단을 확인한다.
+                    // 중간의 빈 쪽은 유지하고 끝에 붙은 빈 단만 제외한다.
                     const browserCount = Math.max(1, Math.ceil((flow.scrollWidth + 2 * profile.margin - 0.5) / profile.width));
                     if (!Number.isFinite(browserCount) || browserCount > 10000) fail("본문의 페이지 수를 안전하게 계산할 수 없어요.");
                     const occupiedCount = Math.max(1, lastColumn + 1);
@@ -255,6 +257,7 @@ struct EPUBLayoutProfile {
         """#
     }
 
+    /// 폰트·이미지 배치가 끝난 뒤 현재 HTML이 총 몇 쪽인지 반환한다.
     static var measureScript: String {
         #"""
         const layout = window.__bpLayout;
@@ -265,6 +268,7 @@ struct EPUBLayoutProfile {
         """#
     }
 
+    /// HTML 전체를 다시 나누지 않고, 이미 계산된 column 위치로 본문을 옮겨 해당 쪽만 보여 준다.
     func pageScript(column: Int) -> String {
         #"""
         const layout = window.__bpLayout;

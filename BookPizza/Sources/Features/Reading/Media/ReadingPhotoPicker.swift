@@ -3,6 +3,7 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// iPad의 기본 사진 선택 화면을 SwiftUI에서 연다. 선택한 사진 한 장을 임시 JPEG로 전달한다.
 struct ReadingPhotoPicker: UIViewControllerRepresentable {
     let onSelection: @MainActor (Result<AnnotationMediaFile?, Error>) -> Void
 
@@ -29,6 +30,7 @@ struct ReadingPhotoPicker: UIViewControllerRepresentable {
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             guard let provider = results.first?.itemProvider else { finish(.success(nil)); return }
             provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, error in
+                // 큰 사진을 줄이는 작업은 메인 화면 밖에서 처리해 선택 화면이 멈추지 않게 한다.
                 Task.detached {
                     let result: Result<AnnotationMediaFile?, Error>
                     do {
@@ -55,6 +57,7 @@ struct ReadingPhotoPicker: UIViewControllerRepresentable {
     }
 }
 
+/// 표시용 축소 이미지와 업로드용 JPEG를 만든다. 원본 크기를 그대로 메모리에 올리지 않는다.
 nonisolated enum ReadingImageFile {
     static func thumbnail(at url: URL) throws -> CGImage {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -66,6 +69,7 @@ nonisolated enum ReadingImageFile {
         return image
     }
 
+    /// 사진 방향을 반영해 최대 1800px로 줄이고, 업로드할 임시 파일과 가로세로 비율을 만든다.
     static func prepare(_ data: Data) throws -> AnnotationMediaFile {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
@@ -86,6 +90,7 @@ nonisolated enum ReadingImageFile {
     }
 }
 
+/// 사진 선택 → 업로드 요청을 연결한다. 실패하면 파일을 유지해 같은 사진으로 재시도할 수 있다.
 struct ImageMemoAttachmentView: View {
     let onSave: @MainActor (AnnotationMediaFile) async -> Bool
     let onCancel: () -> Void
@@ -134,6 +139,7 @@ struct ImageMemoAttachmentView: View {
     }
 }
 
+/// 사진 메모를 누르면 열리는 읽기 전용 상세 이미지. 파일 경로가 바뀌면 다시 불러온다.
 struct ReadingAttachmentImage: View {
     let note: Annotation
     let model: ReadingAnnotationsViewModel

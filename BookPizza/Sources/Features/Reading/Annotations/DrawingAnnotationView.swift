@@ -1,6 +1,7 @@
 import PencilKit
 import UIKit
 
+/// 한 페이지의 펜 입력과 지우개 입력을 담당한다. 저장 요청은 ViewModel에 전달한다.
 @MainActor
 final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private struct StrokeKey: Hashable {
@@ -10,8 +11,10 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
 
     private let model: ReadingAnnotationsViewModel
     private let pageKey: String
+    // 저장된 획은 이미지로 표시하고, 새로 그리는 획만 별도의 입력 캔버스에 받는다.
     private let savedDrawing = UIImageView()
     private let canvas = PKCanvasView()
+    // 지우개에는 내 획만 넣는다. 다른 사람의 획은 이미지에 남아 지워지지 않는다.
     private let eraserCanvas = PKCanvasView()
     private var eraserState = DrawingEraserState()
     private var strokeIDs: [StrokeKey: String] = [:]
@@ -40,11 +43,10 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             drawingCanvas.isOpaque = false
             drawingCanvas.overrideUserInterfaceStyle = .light
             drawingCanvas.drawingPolicy = .pencilOnly
-            #if DEBUG
+            // 프리뷰에는 실제 Pencil이 없으므로 마우스 입력도 허용한다.
             if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
                 drawingCanvas.drawingPolicy = .anyInput
             }
-            #endif
             drawingCanvas.isScrollEnabled = false
             drawingCanvas.bounces = false
             drawingCanvas.minimumZoomScale = 1
@@ -61,6 +63,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    // 페이지 이동·도구 변경 때 아직 캔버스에 남아 있는 획도 저장하도록 콜백을 등록한다.
     override func didMoveToWindow() {
         super.didMoveToWindow()
         let id = ObjectIdentifier(self)
@@ -91,6 +94,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         return super.hitTest(point, with: event)
     }
 
+    /// 도구 선택과 참여자 색을 캔버스에 반영한다. 펜 굵기와 종류는 여기서 고정한다.
     func render() {
         let enabled = model.tool == .draw
         let erasing = model.tool == .erase
@@ -145,6 +149,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         }
     }
 
+    /// 완성된 획을 하나씩 저장한다. 페이지 전체를 덮어쓰지 않아 다른 사람의 필기와 섞이지 않는다.
     private func commitDrawing() {
         guard !isApplyingDrawing else { return }
         let strokes = canvas.drawing.strokes
@@ -164,11 +169,13 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         isApplyingDrawing = false
     }
 
+    /// 지우개로 없어진 획을 찾아 해당 메모의 삭제를 요청한다. 획 전체가 지워지는 방식이다.
     private func commitErasures() {
         guard model.tool == .erase, !isApplyingEraserDrawing else { return }
         for id in eraserState.removedAnnotationIDs(from: eraserCanvas.drawing) { model.delete(id) }
     }
 
+    /// 메모·색상·크기가 바뀌었을 때만 저장된 필기 이미지를 다시 만든다.
     private func renderSavedDrawing() {
         guard bounds.width > 0, bounds.height > 0, !isErasing else { return }
         let notes = model.annotations.filter { $0.pageKey == pageKey && $0.isDrawing }
@@ -208,6 +215,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     }
 }
 
+/// 저장된 메모 ID와 PencilKit 획을 연결해, 지우개 사용 전후에 사라진 메모 ID를 찾는다.
 nonisolated struct DrawingEraserState {
     private struct StrokeKey: Hashable {
         let createdAt: Date

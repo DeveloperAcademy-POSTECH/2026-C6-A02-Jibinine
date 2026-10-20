@@ -1,8 +1,9 @@
 import SwiftUI
 
+/// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: ToolbarContent {
     let title: String
-    let pageStatus: String
+    let roomName: String
     let availableWidth: CGFloat
     let isReady: Bool
     let areAnnotationsVisible: Bool
@@ -11,6 +12,7 @@ struct ReadingToolbar: ToolbarContent {
     let isEraseToolSelected: Bool
     let isImageToolSelected: Bool
     let isAudioToolSelected: Bool
+    let isDiscussionToolSelected: Bool
     let onBack: () -> Void
     let onText: () -> Void
     let onDraw: () -> Void
@@ -18,6 +20,7 @@ struct ReadingToolbar: ToolbarContent {
     let onImage: () -> Void
     let onAudio: () -> Void
     let onRead: () -> Void
+    let onDiscussion: () -> Void
     let onToggleAnnotations: () -> Void
 
     private enum Metrics {
@@ -28,6 +31,7 @@ struct ReadingToolbar: ToolbarContent {
         static let toolsWidth: CGFloat = 476
     }
 
+    // 세로 화면에서도 도구가 밀려나지 않게, 남은 공간 안에서 책 제목의 폭을 제한한다.
     private var titleMaxWidth: CGFloat {
         max(80, min(260, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
     }
@@ -46,11 +50,10 @@ struct ReadingToolbar: ToolbarContent {
                     Text(title)
                         .font(Font.Pretendard.headline)
                         .foregroundStyle(Color.textPrimary)
-                    if !pageStatus.isEmpty {
-                        Text(pageStatus)
+                    if !roomName.isEmpty {
+                        Text(roomName)
                             .font(Font.Pretendard.caption)
                             .foregroundStyle(Color.textSecondary)
-                            .monospacedDigit()
                     }
                 }
                 .lineLimit(1)
@@ -77,9 +80,12 @@ struct ReadingToolbar: ToolbarContent {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("touch", label: "읽기 모드, 페이지 넘기기",
                                selected: !isTextToolSelected && !isDrawToolSelected
-                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected,
+                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected
+                                && !isDiscussionToolSelected,
                                action: onRead)
-                    iconButton("comment-plus", label: "대화", action: {}).disabled(true)
+                    iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
+                               action: onDiscussion)
+                        .disabled(!areAnnotationsVisible)
                 }
 
                 iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
@@ -111,6 +117,7 @@ struct ReadingToolbar: ToolbarContent {
     }
 }
 
+/// 선택됐거나 누르는 중에는 accent 배경과 onAccent 아이콘으로 통일한다.
 private struct ReadingToolbarButtonStyle: ButtonStyle {
     let diameter: CGFloat
     var isSelected = false

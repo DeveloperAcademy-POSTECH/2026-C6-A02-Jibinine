@@ -1,6 +1,7 @@
 import UIKit
 
 extension ParticipantColor {
+    /// 방의 참여자 색상 값을 텍스트·펜·편집 핸들에 사용할 UIKit 색으로 변환한다.
     var annotationUIColor: UIColor {
         switch self {
         case .color1: return UIColor(red: 0.72, green: 0.20, blue: 0.19, alpha: 1)

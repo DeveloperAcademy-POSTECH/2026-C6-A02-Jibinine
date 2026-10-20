@@ -1,5 +1,6 @@
 import UIKit
 
+/// 페이지 위의 사진 또는 음성 메모 하나. 내 메모만 이동·삭제할 수 있다.
 @MainActor
 final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
@@ -57,6 +58,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// 메모 종류에 따라 사진 또는 재생 버튼을 표시하고, 선택한 내 메모에 편집 핸들을 붙인다.
     func configure(_ value: Annotation, selected: Bool) {
         self.value = value
         guard let attachment = value.attachment else { return }
@@ -118,6 +120,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
     }
 
+    /// 파일을 비동기로 가져와 축소 이미지를 만든다. 도중에 대상이 바뀌면 이전 결과는 버린다.
     private func loadImage(_ path: String, note: Annotation) {
         guard imagePath != path else { return }
         imagePath = path
@@ -156,6 +159,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     @objc private func drag(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: false) }
     @objc private func resize(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: true) }
 
+    /// 화면 좌표를 0~1 비율로 바꿔 전달하므로, 화면 방향이 달라져도 같은 곳에 표시된다.
     private func transformBox(_ gesture: UIPanGestureRecognizer, resizing: Bool) {
         guard value?.authorId == model.userID, model.selectedID == id,
               let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
