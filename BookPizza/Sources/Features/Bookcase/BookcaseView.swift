@@ -115,6 +115,7 @@ struct BookcaseView: View {
                 userID: userID,
                 services: services,
                 initialBook: book,
+                bookSelectionPolicy: .locked,
                 onDismiss: dismissRoomCreation,
                 onEnterRoom: { _ in
                     dismissRoomCreation()
