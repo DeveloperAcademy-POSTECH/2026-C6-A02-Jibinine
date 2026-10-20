@@ -69,23 +69,45 @@ nonisolated struct RoomDetailLoader: Sendable {
             },
             myMemberId: me.id,
             reviews: reviews,
-            discussions: discussions.map { discussion in
-                // 작성자의 닉네임·캐릭터는 지금 참여자 정보로 표시 (방을 나간 사람은 알 수 없음)
-                let author = participants.first { $0.userId == discussion.authorId }
-                return RoomDiscussionDisplayData(
-                    id: discussion.id,
-                    roomId: discussion.roomId,
-                    authorName: usersById[discussion.authorId]?.nickname ?? "알 수 없는 사용자",
-                    authorCharacter: author.flatMap { RoomCardCharacter(participantColor: $0.color) },
-                    title: discussion.title,
-                    page: discussion.page,
-                    voteCount: discussion.options.isEmpty ? nil : discussion.totalVotes,
-                    commentCount: discussion.commentCount,
-                    createdAt: discussion.createdAt,
-                    lastCommentAt: discussion.lastCommentAt
-                )
-            }
+            discussions: Self.makeDiscussions(discussions, participants: participants, usersById: usersById)
         )
+    }
+
+    /// 대화의 장 전체보기: 이 방의 대화 전체 (최근 활동순)
+    func loadDiscussions(roomId: String) async throws -> [RoomDiscussionDisplayData] {
+        async let discussionsResult = roomService.fetchDiscussions(roomId: roomId)
+        async let membersResult = roomService.fetchParticipants(roomId: roomId)
+        let (discussions, members) = try await (discussionsResult, membersResult)
+        let participants = members.filter { $0.roomId == roomId }
+        let users = try await userService.fetchUsers(ids: participants.map(\.userId))
+        let usersById = Dictionary(uniqueKeysWithValues: users.map { ($0.id, $0) })
+        try Task.checkCancellation()
+        return Self.makeDiscussions(discussions, participants: participants, usersById: usersById)
+            .sortedByRecentActivity()
+    }
+
+    /// 대화 → 표시 정보. 작성자의 닉네임·캐릭터는 지금 참여자 정보로 채운다 (방을 나간 사람은 알 수 없음)
+    private static func makeDiscussions(
+        _ discussions: [Discussion],
+        participants: [Participant],
+        usersById: [String: AppUser]
+    ) -> [RoomDiscussionDisplayData] {
+        discussions.map { discussion in
+            let author = participants.first { $0.userId == discussion.authorId }
+            return RoomDiscussionDisplayData(
+                id: discussion.id,
+                roomId: discussion.roomId,
+                authorName: usersById[discussion.authorId]?.nickname ?? "알 수 없는 사용자",
+                authorCharacter: author.flatMap { RoomCardCharacter(participantColor: $0.color) },
+                title: discussion.title,
+                page: discussion.page,
+                voteCount: discussion.options.isEmpty ? nil : discussion.totalVotes,
+                commentCount: discussion.commentCount,
+                createdAt: discussion.createdAt,
+                lastCommentAt: discussion.lastCommentAt,
+                body: discussion.body
+            )
+        }
     }
 
     /// 내가 참여한 방 전체 (fetchRooms 순서: 시작일 최신순)

@@ -33,9 +33,18 @@ struct ReadingView: View {
     @State private var showsProgressSaveError = false
     @State private var discussionKeyboardOverlap: CGFloat = 0
     @FocusState private var isPageInputFocused: Bool
+    /// 대화의 장 전체보기에서 들어왔을 때 펼칠 쪽과 열 대화 (열고 나면 nil)
+    @State private var pendingDiscussion: ReadingDiscussionTarget?
 
-    init(book: Book, participant: Participant, room: Room? = nil, documentURL: URL? = nil) {
+    init(
+        book: Book,
+        participant: Participant,
+        room: Room? = nil,
+        documentURL: URL? = nil,
+        openingDiscussion: ReadingDiscussionTarget? = nil
+    ) {
         self.book = book
+        _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL ?? Bundle.main.url(forResource: "Sample", withExtension: "epub")
         _participant = State(initialValue: participant)
         _room = State(initialValue: room.flatMap {
@@ -140,9 +149,13 @@ struct ReadingView: View {
         .task(id: participant.roomId) { await loadRoomIfNeeded() }
         .onChange(of: epubLoader.document?.id) { _, _ in
             if pageCount > 0 {
-                updateCurrentPage(participant.currentPage)
+                // 열 대화가 있으면 그 대화의 쪽부터, 아니면 마지막으로 읽던 쪽부터
+                updateCurrentPage(pendingDiscussion?.page ?? participant.currentPage)
             }
         }
+        // 그 쪽의 대화와 참여자 정보를 받아온 뒤에 대화를 연다 (둘 다 실시간 구독이라 도착 순서가 정해져 있지 않음)
+        .onChange(of: discussions.discussions) { _, _ in openPendingDiscussionIfReady() }
+        .onChange(of: discussions.members) { _, _ in openPendingDiscussionIfReady() }
         .onAppear {
             pageInput = String(displayedPage)
         }
@@ -558,6 +571,16 @@ struct ReadingView: View {
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
+    }
+
+    /// 대화의 장 전체보기에서 고른 대화를 연다. 열 수 있을 때까지 기다렸다가 한 번만 연다.
+    private func openPendingDiscussionIfReady() {
+        guard let target = pendingDiscussion,
+              discussions.visibleDiscussions.contains(where: { $0.id == target.discussionID }) else { return }
+        discussions.select(target.discussionID)
+        if discussions.selectedID == target.discussionID {
+            pendingDiscussion = nil
+        }
     }
 
     /// 손으로 넘기기·화살표·숫자 입력 모두 내 참여 정보의 같은 쪽수를 갱신한다.

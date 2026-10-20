@@ -29,13 +29,13 @@ struct HomeNavigationView: View {
     private let userId: String
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
-    private let onOpenAllDiscussions: (String) -> Void
-    private let onOpenDiscussion: (String, Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
-        /// 책 읽기 (ReadingDestinationView)
-        case reading(roomId: String)
+        /// 대화의 장 전체보기 (RoomDiscussionListView)
+        case discussions(roomId: String)
+        /// 책 읽기 (ReadingDestinationView). discussion이 있으면 그 대화의 쪽을 펼치고 대화를 연다
+        case reading(roomId: String, discussion: ReadingDiscussionTarget? = nil)
 
         var isReading: Bool {
             if case .reading = self { return true }
@@ -48,9 +48,7 @@ struct HomeNavigationView: View {
         userId: String,
         services: AppServices,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
-        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
-        onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
@@ -58,8 +56,6 @@ struct HomeNavigationView: View {
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onOpenAllDiscussions = onOpenAllDiscussions
-        self.onOpenDiscussion = onOpenDiscussion
     }
 
     private var loader: RoomDetailLoader {
@@ -110,16 +106,22 @@ struct HomeNavigationView: View {
                         coverAssetNameForBook: coverAssetNameForBook,
                         onDetailLoaded: { viewModel.applyDetail($0) },
                         onReadBook: { path.append(.reading(roomId: $0)) },
-                        onOpenAllDiscussions: onOpenAllDiscussions,
-                        onOpenDiscussion: onOpenDiscussion,
+                        onOpenAllDiscussions: { path.append(.discussions(roomId: $0)) },
+                        onOpenDiscussion: { openDiscussion(roomId: roomId, discussionId: $0, page: $1) },
                         onRoomNameChanged: { viewModel.updateRoomName(roomId: $0, name: $1) },
                         onCharacterChanged: { viewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
                         onRoomLeft: handleRoomLeft
                     )
                     .id("\(roomId)#\(detailRefreshID)")
                     .toolbar(.hidden, for: .tabBar)
-                case let .reading(roomId):
-                    ReadingDestinationView(roomId: roomId, userId: userId, services: services)
+                case let .discussions(roomId):
+                    RoomDiscussionListView(roomId: roomId, loader: loader) {
+                        openDiscussion(roomId: roomId, discussionId: $0, page: $1)
+                    }
+                case let .reading(roomId, discussion):
+                    ReadingDestinationView(
+                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
+                    )
                 }
             }
         }
@@ -170,6 +172,11 @@ struct HomeNavigationView: View {
         } message: {
             Text("잠시 후 다시 시도해 주세요.")
         }
+    }
+
+    /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다
+    private func openDiscussion(roomId: String, discussionId: String, page: Int) {
+        path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
     }
 
     private func loadRooms() async {

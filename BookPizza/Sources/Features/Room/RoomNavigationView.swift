@@ -33,13 +33,13 @@ struct RoomNavigationView: View {
     private let userId: String
     private let detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)?
     private let coverAssetNameForBook: (String) -> String?
-    private let onOpenAllDiscussions: (String) -> Void
-    private let onOpenDiscussion: (String, Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
-        /// 책 읽기 (ReadingDestinationView)
-        case reading(roomId: String)
+        /// 대화의 장 전체보기 (RoomDiscussionListView)
+        case discussions(roomId: String)
+        /// 책 읽기 (ReadingDestinationView). discussion이 있으면 그 대화의 쪽을 펼치고 대화를 연다
+        case reading(roomId: String, discussion: ReadingDiscussionTarget? = nil)
 
         var isReading: Bool {
             if case .reading = self { return true }
@@ -52,17 +52,13 @@ struct RoomNavigationView: View {
         userId: String,
         services: AppServices,
         detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)? = nil,
-        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
-        onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _listViewModel = State(initialValue: listViewModel)
         self.userId = userId
         _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onOpenAllDiscussions = onOpenAllDiscussions
-        self.onOpenDiscussion = onOpenDiscussion
     }
 
     /// 프리뷰용 Mock (앱에서는 MainTabView가 로그인 사용자·실제 Service를 주입한다)
@@ -100,8 +96,14 @@ struct RoomNavigationView: View {
                 switch route {
                 case let .detail(roomId):
                     detailDestination(roomId: roomId)
-                case let .reading(roomId):
-                    ReadingDestinationView(roomId: roomId, userId: userId, services: services)
+                case let .discussions(roomId):
+                    RoomDiscussionListView(roomId: roomId, loader: loader) {
+                        openDiscussion(roomId: roomId, discussionId: $0, page: $1)
+                    }
+                case let .reading(roomId, discussion):
+                    ReadingDestinationView(
+                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
+                    )
                 }
             }
         }
@@ -157,8 +159,8 @@ struct RoomNavigationView: View {
                 coverAssetNameForBook: coverAssetNameForBook,
                 onDetailLoaded: { listViewModel.applyDetail($0) },
                 onReadBook: openReading,
-                onOpenAllDiscussions: onOpenAllDiscussions,
-                onOpenDiscussion: onOpenDiscussion,
+                onOpenAllDiscussions: { path.append(.discussions(roomId: $0)) },
+                onOpenDiscussion: { openDiscussion(roomId: roomId, discussionId: $0, page: $1) },
                 onRoomNameChanged: { listViewModel.updateRoomName(roomId: $0, name: $1) },
                 onCharacterChanged: { listViewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
                 onRoomLeft: handleRoomLeft,
@@ -172,8 +174,8 @@ struct RoomNavigationView: View {
                 viewModel: RoomDetailViewModel(detail: detail),
                 coverAssetName: coverAssetNameForBook(detail.bookId),
                 onReadBook: openReading,
-                onOpenAllDiscussions: onOpenAllDiscussions,
-                onOpenDiscussion: onOpenDiscussion,
+                onOpenAllDiscussions: { path.append(.discussions(roomId: $0)) },
+                onOpenDiscussion: { openDiscussion(roomId: roomId, discussionId: $0, page: $1) },
                 onRoomNameChanged: { roomId, name in
                     listViewModel.updateRoomName(roomId: roomId, name: name)
                 },
@@ -202,6 +204,11 @@ struct RoomNavigationView: View {
 
     private func openReading(_ roomId: String) {
         path.append(.reading(roomId: roomId))
+    }
+
+    /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다
+    private func openDiscussion(roomId: String, discussionId: String, page: Int) {
+        path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
     }
 
     private func loadRooms() async {

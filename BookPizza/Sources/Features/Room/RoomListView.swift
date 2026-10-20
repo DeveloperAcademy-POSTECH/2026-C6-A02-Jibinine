@@ -260,9 +260,7 @@ private struct RoomListPreview: View {
                 userId: AppUser.mock.id,
                 services: services,
                 detailForRoom: { RoomListPreviewData.detail(for: $0) },
-                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] },
-                onOpenAllDiscussions: { lastAction = "대화 전체보기: \($0)" },
-                onOpenDiscussion: { lastAction = "대화: \($0) · \($1)쪽" }
+                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
             )
             .id(previewSessionID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

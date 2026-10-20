@@ -7,6 +7,13 @@
 
 import SwiftUI
 
+/// 읽기 화면을 열면서 펼칠 대화 (대화의 장 전체보기 → 카드 선택)
+struct ReadingDiscussionTarget: Hashable {
+    let discussionID: String
+    /// 대화가 있는 쪽 (EPUB 쪽수, Discussion.page)
+    let page: Int
+}
+
 /// "책 읽기" 목적지. 방 ID로 방·책·내 참여 정보를 불러온 뒤 ReadingView를 띄운다.
 /// - 홈·교환독서 탭의 NavigationStack에 push해서 사용 (ReadingView의 뒤로 가기 = pop)
 /// - 진도 저장은 ReadingView가 뒤로 갈 때 직접 한다 (Environment의 services 사용)
@@ -25,17 +32,24 @@ struct ReadingDestinationView: View {
     private let roomId: String
     private let userId: String
     private let services: AppServices
+    private let openingDiscussion: ReadingDiscussionTarget?
 
-    init(roomId: String, userId: String, services: AppServices) {
+    init(roomId: String, userId: String, services: AppServices, openingDiscussion: ReadingDiscussionTarget? = nil) {
         self.roomId = roomId
         self.userId = userId
         self.services = services
+        self.openingDiscussion = openingDiscussion
     }
 
     var body: some View {
         Group {
             if let content {
-                ReadingView(book: content.book, participant: content.participant, room: content.room)
+                ReadingView(
+                    book: content.book,
+                    participant: content.participant,
+                    room: content.room,
+                    openingDiscussion: openingDiscussion
+                )
             } else {
                 placeholder
             }
