@@ -33,7 +33,6 @@ struct RoomNavigationView: View {
     private let userId: String
     private let detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)?
     private let coverAssetNameForBook: (String) -> String?
-    private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
 
@@ -54,7 +53,6 @@ struct RoomNavigationView: View {
         services: AppServices,
         detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)? = nil,
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
     ) {
@@ -63,7 +61,6 @@ struct RoomNavigationView: View {
         _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
     }
@@ -160,7 +157,6 @@ struct RoomNavigationView: View {
                 coverAssetNameForBook: coverAssetNameForBook,
                 onDetailLoaded: { listViewModel.applyDetail($0) },
                 onReadBook: openReading,
-                onWriteReview: onWriteReview,
                 onOpenAllDiscussions: onOpenAllDiscussions,
                 onOpenDiscussion: onOpenDiscussion,
                 onRoomNameChanged: { listViewModel.updateRoomName(roomId: $0, name: $1) },
@@ -176,7 +172,6 @@ struct RoomNavigationView: View {
                 viewModel: RoomDetailViewModel(detail: detail),
                 coverAssetName: coverAssetNameForBook(detail.bookId),
                 onReadBook: openReading,
-                onWriteReview: onWriteReview,
                 onOpenAllDiscussions: onOpenAllDiscussions,
                 onOpenDiscussion: onOpenDiscussion,
                 onRoomNameChanged: { roomId, name in

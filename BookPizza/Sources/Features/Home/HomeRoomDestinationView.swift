@@ -15,7 +15,6 @@ struct HomeRoomDestinationView: View {
     let coverAssetNameForBook: (String) -> String?
     let onDetailLoaded: (RoomDetailDisplayData) -> Void
     let onReadBook: (String) -> Void
-    let onWriteReview: (String) -> Void
     let onOpenAllDiscussions: (String) -> Void
     let onOpenDiscussion: (String, Int) -> Void
     let onRoomNameChanged: (String, String) -> Void
@@ -30,7 +29,6 @@ struct HomeRoomDestinationView: View {
         coverAssetNameForBook: @escaping (String) -> String?,
         onDetailLoaded: @escaping (RoomDetailDisplayData) -> Void,
         onReadBook: @escaping (String) -> Void,
-        onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
         onOpenDiscussion: @escaping (String, Int) -> Void,
         onRoomNameChanged: @escaping (String, String) -> Void,
@@ -42,7 +40,6 @@ struct HomeRoomDestinationView: View {
         self.coverAssetNameForBook = coverAssetNameForBook
         self.onDetailLoaded = onDetailLoaded
         self.onReadBook = onReadBook
-        self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
         self.onRoomNameChanged = onRoomNameChanged
@@ -58,7 +55,6 @@ struct HomeRoomDestinationView: View {
                     viewModel: detailViewModel,
                     coverAssetName: coverAssetNameForBook(detailViewModel.detail.bookId),
                     onReadBook: onReadBook,
-                    onWriteReview: onWriteReview,
                     onOpenAllDiscussions: onOpenAllDiscussions,
                     onOpenDiscussion: onOpenDiscussion,
                     onRoomNameChanged: onRoomNameChanged,

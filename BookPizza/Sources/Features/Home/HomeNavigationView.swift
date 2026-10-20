@@ -29,7 +29,6 @@ struct HomeNavigationView: View {
     private let userId: String
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
-    private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
 
@@ -50,7 +49,6 @@ struct HomeNavigationView: View {
         services: AppServices,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
     ) {
@@ -60,7 +58,6 @@ struct HomeNavigationView: View {
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
     }
@@ -113,7 +110,6 @@ struct HomeNavigationView: View {
                         coverAssetNameForBook: coverAssetNameForBook,
                         onDetailLoaded: { viewModel.applyDetail($0) },
                         onReadBook: { path.append(.reading(roomId: $0)) },
-                        onWriteReview: onWriteReview,
                         onOpenAllDiscussions: onOpenAllDiscussions,
                         onOpenDiscussion: onOpenDiscussion,
                         onRoomNameChanged: { viewModel.updateRoomName(roomId: $0, name: $1) },
