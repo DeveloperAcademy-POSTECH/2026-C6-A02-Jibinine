@@ -17,7 +17,7 @@ nonisolated enum FirestoreCollection {
     static let roomCodes = "roomCodes"
     static let participants = "participants"
     static let reviews = "reviews"
-    /// rooms/{roomId}/annotations 하위 컬렉션 (교환독서 메모)
+    /// 교환독서 메모 (최상위 컬렉션, roomId 필드로 방 연결)
     static let annotations = "annotations"
 }
 

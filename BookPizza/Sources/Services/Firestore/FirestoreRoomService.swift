@@ -113,9 +113,9 @@ nonisolated struct FirestoreRoomService: RoomService {
     }
 
     func deleteAnnotations(roomId: String, authorId: String) async throws {
-        let documents = try await rooms
-            .document(roomId)
-            .collection(FirestoreCollection.annotations)
+        // 메모는 최상위 annotations 컬렉션에 roomId로 연결돼 있음
+        let documents = try await db.collection(FirestoreCollection.annotations)
+            .whereField("roomId", isEqualTo: roomId)
             .whereField("authorId", isEqualTo: authorId)
             .getDocuments()
             .documents

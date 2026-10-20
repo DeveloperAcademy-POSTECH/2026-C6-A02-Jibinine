@@ -37,7 +37,7 @@ nonisolated protocol RoomService: Sendable {
     /// 방 설정 > 방 나가기
     func leaveRoom(roomId: String, userId: String) async throws
 
-    /// 회원 탈퇴: 이 방에 내가 남긴 메모(rooms/{roomId}/annotations) 모두 삭제
+    /// 회원 탈퇴: 이 방에 내가 남긴 메모(annotations, roomId·authorId로 검색) 모두 삭제
     /// - 보안 규칙상 방 참여자만 메모를 읽고 지울 수 있어서, 반드시 leaveRoom 전에 호출
     func deleteAnnotations(roomId: String, authorId: String) async throws
 
