@@ -16,6 +16,8 @@ struct HomeNavigationView: View {
     @State private var createdRoomIdToOpen: String?
     @State private var refreshRequestID: UUID?
     @State private var showsRefreshError = false
+    /// 처음 방 목록을 다 불러오기 전에는 빈 상태 대신 로딩을 보여준다
+    @State private var hasLoadedRooms = false
     @State private var services: AppServices
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
@@ -62,8 +64,7 @@ struct HomeNavigationView: View {
         )
     }
 
-    /// Firebase 연결 전에는 홈 안의 생성·설정도 Mock으로만 동작한다. 기존 목업 방은 앱에 노출하지 않는다.
-    // TODO: 팀 협의 후 로그인 사용자·실제 Service·최근 독서 순서로 조회한 홈 ViewModel을 주입한다.
+    /// 프리뷰용 Mock (앱에서는 MainTabView가 로그인 사용자·실제 Service를 주입한다)
     init() {
         let mock = AppServices.makeMock(isSignedIn: true)
         let services = AppServices(
@@ -89,6 +90,13 @@ struct HomeNavigationView: View {
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true }
             )
+            .overlay {
+                if !hasLoadedRooms {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.surfaceCanvas.ignoresSafeArea())
+                }
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case let .detail(roomId):
@@ -134,6 +142,8 @@ struct HomeNavigationView: View {
             }
         )
         .environment(\.services, services)
+        // 탭이 보일 때마다 내 방 전체를 다시 불러온다 (다른 참여자의 진도·방 이름 변경 반영)
+        .task { await loadRooms() }
         .task(id: refreshRequestID) {
             guard refreshRequestID != nil else { return }
             do {
@@ -148,6 +158,17 @@ struct HomeNavigationView: View {
         } message: {
             Text("잠시 후 다시 시도해 주세요.")
         }
+    }
+
+    private func loadRooms() async {
+        do {
+            try await viewModel.reloadRooms(using: loader)
+        } catch is CancellationError {
+            return
+        } catch {
+            if !Task.isCancelled { showsRefreshError = true }
+        }
+        hasLoadedRooms = true
     }
 
     private func finishCreationPresentation() {

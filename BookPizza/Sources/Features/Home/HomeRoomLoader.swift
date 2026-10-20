@@ -39,9 +39,7 @@ nonisolated struct HomeRoomLoader: Sendable {
             name: room.name,
             inviteCode: room.code,
             startDate: room.startDate,
-            // 공용 Service는 아직 waiting으로 생성한다. 저장값은 건드리지 않고 화면에서는 즉시 읽을 수 있게 표시한다.
-            // TODO: 공용 방 생성 정책이 reading으로 정리되면 이 호환 처리를 제거한다.
-            status: room.status == .finished ? .finished : .reading,
+            status: room.status,
             endDate: room.endDate,
             bookId: book.id,
             bookTitle: book.title,
@@ -63,6 +61,26 @@ nonisolated struct HomeRoomLoader: Sendable {
             // TODO: 대화의 장 공용 조회가 연결되면 해당 방의 표시 데이터를 전달한다.
             discussions: []
         )
+    }
+
+    /// 내가 참여한 방 전체 (fetchRooms 순서: 시작일 최신순)
+    /// 방 하나를 불러오지 못해도(책 문서 없음 등) 나머지 방은 보여준다.
+    func loadRooms() async throws -> [RoomDetailDisplayData] {
+        let rooms = try await roomService.fetchRooms(userId: userId)
+        var details: [RoomDetailDisplayData] = []
+        for room in rooms {
+            try Task.checkCancellation()
+            do {
+                details.append(try await loadDetail(roomId: room.id))
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                #if DEBUG
+                print("[HomeRoomLoader] 방 \(room.id)를 불러오지 못함: \(error)")
+                #endif
+            }
+        }
+        return details
     }
 
     /// 생성 완료 화면을 X로 닫아도 새 방을 홈에 반영한다. 기존 방의 최근 독서 순서는 바꾸지 않는다.

@@ -51,11 +51,33 @@ final class HomeViewModel {
         }
     }
 
+    /// 내 방 전체를 다시 불러와 교체한다. 직접 고른 방과 알림 표시는 유지한다.
+    // TODO: 최근 독서 순서 저장 방식이 정해지면 정렬을 바꾼다. (지금은 시작일 최신순)
+    func reloadRooms(using loader: HomeRoomLoader) async throws {
+        let details = try await loader.loadRooms()
+        try Task.checkCancellation()
+        updateRooms(roomsByRecentReading: details.map { makeCard(from: $0) })
+        for detail in details {
+            bookIdsByRoom[detail.id] = detail.bookId
+        }
+    }
+
     /// 상세를 열기만 했을 때는 최근 독서 순서를 바꾸지 않고 표시 정보만 갱신한다.
     func applyDetail(_ detail: RoomDetailDisplayData) {
         bookIdsByRoom[detail.id] = detail.bookId
+        let card = makeCard(from: detail)
+        if let index = rooms.firstIndex(where: { $0.id == detail.id }) {
+            rooms[index] = card
+        } else {
+            rooms.append(card)
+        }
+        if selectedRoomId == nil { selectedRoomId = card.id }
+    }
+
+    /// 방 상세 표시 정보 → 홈 카드 (알림 표시 여부는 기존 카드 값 유지)
+    private func makeCard(from detail: RoomDetailDisplayData) -> RoomCardDisplayData {
         let detailViewModel = RoomDetailViewModel(detail: detail)
-        let card = RoomCardDisplayData(
+        return RoomCardDisplayData(
             id: detail.id,
             name: detail.name,
             bookTitle: detail.bookTitle,
@@ -71,12 +93,6 @@ final class HomeViewModel {
             myMemberId: detailViewModel.myMember?.userId,
             hasUnreadNotifications: rooms.first(where: { $0.id == detail.id })?.hasUnreadNotifications ?? false
         )
-        if let index = rooms.firstIndex(where: { $0.id == detail.id }) {
-            rooms[index] = card
-        } else {
-            rooms.append(card)
-        }
-        if selectedRoomId == nil { selectedRoomId = card.id }
     }
 
     func updateRoomName(roomId: String, name: String) {
