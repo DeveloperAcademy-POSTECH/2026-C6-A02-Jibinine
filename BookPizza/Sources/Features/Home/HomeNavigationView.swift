@@ -22,6 +22,8 @@ struct HomeNavigationView: View {
     @State private var reloadRequestID = UUID()
     /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
     @State private var detailRefreshID = UUID()
+    /// 읽기 화면에서 막 돌아온 방 → 완독 여부 확인 (readingCompletion)
+    @State private var completionCheckRoomId: String?
     @State private var services: AppServices
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
@@ -131,8 +133,21 @@ struct HomeNavigationView: View {
             if oldPath.last?.isReading == true, newPath.last?.isReading != true {
                 detailRefreshID = UUID()
                 reloadRequestID = UUID()
+                if case let .reading(roomId, _) = oldPath.last {
+                    completionCheckRoomId = roomId
+                }
             }
         }
+        // 마지막 쪽까지 읽고 돌아왔으면 완독 처리 → 완독 화면(별점·한줄평)
+        .readingCompletion(
+            roomId: $completionCheckRoomId,
+            userID: userId,
+            services: services,
+            onFinished: {
+                detailRefreshID = UUID()
+                reloadRequestID = UUID()
+            }
+        )
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
             RoomCreationFlowView(
                 userID: userId,
