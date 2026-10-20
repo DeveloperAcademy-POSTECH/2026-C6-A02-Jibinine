@@ -51,7 +51,7 @@ enum RoomCardPreviewData {
             id: room.id,
             name: roomName ?? room.name,
             bookTitle: bookTitle ?? book.title,
-            bookSubtitle: "\(book.author) · \(book.publisher) · \(book.publishedYear)",
+            bookSubtitle: book.bibliographicSubtitle,
             coverImageURL: nil,
             members: zip(AppUser.mocks.prefix(memberCount), characters).map { user, character in
                 RoomCardDisplayData.Member(id: user.id, nickname: user.nickname, character: character)

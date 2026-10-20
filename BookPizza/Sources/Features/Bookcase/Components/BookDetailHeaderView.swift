@@ -215,11 +215,15 @@ private extension BookDetailHeaderView {
     }
 
     var primaryMetadata: String {
-        "\(book.author) · \(book.publisher) · \(book.publishedYear)"
+        book.bibliographicSubtitle
     }
 
     var secondaryMetadata: String {
-        "\(book.genre) · \(book.pageCount)쪽"
+        guard let pageCount = book.pageCount, pageCount > 0 else {
+            return book.genre
+        }
+
+        return "\(book.genre) · \(pageCount)쪽"
     }
 
     var ratingDescription: String {

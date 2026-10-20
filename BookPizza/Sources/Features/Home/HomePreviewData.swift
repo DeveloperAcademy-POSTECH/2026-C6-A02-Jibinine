@@ -105,7 +105,7 @@ enum HomePreviewData {
                 participants.append(Participant(
                     id: Participant.makeId(roomId: card.id, userId: member.id),
                     roomId: card.id, userId: member.id, color: character.participantColor,
-                    currentPage: Int((progress * Double(book.pageCount)).rounded()), joinedAt: startDate,
+                    currentPage: Int((progress * Double(book.progressPageCount)).rounded()), joinedAt: startDate,
                     finishedAt: progress == 1 ? completionDate : nil
                 ))
             }
@@ -151,7 +151,7 @@ enum HomePreviewData {
                 id: "home-preview-completed-\(index)",
                 name: index == 1 ? "끝까지 함께 읽으며 이야기를 나눈 친구들" : "완독 피자 \(index + 1)",
                 bookTitle: book.title,
-                bookSubtitle: "\(book.author) · \(book.publisher) · \(book.publishedYear)",
+                bookSubtitle: book.bibliographicSubtitle,
                 coverImageURL: nil,
                 members: toppings.enumerated().map { memberIndex, topping in
                     .init(id: "user-\(memberIndex + 1)", nickname: "메이트 \(memberIndex + 1)", character: topping)

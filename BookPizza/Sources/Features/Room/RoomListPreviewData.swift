@@ -120,7 +120,7 @@ enum RoomListPreviewData {
             bookTitle: card.bookTitle,
             bookSubtitle: card.bookSubtitle,
             coverImageURL: card.coverImageURL,
-            pageCount: source.book.pageCount,
+            pageCount: source.book.progressPageCount,
             members: members,
             myMemberId: card.myMemberId.map { Participant.makeId(roomId: roomId, userId: $0) },
             reviews: Review.mocks,
