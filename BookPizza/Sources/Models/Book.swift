@@ -12,14 +12,15 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     let id: String
     let title: String
     let author: String
-    /// 출판사 정보가 원문에 없을 수 있다.
+    /// 출판사 정보
     let publisher: String?
 
-    /// 출간 연도 정보가 원문에 없을 수 있다.
+    /// 출간 연도 정보
     let publishedYear: Int?
     
-    /// 종이책 쪽수. EPUB 논리 페이지 수와 별개의 서지정보다.
+    /// 종이책 쪽수. EPUB 논리 페이지 수와 별개의 서지정보
     let pageCount: Int?
+    // 출판사, 출간 연도, 종이책 쪽수 정보가 없는 경우가 있어 옵셔널로 변경함 ~
     
     /// 장르 목록이 확정되면 enum으로 교체
     let genre: String
@@ -30,11 +31,8 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     /// 표지 이미지 URL (Firebase Storage)
     let coverImageURL: String?
     
-    /// 읽기 화면에서 보여줄 PDF URL (Firebase Storage) - 책 데이터 수급 방식 확정 시 재검토
-    let pdfURL: String?
-
     /// Firebase Storage에 저장된 EPUB 파일 경로
-    /// 기존 Firestore 문서와 호환되도록 EPUB 전환 중에는 선택 값으로 유지한다.
+    /// 기존 Firestore 문서와 호환되도록 EPUB 전환 중에는 선택 값으로 유지
     let epubStoragePath: String?
 
     /// 공통 EPUB 레이아웃 기준으로 계산된 논리 페이지 수
