@@ -30,5 +30,18 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     /// 읽기 화면에서 보여줄 PDF URL (Firebase Storage) - 책 데이터 수급 방식 확정 시 재검토
     let pdfURL: String?
 
+    /// Firebase Storage에 저장된 EPUB 파일 경로
+    /// 기존 Firestore 문서와 호환되도록 EPUB 전환 중에는 선택 값으로 유지한다.
+    let epubStoragePath: String?
+
+    /// 공통 EPUB 레이아웃 기준으로 계산된 논리 페이지 수
+    let epubPageCount: Int?
+
+    /// EPUB 원문을 가져온 출처 이름 (예: 위키문헌)
+    let sourceName: String?
+
+    /// EPUB 원문 출처 URL
+    let sourceURL: String?
+
     // 평균 별점, 평가 수는 저장하지 않음 → Review에서 bookId로 조회해 계산
 }

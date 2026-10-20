@@ -30,7 +30,11 @@ nonisolated extension Book {
             genre: "소설",
             summary: "책 소개 목업 텍스트입니다.",
             coverImageURL: nil,
-            pdfURL: nil
+            pdfURL: nil,
+            epubStoragePath: nil,
+            epubPageCount: nil,
+            sourceName: nil,
+            sourceURL: nil
         ),
         Book(
             id: "book-2",
@@ -42,7 +46,11 @@ nonisolated extension Book {
             genre: "소설",
             summary: "책 소개 목업 텍스트입니다.",
             coverImageURL: nil,
-            pdfURL: nil
+            pdfURL: nil,
+            epubStoragePath: nil,
+            epubPageCount: nil,
+            sourceName: nil,
+            sourceURL: nil
         ),
         Book(
             id: "book-3",
@@ -54,7 +62,11 @@ nonisolated extension Book {
             genre: "고전",
             summary: "책 소개 목업 텍스트입니다.",
             coverImageURL: nil,
-            pdfURL: nil
+            pdfURL: nil,
+            epubStoragePath: nil,
+            epubPageCount: nil,
+            sourceName: nil,
+            sourceURL: nil
         ),
         Book(
             id: "book-4",
@@ -66,7 +78,11 @@ nonisolated extension Book {
             genre: "판타지",
             summary: "책 소개 목업 텍스트입니다.",
             coverImageURL: nil,
-            pdfURL: nil
+            pdfURL: nil,
+            epubStoragePath: nil,
+            epubPageCount: nil,
+            sourceName: nil,
+            sourceURL: nil
         )
     ]
 }
