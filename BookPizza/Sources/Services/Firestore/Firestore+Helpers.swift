@@ -19,6 +19,8 @@ nonisolated enum FirestoreCollection {
     static let reviews = "reviews"
     /// 책 위 대화(투표 포함). 실시간 구독·작성은 읽기 화면의 FirestoreDiscussionService
     static let discussions = "discussions"
+    /// 대화의 댓글 (discussionId·roomId 필드로 연결)
+    static let discussionComments = "discussionComments"
     /// 교환독서 메모 (최상위 컬렉션, roomId 필드로 방 연결)
     static let annotations = "annotations"
 }

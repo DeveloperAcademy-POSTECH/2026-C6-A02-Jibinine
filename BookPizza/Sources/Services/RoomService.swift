@@ -38,12 +38,11 @@ nonisolated protocol RoomService: Sendable {
     /// 최초 입장 (색 선택 후). 2명이 되면 방 status를 reading으로 변경
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant
 
-    /// 방 설정 > 방 나가기
+    /// 방 설정 > 방 나가기, 회원 탈퇴
+    /// - 이 방에 내가 남긴 메모(+사진·음성 파일), 대화(+거기 달린 댓글), 댓글을 모두 지운 뒤 참여 정보를 삭제
+    /// - 보안 규칙상 참여자만 지울 수 있어서 콘텐츠를 먼저, 참여 정보를 마지막에 지움
+    /// - 마지막 참여자가 나가면 방·초대코드는 서버(Cloud Functions)가 정리
     func leaveRoom(roomId: String, userId: String) async throws
-
-    /// 회원 탈퇴: 이 방에 내가 남긴 메모(annotations, roomId·authorId로 검색) 모두 삭제
-    /// - 보안 규칙상 방 참여자만 메모를 읽고 지울 수 있어서, 반드시 leaveRoom 전에 호출
-    func deleteAnnotations(roomId: String, authorId: String) async throws
 
     /// 방 설정 > 내 색 수정
     func updateColor(roomId: String, userId: String, color: ParticipantColor) async throws

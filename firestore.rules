@@ -234,6 +234,11 @@ service cloud.firestore {
             && changedOnly(['commentCount', 'lastCommentAt'])
             && request.resource.data.commentCount == resource.data.commentCount + 1
             && request.resource.data.lastCommentAt == request.time)
+          // 참여자: 방을 나가며 내 댓글을 지울 때 댓글 수 -1
+          || (resource.data.isDeleting == false
+            && changedOnly(['commentCount'])
+            && resource.data.commentCount > 0
+            && request.resource.data.commentCount == resource.data.commentCount - 1)
         );
       allow delete: if isSignedIn() && isAuthor() && resource.data.isDeleting == true;
     }
