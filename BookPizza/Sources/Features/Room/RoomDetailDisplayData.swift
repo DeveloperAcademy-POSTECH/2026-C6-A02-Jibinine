@@ -27,7 +27,7 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     /// members의 id 중 현재 사용자에 해당하는 참여자 ID.
     let myMemberId: String?
     /// 리뷰 작성 여부는 방 ID가 아닌 현재 사용자 ID + 책 ID로 판단한다.
-    let reviews: [Review]
+    var reviews: [Review]
     // TODO: 대화의 장 공용 모델·Service가 준비되면 조회 결과를 표시 데이터로 변환한다.
     let discussions: [RoomDiscussionDisplayData]
 

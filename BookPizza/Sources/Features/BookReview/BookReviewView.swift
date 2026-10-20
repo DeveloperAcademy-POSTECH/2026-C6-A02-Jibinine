@@ -10,9 +10,8 @@ import SwiftUI
 /// 개인 완독 후 별점과 선택 한줄평을 작성하는 화면.
 struct BookReviewView: View {
     @Bindable var viewModel: BookReviewViewModel
-    let roomId: String
     let toppings: [RoomCardCharacter]
-    let onComplete: () -> Void
+    let onComplete: (Review) -> Void
     let onLater: () -> Void
 
     @FocusState private var isContentFocused: Bool
@@ -27,8 +26,10 @@ struct BookReviewView: View {
                         rating: viewModel.rating,
                         onSelectRating: viewModel.selectRating
                     )
+                    .disabled(viewModel.isSubmitting || viewModel.completedReview != nil)
 
                     commentInput
+                        .disabled(viewModel.isSubmitting || viewModel.completedReview != nil)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: geometry.size.height)
@@ -42,6 +43,22 @@ struct BookReviewView: View {
             actions
         }
         .toolbar(.hidden, for: .navigationBar, .tabBar)
+        .interactiveDismissDisabled(viewModel.isSubmitting)
+        .alert(
+            viewModel.feedback?.title ?? "",
+            isPresented: Binding(
+                get: { viewModel.feedback != nil },
+                set: { if !$0 { viewModel.dismissFeedback() } }
+            ),
+            presenting: viewModel.feedback
+        ) { feedback in
+            Button("확인") {
+                if case let .alreadyReviewed(review) = feedback { onComplete(review) }
+                viewModel.dismissFeedback()
+            }
+        } message: { feedback in
+            Text(feedback.message)
+        }
     }
 
     private var completionMessage: some View {
@@ -52,7 +69,7 @@ struct BookReviewView: View {
                     .scaledToFit()
                     .frame(width: 88, height: 87.47)
 
-                RoomPizzaView(roomId: roomId, toppings: toppings, progress: 1)
+                RoomPizzaView(roomId: viewModel.roomId, toppings: toppings, progress: 1)
                     .frame(width: 85.71, height: 85.71)
                     .padding(.horizontal, 7.145)
                     .padding(.top, 7.215)
@@ -99,10 +116,20 @@ struct BookReviewView: View {
 
     private var actions: some View {
         VStack(spacing: 20) {
-            // TODO: 다음 커밋에서 Mock 저장·작성 자격 확인·저장 후 상세 갱신을 연결한다.
-            Button("완료") {
+            Button {
                 isContentFocused = false
-                onComplete()
+                Task {
+                    if let review = await viewModel.submit() { onComplete(review) }
+                }
+            } label: {
+                if viewModel.isSubmitting {
+                    HStack(spacing: 8) {
+                        ProgressView().tint(Color.textOnAccent)
+                        Text("저장 중...")
+                    }
+                } else {
+                    Text("완료")
+                }
             }
             .buttonStyle(.primary)
             .disabled(!viewModel.canComplete)
@@ -115,6 +142,7 @@ struct BookReviewView: View {
             .foregroundStyle(Color.textTertiary)
             .frame(height: 20)
             .buttonStyle(.plain)
+            .disabled(viewModel.isSubmitting)
         }
         .padding(.horizontal, 32)
         .padding(.vertical, 12)
@@ -123,35 +151,36 @@ struct BookReviewView: View {
 }
 
 private struct BookReviewPreview: View {
-    @State private var viewModel = BookReviewViewModel()
+    @State private var viewModel: BookReviewViewModel
     @State private var showsFeedback = false
     @State private var feedback = ""
 
     init() {
         RoomPreviewFonts.registerIfNeeded()
+        _viewModel = State(initialValue: Self.makeViewModel())
     }
 
     var body: some View {
         VStack(spacing: 0) {
             BookReviewView(
                 viewModel: viewModel,
-                roomId: Room.mockReading.id,
                 toppings: RoomCardCharacter.allCases,
-                onComplete: {
-                    feedback = "별점 \(viewModel.rating ?? 0)점\n한줄평: \(viewModel.content.isEmpty ? "없음" : viewModel.content)\n\nPreview 입력 확인이며 아직 저장하지 않아요."
+                onComplete: { review in
+                    feedback = "Mock 저장 완료\n별점 \(review.rating)점\n한줄평: \(review.content.isEmpty ? "없음" : review.content)"
                     showsFeedback = true
                 },
                 onLater: {
-                    feedback = "나중에 하기 선택 · 화면 닫기는 진입 화면 연결 시 적용해요."
+                    viewModel = Self.makeViewModel()
+                    feedback = "입력 내용을 폐기했어요."
                     showsFeedback = true
                 }
             )
 
             Menu("Preview 상태") {
-                Button("미작성") { viewModel = BookReviewViewModel() }
-                Button("별점만 선택") { viewModel = BookReviewViewModel(rating: 3.5) }
+                Button("미작성") { viewModel = Self.makeViewModel() }
+                Button("별점만 선택") { viewModel = Self.makeViewModel(rating: 3.5) }
                 Button("별점과 한줄평") {
-                    viewModel = BookReviewViewModel(rating: 3, content: "아주 재밌네요")
+                    viewModel = Self.makeViewModel(rating: 3, content: "아주 재밌네요")
                 }
             }
             .font(Font.Pretendard.caption)
@@ -163,6 +192,20 @@ private struct BookReviewPreview: View {
         } message: {
             Text(feedback)
         }
+    }
+
+    private static func makeViewModel(rating: Double? = nil, content: String = "") -> BookReviewViewModel {
+        let room = Room.mockReading
+        let participants = Participant.mocksInRoom(room.id).map { original in
+            var participant = original
+            if participant.userId == AppUser.mock.id { participant.finishedAt = .now }
+            return participant
+        }
+        return BookReviewViewModel(
+            roomId: room.id, bookId: room.bookId, userId: AppUser.mock.id,
+            roomService: MockRoomService(rooms: [room], participants: participants),
+            reviewService: MockReviewService(reviews: []), rating: rating, content: content
+        )
     }
 }
 

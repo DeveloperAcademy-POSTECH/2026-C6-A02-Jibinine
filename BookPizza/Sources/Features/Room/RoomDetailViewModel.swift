@@ -13,6 +13,7 @@ import Observation
 @Observable
 final class RoomDetailViewModel {
     private(set) var detail: RoomDetailDisplayData
+    @ObservationIgnored private var reviewRefreshID = UUID()
 
     var readingPeriodText: String {
         if isRoomFinished {
@@ -88,9 +89,33 @@ final class RoomDetailViewModel {
         self.detail = detail
     }
 
-    // TODO: Service 조회·리뷰 작성 후 최신 표시 정보를 다시 주입한다.
+    // TODO: 방 Service 조회 후 최신 표시 정보를 다시 주입한다.
     func updateDetail(_ detail: RoomDetailDisplayData) {
+        reviewRefreshID = UUID()
         self.detail = detail
+    }
+
+    func applyReview(_ review: Review) {
+        guard review.bookId == detail.bookId, review.userId == myMember?.userId else { return }
+        // 저장 전 시작된 조회가 늦게 끝나더라도 방금 작성한 리뷰를 덮지 않는다.
+        reviewRefreshID = UUID()
+        detail.reviews.removeAll { $0.userId == review.userId && $0.bookId == review.bookId }
+        detail.reviews.append(review)
+    }
+
+    /// 같은 책을 다른 방에서 평가했을 수 있으므로 상세에 다시 들어올 때 리뷰 상태를 갱신한다.
+    func refreshReviews(using service: any ReviewService) async {
+        let requestID = UUID()
+        reviewRefreshID = requestID
+        let bookId = detail.bookId
+        do {
+            let reviews = try await service.fetchReviews(bookId: bookId)
+            try Task.checkCancellation()
+            guard reviewRefreshID == requestID, detail.bookId == bookId else { return }
+            detail.reviews = reviews.filter { $0.bookId == bookId }
+        } catch {
+            // 표시 중인 상태는 유지한다. 작성 시에는 Service에서 기존 리뷰를 한 번 더 확인한다.
+        }
     }
 
     func updateRoomName(roomId: String, name: String) {
