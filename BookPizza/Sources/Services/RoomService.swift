@@ -31,6 +31,10 @@ nonisolated protocol RoomService: Sendable {
     /// 방 상세: 참여자 목록과 진도 현황
     func fetchParticipants(roomId: String) async throws -> [Participant]
 
+    /// 방 상세 > 대화의 장 미리보기: 이 방의 대화 목록 (한 번 조회)
+    /// - 실시간 구독·작성·투표·댓글은 읽기 화면의 ReadingDiscussionService가 담당
+    func fetchDiscussions(roomId: String) async throws -> [Discussion]
+
     /// 최초 입장 (색 선택 후). 2명이 되면 방 status를 reading으로 변경
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant
 

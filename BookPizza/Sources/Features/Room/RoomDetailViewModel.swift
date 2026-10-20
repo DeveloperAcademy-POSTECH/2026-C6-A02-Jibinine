@@ -84,7 +84,6 @@ final class RoomDetailViewModel {
         return min(max(value, 0), 1)
     }
 
-    // TODO: Service 연결 시 방 ID로 조회한 방·책 정보를 표시 데이터로 변환해 주입한다.
     init(detail: RoomDetailDisplayData) {
         self.detail = detail
     }

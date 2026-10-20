@@ -23,7 +23,18 @@ nonisolated struct RoomDetailLoader: Sendable {
         async let bookResult = bookService.fetchBook(id: room.bookId)
         async let membersResult = roomService.fetchParticipants(roomId: roomId)
         async let reviewsResult = reviewService.fetchReviews(bookId: room.bookId)
+        async let discussionsResult = roomService.fetchDiscussions(roomId: roomId)
         let (book, members, reviews) = try await (bookResult, membersResult, reviewsResult)
+        // 대화 미리보기는 부가 정보라서 실패해도 방 상세는 보여준다
+        let discussions: [Discussion]
+        do {
+            discussions = try await discussionsResult
+        } catch {
+            #if DEBUG
+            print("[RoomDetailLoader] 방 \(roomId) 대화를 불러오지 못함: \(error)")
+            #endif
+            discussions = []
+        }
         let participants = members.filter { $0.roomId == roomId }.sorted {
             $0.joinedAt == $1.joinedAt ? $0.userId < $1.userId : $0.joinedAt < $1.joinedAt
         }
@@ -58,8 +69,22 @@ nonisolated struct RoomDetailLoader: Sendable {
             },
             myMemberId: me.id,
             reviews: reviews,
-            // TODO: 대화의 장 공용 조회가 연결되면 해당 방의 표시 데이터를 전달한다.
-            discussions: []
+            discussions: discussions.map { discussion in
+                // 작성자의 닉네임·캐릭터는 지금 참여자 정보로 표시 (방을 나간 사람은 알 수 없음)
+                let author = participants.first { $0.userId == discussion.authorId }
+                return RoomDiscussionDisplayData(
+                    id: discussion.id,
+                    roomId: discussion.roomId,
+                    authorName: usersById[discussion.authorId]?.nickname ?? "알 수 없는 사용자",
+                    authorCharacter: author.flatMap { RoomCardCharacter(participantColor: $0.color) },
+                    title: discussion.title,
+                    page: discussion.page,
+                    voteCount: discussion.options.isEmpty ? nil : discussion.totalVotes,
+                    commentCount: discussion.commentCount,
+                    createdAt: discussion.createdAt,
+                    lastCommentAt: discussion.lastCommentAt
+                )
+            }
         )
     }
 

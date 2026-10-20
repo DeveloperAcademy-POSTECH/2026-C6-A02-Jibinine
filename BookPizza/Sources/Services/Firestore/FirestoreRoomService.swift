@@ -82,6 +82,14 @@ nonisolated struct FirestoreRoomService: RoomService {
             .sorted { $0.joinedAt < $1.joinedAt }
     }
 
+    func fetchDiscussions(roomId: String) async throws -> [Discussion] {
+        // 보안 규칙상 방 참여자만 읽을 수 있고, roomId 조건이 꼭 있어야 목록 조회가 허용됨
+        try await db.collection(FirestoreCollection.discussions)
+            .whereField("roomId", isEqualTo: roomId)
+            .fetchModels(Discussion.self)
+            .filter { !$0.isDeleting } // 삭제 중인 대화는 숨김
+    }
+
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
         let room = try await fetchRoom(id: roomId) // 없는 방이면 notFound
         let members = try await fetchParticipants(roomId: roomId)
