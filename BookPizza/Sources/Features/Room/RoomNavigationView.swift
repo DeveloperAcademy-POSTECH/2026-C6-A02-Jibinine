@@ -12,7 +12,12 @@ struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     @State private var path: [Route] = []
     @State private var navigationSessionID = UUID()
+    /// 초대코드 입력 다이얼로그 표시 여부
+    @State private var showsJoinWithCode = false
+    /// 부모 탭이 다시 그려져도 같은 Service(Mock actor 포함)를 유지
+    @State private var services: AppServices
 
+    private let userId: String
     private let detailForRoom: @MainActor (String) -> RoomDetailDisplayData?
     private let coverAssetNameForBook: (String) -> String?
     private let onReadBook: (String) -> Void
@@ -20,7 +25,6 @@ struct RoomNavigationView: View {
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
     private let onCreateRoom: () -> Void
-    private let onJoinWithCode: () -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
@@ -29,16 +33,19 @@ struct RoomNavigationView: View {
     // TODO: 앱 호출부에서 로그인 사용자의 방 목록·ID별 상세 조회 결과와 목적지 이동 동작을 주입한다.
     init(
         listViewModel: RoomListViewModel,
+        userId: String,
+        services: AppServices,
         detailForRoom: @escaping @MainActor (String) -> RoomDetailDisplayData? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
         onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in },
-        onCreateRoom: @escaping () -> Void = {},
-        onJoinWithCode: @escaping () -> Void = {}
+        onCreateRoom: @escaping () -> Void = {}
     ) {
         _listViewModel = State(initialValue: listViewModel)
+        self.userId = userId
+        _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
         self.onReadBook = onReadBook
@@ -46,12 +53,12 @@ struct RoomNavigationView: View {
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
         self.onCreateRoom = onCreateRoom
-        self.onJoinWithCode = onJoinWithCode
     }
 
     /// 로그인·Service 연결 전의 앱 진입점에서는 빈 목록으로 시작한다.
+    // TODO: 로그인 사용자 ID와 실제 Service는 앱 호출부(MainTabView)에서 주입한다.
     init() {
-        self.init(listViewModel: RoomListViewModel())
+        self.init(listViewModel: RoomListViewModel(), userId: AppUser.mock.id, services: .mock)
     }
 
     var body: some View {
@@ -61,7 +68,7 @@ struct RoomNavigationView: View {
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onReadBook: onReadBook,
                 onCreateRoom: onCreateRoom,
-                onJoinWithCode: onJoinWithCode
+                onJoinWithCode: { showsJoinWithCode = true }
             )
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -71,6 +78,15 @@ struct RoomNavigationView: View {
             }
         }
         .id(navigationSessionID)
+        // 초대코드 입력 → 토핑 선택 → 입장. 모달이 닫힌 뒤 방 상세로 이동 (방 만들기와 같은 흐름)
+        .joinRoomWithCode(
+            isPresented: $showsJoinWithCode,
+            userID: userId,
+            services: services,
+            onEnterRoom: { room in
+                path.append(.detail(roomId: room.id))
+            }
+        )
     }
 
     @ViewBuilder

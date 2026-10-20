@@ -49,7 +49,7 @@ actor MockRoomService: RoomService {
             bookId: bookId,
             hostId: hostId,
             code: makeUniqueCode(),
-            status: .waiting,
+            status: .reading,
             startDate: .now,
             endDate: nil
         )
@@ -75,7 +75,7 @@ actor MockRoomService: RoomService {
     }
 
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
-        guard var room = rooms[roomId] else {
+        guard rooms[roomId] != nil else {
             throw ServiceError.notFound
         }
         let currentMembers = members(of: roomId)
@@ -93,11 +93,6 @@ actor MockRoomService: RoomService {
         let participant = Participant(roomId: roomId, userId: userId, color: color)
         participants[participant.id] = participant
 
-        // 최소 인원이 모이면 대기 → 진행 중
-        if room.status == .waiting, currentMembers.count + 1 >= Room.minMembers {
-            room.status = .reading
-            rooms[roomId] = room
-        }
         return participant
     }
 

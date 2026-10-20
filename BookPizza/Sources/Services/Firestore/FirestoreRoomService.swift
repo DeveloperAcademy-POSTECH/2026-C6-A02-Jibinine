@@ -13,6 +13,10 @@ nonisolated struct FirestoreRoomService: RoomService {
     private var db: Firestore { Firestore.firestore() }
     private var rooms: CollectionReference { db.collection(FirestoreCollection.rooms) }
     private var participants: CollectionReference { db.collection(FirestoreCollection.participants) }
+    private var roomCodes: CollectionReference { db.collection(FirestoreCollection.roomCodes) }
+
+    /// 코드가 겹쳤을 때 새 코드로 다시 시도하는 최대 횟수 (32^6 ≈ 10억 개라 사실상 1번에 끝남)
+    private static let maxCodeAttempts = 5
 
     // MARK: - Room
 
@@ -43,28 +47,26 @@ nonisolated struct FirestoreRoomService: RoomService {
     }
 
     func createRoom(name: String, bookId: String, hostId: String, hostColor: ParticipantColor) async throws -> Room {
-        let roomRef = rooms.document() // Firestore가 자동으로 id 생성
-        let code = try await makeUniqueCode()
-        let room = Room(
-            id: roomRef.documentID,
-            name: name,
-            bookId: bookId,
-            hostId: hostId,
-            code: code,
-            status: .waiting,
-            startDate: .now,
-            endDate: nil
-        )
-        let host = Participant(roomId: room.id, userId: hostId, color: hostColor)
+        let roomId = rooms.document().documentID // Firestore가 자동으로 id 생성
+        let host = Participant(roomId: roomId, userId: hostId, color: hostColor)
 
-        // 방과 방장 참여 정보를 한 번에 저장 (둘 중 하나만 저장되는 상황 방지)
-        let roomData = try Firestore.Encoder().encode(room)
-        let hostData = try Firestore.Encoder().encode(host)
-        let batch = db.batch()
-        batch.setData(roomData, forDocument: roomRef)
-        batch.setData(hostData, forDocument: participants.document(host.id))
-        try await batch.commit()
-        return room
+        // 코드가 이미 쓰이고 있으면 새 코드로 다시 시도
+        for _ in 0..<Self.maxCodeAttempts {
+            let room = Room(
+                id: roomId,
+                name: name,
+                bookId: bookId,
+                hostId: hostId,
+                code: Room.makeCode(),
+                status: .reading,
+                startDate: .now,
+                endDate: nil
+            )
+            if try await saveRoomReservingCode(room, host: host) {
+                return room
+            }
+        }
+        throw CodeReservationError.tooManyCollisions
     }
 
     func updateRoomName(roomId: String, name: String) async throws {
@@ -81,9 +83,12 @@ nonisolated struct FirestoreRoomService: RoomService {
     }
 
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
-        let room = try await fetchRoom(id: roomId)
+        let room = try await fetchRoom(id: roomId) // 없는 방이면 notFound
         let members = try await fetchParticipants(roomId: roomId)
-
+        
+        guard room.status != .finished else {
+            throw ServiceError.notFound   // 완독한 방은 입장 불가 (에러 종류는 아래 참고)
+        }
         guard !members.contains(where: { $0.userId == userId }) else {
             throw ServiceError.alreadyJoined
         }
@@ -96,14 +101,8 @@ nonisolated struct FirestoreRoomService: RoomService {
 
         let participant = Participant(roomId: roomId, userId: userId, color: color)
         let participantData = try Firestore.Encoder().encode(participant)
-        let batch = db.batch()
-        batch.setData(participantData, forDocument: participants.document(participant.id))
-
-        // 최소 인원이 모이면 대기 → 진행 중
-        if room.status == .waiting, members.count + 1 >= Room.minMembers {
-            batch.updateData(["status": RoomStatus.reading.rawValue], forDocument: rooms.document(roomId))
-        }
-        try await batch.commit()
+        try await participants.document(participant.id).setData(participantData)
+        
         return participant
     }
 
@@ -168,12 +167,40 @@ nonisolated struct FirestoreRoomService: RoomService {
 
     // MARK: - Private
 
-    /// 기존 방과 겹치지 않는 초대 코드
-    private func makeUniqueCode() async throws -> String {
-        while true {
-            let code = Room.makeCode()
-            let existing = try await rooms.whereField("code", isEqualTo: code).limit(to: 1).getDocuments()
-            if existing.isEmpty { return code }
+    private enum CodeReservationError: Error {
+        /// maxCodeAttempts번 모두 이미 쓰인 코드가 나옴
+        case tooManyCollisions
+    }
+
+    /// 코드 예약(roomCodes/{code}) + 방 + 방장 참여 정보를 트랜잭션 하나로 저장
+    /// - Returns: 저장했으면 true, 코드가 이미 예약돼 있으면 false (아무것도 저장 안 함)
+    /// - 트랜잭션: "읽고 → 확인하고 → 쓰기"를 한 덩어리로 처리. 그 사이 다른 사람이 같은 코드를 예약하면
+    ///   Firestore가 이 트랜잭션을 처음부터 다시 실행하므로, 두 방이 같은 코드를 갖는 일이 없음
+    private func saveRoomReservingCode(_ room: Room, host: Participant) async throws -> Bool {
+        let codeRef = roomCodes.document(room.code)
+        let roomRef = rooms.document(room.id)
+        let hostRef = participants.document(host.id)
+        let roomData = try Firestore.Encoder().encode(room)
+        let hostData = try Firestore.Encoder().encode(host)
+        let roomId = room.id
+
+        // 이 클로저는 충돌 시 여러 번 실행될 수 있음 → 바깥 상태를 바꾸지 않고 결과만 돌려줌
+        let result = try await db.runTransaction { transaction, errorPointer -> Any? in
+            do {
+                // 1. 읽기 (트랜잭션에서는 읽기가 쓰기보다 먼저 와야 함)
+                let codeSnapshot = try transaction.getDocument(codeRef)
+                guard !codeSnapshot.exists else { return false }
+
+                // 2. 쓰기: 셋 다 저장되거나, 하나도 저장되지 않음
+                transaction.setData(["roomId": roomId], forDocument: codeRef)
+                transaction.setData(roomData, forDocument: roomRef)
+                transaction.setData(hostData, forDocument: hostRef)
+                return true
+            } catch {
+                errorPointer?.pointee = error as NSError
+                return nil
+            }
         }
+        return result as? Bool ?? false
     }
 }

@@ -174,7 +174,7 @@ private extension RoomInvitationCodeView {
 #Preview("Invite code") {
     NavigationStack {
         RoomInvitationCodeView(
-            room: .mockWaiting,
+            room: .mockSolo,
             onDismiss: {},
             onEnterRoom: {}
         )

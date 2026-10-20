@@ -15,20 +15,20 @@ nonisolated extension Room {
         name: "지빈이네",
         bookId: "book-1",
         hostId: "user-2",
-        code: "PIZZA1",
+        code: "PZZA23",
         status: .reading,
         startDate: .mock(2026, 1, 3),
         endDate: nil
     )
 
-    /// 대기 중 (방장 혼자)
-    static let mockWaiting = Room(
+    /// 진행 중 (방장 혼자)
+    static let mockSolo = Room(
         id: "room-2",
         name: "치즈피자",
         bookId: "book-2",
         hostId: "user-1",
-        code: "PIZZA2",
-        status: .waiting,
+        code: "PZZA45",
+        status: .reading,
         startDate: .mock(2026, 10, 1),
         endDate: nil
     )
@@ -39,12 +39,12 @@ nonisolated extension Room {
         name: "그루비룸 책 읽자잉",
         bookId: "book-3",
         hostId: "user-5",
-        code: "PIZZA3",
+        code: "PZZA67",
         status: .finished,
         startDate: .mock(2026, 1, 3),
         endDate: .mock(2026, 9, 2)
     )
 
     static let mock = mockReading
-    static let mocks: [Room] = [mockReading, mockWaiting, mockFinished]
+    static let mocks: [Room] = [mockReading, mockSolo, mockFinished]
 }
