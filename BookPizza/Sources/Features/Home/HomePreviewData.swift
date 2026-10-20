@@ -13,9 +13,9 @@ enum HomePreviewData {
         RoomCardPreviewData.reading,
         RoomCardDisplayData(
             id: "home-preview-my-finished",
-            name: "모순 함께 읽기",
+            name: "\(Book.mocks[1].title) 함께 읽기",
             bookTitle: Book.mocks[1].title,
-            bookSubtitle: "양귀자 · 쓰다 · 2013",
+            bookSubtitle: Book.mocks[1].bibliographicSubtitle,
             coverImageURL: nil,
             members: [
                 .init(id: "user-1", nickname: "잭키", character: .shrimp),
@@ -44,7 +44,7 @@ enum HomePreviewData {
         ),
         .init(
             id: "home-comment-2", roomId: "home-preview-my-finished",
-            roomName: "모순 함께 읽기", bookTitle: Book.mocks[1].title, page: 84,
+            roomName: "\(Book.mocks[1].title) 함께 읽기", bookTitle: Book.mocks[1].title, page: 84,
             authorName: "빈", comment: "이 장면은 다시 읽어도 다른 느낌이 드는 것 같아요."
         ),
         .init(
