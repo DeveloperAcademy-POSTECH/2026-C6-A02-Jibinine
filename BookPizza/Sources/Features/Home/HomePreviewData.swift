@@ -65,15 +65,8 @@ enum HomePreviewData {
     }
 
     static func coverAssetName(for roomId: String) -> String? {
-        if let index = manyCompletedRooms.firstIndex(where: { $0.id == roomId }) {
-            return Book.mockCoverAssetNames[Book.mocks[index % Book.mocks.count].id]
-        }
-        return switch roomId {
-        case RoomCardPreviewData.reading.id: "book-1"
-        case "home-preview-my-finished": "book-2"
-        case "home-preview-long-title": "book-1"
-        default: nil
-        }
+        guard let book = book(forRoomID: roomId) else { return nil }
+        return Book.mockCoverAssetNames[book.id]
     }
 
     /// 화면에 표시한 방·참여자·진도를 같은 Mock 저장소에 넣어 상세와 설정까지 확인한다.
@@ -83,8 +76,7 @@ enum HomePreviewData {
         var rooms: [Room] = []
         var participants: [Participant] = []
         for card in cards {
-            guard let assetName = coverAssetName(for: card.id),
-                  let book = Book.mocks.first(where: { Book.mockCoverAssetNames[$0.id] == assetName }),
+            guard let book = book(forRoomID: card.id),
                   let hostId = card.members.first?.id else {
                 preconditionFailure("홈 Preview 방의 책·참여자 정보가 필요합니다.")
             }
@@ -116,6 +108,21 @@ enum HomePreviewData {
             user: services.user,
             room: MockRoomService(rooms: rooms, participants: participants), review: services.review
         )
+    }
+
+    private static func book(forRoomID roomID: Room.ID) -> Book? {
+        if let index = manyCompletedRooms.firstIndex(where: { $0.id == roomID }) {
+            return Book.mocks[index % Book.mocks.count]
+        }
+
+        return switch roomID {
+        case RoomCardPreviewData.reading.id, "home-preview-long-title":
+            Book.mocks.first
+        case "home-preview-my-finished":
+            Book.mocks.indices.contains(1) ? Book.mocks[1] : Book.mocks.first
+        default:
+            nil
+        }
     }
 
     private static func makeLongTitleRoom() -> RoomCardDisplayData {
