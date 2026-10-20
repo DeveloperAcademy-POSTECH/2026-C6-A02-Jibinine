@@ -21,7 +21,6 @@ struct RoomNavigationView: View {
     private let detailForRoom: @MainActor (String) -> RoomDetailDisplayData?
     private let coverAssetNameForBook: (String) -> String?
     private let onReadBook: (String) -> Void
-    private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
     private let onCreateRoom: () -> Void
@@ -38,7 +37,6 @@ struct RoomNavigationView: View {
         detailForRoom: @escaping @MainActor (String) -> RoomDetailDisplayData? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
-        onWriteReview: @escaping (String) -> Void = { _ in },
         onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
         onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in },
         onCreateRoom: @escaping () -> Void = {}
@@ -49,7 +47,6 @@ struct RoomNavigationView: View {
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
         self.onReadBook = onReadBook
-        self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
         self.onCreateRoom = onCreateRoom
@@ -87,6 +84,7 @@ struct RoomNavigationView: View {
                 path.append(.detail(roomId: room.id))
             }
         )
+        .environment(\.services, services)
     }
 
     @ViewBuilder
@@ -97,7 +95,6 @@ struct RoomNavigationView: View {
                 viewModel: RoomDetailViewModel(detail: detail),
                 coverAssetName: coverAssetNameForBook(detail.bookId),
                 onReadBook: onReadBook,
-                onWriteReview: onWriteReview,
                 onOpenAllDiscussions: onOpenAllDiscussions,
                 onOpenDiscussion: onOpenDiscussion,
                 onRoomNameChanged: { roomId, name in

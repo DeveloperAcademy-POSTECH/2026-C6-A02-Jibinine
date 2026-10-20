@@ -60,17 +60,19 @@ enum RoomListPreviewData {
             startDate: detail.startDate,
             endDate: detail.endDate
         )
-        return makeServices(rooms: [room], participants: makeParticipants(for: detail))
+        return makeServices(rooms: [room], participants: makeParticipants(for: detail), reviews: detail.reviews)
     }
 
-    private static func makeServices(rooms: [Room], participants: [Participant]) -> AppServices {
+    private static func makeServices(
+        rooms: [Room], participants: [Participant], reviews: [Review] = Review.mocks
+    ) -> AppServices {
         let services = AppServices.makeMock(isSignedIn: true)
         return AppServices(
             auth: services.auth,
             book: services.book,
             user: services.user,
             room: MockRoomService(rooms: rooms, participants: participants),
-            review: services.review
+            review: MockReviewService(reviews: reviews)
         )
     }
 
