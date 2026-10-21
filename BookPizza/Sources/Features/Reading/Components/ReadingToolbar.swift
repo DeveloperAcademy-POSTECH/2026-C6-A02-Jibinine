@@ -3,7 +3,7 @@ import SwiftUI
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: ToolbarContent {
     let title: String
-    let roomName: String
+    let totalPageCount: Int
     let availableWidth: CGFloat
     let isReady: Bool
     let areAnnotationsVisible: Bool
@@ -29,11 +29,17 @@ struct ReadingToolbar: ToolbarContent {
         static let buttonGap: CGFloat = 4
         static let groupGap: CGFloat = 28
         static let toolsWidth: CGFloat = 476
+        static let titleCharacterLimit = 10
     }
 
-    // 세로 화면에서도 도구가 밀려나지 않게, 남은 공간 안에서 책 제목의 폭을 제한한다.
-    private var titleMaxWidth: CGFloat {
-        max(80, min(260, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
+    private var displayedTitle: String {
+        title.count > Metrics.titleCharacterLimit
+            ? String(title.prefix(Metrics.titleCharacterLimit)) + "…" : title
+    }
+
+    // 한글 10자와 말줄임표가 들어갈 폭을 확보해 내비게이션 바가 제목을 먼저 줄이지 않게 한다.
+    private var titleWidth: CGFloat {
+        max(80, min(176, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
     }
 
     var body: some ToolbarContent {
@@ -47,20 +53,24 @@ struct ReadingToolbar: ToolbarContent {
                 .accessibilityLabel("뒤로")
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
+                    Text(displayedTitle)
                         .font(Font.Pretendard.headline)
                         .foregroundStyle(Color.textPrimary)
-                    if !roomName.isEmpty {
-                        Text(roomName)
+                        .accessibilityLabel(title)
+                    if totalPageCount > 0 {
+                        Text("\(totalPageCount)쪽")
                             .font(Font.Pretendard.caption)
                             .foregroundStyle(Color.textSecondary)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(maxWidth: titleMaxWidth, alignment: .leading)
+                .frame(width: titleWidth, alignment: .leading)
+                .layoutPriority(1)
                 .accessibilityElement(children: .combine)
             }
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.leading, 16)
         }
         .sharedBackgroundVisibility(.hidden)

@@ -84,15 +84,25 @@ final class EPUBReadingDocument: Identifiable {
 /// Readium으로 EPUB을 열고, 고정된 기준 크기로 본문을 나눠 전체 페이지 목록을 만든다.
 @MainActor
 final class EPUBDocumentLoader: ObservableObject {
+    private struct Source: Equatable {
+        let bookID: String
+        let storagePath: String?
+        let documentURL: URL?
+    }
+
     @Published private(set) var document: EPUBReadingDocument?
     @Published private(set) var preparationController: EPUBHTMLPageController?
     @Published private(set) var errorMessage: String?
     private var loadID = UUID()
+    private var loadedSource: Source?
 
+    /// 책의 EPUB을 기존 다운로드 서비스로 준비한다. 명시적으로 전달된 파일은 그대로 연다.
     /// 같은 파일은 재사용하며, force=true인 재시도에서는 다시 연다.
     /// loadID로 요청을 구분해 이전 책의 늦은 준비 결과가 새 책을 덮지 못하게 한다.
-    func load(url: URL, force: Bool = false) async {
-        if !force, document?.sourceURL == url { return }
+    func load(book: Book, service: any BookDocumentService, documentURL: URL? = nil,
+              force: Bool = false) async {
+        let source = Source(bookID: book.id, storagePath: book.epubStoragePath, documentURL: documentURL)
+        if !force, document != nil, loadedSource == source { return }
         preparationController?.cancelPreparation()
         let identifier = UUID()
         loadID = identifier
@@ -100,6 +110,11 @@ final class EPUBDocumentLoader: ObservableObject {
         errorMessage = nil
 
         do {
+            let url: URL
+            if let documentURL { url = documentURL }
+            else { url = try await service.localEPUB(for: book) }
+            try Task.checkCancellation()
+            guard loadID == identifier else { return }
             guard url.isFileURL, url.pathExtension.lowercased() == "epub",
                   let fileURL = FileURL(url: url) else { throw EPUBReadingError.invalidFile }
             let fileAccess = EPUBFileAccess(url: url)
@@ -148,6 +163,7 @@ final class EPUBDocumentLoader: ObservableObject {
                 sourceURL: url, fingerprint: try Self.fingerprint(url),
                 pages: pages, layout: layout, server: server, fileAccess: fileAccess
             )
+            loadedSource = source
             preparationController = nil
         } catch is CancellationError {
             if loadID == identifier {
@@ -158,7 +174,8 @@ final class EPUBDocumentLoader: ObservableObject {
             guard loadID == identifier else { return }
             preparationController?.cancelPreparation()
             preparationController = nil
-            errorMessage = (error as? EPUBReadingError)?.errorDescription ?? "책 파일을 확인해 주세요."
+            errorMessage = (error as? BookDocumentError)?.errorDescription
+                ?? (error as? EPUBReadingError)?.errorDescription ?? "책 파일을 확인해 주세요."
         }
     }
 
