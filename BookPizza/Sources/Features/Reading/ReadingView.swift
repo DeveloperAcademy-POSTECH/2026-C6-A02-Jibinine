@@ -45,7 +45,7 @@ struct ReadingView: View {
     ) {
         self.book = book
         _pendingDiscussion = State(initialValue: openingDiscussion)
-        self.documentURL = documentURL ?? Bundle.main.url(forResource: "Sample", withExtension: "epub")
+        self.documentURL = documentURL
         _participant = State(initialValue: participant)
         _room = State(initialValue: room.flatMap {
             $0.id == participant.roomId && $0.bookId == book.id ? $0 : nil
@@ -142,9 +142,9 @@ struct ReadingView: View {
     // 본문·툴바·시트의 타입 검사를 나눠 긴 body 전체를 한 번에 추론하지 않게 한다.
     private var readerWithLifecycle: some View {
         readerWithToolbar
-        // 다른 책 파일이 전달되었을 때만 EPUB 준비 작업을 새로 시작한다.
-        .task(id: documentURL) {
-            if let documentURL { await epubLoader.load(url: documentURL) }
+        // 별도 파일을 넘기지 않으면 선택한 책의 Storage EPUB을 준비한다.
+        .task(id: [book.id, book.epubStoragePath, documentURL?.absoluteString]) {
+            await epubLoader.load(book: book, service: services.bookDocument, documentURL: documentURL)
         }
         .task(id: participant.roomId) { await loadRoomIfNeeded() }
         .onChange(of: epubLoader.document?.id) { _, _ in
@@ -195,7 +195,7 @@ struct ReadingView: View {
     private var readerToolbar: some ToolbarContent {
         ReadingToolbar(
             title: book.title,
-            roomName: room?.name ?? "",
+            totalPageCount: pageCount,
             availableWidth: windowSize?.width ?? 834,
             isReady: epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
@@ -263,7 +263,7 @@ struct ReadingView: View {
                         if isPageInputFocused { isPageInputFocused = false }
                     }, isEnabled: isPageInputFocused)
 
-                if documentURL != nil, pageCount > 0 {
+                if pageCount > 0 {
                     pageControls(displaysTwoPages: displaysTwoPages)
                         .padding(.bottom, 12)
                 }
@@ -399,38 +399,37 @@ struct ReadingView: View {
     /// 준비 중 / 준비 완료 / 실패 상태에 따라 본문 영역을 교체한다.
     @ViewBuilder
     private func readerContent(displaysTwoPages: Bool) -> some View {
-        if let documentURL {
-            if let document = epubLoader.document {
-                EPUBReaderView(
-                    document: document,
-                    currentPageIndex: pageIndexBinding,
-                    annotations: annotations,
-                    displaysTwoPages: displaysTwoPages,
-                    animatesPageChanges: !isPageInputFocused
-                )
-                .id("\(document.id)-\(displaysTwoPages)")
-            } else if let message = epubLoader.errorMessage {
-                ContentUnavailableView {
-                    Label("책을 열지 못했어요", systemImage: "book.closed")
-                } description: {
-                    Text(message)
-                } actions: {
-                    Button("다시 시도") {
-                        Task { await epubLoader.load(url: documentURL, force: true) }
+        if let document = epubLoader.document {
+            EPUBReaderView(
+                document: document,
+                currentPageIndex: pageIndexBinding,
+                annotations: annotations,
+                displaysTwoPages: displaysTwoPages,
+                animatesPageChanges: !isPageInputFocused
+            )
+            .id("\(document.id)-\(displaysTwoPages)")
+        } else if let message = epubLoader.errorMessage {
+            ContentUnavailableView {
+                Label("책을 열지 못했어요", systemImage: "book.closed")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("다시 시도") {
+                    Task {
+                        await epubLoader.load(book: book, service: services.bookDocument,
+                                              documentURL: documentURL, force: true)
                     }
-                }
-            } else {
-                ZStack {
-                    if let controller = epubLoader.preparationController {
-                        EPUBPreparationView(controller: controller)
-                            .id(ObjectIdentifier(controller))
-                    }
-                    Rectangle().fill(.background)
-                    ProgressView()
                 }
             }
         } else {
-            ContentUnavailableView("책 파일이 없어요", systemImage: "book.closed")
+            ZStack {
+                if let controller = epubLoader.preparationController {
+                    EPUBPreparationView(controller: controller)
+                        .id(ObjectIdentifier(controller))
+                }
+                Rectangle().fill(.background)
+                ProgressView()
+            }
         }
     }
 
@@ -630,7 +629,8 @@ struct ReadingView: View {
         ReadingView(
             book: .mock,
             participant: Participant(roomId: Room.mock.id, userId: "preview-user", color: .color1),
-            room: .mock
+            room: .mock,
+            documentURL: Bundle.main.url(forResource: "Sample", withExtension: "epub")
         )
     }
 }
@@ -640,7 +640,8 @@ struct ReadingView: View {
         ReadingView(
             book: .mock,
             participant: Participant(roomId: Room.mock.id, userId: "preview-user", color: .color1),
-            room: .mock
+            room: .mock,
+            documentURL: Bundle.main.url(forResource: "Sample", withExtension: "epub")
         )
     }
 }
