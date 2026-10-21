@@ -170,8 +170,8 @@ final class RoomSettingsViewModel {
         defer { isLeavingRoom = false }
 
         do {
-            // TODO(니야): 현재 API는 내 Participant만 삭제한다. 마지막 참여자 이탈 시
-            // 방·방 전용 기록·대화 정리를 Service 내부에서 함께 처리하도록 보완한다.
+            // leaveRoom이 내 메모·첨부 파일·대화·댓글을 지운 뒤 참여 정보를 삭제한다.
+            // 마지막 참여자가 나가면 방·초대코드는 서버(functions/index.js의 cleanUpEmptyRoom)가 정리한다.
             // 방장 여부나 화면에 표시된 인원수로 클라이언트가 직접 삭제하지 않는다.
             try await roomService.leaveRoom(roomId: roomId, userId: currentUserId)
             hasLeftRoom = true

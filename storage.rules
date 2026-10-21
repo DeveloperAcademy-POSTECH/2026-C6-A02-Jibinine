@@ -1,0 +1,37 @@
+// BookPizza Firebase Storage 보안 규칙
+// 적용 방법: Firebase 콘솔 → Storage → 규칙 탭에 이 내용을 붙여넣고 [게시]
+// 이 파일은 버전 관리용 사본. 규칙을 바꾸면 콘솔과 이 파일을 같이 수정할 것
+// firestore.exists를 쓰므로 처음 게시할 때 콘솔이 Firestore 접근 권한 허용을 물어보면 허용
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // MARK: - 메모 첨부 파일 (사진 .jpg / 음성 .m4a)
+    // 경로: annotation-media/{roomId}/{authorId}/{annotationId}.jpg|m4a
+    // 방 참여자만 읽기, 올리기는 작성자 본인만 (50MB 이하), 삭제는 작성자 본인
+
+    match /annotation-media/{roomId}/{authorId}/{fileName} {
+      function isMember() {
+        return request.auth != null
+          && firestore.exists(/databases/(default)/documents/participants/$(roomId + '_' + request.auth.uid));
+      }
+
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && request.auth.uid == authorId
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024
+        && ((fileName.matches('.+[.]jpg') && request.resource.contentType == 'image/jpeg')
+          || (fileName.matches('.+[.]m4a') && request.resource.contentType == 'audio/mp4'));
+      // 회원 탈퇴 시에도 사용 (방을 나간 뒤에도 내 파일은 지울 수 있게 참여자 조건 없음)
+      allow delete: if request.auth != null && request.auth.uid == authorId;
+    }
+
+    // 그 밖의 경로는 모두 막음 (책 표지 등을 Storage에 올리면 여기에 규칙 추가)
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

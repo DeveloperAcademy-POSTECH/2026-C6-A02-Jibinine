@@ -16,6 +16,14 @@ struct HomeNavigationView: View {
     @State private var createdRoomIdToOpen: String?
     @State private var refreshRequestID: UUID?
     @State private var showsRefreshError = false
+    /// 처음 방 목록을 다 불러오기 전에는 빈 상태 대신 로딩을 보여준다
+    @State private var hasLoadedRooms = false
+    /// 바뀔 때마다 내 방 전체를 다시 불러옴 (화면이 나타날 때도 한 번 실행)
+    @State private var reloadRequestID = UUID()
+    /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
+    @State private var detailRefreshID = UUID()
+    /// 읽기 화면에서 막 돌아온 방 → 완독 여부 확인 (readingCompletion)
+    @State private var completionCheckRoomId: String?
     @State private var services: AppServices
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
@@ -23,12 +31,18 @@ struct HomeNavigationView: View {
     private let userId: String
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
-    private let onReadBook: (String) -> Void
-    private let onOpenAllDiscussions: (String) -> Void
-    private let onOpenDiscussion: (String, Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
+        /// 대화의 장 전체보기 (RoomDiscussionListView)
+        case discussions(roomId: String)
+        /// 책 읽기 (ReadingDestinationView). discussion이 있으면 그 대화의 쪽을 펼치고 대화를 연다
+        case reading(roomId: String, discussion: ReadingDiscussionTarget? = nil)
+
+        var isReading: Bool {
+            if case .reading = self { return true }
+            return false
+        }
     }
 
     init(
@@ -36,10 +50,7 @@ struct HomeNavigationView: View {
         userId: String,
         services: AppServices,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
-        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onReadBook: @escaping (String) -> Void = { _ in },
-        onOpenAllDiscussions: @escaping (String) -> Void = { _ in },
-        onOpenDiscussion: @escaping (String, Int) -> Void = { _, _ in }
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
@@ -47,20 +58,16 @@ struct HomeNavigationView: View {
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onReadBook = onReadBook
-        self.onOpenAllDiscussions = onOpenAllDiscussions
-        self.onOpenDiscussion = onOpenDiscussion
     }
 
-    private var loader: HomeRoomLoader {
-        HomeRoomLoader(
+    private var loader: RoomDetailLoader {
+        RoomDetailLoader(
             userId: userId, roomService: services.room, bookService: services.book,
             userService: services.user, reviewService: services.review
         )
     }
 
-    /// Firebase 연결 전에는 홈 안의 생성·설정도 Mock으로만 동작한다. 기존 목업 방은 앱에 노출하지 않는다.
-    // TODO: 팀 협의 후 로그인 사용자·실제 Service·최근 독서 순서로 조회한 홈 ViewModel을 주입한다.
+    /// 프리뷰용 Mock (앱에서는 MainTabView가 로그인 사용자·실제 Service를 주입한다)
     init() {
         let mock = AppServices.makeMock(isSignedIn: true)
         let services = AppServices(
@@ -80,12 +87,18 @@ struct HomeNavigationView: View {
                 coverAssetNameForRoom: { roomId in
                     coverAssetNameForRoom(roomId) ?? viewModel.bookId(forRoom: roomId).flatMap(coverAssetNameForBook)
                 },
-                // TODO: 빈의 읽는 중 화면은 서비스 주입 경계 합의 후 연결한다.
-                onReadBook: onReadBook,
+                onReadBook: { path.append(.reading(roomId: $0)) },
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true }
             )
+            .overlay {
+                if !hasLoadedRooms {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.surfaceCanvas.ignoresSafeArea())
+                }
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case let .detail(roomId):
@@ -94,19 +107,47 @@ struct HomeNavigationView: View {
                         loader: loader,
                         coverAssetNameForBook: coverAssetNameForBook,
                         onDetailLoaded: { viewModel.applyDetail($0) },
-                        onReadBook: onReadBook,
-                        onOpenAllDiscussions: onOpenAllDiscussions,
-                        onOpenDiscussion: onOpenDiscussion,
+                        onReadBook: { path.append(.reading(roomId: $0)) },
+                        onOpenAllDiscussions: { path.append(.discussions(roomId: $0)) },
+                        onOpenDiscussion: { openDiscussion(roomId: roomId, discussionId: $0, page: $1) },
                         onRoomNameChanged: { viewModel.updateRoomName(roomId: $0, name: $1) },
                         onCharacterChanged: { viewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
                         onRoomLeft: handleRoomLeft
                     )
-                    .id(roomId)
+                    .id("\(roomId)#\(detailRefreshID)")
                     .toolbar(.hidden, for: .tabBar)
+                case let .discussions(roomId):
+                    RoomDiscussionListView(roomId: roomId, loader: loader) {
+                        openDiscussion(roomId: roomId, discussionId: $0, page: $1)
+                    }
+                case let .reading(roomId, discussion):
+                    ReadingDestinationView(
+                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
+                    )
                 }
             }
         }
         .id(navigationSessionID)
+        // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
+        .onChange(of: path) { oldPath, newPath in
+            if oldPath.last?.isReading == true, newPath.last?.isReading != true {
+                detailRefreshID = UUID()
+                reloadRequestID = UUID()
+                if case let .reading(roomId, _) = oldPath.last {
+                    completionCheckRoomId = roomId
+                }
+            }
+        }
+        // 마지막 쪽까지 읽고 돌아왔으면 완독 처리 → 완독 화면(별점·한줄평)
+        .readingCompletion(
+            roomId: $completionCheckRoomId,
+            userID: userId,
+            services: services,
+            onFinished: {
+                detailRefreshID = UUID()
+                reloadRequestID = UUID()
+            }
+        )
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
             RoomCreationFlowView(
                 userID: userId,
@@ -130,6 +171,8 @@ struct HomeNavigationView: View {
             }
         )
         .environment(\.services, services)
+        // 탭이 보일 때마다 내 방 전체를 다시 불러온다 (다른 참여자의 진도·방 이름 변경 반영)
+        .task(id: reloadRequestID) { await loadRooms() }
         .task(id: refreshRequestID) {
             guard refreshRequestID != nil else { return }
             do {
@@ -144,6 +187,22 @@ struct HomeNavigationView: View {
         } message: {
             Text("잠시 후 다시 시도해 주세요.")
         }
+    }
+
+    /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다
+    private func openDiscussion(roomId: String, discussionId: String, page: Int) {
+        path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
+    }
+
+    private func loadRooms() async {
+        do {
+            try await viewModel.reloadRooms(using: loader)
+        } catch is CancellationError {
+            return
+        } catch {
+            if !Task.isCancelled { showsRefreshError = true }
+        }
+        hasLoadedRooms = true
     }
 
     private func finishCreationPresentation() {

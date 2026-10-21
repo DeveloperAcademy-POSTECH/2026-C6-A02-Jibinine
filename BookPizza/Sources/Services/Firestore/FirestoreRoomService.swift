@@ -7,6 +7,7 @@
 
 import Foundation
 import FirebaseFirestore
+import FirebaseStorage
 
 /// Firestore로 동작하는 RoomService (rooms, participants 컬렉션)
 nonisolated struct FirestoreRoomService: RoomService {
@@ -82,6 +83,14 @@ nonisolated struct FirestoreRoomService: RoomService {
             .sorted { $0.joinedAt < $1.joinedAt }
     }
 
+    func fetchDiscussions(roomId: String) async throws -> [Discussion] {
+        // 보안 규칙상 방 참여자만 읽을 수 있고, roomId 조건이 꼭 있어야 목록 조회가 허용됨
+        try await db.collection(FirestoreCollection.discussions)
+            .whereField("roomId", isEqualTo: roomId)
+            .fetchModels(Discussion.self)
+            .filter { !$0.isDeleting } // 삭제 중인 대화는 숨김
+    }
+
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
         let room = try await fetchRoom(id: roomId) // 없는 방이면 notFound
         let members = try await fetchParticipants(roomId: roomId)
@@ -109,25 +118,11 @@ nonisolated struct FirestoreRoomService: RoomService {
     func leaveRoom(roomId: String, userId: String) async throws {
         let ref = participants.document(Participant.makeId(roomId: roomId, userId: userId))
         _ = try await ref.fetchModel(Participant.self) // 참여 중이 아니면 notFound
+        // 보안 규칙상 참여자만 지울 수 있어서, 참여 정보보다 내 콘텐츠를 먼저 지운다
+        try await deleteAnnotations(roomId: roomId, authorId: userId)
+        try await deleteDiscussions(roomId: roomId, authorId: userId)
+        try await deleteComments(roomId: roomId, authorId: userId)
         try await ref.delete()
-    }
-
-    func deleteAnnotations(roomId: String, authorId: String) async throws {
-        let documents = try await rooms
-            .document(roomId)
-            .collection(FirestoreCollection.annotations)
-            .whereField("authorId", isEqualTo: authorId)
-            .getDocuments()
-            .documents
-
-        // batch 한 번에 최대 500개까지 → 500개씩 나눠서 삭제
-        for start in stride(from: 0, to: documents.count, by: 500) {
-            let batch = db.batch()
-            for document in documents[start..<min(start + 500, documents.count)] {
-                batch.deleteDocument(document.reference)
-            }
-            try await batch.commit()
-        }
     }
 
     func updateColor(roomId: String, userId: String, color: ParticipantColor) async throws {
@@ -162,6 +157,86 @@ nonisolated struct FirestoreRoomService: RoomService {
                 "status": RoomStatus.finished.rawValue,
                 "endDate": now
             ])
+        }
+    }
+
+    // MARK: - Private: 방 나가기 때 내 콘텐츠 삭제
+
+    /// 내 메모 삭제. 사진·음성 메모는 Storage 파일을 먼저 지운다 (문서가 남아 있어야 실패해도 다시 시도 가능)
+    private func deleteAnnotations(roomId: String, authorId: String) async throws {
+        let documents = try await db.collection(FirestoreCollection.annotations)
+            .whereField("roomId", isEqualTo: roomId)
+            .whereField("authorId", isEqualTo: authorId)
+            .getDocuments() // 서버에 요청
+            .documents // 문서 배열 꺼내기
+
+        for document in documents {
+            guard let attachment = document.data()["attachment"] as? [String: Any],
+                  let path = attachment["storagePath"] as? String else { continue }
+            do {
+                try await Storage.storage().reference(withPath: path).delete()
+            } catch {
+                // 이미 지워진 파일이면 그대로 진행 (읽기 화면의 미디어 삭제와 같은 처리)
+                guard (error as NSError).code == StorageErrorCode.objectNotFound.rawValue else { throw error }
+            }
+        }
+        try await deleteDocuments(documents.map(\.reference))
+    }
+
+    /// 내가 연 대화 삭제. 읽기 화면과 같은 순서: 삭제 잠금 → 거기 달린 댓글(다른 사람 것 포함) → 대화
+    private func deleteDiscussions(roomId: String, authorId: String) async throws {
+        let discussions = try await db.collection(FirestoreCollection.discussions)
+            .whereField("roomId", isEqualTo: roomId)
+            .whereField("authorId", isEqualTo: authorId)
+            .getDocuments()
+            .documents
+
+        for discussion in discussions {
+            try await discussion.reference.updateData([ // 삭제 잠금 -> 지우는 동안 다른 사람이 새 댓글 못 달도록
+                "isDeleting": true,
+                "updatedAt": FieldValue.serverTimestamp()
+            ])
+            let comments = try await db.collection(FirestoreCollection.discussionComments) // 이 대화의 댓글 찾기
+                .whereField("roomId", isEqualTo: roomId)
+                .whereField("discussionId", isEqualTo: discussion.documentID)
+                .getDocuments()
+                .documents
+            try await deleteDocuments(comments.map(\.reference)) // 지우기
+            try await discussion.reference.delete() // 대화 지우기
+        }
+    }
+
+    /// 다른 사람 대화에 내가 단 댓글 삭제. 대화의 댓글 수도 1씩 줄인다 (삭제 중인 대화는 그대로 둠)
+    private func deleteComments(roomId: String, authorId: String) async throws {
+        let comments = try await db.collection(FirestoreCollection.discussionComments)
+            .whereField("roomId", isEqualTo: roomId)
+            .whereField("authorId", isEqualTo: authorId)
+            .getDocuments()
+            .documents
+
+        for comment in comments {
+            let batch = db.batch()
+            batch.deleteDocument(comment.reference) // 댓글 삭제
+            if let discussionId = comment.data()["discussionId"] as? String {
+                let parent = try await db.collection(FirestoreCollection.discussions).document(discussionId).getDocument()
+                if parent.exists,
+                   parent.data()?["isDeleting"] as? Bool == false,
+                   (parent.data()?["commentCount"] as? Int ?? 0) > 0 {
+                    batch.updateData(["commentCount": FieldValue.increment(Int64(-1))], forDocument: parent.reference)
+                }
+            }
+            try await batch.commit()
+        }
+    }
+
+    /// 문서 여러 개 삭제 (batch 한 번에 최대 500개라서 500개씩 나눠서)
+    private func deleteDocuments(_ references: [DocumentReference]) async throws {
+        for start in stride(from: 0, to: references.count, by: 500) {
+            let batch = db.batch() // 모아서 한 번에 보냄
+            for reference in references[start..<min(start + 500, references.count)] {
+                batch.deleteDocument(reference)
+            }
+            try await batch.commit()
         }
     }
 

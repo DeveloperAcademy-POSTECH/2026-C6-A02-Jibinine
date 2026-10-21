@@ -15,13 +15,29 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab(value: AppTab.home) {
-                HomeNavigationView()
+                if let currentUser = session.currentUser {
+                    HomeNavigationView(
+                        viewModel: HomeViewModel(),
+                        userId: currentUser.id,
+                        services: session.services
+                    )
+                } else {
+                    ProgressView()
+                }
             } label: {
                 tabLabel(.home)
             }
 
             Tab(value: AppTab.exchange) {
-                RoomNavigationView()
+                if let currentUser = session.currentUser {
+                    RoomNavigationView(
+                        listViewModel: RoomListViewModel(),
+                        userId: currentUser.id,
+                        services: session.services
+                    )
+                } else {
+                    ProgressView()
+                }
             } label: {
                 tabLabel(.exchange)
             }

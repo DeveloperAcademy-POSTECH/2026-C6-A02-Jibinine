@@ -25,6 +25,12 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/participants/$(roomId + '_' + request.auth.uid));
     }
 
+    // 이 방의 참여자인지 (지금 저장된 기준. 메모·대화 읽기/쓰기에 사용)
+    function isMemberOf(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/participants/$(roomId + '_' + request.auth.uid));
+    }
+
     // 수정할 때 허용된 필드만 바뀌는지
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -93,42 +99,178 @@ service cloud.firestore {
       allow update, delete: if isOwner(resource.data.userId);
     }
 
-    // MARK: - annotations: 교환독서 메모 (Reading/annotation.firestore.rules.example 병합)
+    // MARK: - annotations: 교환독서 메모 (최상위 컬렉션, roomId로 방 연결)
+    // 텍스트 / 손글씨(drawingData) / 사진·음성(attachment, 파일은 Storage) 세 종류
     // 방 참여자만 읽기·작성, 수정·삭제는 작성자 본인만
-    // 회원 탈퇴 시 방을 나가기 전에 내 메모를 지우는 것도 이 delete 규칙을 사용
 
-    match /rooms/{roomId}/annotations/{annotationId} {
-      function member() {
-        return request.auth != null
-          && exists(/databases/$(database)/documents/participants/$(roomId + '_' + request.auth.uid));
+    match /annotations/{annotationId} {
+      function mediaPath(data) {
+        return 'annotation-media/' + data.roomId + '/' + data.authorId + '/' + annotationId;
+      }
+      function isTextMemo(data) {
+        return !('drawingData' in data) && !('attachment' in data)
+          && data.text.size() > 0;
+      }
+      function isDrawingMemo(data) {
+        return 'drawingData' in data && !('attachment' in data)
+          && data.text.size() == 0
+          && data.drawingData is bytes
+          && data.drawingData.size() > 0 && data.drawingData.size() <= 524288;
+      }
+      function isMediaMemo(data) {
+        return 'attachment' in data && !('drawingData' in data)
+          && data.text.size() == 0
+          && data.attachment.keys().hasAll(['kind', 'storagePath'])
+          && data.attachment.keys().hasOnly(['kind', 'storagePath', 'duration'])
+          && ((data.attachment.kind == 'image'
+                && data.attachment.storagePath == mediaPath(data) + '.jpg'
+                && !('duration' in data.attachment))
+              || (data.attachment.kind == 'audio'
+                && data.attachment.storagePath == mediaPath(data) + '.m4a'
+                && data.attachment.duration is number && data.attachment.duration > 0));
       }
       function valid(data) {
         return data.keys().hasAll(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
             'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt'])
           && data.keys().hasOnly(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
-            'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt'])
-          && data.id == annotationId && data.roomId == roomId
-          && data.bookId == get(/databases/$(database)/documents/rooms/$(roomId)).data.bookId
+            'color', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'createdAt', 'updatedAt',
+            'drawingData', 'attachment'])
+          && data.id == annotationId
+          && data.bookId == get(/databases/$(database)/documents/rooms/$(data.roomId)).data.bookId
           && data.authorId is string && data.editionID is string && data.editionID.size() > 0
           && data.editionID.size() <= 256 && data.pageKey is string && data.pageKey.size() == 64
           && data.color in ['color1', 'color2', 'color3', 'color4', 'color5', 'color6', 'color7']
-          && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+          && data.text is string && data.text.size() <= 2000
+          && (isTextMemo(data) || isDrawingMemo(data) || isMediaMemo(data))
           && data.x is number && data.y is number && data.width is number && data.height is number
           && data.x >= 0 && data.y >= 0 && data.width >= 0.2 && data.height >= 0.075
           && data.x + data.width <= 1.000001 && data.y + data.height <= 1.000001
           && data.fontSize is number && data.fontSize >= 12 && data.fontSize <= 36
           && data.createdAt is timestamp && data.updatedAt is timestamp;
       }
-      allow read: if member();
-      allow create: if member() && valid(request.resource.data)
+      // get: 트랜잭션이 "아직 없는 문서"인지 확인할 때(resource == null)도 허용 (없는 문서라 알려지는 정보 없음)
+      allow get: if isSignedIn() && (resource == null || isMemberOf(resource.data.roomId));
+      allow list: if isMemberOf(resource.data.roomId);
+      allow create: if isMemberOf(request.resource.data.roomId)
+        && valid(request.resource.data)
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
-      allow update: if member() && resource.data.authorId == request.auth.uid
+      allow update: if isMemberOf(resource.data.roomId)
+        && resource.data.authorId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['text', 'x', 'y', 'width', 'height', 'fontSize', 'updatedAt'])
+          .hasOnly(['text', 'x', 'y', 'width', 'height', 'fontSize', 'drawingData', 'updatedAt'])
         && valid(request.resource.data) && request.resource.data.updatedAt == request.time;
-      allow delete: if member() && resource.data.authorId == request.auth.uid;
+      // 회원 탈퇴 시 방을 나가기 전에 내 메모를 지우는 것도 이 규칙을 사용
+      allow delete: if isMemberOf(resource.data.roomId)
+        && resource.data.authorId == request.auth.uid;
+    }
+
+    // MARK: - discussions: 책 위 대화(투표 포함). 방 참여자만 읽기·작성
+    // 작성자: 제목·본문·선택지 수정, 삭제 잠금(isDeleting) 후 삭제
+    // 참여자: 내 표만 바꾸기, 댓글 수 +1
+
+    match /discussions/{discussionId} {
+      function validDiscussion(data) {
+        return data.keys().hasAll(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
+            'page', 'x', 'y', 'title', 'body', 'options', 'votes', 'commentCount',
+            'createdAt', 'updatedAt', 'isDeleting'])
+          && data.keys().hasOnly(['id', 'roomId', 'bookId', 'authorId', 'editionID', 'pageKey',
+            'page', 'x', 'y', 'title', 'body', 'options', 'votes', 'commentCount',
+            'lastCommentAt', 'createdAt', 'updatedAt', 'isDeleting'])
+          && data.id == discussionId
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+          && data.body is string && data.body.size() > 0 && data.body.size() <= 5000
+          && data.options is list
+          && (data.options.size() == 0 || (data.options.size() >= 2 && data.options.size() <= 8))
+          && data.votes is map
+          && data.commentCount is int && data.commentCount >= 0
+          && data.page is int && data.page > 0
+          && data.x is number && data.y is number
+          && data.x >= 0 && data.x <= 1 && data.y >= 0 && data.y <= 1
+          && data.isDeleting is bool;
+      }
+      function changedOnly(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+      function isAuthor() {
+        return resource.data.authorId == request.auth.uid;
+      }
+
+      // get: 트랜잭션이 "아직 없는 문서"인지 확인할 때(resource == null)도 허용 (없는 문서라 알려지는 정보 없음)
+      allow get: if isSignedIn() && (resource == null || isMemberOf(resource.data.roomId));
+      allow list: if isMemberOf(resource.data.roomId);
+      allow create: if isMemberOf(request.resource.data.roomId)
+        && validDiscussion(request.resource.data)
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.votes.size() == 0
+        && request.resource.data.commentCount == 0
+        && request.resource.data.isDeleting == false
+        && !('lastCommentAt' in request.resource.data)
+        && request.resource.data.bookId
+          == get(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.bookId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMemberOf(resource.data.roomId)
+        && validDiscussion(request.resource.data)
+        && (
+          // 작성자: 내용 수정 (투표가 시작되면 선택지는 그대로)
+          (isAuthor() && resource.data.isDeleting == false
+            && changedOnly(['title', 'body', 'options', 'updatedAt'])
+            && (resource.data.votes.size() == 0 || request.resource.data.options == resource.data.options)
+            && request.resource.data.updatedAt == request.time)
+          // 작성자: 삭제 잠금
+          || (isAuthor() && changedOnly(['isDeleting', 'updatedAt'])
+            && request.resource.data.isDeleting == true)
+          // 참여자: 내 표만 추가·변경
+          || (resource.data.isDeleting == false
+            && changedOnly(['votes', 'updatedAt'])
+            && request.resource.data.votes.diff(resource.data.votes).affectedKeys()
+              .hasOnly([request.auth.uid])
+            && request.auth.uid in request.resource.data.votes
+            && request.resource.data.updatedAt == request.time)
+          // 참여자: 댓글을 달 때 댓글 수 +1
+          || (resource.data.isDeleting == false
+            && changedOnly(['commentCount', 'lastCommentAt'])
+            && request.resource.data.commentCount == resource.data.commentCount + 1
+            && request.resource.data.lastCommentAt == request.time)
+          // 참여자: 방을 나가며 내 댓글을 지울 때 댓글 수 -1
+          || (resource.data.isDeleting == false
+            && changedOnly(['commentCount'])
+            && resource.data.commentCount > 0
+            && request.resource.data.commentCount == resource.data.commentCount - 1)
+        );
+      allow delete: if isSignedIn() && isAuthor() && resource.data.isDeleting == true;
+    }
+
+    // MARK: - discussionComments: 대화의 댓글. 방 참여자만 읽기·작성, 수정 불가
+    // 삭제: 댓글 작성자 본인, 또는 대화를 지우는 대화 작성자
+
+    match /discussionComments/{commentId} {
+      function discussionOf(discussionId) {
+        return /databases/$(database)/documents/discussions/$(discussionId);
+      }
+
+      // get: 트랜잭션이 "아직 없는 문서"인지 확인할 때(resource == null)도 허용 (없는 문서라 알려지는 정보 없음)
+      allow get: if isSignedIn() && (resource == null || isMemberOf(resource.data.roomId));
+      allow list: if isMemberOf(resource.data.roomId);
+      allow create: if isMemberOf(request.resource.data.roomId)
+        && request.resource.data.keys().hasAll(['id', 'discussionId', 'roomId', 'authorId', 'text', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['id', 'discussionId', 'roomId', 'authorId', 'text', 'createdAt'])
+        && request.resource.data.id == commentId
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt == request.time
+        && get(discussionOf(request.resource.data.discussionId)).data.roomId == request.resource.data.roomId
+        && get(discussionOf(request.resource.data.discussionId)).data.isDeleting == false
+        // 같은 요청에서 대화의 댓글 수도 +1 했는지
+        && getAfter(discussionOf(request.resource.data.discussionId)).data.commentCount
+          == get(discussionOf(request.resource.data.discussionId)).data.commentCount + 1;
+      allow update: if false;
+      allow delete: if isOwner(resource.data.authorId)
+        || (isSignedIn()
+          && get(discussionOf(resource.data.discussionId)).data.authorId == request.auth.uid);
     }
   }
 }

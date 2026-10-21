@@ -104,8 +104,9 @@ actor MockRoomService: RoomService {
         participants[id] = nil
     }
 
-    func deleteAnnotations(roomId: String, authorId: String) async throws {
-        // 목업에는 메모 데이터가 없음 (메모 목업은 MockAnnotationService에서 따로 관리)
+    /// 목업에는 대화 데이터가 없음 (대화 프리뷰는 RoomDetailPreviewData에서 표시 데이터로 직접 주입)
+    func fetchDiscussions(roomId: String) async throws -> [Discussion] {
+        []
     }
 
     func updateColor(roomId: String, userId: String, color: ParticipantColor) async throws {

@@ -55,7 +55,6 @@ struct RoomDetailView: View {
                     isRoomFinished: viewModel.isRoomFinished,
                     showsReviewButton: viewModel.showsReviewButton,
                     coverAssetName: coverAssetName,
-                    // TODO: 읽는 중 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
                     onReadBook: { onReadBook(viewModel.detail.id) },
                     onOpenBook: openBookDetail,
                     onWriteReview: openReview
