@@ -22,13 +22,12 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     let bookSubtitle: String
     let coverImageURL: URL?
     let pageCount: Int
-    // TODO: Service 연결 시 방별 캐릭터와 로그인 사용자의 참여자 ID를 함께 주입한다.
     var members: [Member]
     /// members의 id 중 현재 사용자에 해당하는 참여자 ID.
     let myMemberId: String?
     /// 리뷰 작성 여부는 방 ID가 아닌 현재 사용자 ID + 책 ID로 판단한다.
-    let reviews: [Review]
-    // TODO: 대화의 장 공용 모델·Service가 준비되면 조회 결과를 표시 데이터로 변환한다.
+    var reviews: [Review]
+    /// RoomDetailLoader가 discussions 컬렉션에서 불러와 변환
     let discussions: [RoomDiscussionDisplayData]
 
     nonisolated struct Member: Identifiable {

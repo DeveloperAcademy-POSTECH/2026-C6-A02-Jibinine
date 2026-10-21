@@ -22,4 +22,17 @@ nonisolated struct RoomDiscussionDisplayData: Identifiable {
     let createdAt: Date
     /// 댓글이 없으면 nil. Service 연결 시 최신 댓글 작성 시각을 함께 전달한다.
     let lastCommentAt: Date?
+    /// 대화 본문 (대화의 장 전체보기 카드에 한 줄로 표시)
+    var body: String = ""
+}
+
+extension Array where Element == RoomDiscussionDisplayData {
+    /// 대화 작성·댓글 작성 중 더 최근에 활동한 순서 (방 상세 미리보기와 같은 기준)
+    func sortedByRecentActivity() -> [RoomDiscussionDisplayData] {
+        sorted { lhs, rhs in
+            let leftDate = Swift.max(lhs.createdAt, lhs.lastCommentAt ?? lhs.createdAt)
+            let rightDate = Swift.max(rhs.createdAt, rhs.lastCommentAt ?? rhs.createdAt)
+            return leftDate == rightDate ? lhs.id < rhs.id : leftDate > rightDate
+        }
+    }
 }

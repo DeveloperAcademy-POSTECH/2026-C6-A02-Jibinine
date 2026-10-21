@@ -11,6 +11,7 @@ import SwiftUI
 struct RoomDetailView: View {
     @State private var viewModel: RoomDetailViewModel
     @State private var selectedBookDetail: BookDetailSelection?
+    @State private var selectedReview: ReviewPresentation?
     @State private var showsMissingUserAlert = false
     @State private var showsSettings = false
     @Environment(\.dismiss) private var dismiss
@@ -18,7 +19,6 @@ struct RoomDetailView: View {
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
-    private let onWriteReview: (String) -> Void
     private let onOpenAllDiscussions: (String) -> Void
     private let onOpenDiscussion: (String, Int) -> Void
     private let onRoomNameChanged: (String, String) -> Void
@@ -29,7 +29,6 @@ struct RoomDetailView: View {
         viewModel: RoomDetailViewModel,
         coverAssetName: String? = nil,
         onReadBook: @escaping (String) -> Void,
-        onWriteReview: @escaping (String) -> Void,
         onOpenAllDiscussions: @escaping (String) -> Void,
         onOpenDiscussion: @escaping (String, Int) -> Void,
         onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in },
@@ -39,7 +38,6 @@ struct RoomDetailView: View {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
         self.onReadBook = onReadBook
-        self.onWriteReview = onWriteReview
         self.onOpenAllDiscussions = onOpenAllDiscussions
         self.onOpenDiscussion = onOpenDiscussion
         self.onRoomNameChanged = onRoomNameChanged
@@ -57,11 +55,9 @@ struct RoomDetailView: View {
                     isRoomFinished: viewModel.isRoomFinished,
                     showsReviewButton: viewModel.showsReviewButton,
                     coverAssetName: coverAssetName,
-                    // TODO: 읽는 중 화면이 준비되면 호출하는 쪽에서 목적지를 연결한다.
                     onReadBook: { onReadBook(viewModel.detail.id) },
                     onOpenBook: openBookDetail,
-                    // TODO: 개인 책 리뷰 작성 화면이 준비되면 책 ID로 연결한다.
-                    onWriteReview: { onWriteReview(viewModel.detail.bookId) }
+                    onWriteReview: openReview
                 )
 
                 HStack(alignment: .top, spacing: 16) {
@@ -154,6 +150,18 @@ struct RoomDetailView: View {
             RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
                 .presentationBackground(.clear)
         }
+        .fullScreenCover(item: $selectedReview) { selection in
+            BookReviewView(
+                viewModel: selection.viewModel,
+                toppings: selection.toppings,
+                onComplete: { review in
+                    viewModel.applyReview(review)
+                    selectedReview = nil
+                },
+                onLater: { selectedReview = nil }
+            )
+        }
+        .task { await viewModel.refreshReviews(using: services.review) }
         .alert("사용자 정보를 확인할 수 없어요.", isPresented: $showsMissingUserAlert) {
             Button("확인", role: .cancel) {}
         } message: {
@@ -164,6 +172,28 @@ struct RoomDetailView: View {
     private struct BookDetailSelection: Identifiable {
         let id: Book.ID
         let userID: AppUser.ID
+    }
+
+    private struct ReviewPresentation: Identifiable {
+        let id = UUID()
+        let viewModel: BookReviewViewModel
+        let toppings: [RoomCardCharacter]
+    }
+
+    private func openReview() {
+        guard viewModel.showsReviewButton else { return }
+        guard let userId = viewModel.myMember?.userId, !userId.isEmpty else {
+            showsMissingUserAlert = true
+            return
+        }
+        // 환경으로 전달된 같은 Mock 저장소를 사용한다. 실제 Service 연결은 팀 합의 후 진행한다.
+        selectedReview = ReviewPresentation(
+            viewModel: BookReviewViewModel(
+                roomId: viewModel.detail.id, bookId: viewModel.detail.bookId, userId: userId,
+                roomService: services.room, reviewService: services.review
+            ),
+            toppings: viewModel.detail.members.compactMap(\.character)
+        )
     }
 
     private func openBookDetail() {
@@ -198,7 +228,6 @@ private struct RoomDetailPreview: View {
                         viewModel: viewModel,
                         coverAssetName: RoomDetailPreviewData.readingCoverAssetName,
                         onReadBook: { _ in },
-                        onWriteReview: { _ in },
                         onOpenAllDiscussions: { _ in },
                         onOpenDiscussion: { _, _ in },
                         onRoomLeft: { _ in didLeaveRoom = true }
@@ -254,6 +283,7 @@ private struct RoomDetailPreview: View {
             }
         }
         viewModel.updateDetail(detail)
+        services = RoomListPreviewData.makeServices(for: detail)
     }
 }
 

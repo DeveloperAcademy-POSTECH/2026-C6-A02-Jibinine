@@ -45,7 +45,6 @@ struct RoomListView: View {
                 .allowsHitTesting(!isAddMenuPresented)
                 .accessibilityHidden(isAddMenuPresented)
 
-            // TODO: 생성 화면과 초대 코드 참여 흐름이 준비되면 앱 진입점에서 두 동작을 주입한다.
             RoomListAddMenuView(
                 isPresented: $isAddMenuPresented,
                 onCreateRoom: onCreateRoom,
@@ -261,12 +260,7 @@ private struct RoomListPreview: View {
                 userId: AppUser.mock.id,
                 services: services,
                 detailForRoom: { RoomListPreviewData.detail(for: $0) },
-                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] },
-                onReadBook: { lastAction = "책 읽기: \($0)" },
-                onWriteReview: { lastAction = "책 리뷰: \($0)" },
-                onOpenAllDiscussions: { lastAction = "대화 전체보기: \($0)" },
-                onOpenDiscussion: { lastAction = "대화: \($0) · \($1)쪽" },
-                onCreateRoom: { lastAction = "새 방 만들기 선택" }
+                coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
             )
             .id(previewSessionID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

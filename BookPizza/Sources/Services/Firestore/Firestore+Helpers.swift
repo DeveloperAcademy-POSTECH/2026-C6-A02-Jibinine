@@ -17,8 +17,25 @@ nonisolated enum FirestoreCollection {
     static let roomCodes = "roomCodes"
     static let participants = "participants"
     static let reviews = "reviews"
-    /// rooms/{roomId}/annotations 하위 컬렉션 (교환독서 메모)
+    /// 책 위 대화(투표 포함). 실시간 구독·작성은 읽기 화면의 FirestoreDiscussionService
+    static let discussions = "discussions"
+    /// 대화의 댓글 (discussionId·roomId 필드로 연결)
+    static let discussionComments = "discussionComments"
+    /// 교환독서 메모 (최상위 컬렉션, roomId 필드로 방 연결)
     static let annotations = "annotations"
+}
+
+/// 문서 → 모델. 필드가 빠졌거나 타입이 다르면 DEBUG 콘솔에 어떤 문서인지 찍고 에러를 그대로 던진다
+/// 예) [Firestore] books/abc 문서를 Book으로 읽지 못함: keyNotFound(... "pageCount" ...)
+nonisolated private func decode<T: Decodable>(_ snapshot: DocumentSnapshot, as type: T.Type) throws -> T {
+    do {
+        return try snapshot.data(as: T.self)
+    } catch {
+        #if DEBUG
+        print("[Firestore] \(snapshot.reference.path) 문서를 \(T.self)로 읽지 못함: \(error)")
+        #endif
+        throw error
+    }
 }
 
 nonisolated extension DocumentReference {
@@ -28,7 +45,7 @@ nonisolated extension DocumentReference {
         guard snapshot.exists else {
             throw ServiceError.notFound
         }
-        return try snapshot.data(as: T.self)
+        return try decode(snapshot, as: T.self)
     }
 
     /// 모델을 문서로 저장 (같은 id 문서가 있으면 덮어씀)
@@ -42,7 +59,18 @@ nonisolated extension Query {
     /// 쿼리 결과를 모델 배열로 변환
     func fetchModels<T: Decodable>(_ type: T.Type) async throws -> [T] {
         let snapshot = try await getDocuments()
-        return try snapshot.documents.map { try $0.data(as: T.self) }
+        // 하나가 실패해도 끝까지 확인해서 문제 있는 문서를 DEBUG 로그에 모두 찍은 뒤 첫 에러를 던진다
+        var models: [T] = []
+        var firstError: Error?
+        for document in snapshot.documents {
+            do {
+                models.append(try decode(document, as: T.self))
+            } catch {
+                firstError = firstError ?? error
+            }
+        }
+        if let firstError { throw firstError }
+        return models
     }
 }
 

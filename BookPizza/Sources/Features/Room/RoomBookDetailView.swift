@@ -11,6 +11,15 @@ import SwiftUI
 struct RoomBookDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: RoomBookDetailViewModel
+    /// "이 책으로 교환독서 시작하기" → 책을 고정한 방 만들기
+    @State private var roomCreationBook: Book?
+    /// "리뷰 전체보기"
+    @State private var reviewListItems: ReviewListItems?
+
+    private struct ReviewListItems: Identifiable {
+        let id = UUID()
+        let items: [BookDetailViewModel.ReviewItem]
+    }
 
     private let services: AppServices
 
@@ -37,10 +46,8 @@ struct RoomBookDetailView: View {
                     onToggleWishlist: { _ in
                         Task { await viewModel.toggleWishlist() }
                     },
-                    // TODO: 이브의 방 만들기 진입이 준비되면 선택한 책을 전달한다.
-                    onStartExchangeReading: { _ in },
-                    // TODO: 책 리뷰 전체보기 화면이 준비되면 책 ID로 연결한다.
-                    onShowAllReviews: { _ in },
+                    onStartExchangeReading: { roomCreationBook = $0 },
+                    onShowAllReviews: { _, items in reviewListItems = ReviewListItems(items: items) },
                     onVisibleBookChange: { _ in },
                     onDismiss: { dismiss() }
                 )
@@ -56,6 +63,31 @@ struct RoomBookDetailView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+        // 책장과 같은 방식: 책을 고정한 방 만들기 (입장하기를 누르면 닫고 책 상세로 돌아옴)
+        .fullScreenCover(item: $roomCreationBook) { book in
+            RoomCreationFlowView(
+                userID: viewModel.userID,
+                services: services,
+                initialBook: book,
+                bookSelectionPolicy: .locked,
+                onDismiss: { roomCreationBook = nil },
+                onEnterRoom: { _ in roomCreationBook = nil }
+            )
+            .environment(\.services, services)
+        }
+        .fullScreenCover(item: $reviewListItems) { list in
+            NavigationStack {
+                BookReviewListView(reviewItems: list.items)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button { reviewListItems = nil } label: {
+                                Image(systemName: "chevron.left")
+                            }
+                            .accessibilityLabel("책 상세로 돌아가기")
+                        }
+                    }
+            }
+        }
         .task { await viewModel.loadIfNeeded() }
         .task(id: viewModel.feedback?.id) {
             guard let feedback = viewModel.feedback else { return }
