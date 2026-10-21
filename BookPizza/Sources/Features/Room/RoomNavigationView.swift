@@ -12,6 +12,7 @@ import SwiftUI
 /// - 프리뷰: detailForRoom을 넘기면 주입한 목록·상세를 그대로 쓰고 Service로 다시 불러오지 않는다
 struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
+    @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
     @State private var navigationSessionID = UUID()
     /// 초대코드 입력 다이얼로그 표시 여부
@@ -53,10 +54,12 @@ struct RoomNavigationView: View {
         listViewModel: RoomListViewModel,
         userId: String,
         services: AppServices,
+        requestedRoomID: Binding<Room.ID?> = .constant(nil),
         detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)? = nil,
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _listViewModel = State(initialValue: listViewModel)
+        _requestedRoomID = requestedRoomID
         self.userId = userId
         _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
@@ -155,6 +158,9 @@ struct RoomNavigationView: View {
         )
         .environment(\.services, services)
         // 탭이 보일 때마다, 그리고 refreshRequestID가 바뀔 때마다 목록을 다시 불러온다
+        .onChange(of: requestedRoomID, initial: true) { _, roomID in
+            openRequestedRoomIfNeeded(roomID)
+        }
         .task(id: refreshRequestID) { await loadRooms() }
         .alert("방 목록을 불러오지 못했어요.", isPresented: $showsLoadError) {
             Button("다시 시도") { refreshRequestID = UUID() }
@@ -247,6 +253,15 @@ struct RoomNavigationView: View {
             // 만든 뒤 X로 닫았을 수도 있으니 목록을 다시 불러온다
             refreshRequestID = UUID()
         }
+    }
+
+    /// 다른 탭에서 전달된 방을 교환독서 탭의 첫 상세로 연다.
+    private func openRequestedRoomIfNeeded(_ roomID: Room.ID?) {
+        guard let roomID, !roomID.isEmpty else { return }
+        requestedRoomID = nil
+        detailRefreshID = UUID()
+        refreshRequestID = UUID()
+        path = [.detail(roomId: roomID)]
     }
 
     private func handleRoomLeft(_ roomId: String) {
