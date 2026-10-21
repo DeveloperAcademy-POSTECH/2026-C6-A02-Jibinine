@@ -7,8 +7,10 @@ import SwiftUI
 
 /// Preview Asset, 원격 이미지, 메타데이터 기반 기본 표지를 같은 규칙으로 표시합니다.
 struct BookCoverView: View {
-    let book: Book
-
+    private let bookID: Book.ID
+    private let title: String
+    private let author: String
+    private let coverURL: URL?
     private let coverAssetName: String?
     private let cornerRadius: CGFloat
 
@@ -17,7 +19,27 @@ struct BookCoverView: View {
         coverAssetName: String? = nil,
         cornerRadius: CGFloat = Layout.defaultCornerRadius
     ) {
-        self.book = book
+        bookID = book.id
+        title = book.title
+        author = book.author
+        coverURL = Self.makeCoverURL(from: book.coverImageURL)
+        self.coverAssetName = coverAssetName
+        self.cornerRadius = cornerRadius
+    }
+
+    /// Book 전체 모델을 보유하지 않는 Room 표시 화면에서도 같은 표지 규칙을 사용한다.
+    init(
+        bookID: Book.ID,
+        title: String,
+        author: String,
+        coverImageURL: URL?,
+        coverAssetName: String? = nil,
+        cornerRadius: CGFloat = Layout.defaultCornerRadius
+    ) {
+        self.bookID = bookID
+        self.title = title
+        self.author = author
+        coverURL = Self.validatedCoverURL(coverImageURL)
         self.coverAssetName = coverAssetName
         self.cornerRadius = cornerRadius
     }
@@ -35,7 +57,7 @@ struct BookCoverView: View {
         .clipShape(.rect(cornerRadius: cornerRadius))
         .contentShape(.rect(cornerRadius: cornerRadius))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(book.title), \(book.author) 표지")
+        .accessibilityLabel("\(title), \(author) 표지")
     }
 }
 
@@ -72,7 +94,7 @@ private extension BookCoverView {
                     .padding(.leading, Layout.spineLeadingInset)
 
                 VStack(spacing: metrics.textSpacing) {
-                    Text(book.title)
+                    Text(title)
                         .font(
                             .custom(
                                 "Pretendard-Bold",
@@ -86,7 +108,7 @@ private extension BookCoverView {
 
                     Spacer(minLength: metrics.minimumSpacerLength)
 
-                    Text(book.author)
+                    Text(author)
                         .font(
                             .custom(
                                 "Pretendard-SemiBold",
@@ -138,11 +160,21 @@ private extension BookCoverView {
     }
 
     /// Firebase Storage 다운로드 URL로 사용할 수 있는 HTTP(S) 주소만 허용합니다.
-    var coverURL: URL? {
+    static func makeCoverURL(from rawURL: String?) -> URL? {
         guard
-            let rawURL = book.coverImageURL?.trimmingCharacters(in: .whitespacesAndNewlines),
+            let rawURL = rawURL?.trimmingCharacters(in: .whitespacesAndNewlines),
             !rawURL.isEmpty,
-            let url = URL(string: rawURL),
+            let url = URL(string: rawURL)
+        else {
+            return nil
+        }
+
+        return validatedCoverURL(url)
+    }
+
+    static func validatedCoverURL(_ url: URL?) -> URL? {
+        guard
+            let url,
             let scheme = url.scheme?.lowercased(),
             scheme == "https" || scheme == "http"
         else {
@@ -160,7 +192,7 @@ private extension BookCoverView {
     }
 
     var stableBookIDHash: UInt64 {
-        book.id.utf8.reduce(Layout.hashOffsetBasis) { partialResult, byte in
+        bookID.utf8.reduce(Layout.hashOffsetBasis) { partialResult, byte in
             (partialResult ^ UInt64(byte)) &* Layout.hashPrime
         }
     }

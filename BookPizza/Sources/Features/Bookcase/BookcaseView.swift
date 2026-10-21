@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 책장 탭
 struct BookcaseView: View {
+    @Environment(\.openRoom) private var openRoom
     @State private var viewModel: BookcaseViewModel
     /// 책장 화면의 단일 카드 선택 상태
     @State private var selectedBookID: Book.ID?
@@ -20,6 +21,8 @@ struct BookcaseView: View {
     @State private var roomCreationBook: Book?
     /// 상세 시트가 닫히는 동안 보관하는 방 생성 대상 책
     @State private var pendingRoomCreationBook: Book?
+    /// 방 생성 전체 화면이 닫힌 뒤 교환독서 탭에서 열 방
+    @State private var createdRoomIDToOpen: Room.ID?
 
     private let userID: AppUser.ID
     private let services: AppServices
@@ -115,14 +118,18 @@ struct BookcaseView: View {
                     }
             }
         }
-        .fullScreenCover(item: $roomCreationBook) { book in
+        .fullScreenCover(
+            item: $roomCreationBook,
+            onDismiss: openCreatedRoomIfNeeded
+        ) { book in
             RoomCreationFlowView(
                 userID: userID,
                 services: services,
                 initialBook: book,
                 bookSelectionPolicy: .locked,
                 onDismiss: dismissRoomCreation,
-                onEnterRoom: { _ in
+                onEnterRoom: { room in
+                    createdRoomIDToOpen = room.id
                     dismissRoomCreation()
                 }
             )
@@ -355,6 +362,13 @@ private extension BookcaseView {
     /// 방 생성 흐름을 닫고 책장으로 복귀
     func dismissRoomCreation() {
         roomCreationBook = nil
+    }
+
+    /// 방 생성 화면과 방 상세 전환이 겹치지 않도록 모달 종료 후 이동
+    func openCreatedRoomIfNeeded() {
+        guard let createdRoomIDToOpen else { return }
+        self.createdRoomIDToOpen = nil
+        openRoom(createdRoomIDToOpen)
     }
 
     struct ReviewListPresentation: Identifiable {

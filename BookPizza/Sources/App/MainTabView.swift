@@ -11,6 +11,8 @@ import SwiftUI
 struct MainTabView: View {
     @Environment(SessionStore.self) private var session
     @State private var selectedTab: AppTab = .home
+    /// 교환독서 탭 밖에서 열기를 요청한 방
+    @State private var requestedRoomID: Room.ID?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -33,7 +35,8 @@ struct MainTabView: View {
                     RoomNavigationView(
                         listViewModel: RoomListViewModel(),
                         userId: currentUser.id,
-                        services: session.services
+                        services: session.services,
+                        requestedRoomID: $requestedRoomID
                     )
                 } else {
                     ProgressView()
@@ -73,6 +76,10 @@ struct MainTabView: View {
         // 하위 화면에서 @Environment(\.selectTab)으로 탭을 바꿀 수 있게 내려줌
         .environment(\.selectTab, SelectTabAction { tab in
             selectedTab = tab
+        })
+        .environment(\.openRoom, OpenRoomAction { roomID in
+            requestedRoomID = roomID
+            selectedTab = .exchange
         })
     }
 

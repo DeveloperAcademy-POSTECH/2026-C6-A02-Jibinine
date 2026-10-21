@@ -53,7 +53,6 @@ struct WishlistView: View {
                 ForEach(viewModel.wishlistBooks) { book in
                     BookCardView(
                         book: book,
-                        coverAssetName: Book.mockCoverAssetNames[book.id],
                         isWishlisted: true,
                         isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                         presentation: .wishlist,
