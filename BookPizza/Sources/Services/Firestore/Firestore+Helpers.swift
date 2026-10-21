@@ -25,6 +25,19 @@ nonisolated enum FirestoreCollection {
     static let annotations = "annotations"
 }
 
+/// 문서 → 모델. 필드가 빠졌거나 타입이 다르면 DEBUG 콘솔에 어떤 문서인지 찍고 에러를 그대로 던진다
+/// 예) [Firestore] books/abc 문서를 Book으로 읽지 못함: keyNotFound(... "pageCount" ...)
+nonisolated private func decode<T: Decodable>(_ snapshot: DocumentSnapshot, as type: T.Type) throws -> T {
+    do {
+        return try snapshot.data(as: T.self)
+    } catch {
+        #if DEBUG
+        print("[Firestore] \(snapshot.reference.path) 문서를 \(T.self)로 읽지 못함: \(error)")
+        #endif
+        throw error
+    }
+}
+
 nonisolated extension DocumentReference {
     /// 문서 하나를 모델로 변환. 문서가 없으면 ServiceError.notFound
     func fetchModel<T: Decodable>(_ type: T.Type) async throws -> T {
@@ -32,7 +45,7 @@ nonisolated extension DocumentReference {
         guard snapshot.exists else {
             throw ServiceError.notFound
         }
-        return try snapshot.data(as: T.self)
+        return try decode(snapshot, as: T.self)
     }
 
     /// 모델을 문서로 저장 (같은 id 문서가 있으면 덮어씀)
@@ -46,7 +59,7 @@ nonisolated extension Query {
     /// 쿼리 결과를 모델 배열로 변환
     func fetchModels<T: Decodable>(_ type: T.Type) async throws -> [T] {
         let snapshot = try await getDocuments()
-        return try snapshot.documents.map { try $0.data(as: T.self) }
+        return try snapshot.documents.map { try decode($0, as: T.self) }
     }
 }
 
