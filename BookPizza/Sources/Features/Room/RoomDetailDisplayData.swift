@@ -19,6 +19,7 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     let endDate: Date?
     let bookId: String
     let bookTitle: String
+    let bookAuthor: String
     let bookSubtitle: String
     let coverImageURL: URL?
     let pageCount: Int

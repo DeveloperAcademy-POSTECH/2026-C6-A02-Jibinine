@@ -14,7 +14,9 @@ enum HomePreviewData {
         RoomCardDisplayData(
             id: "home-preview-my-finished",
             name: "\(Book.mocks[1].title) 함께 읽기",
+            bookId: Book.mocks[1].id,
             bookTitle: Book.mocks[1].title,
+            bookAuthor: Book.mocks[1].author,
             bookSubtitle: Book.mocks[1].bibliographicSubtitle,
             coverImageURL: nil,
             members: [
@@ -130,7 +132,9 @@ enum HomePreviewData {
         return RoomCardDisplayData(
             id: "home-preview-long-title",
             name: card.name,
+            bookId: card.bookId,
             bookTitle: card.bookTitle,
+            bookAuthor: card.bookAuthor,
             bookSubtitle: card.bookSubtitle,
             coverImageURL: nil,
             members: card.members,
@@ -157,7 +161,9 @@ enum HomePreviewData {
             return RoomCardDisplayData(
                 id: "home-preview-completed-\(index)",
                 name: index == 1 ? "끝까지 함께 읽으며 이야기를 나눈 친구들" : "완독 피자 \(index + 1)",
+                bookId: book.id,
                 bookTitle: book.title,
+                bookAuthor: book.author,
                 bookSubtitle: book.bibliographicSubtitle,
                 coverImageURL: nil,
                 members: toppings.enumerated().map { memberIndex, topping in

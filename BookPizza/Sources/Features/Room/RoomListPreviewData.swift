@@ -20,7 +20,9 @@ enum RoomListPreviewData {
         return RoomCardDisplayData(
             id: "room-preview-long-title",
             name: card.name,
+            bookId: card.bookId,
             bookTitle: card.bookTitle,
+            bookAuthor: card.bookAuthor,
             bookSubtitle: card.bookSubtitle,
             coverImageURL: card.coverImageURL,
             members: card.members,
@@ -120,6 +122,7 @@ enum RoomListPreviewData {
             endDate: source.room.endDate,
             bookId: source.book.id,
             bookTitle: card.bookTitle,
+            bookAuthor: source.book.author,
             bookSubtitle: card.bookSubtitle,
             coverImageURL: card.coverImageURL,
             pageCount: source.book.progressPageCount,

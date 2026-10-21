@@ -17,7 +17,9 @@ extension RoomCardDisplayData {
         self.init(
             id: detail.id,
             name: detail.name,
+            bookId: detail.bookId,
             bookTitle: detail.bookTitle,
+            bookAuthor: detail.bookAuthor,
             bookSubtitle: detail.bookSubtitle,
             coverImageURL: detail.coverImageURL,
             members: detail.members.map {

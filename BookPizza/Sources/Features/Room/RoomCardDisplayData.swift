@@ -11,7 +11,9 @@ import Foundation
 nonisolated struct RoomCardDisplayData: Identifiable {
     let id: String
     var name: String
+    let bookId: Book.ID
     let bookTitle: String
+    let bookAuthor: String
     let bookSubtitle: String
     let coverImageURL: URL?
     var members: [Member]
@@ -39,7 +41,9 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     init(
         id: String,
         name: String,
+        bookId: Book.ID,
         bookTitle: String,
+        bookAuthor: String,
         bookSubtitle: String,
         coverImageURL: URL?,
         members: [Member],
@@ -52,7 +56,9 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     ) {
         self.id = id
         self.name = name
+        self.bookId = bookId
         self.bookTitle = bookTitle
+        self.bookAuthor = bookAuthor
         self.bookSubtitle = bookSubtitle
         self.coverImageURL = coverImageURL
         self.members = members
