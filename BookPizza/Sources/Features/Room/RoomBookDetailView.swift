@@ -10,9 +10,12 @@ import SwiftUI
 /// 책장의 상세 모달을 한 권으로 재사용하는 방 상세의 목적지.
 struct RoomBookDetailView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openRoom) private var openRoom
     @State private var viewModel: RoomBookDetailViewModel
     /// "이 책으로 교환독서 시작하기" → 책을 고정한 방 만들기
     @State private var roomCreationBook: Book?
+    /// 방 생성 전체 화면이 닫힌 뒤 교환독서 탭에서 열 방
+    @State private var createdRoomIDToOpen: Room.ID?
     /// "리뷰 전체보기"
     @State private var reviewListItems: ReviewListItems?
 
@@ -63,15 +66,21 @@ struct RoomBookDetailView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
-        // 책장과 같은 방식: 책을 고정한 방 만들기 (입장하기를 누르면 닫고 책 상세로 돌아옴)
-        .fullScreenCover(item: $roomCreationBook) { book in
+        // 책을 고정한 방 만들기. 생성 완료 후에는 새 방 상세로 이동한다.
+        .fullScreenCover(
+            item: $roomCreationBook,
+            onDismiss: openCreatedRoomIfNeeded
+        ) { book in
             RoomCreationFlowView(
                 userID: viewModel.userID,
                 services: services,
                 initialBook: book,
                 bookSelectionPolicy: .locked,
                 onDismiss: { roomCreationBook = nil },
-                onEnterRoom: { _ in roomCreationBook = nil }
+                onEnterRoom: { room in
+                    createdRoomIDToOpen = room.id
+                    roomCreationBook = nil
+                }
             )
             .environment(\.services, services)
         }
@@ -98,6 +107,13 @@ struct RoomBookDetailView: View {
                 // 새로운 피드백이 생기거나 모달이 닫히면 기존 타이머를 취소한다.
             }
         }
+    }
+
+    /// 방 생성 화면과 방 상세 전환이 겹치지 않도록 모달 종료 후 이동
+    private func openCreatedRoomIfNeeded() {
+        guard let createdRoomIDToOpen else { return }
+        self.createdRoomIDToOpen = nil
+        openRoom(createdRoomIDToOpen)
     }
 
     private var loadingContent: some View {
