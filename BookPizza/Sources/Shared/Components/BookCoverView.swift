@@ -26,10 +26,10 @@ struct BookCoverView: View {
         ZStack {
             generatedCover
 
-            if let coverAssetName {
-                coverImage(Image(coverAssetName))
-            } else if let coverURL {
+            if let coverURL {
                 remoteCover(url: coverURL)
+            } else if let coverAssetName {
+                coverImage(Image(coverAssetName))
             }
         }
         .clipShape(.rect(cornerRadius: cornerRadius))
@@ -104,7 +104,7 @@ private extension BookCoverView {
         }
     }
 
-    /// Preview에서 주입한 Asset은 네트워크 이미지보다 우선합니다.
+    /// 원격 표지 또는 Preview에서 주입한 Asset을 동일한 크기 규칙으로 표시합니다.
     func coverImage(_ image: Image) -> some View {
         image
             .resizable()
@@ -122,10 +122,18 @@ private extension BookCoverView {
             case .success(let image):
                 coverImage(image)
             case .failure:
-                EmptyView()
+                assetCover
             @unknown default:
-                EmptyView()
+                assetCover
             }
+        }
+    }
+
+    /// 원격 표지 다운로드 실패 시 Preview Asset을 사용하고, Asset도 없으면 생성 표지를 유지합니다.
+    @ViewBuilder
+    var assetCover: some View {
+        if let coverAssetName {
+            coverImage(Image(coverAssetName))
         }
     }
 
