@@ -59,7 +59,18 @@ nonisolated extension Query {
     /// 쿼리 결과를 모델 배열로 변환
     func fetchModels<T: Decodable>(_ type: T.Type) async throws -> [T] {
         let snapshot = try await getDocuments()
-        return try snapshot.documents.map { try decode($0, as: T.self) }
+        // 하나가 실패해도 끝까지 확인해서 문제 있는 문서를 DEBUG 로그에 모두 찍은 뒤 첫 에러를 던진다
+        var models: [T] = []
+        var firstError: Error?
+        for document in snapshot.documents {
+            do {
+                models.append(try decode(document, as: T.self))
+            } catch {
+                firstError = firstError ?? error
+            }
+        }
+        if let firstError { throw firstError }
+        return models
     }
 }
 
