@@ -37,16 +37,20 @@ struct WishlistBookDetailSelection: Identifiable {
 /// - 사용: .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
 private struct WishlistBookDetailCover: ViewModifier {
     @Environment(SessionStore.self) private var session
+    @Environment(\.openRoom) private var openRoom
     @Binding var selection: WishlistBookDetailSelection?
     @State private var pendingReviewListPresentation: ReviewListPresentation?
     @State private var reviewListPresentation: ReviewListPresentation?
+    @State private var pendingRoomCreationBook: Book?
+    @State private var roomCreationBook: Book?
+    @State private var createdRoomIDToOpen: Room.ID?
     let viewModel: MyPageViewModel
 
     func body(content: Content) -> some View {
         content
             .fullScreenCover(
                 item: $selection,
-                onDismiss: presentPendingReviewListIfNeeded
+                onDismiss: presentPendingDestinationIfNeeded
             ) { selection in
                 BookDetailPresentationView(
                     books: selection.books,
@@ -58,7 +62,7 @@ private struct WishlistBookDetailCover: ViewModifier {
                     onToggleWishlist: { book in
                         Task { await viewModel.toggleWishlist(book) }
                     },
-                    onStartExchangeReading: { _ in },
+                    onStartExchangeReading: prepareRoomCreation,
                     onShowAllReviews: { book, reviewItems in
                         prepareReviewList(for: book, reviewItems: reviewItems)
                     },
@@ -81,6 +85,22 @@ private struct WishlistBookDetailCover: ViewModifier {
                         }
                 }
             }
+            .fullScreenCover(
+                item: $roomCreationBook,
+                onDismiss: openCreatedRoomIfNeeded
+            ) { book in
+                RoomCreationFlowView(
+                    userID: session.currentUser?.id ?? "",
+                    services: session.services,
+                    initialBook: book,
+                    bookSelectionPolicy: .locked,
+                    onDismiss: { roomCreationBook = nil },
+                    onEnterRoom: { room in
+                        createdRoomIDToOpen = room.id
+                        roomCreationBook = nil
+                    }
+                )
+            }
     }
 
     /// 상세 화면의 수평 페이징과 선택 상태를 동기화한다.
@@ -100,11 +120,30 @@ private struct WishlistBookDetailCover: ViewModifier {
         selection = nil
     }
 
-    /// 책 상세가 완전히 닫힌 뒤 리뷰 전체보기를 연다.
-    private func presentPendingReviewListIfNeeded() {
-        guard let pendingReviewListPresentation else { return }
-        self.pendingReviewListPresentation = nil
-        reviewListPresentation = pendingReviewListPresentation
+    /// 현재 보이는 책을 방 생성 대상으로 보관하고 먼저 책 상세를 닫는다.
+    private func prepareRoomCreation(for book: Book) {
+        pendingRoomCreationBook = book
+        selection = nil
+    }
+
+    /// 책 상세가 완전히 닫힌 뒤 대기 중인 다음 화면을 연다.
+    private func presentPendingDestinationIfNeeded() {
+        if let pendingReviewListPresentation {
+            self.pendingReviewListPresentation = nil
+            reviewListPresentation = pendingReviewListPresentation
+            return
+        }
+
+        guard let pendingRoomCreationBook else { return }
+        self.pendingRoomCreationBook = nil
+        roomCreationBook = pendingRoomCreationBook
+    }
+
+    /// 방 생성 화면과 방 상세 전환이 겹치지 않도록 모달 종료 후 이동한다.
+    private func openCreatedRoomIfNeeded() {
+        guard let createdRoomIDToOpen else { return }
+        self.createdRoomIDToOpen = nil
+        openRoom(createdRoomIDToOpen)
     }
 
     private struct ReviewListPresentation: Identifiable {
