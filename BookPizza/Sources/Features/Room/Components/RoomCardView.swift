@@ -147,22 +147,12 @@ struct RoomCardView: View {
     }
 
     private var bookCover: some View {
-        AsyncImage(url: data.coverImageURL) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFit()
-            } else {
-                Rectangle()
-                    .fill(Color.surfaceInput)
-                    .overlay {
-                        Image("book")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundStyle(Color.iconSecondary)
-                            .frame(width: 40, height: 40)
-                    }
-            }
-        }
+        BookCoverView(
+            bookID: data.bookId,
+            title: data.bookTitle,
+            author: data.bookAuthor,
+            coverImageURL: data.coverImageURL
+        )
         .frame(width: 127, height: 186)
         .clipped()
         .accessibilityHidden(true)

@@ -138,7 +138,6 @@ struct RoomNavigationView: View {
             RoomCreationFlowView(
                 userID: userId,
                 services: services,
-                coverAssetNames: Book.mockCoverAssetNames,
                 onDismiss: { showsCreation = false },
                 onEnterRoom: { room in
                     createdRoomIdToOpen = room.id

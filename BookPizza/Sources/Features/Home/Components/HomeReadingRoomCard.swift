@@ -122,33 +122,16 @@ struct HomeReadingRoomCard: View {
     }
 
     private var bookCover: some View {
-        Group {
-            if let coverAssetName {
-                Image(coverAssetName)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                AsyncImage(url: data.coverImageURL) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Rectangle()
-                            .fill(Color.surfaceInput)
-                            .overlay {
-                                Image("book")
-                                    .renderingMode(.template)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .foregroundStyle(Color.iconSecondary)
-                                    .frame(width: 40, height: 40)
-                            }
-                    }
-                }
-            }
-        }
+        BookCoverView(
+            bookID: data.bookId,
+            title: data.bookTitle,
+            author: data.bookAuthor,
+            coverImageURL: data.coverImageURL,
+            coverAssetName: coverAssetName
+        )
         .frame(width: 127, height: 186.44)
         .clipped()
-        .id(data.id)
+        .id(data.bookId)
     }
 
     private func actionLabel(_ title: String, iconName: String) -> some View {
