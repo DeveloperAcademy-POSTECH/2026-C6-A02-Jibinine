@@ -88,60 +88,15 @@ struct BookCardView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// 로컬 에셋 또는 Book 모델의 원격 URL 표지
+    /// Asset, 원격 이미지, 메타데이터 기본 표지의 공통 표시 영역
     private var coverImage: some View {
-        Group {
-            if let coverAssetName {
-                Image(coverAssetName)
-                    .resizable()
-                    .scaledToFill()
-            } else if let coverURL {
-                AsyncImage(url: coverURL) { phase in
-                    if let image = phase.image {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    } else if phase.error != nil {
-                        coverPlaceholder
-                    } else {
-                        coverLoadingPlaceholder
-                    }
-                }
-            } else {
-                coverPlaceholder
-            }
-        }
+        BookCoverView(
+            book: book,
+            coverAssetName: coverAssetName,
+            cornerRadius: Layout.coverCornerRadius
+        )
         .frame(width: presentation.coverWidth, height: presentation.coverHeight)
-        .clipShape(.rect(cornerRadius: Layout.coverCornerRadius))
         .accessibilityHidden(true)
-    }
-
-    /// Firebase Storage 다운로드 URL 검증
-    private var coverURL: URL? {
-        guard
-            let rawURL = book.coverImageURL?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !rawURL.isEmpty,
-            let url = URL(string: rawURL),
-            let scheme = url.scheme?.lowercased(),
-            scheme == "https" || scheme == "http"
-        else {
-            return nil
-        }
-
-        return url
-    }
-
-    /// 표지 URL 없음 또는 다운로드 실패 상태
-    private var coverPlaceholder: some View {
-        Color(.secondarySystemBackground)
-    }
-
-    /// 원격 표지 다운로드 진행 상태
-    private var coverLoadingPlaceholder: some View {
-        ZStack {
-            Color(.secondarySystemBackground)
-            ProgressView()
-        }
     }
 
     /// 44×44pt 터치 영역 위시리스트 버튼

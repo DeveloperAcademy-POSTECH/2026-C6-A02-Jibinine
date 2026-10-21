@@ -54,9 +54,9 @@ nonisolated struct RoomDetailLoader: Sendable {
             endDate: room.endDate,
             bookId: book.id,
             bookTitle: book.title,
-            bookSubtitle: "\(book.author) · \(book.publisher) · \(book.publishedYear)",
+            bookSubtitle: book.bibliographicSubtitle,
             coverImageURL: book.coverImageURL.flatMap(URL.init(string:)),
-            pageCount: book.pageCount,
+            pageCount: book.progressPageCount,
             members: participants.map { participant in
                 RoomDetailDisplayData.Member(
                     id: participant.id,

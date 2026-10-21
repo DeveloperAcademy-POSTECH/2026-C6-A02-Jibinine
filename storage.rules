@@ -8,6 +8,15 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
+    // MARK: - EPUB 도서 원본
+    // 경로: books/{bookId}/content.epub
+    // 앱에 로그인한 사용자는 읽을 수 있고, 클라이언트 쓰기는 허용하지 않음
+
+    match /books/{bookId}/content.epub {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     // MARK: - 메모 첨부 파일 (사진 .jpg / 음성 .m4a)
     // 경로: annotation-media/{roomId}/{authorId}/{annotationId}.jpg|m4a
     // 방 참여자만 읽기, 올리기는 작성자 본인만 (50MB 이하), 삭제는 작성자 본인

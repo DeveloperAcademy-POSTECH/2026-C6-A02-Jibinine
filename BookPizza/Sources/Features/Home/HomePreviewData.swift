@@ -13,9 +13,9 @@ enum HomePreviewData {
         RoomCardPreviewData.reading,
         RoomCardDisplayData(
             id: "home-preview-my-finished",
-            name: "모순 함께 읽기",
+            name: "\(Book.mocks[1].title) 함께 읽기",
             bookTitle: Book.mocks[1].title,
-            bookSubtitle: "양귀자 · 쓰다 · 2013",
+            bookSubtitle: Book.mocks[1].bibliographicSubtitle,
             coverImageURL: nil,
             members: [
                 .init(id: "user-1", nickname: "잭키", character: .shrimp),
@@ -44,7 +44,7 @@ enum HomePreviewData {
         ),
         .init(
             id: "home-comment-2", roomId: "home-preview-my-finished",
-            roomName: "모순 함께 읽기", bookTitle: Book.mocks[1].title, page: 84,
+            roomName: "\(Book.mocks[1].title) 함께 읽기", bookTitle: Book.mocks[1].title, page: 84,
             authorName: "빈", comment: "이 장면은 다시 읽어도 다른 느낌이 드는 것 같아요."
         ),
         .init(
@@ -65,15 +65,8 @@ enum HomePreviewData {
     }
 
     static func coverAssetName(for roomId: String) -> String? {
-        if let index = manyCompletedRooms.firstIndex(where: { $0.id == roomId }) {
-            return Book.mockCoverAssetNames[Book.mocks[index % Book.mocks.count].id]
-        }
-        return switch roomId {
-        case RoomCardPreviewData.reading.id: "book-1"
-        case "home-preview-my-finished": "book-2"
-        case "home-preview-long-title": "book-1"
-        default: nil
-        }
+        guard let book = book(forRoomID: roomId) else { return nil }
+        return Book.mockCoverAssetNames[book.id]
     }
 
     /// 화면에 표시한 방·참여자·진도를 같은 Mock 저장소에 넣어 상세와 설정까지 확인한다.
@@ -83,8 +76,7 @@ enum HomePreviewData {
         var rooms: [Room] = []
         var participants: [Participant] = []
         for card in cards {
-            guard let assetName = coverAssetName(for: card.id),
-                  let book = Book.mocks.first(where: { Book.mockCoverAssetNames[$0.id] == assetName }),
+            guard let book = book(forRoomID: card.id),
                   let hostId = card.members.first?.id else {
                 preconditionFailure("홈 Preview 방의 책·참여자 정보가 필요합니다.")
             }
@@ -105,16 +97,32 @@ enum HomePreviewData {
                 participants.append(Participant(
                     id: Participant.makeId(roomId: card.id, userId: member.id),
                     roomId: card.id, userId: member.id, color: character.participantColor,
-                    currentPage: Int((progress * Double(book.pageCount)).rounded()), joinedAt: startDate,
+                    currentPage: Int((progress * Double(book.progressPageCount)).rounded()), joinedAt: startDate,
                     finishedAt: progress == 1 ? completionDate : nil
                 ))
             }
         }
         let services = AppServices.makeMock(isSignedIn: true)
         return AppServices(
-            auth: services.auth, book: services.book, user: services.user,
+            auth: services.auth, book: services.book, bookDocument: services.bookDocument,
+            user: services.user,
             room: MockRoomService(rooms: rooms, participants: participants), review: services.review
         )
+    }
+
+    private static func book(forRoomID roomID: Room.ID) -> Book? {
+        if let index = manyCompletedRooms.firstIndex(where: { $0.id == roomID }) {
+            return Book.mocks[index % Book.mocks.count]
+        }
+
+        return switch roomID {
+        case RoomCardPreviewData.reading.id, "home-preview-long-title":
+            Book.mocks.first
+        case "home-preview-my-finished":
+            Book.mocks.indices.contains(1) ? Book.mocks[1] : Book.mocks.first
+        default:
+            nil
+        }
     }
 
     private static func makeLongTitleRoom() -> RoomCardDisplayData {
@@ -150,7 +158,7 @@ enum HomePreviewData {
                 id: "home-preview-completed-\(index)",
                 name: index == 1 ? "끝까지 함께 읽으며 이야기를 나눈 친구들" : "완독 피자 \(index + 1)",
                 bookTitle: book.title,
-                bookSubtitle: "\(book.author) · \(book.publisher) · \(book.publishedYear)",
+                bookSubtitle: book.bibliographicSubtitle,
                 coverImageURL: nil,
                 members: toppings.enumerated().map { memberIndex, topping in
                     .init(id: "user-\(memberIndex + 1)", nickname: "메이트 \(memberIndex + 1)", character: topping)

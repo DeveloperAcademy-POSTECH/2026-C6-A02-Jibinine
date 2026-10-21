@@ -71,7 +71,7 @@ struct HomeNavigationView: View {
     init() {
         let mock = AppServices.makeMock(isSignedIn: true)
         let services = AppServices(
-            auth: mock.auth, book: mock.book, user: mock.user,
+            auth: mock.auth, book: mock.book, bookDocument: mock.bookDocument, user: mock.user,
             room: MockRoomService(rooms: [], participants: []), review: mock.review
         )
         self.init(

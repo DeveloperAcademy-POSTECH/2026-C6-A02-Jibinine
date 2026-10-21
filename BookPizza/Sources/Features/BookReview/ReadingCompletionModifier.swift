@@ -49,11 +49,12 @@ struct ReadingCompletionModifier: ViewModifier {
             async let bookResult = services.book.fetchBook(id: room.bookId)
             async let membersResult = services.room.fetchParticipants(roomId: roomId)
             let (book, members) = try await (bookResult, membersResult)
+            let pageCount = book.progressPageCount
 
             guard let me = members.first(where: { $0.userId == userID }),
                   me.finishedAt == nil,
-                  book.pageCount > 0,
-                  me.currentPage >= book.pageCount else { return }
+                  pageCount > 0,
+                  me.currentPage >= pageCount else { return }
 
             try await services.room.finishReading(roomId: roomId, userId: userID)
             presentation = Presentation(
