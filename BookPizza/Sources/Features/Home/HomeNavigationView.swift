@@ -115,7 +115,6 @@ struct HomeNavigationView: View {
                         onRoomLeft: handleRoomLeft
                     )
                     .id("\(roomId)#\(detailRefreshID)")
-                    .toolbar(.hidden, for: .tabBar)
                 case let .discussions(roomId):
                     RoomDiscussionListView(roomId: roomId, loader: loader) {
                         openDiscussion(roomId: roomId, discussionId: $0, page: $1)
@@ -128,6 +127,10 @@ struct HomeNavigationView: View {
             }
         }
         .id(navigationSessionID)
+        // 탭 바는 목록(경로가 빈 상태)에서만 보여 준다 (상세·대화의 장·책 읽기·방 설정에서는 숨김)
+        // 상세 화면마다 숨기면 뒤로 갈 때 전환이 끝난 뒤에야 탭 바가 다시 나타나 깜빡이고 화면이 튀므로,
+        // 여기서 path로 한 번에 제어해서 뒤로 가기가 시작되는 순간 탭 바가 다시 보이게 한다
+        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
         .onChange(of: path) { oldPath, newPath in
             if oldPath.last?.isReading == true, newPath.last?.isReading != true {

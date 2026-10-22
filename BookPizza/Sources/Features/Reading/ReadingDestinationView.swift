@@ -54,7 +54,6 @@ struct ReadingDestinationView: View {
                 placeholder
             }
         }
-        .toolbar(.hidden, for: .tabBar)
         .task {
             guard content == nil else { return }
             await load()
