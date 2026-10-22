@@ -42,10 +42,7 @@ struct HomeView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    Text("홈")
-                        .font(Font.Pretendard.display)
-                        .tracking(-0.56)
-                        .foregroundStyle(Color.textPrimary)
+                    TabScreenTitle("홈")
 
                     if let room = viewModel.selectedRoom {
                         HomeReadingRoomCard(
@@ -67,9 +64,7 @@ struct HomeView: View {
                         )
                     }
                 }
-                .padding(.horizontal, 32)
-                .padding(.vertical, 32)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .tabScreenPadding()
             }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
