@@ -149,7 +149,7 @@ private extension BookDetailHeaderView {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(Color.iconOnAccent)
+                    .foregroundStyle(Color.iconAccent)
                     .frame(width: Layout.actionIconSize, height: Layout.actionIconSize)
                     .frame(width: Layout.actionHeight, height: Layout.actionHeight)
                     .background(Color.actionSecondaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))

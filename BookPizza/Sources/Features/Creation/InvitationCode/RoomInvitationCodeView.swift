@@ -110,7 +110,6 @@ struct RoomInvitationCodeView: View {
                     Image("copy")
                         .renderingMode(.template)
                 }
-                .foregroundStyle(Color.textOnAccent)
             }
             .buttonStyle(.secondary)
             .accessibilityHint("초대 코드를 클립보드에 복사")
