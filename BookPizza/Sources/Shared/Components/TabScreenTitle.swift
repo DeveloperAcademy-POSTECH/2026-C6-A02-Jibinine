@@ -20,25 +20,38 @@ struct TabScreenTitle: View {
     var body: some View {
         Text(title)
             .font(Font.Pretendard.display)
-            .tracking(-0.56)
+            .tracking(TabScreenLayout.titleTracking)
             .foregroundStyle(Color.textPrimary)
             .accessibilityAddTraits(.isHeader) // VoiceOver가 "제목"으로 읽음
     }
+}
+
+/// 메인 탭 화면 공통 여백 (피그마 기준)
+/// - 탭마다 따로 쓰던 32, 16, -0.56 같은 숫자를 여기 한 곳으로 모은다
+enum TabScreenLayout {
+    /// 화면 좌우 여백
+    static let horizontalPadding: CGFloat = 32
+    /// 화면 위 · 아래 여백 (안전 영역 기준)
+    static let verticalPadding: CGFloat = 32
+    /// 제목과 바로 아래 내용 사이 간격
+    static let titleSpacing: CGFloat = 32
+    /// 제목(.display) 자간
+    static let titleTracking: CGFloat = -0.56
 }
 
 extension View {
     /// 메인 탭 화면 내용에 공통 여백 적용 (좌우 · 위아래) + 가로 전체 폭 사용
     /// - 창 크기가 바뀌어도(Split View, 스테이지 매니저) 좌우 여백은 그대로, 내용 폭만 늘어나고 줄어든다
     func tabScreenPadding() -> some View {
-        padding(.horizontal, 32)
-            .padding(.vertical, 32)
+        padding(.horizontal, TabScreenLayout.horizontalPadding)
+            .padding(.vertical, TabScreenLayout.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 
 #Preview {
     ScrollView {
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: TabScreenLayout.titleSpacing) {
             TabScreenTitle("마이페이지")
 
             RoundedRectangle(cornerRadius: 16)

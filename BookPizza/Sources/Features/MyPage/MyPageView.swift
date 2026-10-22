@@ -38,13 +38,12 @@ struct MyPageView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                    titleRow
+                    TabScreenTitle("마이페이지")
                     content
                     Spacer(minLength: 0)
                     footer
                 }
-                .padding(.horizontal, Layout.horizontalPadding)
-                .padding(.vertical, Layout.verticalPadding)
+                .tabScreenPadding()
                 // 내용이 짧아도 하단 링크가 화면 맨 아래에 붙도록 최소 높이 = 화면 높이
                 .frame(minHeight: geometry.size.height, alignment: .top)
             }
@@ -71,16 +70,6 @@ struct MyPageView: View {
         } message: {
             Text("아래 주소로 문의해 주세요.\n\(PolicyInfo.contactEmail)")
         }
-    }
-    
-    // MARK: - 상단
-    
-    private var titleRow: some View {
-        Text("마이페이지")
-            .font(Font.Pretendard.display)
-            .tracking(Layout.displayTracking)
-            .foregroundStyle(Color.textPrimary)
-            .accessibilityAddTraits(.isHeader)
     }
     
     // MARK: - 본문 (로딩 상태별)
@@ -191,8 +180,8 @@ struct MyPageView: View {
         .scrollIndicators(.hidden)
         // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 높이로 고정. 프레임 고정 안하면 Spacer()가 세로 공간도 다 먹음
         .frame(height: Layout.wishlistHeight)
-        .contentMargins(.horizontal, Layout.horizontalPadding, for: .scrollContent)
-        .padding(.horizontal, -Layout.horizontalPadding)
+        .contentMargins(.horizontal, TabScreenLayout.horizontalPadding, for: .scrollContent)
+        .padding(.horizontal, -TabScreenLayout.horizontalPadding)
     }
     
     // MARK: - 내가 쓴 리뷰
@@ -276,13 +265,10 @@ struct MyPageView: View {
 
 private extension MyPageView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let verticalPadding: CGFloat = 32
-        /// 타이틀 · 프로필 · 위시리스트 · 리뷰 사이
+        /// 타이틀 · 프로필 · 위시리스트 · 리뷰 사이 (타이틀 아래 간격은 TabScreenLayout.titleSpacing과 같은 값)
         static let sectionSpacing: CGFloat = 32
         /// 섹션 제목과 내용 사이
         static let sectionHeaderSpacing: CGFloat = 12
-        static let displayTracking: CGFloat = -0.56
         static let profileSpacing: CGFloat = 10
         static let penIconSize: CGFloat = 20
         static let bookSpacing: CGFloat = 16
