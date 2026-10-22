@@ -190,7 +190,7 @@ struct MyPageView: View {
         }
         .scrollIndicators(.hidden)
         // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 높이로 고정. 프레임 고정 안하면 Spacer()가 세로 공간도 다 먹음
-        .frame(height: Layout.wishlistHeight)
+        .frame(height: BookCardView.wishlistHeight)
         .contentMargins(.horizontal, Layout.horizontalPadding, for: .scrollContent)
         .padding(.horizontal, -Layout.horizontalPadding)
     }
@@ -286,8 +286,6 @@ private extension MyPageView {
         static let profileSpacing: CGFloat = 10
         static let penIconSize: CGFloat = 20
         static let bookSpacing: CGFloat = 16
-        /// 위시리스트 책 카드(.wishlist) 높이
-        static let wishlistHeight: CGFloat = 201
         static let reviewSpacing: CGFloat = 16
         static let reviewColumns = [
             GridItem(.flexible(), spacing: reviewSpacing, alignment: .top),
