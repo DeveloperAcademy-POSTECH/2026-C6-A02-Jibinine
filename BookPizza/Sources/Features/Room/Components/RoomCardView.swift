@@ -211,7 +211,7 @@ struct RoomCardView: View {
         Button { onOpenRoom(data.id) } label: {
             actionLabel("방 들어가기", icon: "room")
         }
-        .buttonStyle(RoomCardButtonStyle(background: .actionSecondaryBackground))
+        .buttonStyle(RoomCardButtonStyle(background: .actionSecondaryBackground, foreground: .textAccent))
         .accessibilityLabel("\(data.name), 방 들어가기")
     }
 
@@ -221,7 +221,6 @@ struct RoomCardView: View {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Color.iconOnAccent)
                 .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
             Text(title)
@@ -231,11 +230,12 @@ struct RoomCardView: View {
 
 private struct RoomCardButtonStyle: ButtonStyle {
     let background: Color
+    var foreground: Color = .textOnAccent
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Font.Pretendard.headline)
-            .foregroundStyle(RoomCardStyle.onAccent)
+            .foregroundStyle(foreground)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12)
             .padding(.vertical, 14)

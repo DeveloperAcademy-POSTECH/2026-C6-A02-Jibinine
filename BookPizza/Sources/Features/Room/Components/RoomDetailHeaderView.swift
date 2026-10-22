@@ -143,7 +143,7 @@ struct RoomDetailHeaderView: View {
                 Text(readButtonTitle)
                     .font(Font.Pretendard.headline)
             }
-            .foregroundStyle(Color.textOnAccent)
+            .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
                 showsReviewButton ? Color.actionSecondaryBackground : Color.actionPrimaryBackground,
