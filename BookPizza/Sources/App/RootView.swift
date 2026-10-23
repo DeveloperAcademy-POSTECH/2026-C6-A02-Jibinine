@@ -32,8 +32,11 @@ struct RootView: View {
                         viewModel: ProfileSetupViewModel(userId: authUser.uid, userService: session.services.user)
                     )
                 }
-            case .signedIn:
+            case .signedIn(let user):
+                // 계정(uid)이 바뀌면 메인 탭 전체를 새로 만든다
+                // → 이전 계정의 화면 상태(@State로 유지되는 ViewModel 등)가 다음 계정에 남지 않게
                 MainTabView()
+                    .id(user.id)
             case .failed(let message):
                 ContentUnavailableView {
                     Label(message, systemImage: "wifi.exclamationmark")

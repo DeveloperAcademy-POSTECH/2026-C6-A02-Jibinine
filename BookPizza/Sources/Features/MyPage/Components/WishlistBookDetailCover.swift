@@ -55,7 +55,7 @@ private struct WishlistBookDetailCover: ViewModifier {
                 BookDetailPresentationView(
                     books: selection.books,
                     initialBookID: selection.visibleBookID,
-                    userID: session.currentUser?.id ?? "",
+                    userID: viewModel.userId,
                     services: session.services,
                     isWishlisted: { viewModel.isWishlisted($0) },
                     isWishlistUpdating: { viewModel.isUpdatingWishlist($0) },
@@ -90,7 +90,7 @@ private struct WishlistBookDetailCover: ViewModifier {
                 onDismiss: openCreatedRoomIfNeeded
             ) { book in
                 RoomCreationFlowView(
-                    userID: session.currentUser?.id ?? "",
+                    userID: viewModel.userId,
                     services: session.services,
                     initialBook: book,
                     bookSelectionPolicy: .locked,

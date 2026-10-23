@@ -233,7 +233,7 @@ struct MyPageView: View {
         case .settings:
             SettingsView(
                 viewModel: SettingsViewModel(
-                    userId: session.currentUser?.id ?? "",
+                    userId: viewModel.userId,
                     services: session.services,
                     user: viewModel.user // 마이페이지에서 이미 받은 정보로 바로 채움
                 )

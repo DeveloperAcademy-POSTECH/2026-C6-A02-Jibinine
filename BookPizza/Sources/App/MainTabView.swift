@@ -62,12 +62,16 @@ struct MainTabView: View {
 
             Tab(value: AppTab.myPage) {
                 NavigationStack {
-                    MyPageView(
-                        viewModel: MyPageViewModel(
-                            userId: session.currentUser?.id ?? "",
-                            services: session.services
+                    if let currentUser = session.currentUser {
+                        MyPageView(
+                            viewModel: MyPageViewModel(
+                                userId: currentUser.id,
+                                services: session.services
+                            )
                         )
-                    )
+                    } else {
+                        ProgressView()
+                    }
                 }
             } label: {
                 tabLabel(.myPage)
