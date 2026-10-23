@@ -118,7 +118,7 @@ struct MyPageView: View {
                         .font(Font.Pretendard.body)
                         .foregroundStyle(Color.textPrimary)
                     
-                    Image("pen")
+                    Image("gear")
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
