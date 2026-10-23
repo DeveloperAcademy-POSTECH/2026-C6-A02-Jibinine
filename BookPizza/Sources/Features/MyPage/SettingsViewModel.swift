@@ -19,14 +19,8 @@ final class SettingsViewModel {
 
     // MARK: - 닉네임 / 알림
 
-    /// 입력 중인 닉네임 (최대 글자 수는 프로필 설정과 같은 규칙)
-    var nickname = "" {
-        didSet {
-            if nickname.count > ProfileSetupViewModel.nicknameMaxLength {
-                nickname = String(nickname.prefix(ProfileSetupViewModel.nicknameMaxLength))
-            }
-        }
-    }
+    /// 입력 중인 닉네임 (최대 글자 수는 프로필 설정과 같은 규칙, 자르기는 입력창 AuthTextField maxLength에서 처리)
+    var nickname = ""
     private(set) var isNotificationEnabled = true
     /// 서버에 저장된 사용자 정보 (닉네임이 바뀌었는지 비교하는 기준)
     private(set) var user: AppUser?
@@ -34,7 +28,10 @@ final class SettingsViewModel {
 
     /// "수정하기" 버튼 활성화: 비어 있지 않고, 저장된 닉네임과 다를 때
     var canSaveNickname: Bool {
-        !trimmedNickname.isEmpty && trimmedNickname != user?.nickname && !isSavingNickname
+        !trimmedNickname.isEmpty
+            && trimmedNickname.count <= ProfileSetupViewModel.nicknameMaxLength
+            && trimmedNickname != user?.nickname
+            && !isSavingNickname
     }
 
     private var trimmedNickname: String {

@@ -76,7 +76,8 @@ struct SettingsView: View {
             HStack(spacing: Layout.nicknameSpacing) {
                 AuthTextField(
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
-                    text: $viewModel.nickname
+                    text: $viewModel.nickname,
+                    maxLength: ProfileSetupViewModel.nicknameMaxLength
                 )
                 .textContentType(.name)
                 .submitLabel(.done)

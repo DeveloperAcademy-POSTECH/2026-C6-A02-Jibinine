@@ -9,10 +9,12 @@ import SwiftUI
 
 /// 로그인/회원가입 입력창 (높이 52, 둥근 회색 배경)
 /// - isSecure: true면 비밀번호 입력창 (오른쪽 눈 아이콘으로 표시/숨김 전환)
+/// - maxLength: 최대 글자 수 (nil이면 제한 없음). 넘게 입력하면 바로 잘라서 화면에도 보이지 않게 함
 struct AuthTextField: View {
     let placeholder: String
     @Binding var text: String
     var isSecure: Bool = false
+    var maxLength: Int? = nil
 
     @State private var isTextVisible = false
 
@@ -45,6 +47,12 @@ struct AuthTextField: View {
         .padding(.horizontal, 16)
         .frame(height: 52)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+        // ViewModel(didSet)에서 바로 자르면 값이 "이전과 같아져서" 입력창이 다시 그려지지 않고 넘친 글자가 화면에 남는다.
+        // 그래서 넘친 값이 먼저 들어온 다음(값 변화), 여기서 한 번 더 바꿔서 입력창이 잘린 값으로 다시 그려지게 한다.
+        .onChange(of: text) { _, newValue in
+            guard let maxLength, newValue.count > maxLength else { return }
+            text = String(newValue.prefix(maxLength))
+        }
     }
 
     private var prompt: Text {
