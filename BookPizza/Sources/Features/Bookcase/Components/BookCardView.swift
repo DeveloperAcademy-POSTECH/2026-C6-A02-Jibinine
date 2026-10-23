@@ -11,12 +11,17 @@ struct BookCardView: View {
     enum Presentation: Equatable {
         case bookcase
         case roomSelection
-        /// 마이페이지 위시리스트 (방 선택과 같은 작은 표지 + 하트)
+        /// 마이페이지 위시리스트 (책장과 같은 크기 + 하트, 선택 배경 없음)
         case wishlist
     }
 
     /// 적응형 그리드에서 사용하는 카드 기준 너비
     static let preferredWidth: CGFloat = 147
+
+    /// 위시리스트 카드 높이 (마이페이지 가로 스크롤처럼 바깥에서 높이를 고정해야 할 때 사용)
+    static var wishlistHeight: CGFloat {
+        Presentation.wishlist.cardHeight
+    }
 
     let book: Book
     private let coverAssetName: String?
@@ -151,9 +156,8 @@ private extension BookCardView {
 private extension BookCardView.Presentation {
     var cardWidth: CGFloat {
         switch self {
-        case .bookcase: BookCardView.preferredWidth
+        case .bookcase, .wishlist: BookCardView.preferredWidth
         case .roomSelection: 112
-        case .wishlist: 100
         }
     }
 
@@ -161,21 +165,22 @@ private extension BookCardView.Presentation {
         switch self {
         case .bookcase: 278
         case .roomSelection: 221
-        case .wishlist: 201
+        // 책장 카드(278)에서 선택 배경용 위 여백(contentTopInset 10)을 뺀 높이
+        case .wishlist: 268
         }
     }
 
     var coverWidth: CGFloat {
         switch self {
-        case .bookcase: 120
-        case .roomSelection, .wishlist: 88
+        case .bookcase, .wishlist: 120
+        case .roomSelection: 88
         }
     }
 
     var coverHeight: CGFloat {
         switch self {
-        case .bookcase: 218
-        case .roomSelection, .wishlist: 160
+        case .bookcase, .wishlist: 218
+        case .roomSelection: 160
         }
     }
 

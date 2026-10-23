@@ -46,7 +46,7 @@ struct WishlistView: View {
         .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
     }
 
-    /// 책 카드 그리드 (마이페이지와 같은 .wishlist 카드, 화면 너비에 맞춰 열 개수 자동)
+    /// 책 카드 그리드 (마이페이지와 같은 .wishlist 카드, 책장과 같은 열 규칙으로 화면 너비에 맞춰 열 개수 자동)
     private var bookGrid: some View {
         ScrollView {
             LazyVGrid(columns: Layout.columns, alignment: .leading, spacing: Layout.rowSpacing) {
@@ -81,11 +81,11 @@ private extension WishlistView {
         /// 타이틀과 목록 사이
         static let titleSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56
-        /// 카드 너비(100) + 간격(28) = 디자인의 128 간격
-        static let columnSpacing: CGFloat = 28
+        /// 책장(BookcaseView)과 같은 열 간격 · 줄 간격
+        static let columnSpacing: CGFloat = 13.5
         static let rowSpacing: CGFloat = 28
         static let columns = [
-            GridItem(.adaptive(minimum: 100, maximum: 100), spacing: columnSpacing, alignment: .top)
+            GridItem(.adaptive(minimum: BookCardView.preferredWidth), spacing: columnSpacing, alignment: .top)
         ]
         static let bottomButtonPadding: CGFloat = 12
     }
