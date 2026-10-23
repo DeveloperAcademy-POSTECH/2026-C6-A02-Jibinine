@@ -63,8 +63,7 @@ struct BookcaseView: View {
     var body: some View {
         ScrollView{
             VStack(alignment: .leading, spacing : 32) {
-                Text("책장")
-                    .font(Font.Pretendard.display)
+                TabScreenTitle("책장")
 
                 BookSearchControlsView(
                     searchText: searchTextBinding,
@@ -73,10 +72,10 @@ struct BookcaseView: View {
 
                 bookcaseContent
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 32)
+            .tabScreenPadding()
 
         }
+        .toolbar(.hidden, for: .navigationBar)
         .task {
             await viewModel.loadIfNeeded()
         }

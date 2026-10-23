@@ -64,12 +64,9 @@ struct RoomListView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
-                    Text("교환독서")
-                        .font(Font.Pretendard.display)
-                        .tracking(-0.56)
-                        .foregroundStyle(Color.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                        .padding(.bottom, 16)
+                    TabScreenTitle("교환독서")
+                        // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
+                        .padding(.bottom, TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
                     HStack(spacing: 20) {
                         statusFilter
@@ -92,8 +89,7 @@ struct RoomListView: View {
                         }
                     }
                 }
-                .padding(.horizontal, RoomListStyle.horizontalPadding)
-                .padding(.vertical, RoomListStyle.spacing)
+                .tabScreenPadding()
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -227,7 +223,7 @@ struct RoomListView: View {
     }
 
     private func columns(for width: CGFloat) -> [GridItem] {
-        let contentWidth = max(0, width - RoomListStyle.horizontalPadding * 2)
+        let contentWidth = max(0, width - TabScreenLayout.horizontalPadding * 2)
         let twoColumnWidth = RoomListStyle.minimumCardWidth * 2 + RoomListStyle.spacing
         let count = !dynamicTypeSize.isAccessibilitySize && contentWidth >= twoColumnWidth ? 2 : 1
         return Array(repeating: GridItem(.flexible(), spacing: RoomListStyle.spacing, alignment: .top), count: count)
@@ -235,7 +231,6 @@ struct RoomListView: View {
 }
 
 private enum RoomListStyle {
-    static let horizontalPadding: CGFloat = 32
     static let spacing: CGFloat = 16
     /// 카드 내부의 가로 콘텐츠 447pt와 좌우 여백 40pt를 합친 최소 너비.
     static let minimumCardWidth: CGFloat = 487
