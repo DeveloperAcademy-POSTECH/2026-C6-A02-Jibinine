@@ -1,4 +1,5 @@
 import Combine
+import SwiftUI
 import UIKit
 
 /// EPUB 본문 위에 얹는 투명한 메모 레이어. 본문 HTML은 수정하지 않는다.
@@ -181,6 +182,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private let id: String
     private let editor = UITextView()
     private let header = UILabel()
+    private let placeholder = UILabel()
     private let deleteButton = UIButton(type: .system)
     private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
     private var selected = false
@@ -192,7 +194,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         self.model = model
         self.id = id
         super.init(frame: .zero)
-        layer.cornerRadius = 6
+        layer.cornerRadius = 20
         editor.backgroundColor = .clear
         editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
         editor.textContainer.lineFragmentPadding = 0
@@ -200,13 +202,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.accessibilityLabel = "페이지 텍스트 메모"
         addSubview(editor)
 
-        header.text = "⠿"
+        placeholder.text = "텍스트 입력"
+        placeholder.isUserInteractionEnabled = false
+        placeholder.isAccessibilityElement = false
+        editor.addSubview(placeholder)
+
+        header.text = ""
         header.font = .systemFont(ofSize: 12, weight: .medium)
         header.isUserInteractionEnabled = true
         header.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:))))
         header.accessibilityLabel = "메모 이동 핸들"
         addSubview(header)
-        deleteButton.setImage(UIImage(systemName: "trash"), for: .normal)
+        deleteButton.setImage(UIImage(systemName: "xmark"), for: .normal)
         deleteButton.accessibilityLabel = "내 메모 삭제"
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
         addSubview(deleteButton)
@@ -215,6 +222,11 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
         resizeHandle.accessibilityLabel = "메모 크기 조절 핸들"
         addSubview(resizeHandle)
+        for control in [deleteButton as UIView, resizeHandle] {
+            control.layer.cornerRadius = 18
+            control.layer.borderWidth = 1
+            control.backgroundColor = UIColor(Color.surfaceCard)
+        }
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
         tap.cancelsTouchesInView = false
         tap.delegate = self
@@ -242,19 +254,25 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         if editor.isSelectable != editable { editor.isSelectable = editable }
         if editor.isUserInteractionEnabled != editable { editor.isUserInteractionEnabled = editable }
         if editor.textColor != color { editor.textColor = color }
+        editor.tintColor = color
         let font = UIFont.systemFont(ofSize: value.fontSize)
         if editor.font != font { editor.font = font }
         // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
         if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
+        placeholder.font = font
+        placeholder.textColor = color
+        placeholder.isHidden = !selected || !editor.text.isEmpty
         header.textColor = color
         deleteButton.tintColor = color
         resizeHandle.tintColor = color
+        deleteButton.layer.borderColor = color.cgColor
+        resizeHandle.layer.borderColor = color.cgColor
         header.isHidden = !selected
         deleteButton.isHidden = !selected
         resizeHandle.isHidden = !selected
         layer.borderWidth = selected ? 1 : 0
         layer.borderColor = color.cgColor
-        backgroundColor = selected ? UIColor.systemBackground.withAlphaComponent(0.94) : .clear
+        backgroundColor = selected ? UIColor(Color.surfaceCard).withAlphaComponent(0.96) : .clear
         editor.accessibilityValue = own ? "내 메모" : "다른 참여자의 메모"
         if selected {
             model.registerEditor(id: id) { [weak self] in self?.commitAndResign() }
@@ -268,11 +286,25 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 헤더 공간을 항상 남겨 선택 전/후의 글자 위치가 변하지 않게 한다.
-        header.frame = CGRect(x: 6, y: 0, width: max(bounds.width - 42, 0), height: 28)
-        deleteButton.frame = CGRect(x: max(bounds.width - 36, 0), y: 0, width: 36, height: 28)
-        editor.frame = CGRect(x: 4, y: 28, width: max(bounds.width - 8, 0), height: max(bounds.height - 32, 0))
-        resizeHandle.frame = CGRect(x: max(bounds.width - 28, 0), y: max(bounds.height - 28, 0), width: 28, height: 28)
+        // 기존 헤더의 이동 제스처는 유지하고, 점 아이콘 없이 위쪽 여백에서 조작한다.
+        header.frame = CGRect(x: 18, y: 0, width: max(bounds.width - 36, 0), height: 12)
+        editor.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
+        placeholder.frame = CGRect(x: 2, y: 2, width: max(editor.bounds.width - 4, 0), height: editor.font?.lineHeight ?? 24)
+
+        let canvas = superview?.bounds ?? frame.insetBy(dx: -18, dy: -18)
+        deleteButton.frame = CGRect(x: max(-18, canvas.minX - frame.minX),
+                                    y: max(-18, canvas.minY - frame.minY), width: 36, height: 36)
+        resizeHandle.frame = CGRect(x: min(bounds.width - 18, canvas.maxX - frame.minX - 36),
+                                    y: min(bounds.height - 18, canvas.maxY - frame.minY - 36), width: 36, height: 36)
+    }
+
+    // 모서리 바깥으로 나온 원형 컨트롤에도 기존 삭제·크기 조절 동작을 전달한다.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, alpha > 0.01, isUserInteractionEnabled else { return nil }
+        for control in [deleteButton as UIView, resizeHandle] where !control.isHidden {
+            if let hit = control.hitTest(convert(point, to: control), with: event) { return hit }
+        }
+        return super.hitTest(point, with: event)
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -295,6 +327,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     @objc private func removeNote() { model.delete(id) }
 
     func textViewDidChange(_ textView: UITextView) {
+        placeholder.isHidden = !selected || !textView.text.isEmpty
         // 'ㅎ → 하 → 한'처럼 조합 중인 글자는 덮어쓰지 않고, 조합이 확정된 뒤 반영한다.
         guard textView.markedTextRange == nil else { return }
         let limited = String(textView.text.prefix(2000))
@@ -303,6 +336,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     func textViewDidEndEditing(_ textView: UITextView) {
+        placeholder.isHidden = !selected || !textView.text.isEmpty
         model.updateText(id: id, text: textView.text)
     }
 
