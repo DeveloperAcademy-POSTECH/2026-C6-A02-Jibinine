@@ -51,6 +51,7 @@ struct RoomListView: View {
                 onJoinWithCode: onJoinWithCode
             )
         }
+        .analyticsScreen(.roomList)
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
         .toolbar(.hidden, for: .navigationBar)

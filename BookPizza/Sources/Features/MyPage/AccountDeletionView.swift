@@ -27,6 +27,7 @@ struct AccountDeletionView: View {
             PolicyDocumentBox(document: .accountDeletion)
                 .padding(.bottom, Layout.boxBottomPadding)
         }
+        .analyticsScreen(.accountDeletion)
         .padding(.horizontal, Layout.horizontalPadding)
         .padding(.top, Layout.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

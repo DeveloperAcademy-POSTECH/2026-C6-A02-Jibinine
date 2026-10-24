@@ -83,6 +83,7 @@ struct RoomDetailView: View {
             .padding(.vertical, 32)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+        .analyticsScreen(.roomDetail)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)

@@ -67,6 +67,7 @@ struct HomeView: View {
                 .tabScreenPadding()
             }
         }
+        .analyticsScreen(.home)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         .toolbar(.hidden, for: .navigationBar)

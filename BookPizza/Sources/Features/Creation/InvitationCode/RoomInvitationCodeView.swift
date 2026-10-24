@@ -22,6 +22,7 @@ struct RoomInvitationCodeView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .analyticsScreen(.invitationCode)
         .padding(.horizontal, Layout.horizontalPadding)
         .padding(.top, Layout.topPadding)
         .padding(.bottom, Layout.bottomPadding)

@@ -75,6 +75,7 @@ struct BookcaseView: View {
             .tabScreenPadding()
 
         }
+        .analyticsScreen(.bookcase)
         .toolbar(.hidden, for: .navigationBar)
         .task {
             await viewModel.loadIfNeeded()
