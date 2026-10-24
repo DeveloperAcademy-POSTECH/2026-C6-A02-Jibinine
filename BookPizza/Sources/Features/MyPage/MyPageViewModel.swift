@@ -60,7 +60,8 @@ final class MyPageViewModel {
 
     // MARK: - 의존성
 
-    private let userId: String
+    /// 이 화면이 보여 주는 계정 (설정·책 상세 등 하위 화면에도 같은 계정을 넘김)
+    let userId: String
     private let bookService: any BookService
     private let userService: any UserService
     private let reviewService: any ReviewService
