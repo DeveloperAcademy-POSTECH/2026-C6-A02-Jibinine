@@ -152,7 +152,9 @@ final class EPUBDocumentLoader: ObservableObject {
                 try Task.checkCancellation()
                 guard loadID == identifier else { return }
                 let count = try await controller.prepare(link: link)
-                guard pages.count + count <= 5000 else { throw EPUBReadingError.invalidPagination }
+                guard pages.count + count <= Book.maximumEPUBPageCount else {
+                    throw EPUBReadingError.invalidPagination
+                }
                 pages += (0..<count).map {
                     EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: link.href)
                 }
