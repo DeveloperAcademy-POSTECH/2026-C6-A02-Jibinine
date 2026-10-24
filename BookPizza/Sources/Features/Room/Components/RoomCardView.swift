@@ -94,13 +94,7 @@ struct RoomCardView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("참여자 \(data.members.count)명")
-        .accessibilityValue(data.members.map { member in
-            if let character = member.character {
-                "\(member.nickname), \(character.title)"
-            } else {
-                member.nickname
-            }
-        }.joined(separator: ", "))
+        .accessibilityValue(data.members.map(\.nickname).joined(separator: ", "))
     }
 
     private var statusBadge: some View {

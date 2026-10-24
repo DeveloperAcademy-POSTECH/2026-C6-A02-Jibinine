@@ -39,7 +39,7 @@ struct RoomToppingSelectionCardView: View {
         }
         .buttonStyle(.plain)
         .disabled(state == .unavailable)
-        .accessibilityLabel("\(character.title) 토핑")
+        .accessibilityLabel("\(character.nickname) 토핑")
         .accessibilityValue(accessibilityValue)
         .accessibilityAddTraits(state == .selected ? .isSelected : [])
     }
