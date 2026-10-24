@@ -184,7 +184,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private let placeholder = UILabel()
     private let deleteButton = UIButton(type: .system)
-    private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
+    private let resizeHandle = UIImageView()
     private var selected = false
     private var value: Annotation?
     private var initialFrame = CGRect.zero
@@ -220,10 +220,11 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         // 입력창 스크롤보다 박스 전체 이동을 우선해 글자 위에서도 드래그할 수 있다.
         editor.panGestureRecognizer.require(toFail: moveGesture)
         editor.accessibilityHint = "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요."
-        deleteButton.setImage(UIImage(systemName: "xmark"), for: .normal)
+        deleteButton.setImage(UIImage(named: "x")?.withRenderingMode(.alwaysTemplate), for: .normal)
         deleteButton.accessibilityLabel = "내 메모 삭제"
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
         addSubview(deleteButton)
+        resizeHandle.image = UIImage(named: "arrow-right-down")?.withRenderingMode(.alwaysTemplate)
         resizeHandle.contentMode = .center
         resizeHandle.isUserInteractionEnabled = true
         resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
@@ -232,7 +233,6 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         for control in [deleteButton as UIView, resizeHandle] {
             control.layer.cornerRadius = 18
             control.layer.borderWidth = 1
-            control.backgroundColor = UIColor(Color.surfaceCard)
         }
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
         tap.cancelsTouchesInView = false
@@ -270,8 +270,10 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         placeholder.font = font
         placeholder.textColor = color
         placeholder.isHidden = !selected || !editor.text.isEmpty
-        deleteButton.tintColor = color
-        resizeHandle.tintColor = color
+        deleteButton.backgroundColor = color
+        resizeHandle.backgroundColor = color
+        deleteButton.tintColor = UIColor(Color.iconOnAccent)
+        resizeHandle.tintColor = UIColor(Color.iconOnAccent)
         deleteButton.layer.borderColor = color.cgColor
         resizeHandle.layer.borderColor = color.cgColor
         deleteButton.isHidden = !selected
