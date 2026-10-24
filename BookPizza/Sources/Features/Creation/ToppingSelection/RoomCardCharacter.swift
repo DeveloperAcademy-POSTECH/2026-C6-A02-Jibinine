@@ -28,18 +28,7 @@ nonisolated enum RoomCardCharacter: String, CaseIterable {
 
     var pizzaAssetName: String { "whole-pizza-\(rawValue)" }
 
-    var title: String {
-        switch self {
-        case .basil: "바질"
-        case .mushroom: "버섯"
-        case .tomato: "토마토"
-        case .olive: "올리브"
-        case .shrimp: "새우"
-        case .pineapple: "파인애플"
-        }
-    }
-
-    /// 토핑 선택 카드에 표시하는 캐릭터 이름
+    /// 화면과 접근성 설명에 표시하는 캐릭터 이름
     var nickname: String {
         switch self {
         case .tomato: "토미"

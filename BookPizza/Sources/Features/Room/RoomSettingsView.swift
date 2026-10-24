@@ -209,7 +209,7 @@ struct RoomSettingsView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 28, height: 28)
-                            Text(character.title)
+                            Text(character.nickname)
                                 .font(Font.Pretendard.headline)
                                 .foregroundStyle(characterTextColor(character))
                         }
