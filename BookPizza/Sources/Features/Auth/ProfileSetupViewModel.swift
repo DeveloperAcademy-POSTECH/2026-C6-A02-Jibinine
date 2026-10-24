@@ -11,18 +11,12 @@ import Observation
 /// 프로필 설정 화면 상태와 로직 (닉네임 + 독서 스타일 → AppUser 생성)
 @Observable
 final class ProfileSetupViewModel {
-    static let nicknameMaxLength = 5
+    static let nicknameMaxLength = 8
 
     // MARK: - 입력
 
-    var nickname = "" {
-        didSet { // 값이 변경된 직후에 호출, 프로퍼티(속성)의 값이 새로 변경된 직후에 자동으로 호출되는 프로퍼티 옵저버(Property Observer) 임.
-            // 최대 글자 수를 넘으면 잘라냄
-            if nickname.count > Self.nicknameMaxLength {
-                nickname = String(nickname.prefix(Self.nicknameMaxLength))
-            }
-        }
-    }
+    /// 최대 글자 수 제한은 입력창(AuthTextField maxLength)에서 처리, 여기서는 버튼 조건으로 한 번 더 확인
+    var nickname = ""
 
     // MARK: - 상태
 
@@ -31,7 +25,7 @@ final class ProfileSetupViewModel {
 
     /// "회원가입 완료" 버튼 활성화 조건
     var canComplete: Bool {
-        !trimmedNickname.isEmpty && !isLoading
+        !trimmedNickname.isEmpty && trimmedNickname.count <= Self.nicknameMaxLength && !isLoading
     }
 
     private var trimmedNickname: String {

@@ -29,8 +29,12 @@ struct ProfileSetupView: View {
             Task { await complete() }
         } content: {
             AuthFieldSection(title: "닉네임을 입력해 주세요.") {
-                AuthTextField(placeholder: "닉네임 (최대 5자)", text: $viewModel.nickname)
-                    .textContentType(.name)
+                AuthTextField(
+                    placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
+                    text: $viewModel.nickname,
+                    maxLength: ProfileSetupViewModel.nicknameMaxLength
+                )
+                .textContentType(.name)
             }
         }
         .toolbar {
