@@ -1,4 +1,5 @@
 import Combine
+import SwiftUI
 import UIKit
 
 /// EPUB 본문 위에 얹는 투명한 메모 레이어. 본문 HTML은 수정하지 않는다.
@@ -180,19 +181,22 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let editor = UITextView()
-    private let header = UILabel()
+    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+    private let placeholder = UILabel()
     private let deleteButton = UIButton(type: .system)
-    private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
+    private let resizeHandle = UIImageView()
     private var selected = false
     private var value: Annotation?
     private var initialFrame = CGRect.zero
     private var focusRevision = 0
+    private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:)))
 
     init(model: ReadingAnnotationsViewModel, id: String) {
         self.model = model
         self.id = id
         super.init(frame: .zero)
-        layer.cornerRadius = 6
+        layer.cornerRadius = 20
+        backgroundColor = .clear
         editor.backgroundColor = .clear
         editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
         editor.textContainer.lineFragmentPadding = 0
@@ -200,28 +204,51 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.accessibilityLabel = "페이지 텍스트 메모"
         addSubview(editor)
 
-        header.text = "⠿"
-        header.font = .systemFont(ofSize: 12, weight: .medium)
-        header.isUserInteractionEnabled = true
-        header.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:))))
-        header.accessibilityLabel = "메모 이동 핸들"
-        addSubview(header)
-        deleteButton.setImage(UIImage(systemName: "trash"), for: .normal)
+        blurView.isUserInteractionEnabled = false
+        blurView.clipsToBounds = true
+        blurView.isHidden = true
+        insertSubview(blurView, at: 0)
+
+        placeholder.text = "텍스트 입력"
+        placeholder.isUserInteractionEnabled = false
+        placeholder.isAccessibilityElement = false
+        editor.addSubview(placeholder)
+
+        moveGesture.maximumNumberOfTouches = 1
+        moveGesture.delegate = self
+        addGestureRecognizer(moveGesture)
+        // 입력창 스크롤보다 박스 전체 이동을 우선해 글자 위에서도 드래그할 수 있다.
+        editor.panGestureRecognizer.require(toFail: moveGesture)
+        editor.accessibilityHint = "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요."
+        deleteButton.setImage(Self.icon(named: "x"), for: .normal)
         deleteButton.accessibilityLabel = "내 메모 삭제"
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
         addSubview(deleteButton)
+        resizeHandle.image = Self.icon(named: "arrow-right-down")
         resizeHandle.contentMode = .center
         resizeHandle.isUserInteractionEnabled = true
         resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
         resizeHandle.accessibilityLabel = "메모 크기 조절 핸들"
         addSubview(resizeHandle)
+        for control in [deleteButton as UIView, resizeHandle] {
+            control.layer.cornerRadius = 12
+            control.layer.borderWidth = 1
+        }
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
         tap.cancelsTouchesInView = false
         tap.delegate = self
+        tap.require(toFail: moveGesture)
         addGestureRecognizer(tap)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private static func icon(named name: String) -> UIImage? {
+        guard let image = UIImage(named: name) else { return nil }
+        return UIGraphicsImageRenderer(size: CGSize(width: 18, height: 18)).image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: 18, height: 18))
+        }.withRenderingMode(.alwaysTemplate)
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -242,19 +269,25 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         if editor.isSelectable != editable { editor.isSelectable = editable }
         if editor.isUserInteractionEnabled != editable { editor.isUserInteractionEnabled = editable }
         if editor.textColor != color { editor.textColor = color }
+        editor.tintColor = color
         let font = UIFont.systemFont(ofSize: value.fontSize)
         if editor.font != font { editor.font = font }
         // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
         if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
-        header.textColor = color
-        deleteButton.tintColor = color
-        resizeHandle.tintColor = color
-        header.isHidden = !selected
+        placeholder.font = font
+        placeholder.textColor = color.withAlphaComponent(0.3)
+        placeholder.isHidden = !selected || !editor.text.isEmpty
+        deleteButton.backgroundColor = color
+        resizeHandle.backgroundColor = color
+        deleteButton.tintColor = UIColor(Color.iconOnAccent)
+        resizeHandle.tintColor = UIColor(Color.iconOnAccent)
+        deleteButton.layer.borderColor = color.cgColor
+        resizeHandle.layer.borderColor = color.cgColor
         deleteButton.isHidden = !selected
         resizeHandle.isHidden = !selected
         layer.borderWidth = selected ? 1 : 0
         layer.borderColor = color.cgColor
-        backgroundColor = selected ? UIColor.systemBackground.withAlphaComponent(0.94) : .clear
+        blurView.isHidden = !selected
         editor.accessibilityValue = own ? "내 메모" : "다른 참여자의 메모"
         if selected {
             model.registerEditor(id: id) { [weak self] in self?.commitAndResign() }
@@ -268,21 +301,43 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 헤더 공간을 항상 남겨 선택 전/후의 글자 위치가 변하지 않게 한다.
-        header.frame = CGRect(x: 6, y: 0, width: max(bounds.width - 42, 0), height: 28)
-        deleteButton.frame = CGRect(x: max(bounds.width - 36, 0), y: 0, width: 36, height: 28)
-        editor.frame = CGRect(x: 4, y: 28, width: max(bounds.width - 8, 0), height: max(bounds.height - 32, 0))
-        resizeHandle.frame = CGRect(x: max(bounds.width - 28, 0), y: max(bounds.height - 28, 0), width: 28, height: 28)
+        blurView.frame = bounds
+        blurView.layer.cornerRadius = layer.cornerRadius
+        blurView.layer.cornerCurve = layer.cornerCurve
+        editor.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
+        placeholder.frame = CGRect(x: 2, y: 2, width: max(editor.bounds.width - 4, 0), height: editor.font?.lineHeight ?? 24)
+
+        let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
+        deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
+                                    y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
+        resizeHandle.frame = CGRect(x: min(bounds.width - 12, canvas.maxX - frame.minX - 24),
+                                    y: min(bounds.height - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
+    }
+
+    // 모서리 바깥으로 나온 원형 컨트롤에도 기존 삭제·크기 조절 동작을 전달한다.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, alpha > 0.01, isUserInteractionEnabled else { return nil }
+        for control in [deleteButton as UIView, resizeHandle] where !control.isHidden {
+            if let hit = control.hitTest(convert(point, to: control), with: event) { return hit }
+        }
+        return super.hitTest(point, with: event)
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer === moveGesture {
+            guard selected, value?.authorId == model.userID else { return false }
+            // 삭제와 크기 조절은 각각의 기존 동작으로 처리한다.
+            return touch.view !== deleteButton && touch.view?.isDescendant(of: deleteButton) != true
+                && touch.view !== resizeHandle && touch.view?.isDescendant(of: resizeHandle) != true
+        }
         guard selected else { return true }
         return touch.view === editor || touch.view?.isDescendant(of: editor) == true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        true
+        if gestureRecognizer === moveGesture || otherGestureRecognizer === moveGesture { return false }
+        return true
     }
 
     @objc private func selectNote() {
@@ -295,6 +350,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     @objc private func removeNote() { model.delete(id) }
 
     func textViewDidChange(_ textView: UITextView) {
+        placeholder.isHidden = !selected || !textView.text.isEmpty
         // 'ㅎ → 하 → 한'처럼 조합 중인 글자는 덮어쓰지 않고, 조합이 확정된 뒤 반영한다.
         guard textView.markedTextRange == nil else { return }
         let limited = String(textView.text.prefix(2000))
@@ -303,6 +359,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     func textViewDidEndEditing(_ textView: UITextView) {
+        placeholder.isHidden = !selected || !textView.text.isEmpty
         model.updateText(id: id, text: textView.text)
     }
 
@@ -355,3 +412,93 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
                           persist: ended)
     }
 }
+
+#if DEBUG
+/// 실제 메모 레이어와 메모리 저장소를 사용해 입력·이동·삭제까지 확인하는 프리뷰.
+@MainActor
+private struct TextAnnotationPreview: View {
+    @StateObject private var model: ReadingAnnotationsViewModel
+
+    init(color: ParticipantColor, text: String = "", selected: Bool = true) {
+        let participant = Participant(roomId: "text-preview-room", userId: "preview-user", color: color)
+        let store = ReadingPreviewStore(participant: participant)
+        let model = ReadingAnnotationsViewModel(
+            bookID: "text-preview-book", participant: participant, service: store
+        )
+        let scope = AnnotationScope(roomId: participant.roomId, bookId: "text-preview-book",
+                                editionID: "preview-edition", pageKeys: ["preview-page"])
+        // Canvas의 비동기 task 실행을 기다리지 않고 처음부터 샘플 메모를 표시한다.
+        model.observe(scope)
+        model.setTool(.text)
+        model.tapPage(pageKey: "preview-page", x: 0.15, y: 0.25)
+        if let id = model.selectedID {
+            model.updateFrame(id: id, x: 0.15, y: 0.25, width: 0.6, height: 0.28, persist: false)
+            if !text.isEmpty { model.updateText(id: id, text: text) }
+        }
+        if !selected { model.finishEditing() }
+        _model = StateObject(wrappedValue: model)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("텍스트 메모")
+                .font(.title2.bold())
+            Text("텍스트 상자 어디든 드래그해 이동하고, 탭하면 입력할 수 있어요.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+            ZStack(alignment: .topLeading) {
+                Text("함께 읽은 책에는 서로의 생각이 남습니다.\n\n마음에 드는 문장 곁에 나만의 메모를 남겨 보세요.\n\n한 줄의 기록이 다음 사람에게 새로운 이야기가 됩니다.")
+                    .font(.system(size: 20))
+                    .lineSpacing(14)
+                    .padding(24)
+                    .allowsHitTesting(false)
+                TextAnnotationPreviewLayer(model: model)
+            }
+            .frame(height: 320)
+            .background(Color.surfaceCanvas)
+
+            HStack {
+                Button("새 메모") { addNote() }
+                Button("선택 해제") { model.finishEditing() }
+            }
+            .buttonStyle(.bordered)
+            .tint(Color(model.color.annotationUIColor))
+            Spacer(minLength: 0)
+        }
+        .padding(32)
+        .background(Color.surfaceCanvas)
+        .preferredColorScheme(.light)
+    }
+
+    private func addNote(text: String = "") {
+        model.setTool(.text)
+        model.tapPage(pageKey: "preview-page", x: 0.15, y: 0.25)
+        guard let id = model.selectedID else { return }
+        model.updateFrame(id: id, x: 0.15, y: 0.25, width: 0.6, height: 0.28, persist: false)
+        if !text.isEmpty { model.updateText(id: id, text: text) }
+    }
+}
+
+private struct TextAnnotationPreviewLayer: UIViewRepresentable {
+    let model: ReadingAnnotationsViewModel
+
+    func makeUIView(context: Context) -> AnnotationOverlayView {
+        AnnotationOverlayView(model: model, pageKey: "preview-page")
+    }
+
+    func updateUIView(_ uiView: AnnotationOverlayView, context: Context) {}
+}
+
+#Preview("텍스트 메모 · 빈 입력") {
+    TextAnnotationPreview(color: .color1)
+}
+
+#Preview("텍스트 메모 · 작성 중") {
+    TextAnnotationPreview(color: .color2, text: "이 문장을 오래 기억하고 싶어요.")
+}
+
+#Preview("텍스트 메모 · 선택 해제") {
+    TextAnnotationPreview(color: .color3, text: "함께 읽으니 새로운 생각이 떠올라요.", selected: false)
+}
+#endif
