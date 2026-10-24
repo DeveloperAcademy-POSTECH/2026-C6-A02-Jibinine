@@ -275,7 +275,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
         if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
         placeholder.font = font
-        placeholder.textColor = color
+        placeholder.textColor = color.withAlphaComponent(0.3)
         placeholder.isHidden = !selected || !editor.text.isEmpty
         deleteButton.backgroundColor = color
         resizeHandle.backgroundColor = color
