@@ -181,7 +181,6 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let editor = UITextView()
-    private let header = UILabel()
     private let placeholder = UILabel()
     private let deleteButton = UIButton(type: .system)
     private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
@@ -189,6 +188,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private var value: Annotation?
     private var initialFrame = CGRect.zero
     private var focusRevision = 0
+    private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:)))
 
     init(model: ReadingAnnotationsViewModel, id: String) {
         self.model = model
@@ -207,12 +207,12 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         placeholder.isAccessibilityElement = false
         editor.addSubview(placeholder)
 
-        header.text = ""
-        header.font = .systemFont(ofSize: 12, weight: .medium)
-        header.isUserInteractionEnabled = true
-        header.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:))))
-        header.accessibilityLabel = "메모 이동 핸들"
-        addSubview(header)
+        moveGesture.maximumNumberOfTouches = 1
+        moveGesture.delegate = self
+        addGestureRecognizer(moveGesture)
+        // 입력창 스크롤보다 박스 전체 이동을 우선해 글자 위에서도 드래그할 수 있다.
+        editor.panGestureRecognizer.require(toFail: moveGesture)
+        editor.accessibilityHint = "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요."
         deleteButton.setImage(UIImage(systemName: "xmark"), for: .normal)
         deleteButton.accessibilityLabel = "내 메모 삭제"
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
@@ -230,6 +230,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
         tap.cancelsTouchesInView = false
         tap.delegate = self
+        tap.require(toFail: moveGesture)
         addGestureRecognizer(tap)
     }
 
@@ -262,12 +263,10 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         placeholder.font = font
         placeholder.textColor = color
         placeholder.isHidden = !selected || !editor.text.isEmpty
-        header.textColor = color
         deleteButton.tintColor = color
         resizeHandle.tintColor = color
         deleteButton.layer.borderColor = color.cgColor
         resizeHandle.layer.borderColor = color.cgColor
-        header.isHidden = !selected
         deleteButton.isHidden = !selected
         resizeHandle.isHidden = !selected
         layer.borderWidth = selected ? 1 : 0
@@ -286,8 +285,6 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 기존 헤더의 이동 제스처는 유지하고, 점 아이콘 없이 위쪽 여백에서 조작한다.
-        header.frame = CGRect(x: 18, y: 0, width: max(bounds.width - 36, 0), height: 12)
         editor.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
         placeholder.frame = CGRect(x: 2, y: 2, width: max(editor.bounds.width - 4, 0), height: editor.font?.lineHeight ?? 24)
 
@@ -308,13 +305,20 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer === moveGesture {
+            guard selected, value?.authorId == model.userID else { return false }
+            // 삭제와 크기 조절은 각각의 기존 동작으로 처리한다.
+            return touch.view !== deleteButton && touch.view?.isDescendant(of: deleteButton) != true
+                && touch.view !== resizeHandle && touch.view?.isDescendant(of: resizeHandle) != true
+        }
         guard selected else { return true }
         return touch.view === editor || touch.view?.isDescendant(of: editor) == true
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        true
+        if gestureRecognizer === moveGesture || otherGestureRecognizer === moveGesture { return false }
+        return true
     }
 
     @objc private func selectNote() {
