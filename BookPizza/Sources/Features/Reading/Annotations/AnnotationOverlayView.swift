@@ -181,6 +181,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let editor = UITextView()
+    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private let placeholder = UILabel()
     private let deleteButton = UIButton(type: .system)
     private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
@@ -195,12 +196,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         self.id = id
         super.init(frame: .zero)
         layer.cornerRadius = 20
+        backgroundColor = .clear
         editor.backgroundColor = .clear
         editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
         editor.textContainer.lineFragmentPadding = 0
         editor.delegate = self
         editor.accessibilityLabel = "페이지 텍스트 메모"
         addSubview(editor)
+
+        blurView.isUserInteractionEnabled = false
+        blurView.clipsToBounds = true
+        blurView.isHidden = true
+        insertSubview(blurView, at: 0)
 
         placeholder.text = "텍스트 입력"
         placeholder.isUserInteractionEnabled = false
@@ -271,7 +278,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         resizeHandle.isHidden = !selected
         layer.borderWidth = selected ? 1 : 0
         layer.borderColor = color.cgColor
-        backgroundColor = selected ? UIColor(Color.surfaceCard).withAlphaComponent(0.96) : .clear
+        blurView.isHidden = !selected
         editor.accessibilityValue = own ? "내 메모" : "다른 참여자의 메모"
         if selected {
             model.registerEditor(id: id) { [weak self] in self?.commitAndResign() }
@@ -285,6 +292,9 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        blurView.frame = bounds
+        blurView.layer.cornerRadius = layer.cornerRadius
+        blurView.layer.cornerCurve = layer.cornerCurve
         editor.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
         placeholder.frame = CGRect(x: 2, y: 2, width: max(editor.bounds.width - 4, 0), height: editor.font?.lineHeight ?? 24)
 
