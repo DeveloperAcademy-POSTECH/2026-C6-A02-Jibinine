@@ -26,6 +26,9 @@ nonisolated protocol BookService: Sendable {
 
     /// 제목 또는 작가 기준 검색
     func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book]
+
+    /// 리더가 측정한 EPUB 전체 쪽수를 저장한다. 읽었던 원본 경로가 바뀌었으면 실패한다.
+    func updateEPUBPageCount(bookId: String, storagePath: String, pageCount: Int) async throws
 }
 
 nonisolated extension BookSearchField {

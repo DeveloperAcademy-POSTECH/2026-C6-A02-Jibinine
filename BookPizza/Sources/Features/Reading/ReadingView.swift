@@ -22,15 +22,14 @@ struct ReadingView: View {
     @Environment(\.services) private var services
     @State private var windowSize: CGSize?
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
-    // 페이지 이동 즉시 갱신하고, 뒤로갈 때 RoomService로 마지막 쪽수를 저장한다.
+    // 페이지 이동 즉시 갱신하고, 뒤로갈 때 전체 쪽수와 마지막 읽은 위치를 저장한다.
     @State private var participant: Participant
     @State private var room: Room?
     // 입력 중에는 빈 문자열도 필요하므로 실제 쪽수와 별도로 보관한다.
     @State private var pageInput = ""
     @State private var pageErrorMessage = ""
     @State private var showsPageError = false
-    @State private var isSavingProgress = false
-    @State private var showsProgressSaveError = false
+    @State private var progressViewModel = ReadingProgressViewModel()
     @State private var discussionKeyboardOverlap: CGFloat = 0
     @FocusState private var isPageInputFocused: Bool
     /// 대화의 장 전체보기에서 들어왔을 때 펼칠 쪽과 열 대화 (열고 나면 nil)
@@ -76,6 +75,8 @@ struct ReadingView: View {
 
     // 종이책 쪽수가 아닌 실제 EPUB 고정 레이아웃의 측정값.
     private var pageCount: Int { epubLoader.document?.pageCount ?? 0 }
+
+    private var isSavingProgress: Bool { progressViewModel.isSaving }
 
     // 저장된 0은 '아직 읽지 않음'이므로 화면에서는 1쪽 표시
     private var displayedPage: Int {
@@ -124,9 +125,14 @@ struct ReadingView: View {
         } message: {
             Text(pageErrorMessage)
         }
-        .alert("진도를 저장하지 못했어요", isPresented: $showsProgressSaveError) {
+        .alert("진도를 저장하지 못했어요", isPresented: Binding(
+            get: { progressViewModel.errorMessage != nil },
+            set: { if !$0 { progressViewModel.dismissError() } }
+        )) {
             Button("다시 시도") { saveProgressAndDismiss() }
             Button("취소", role: .cancel) {}
+        } message: {
+            Text(progressViewModel.errorMessage ?? "")
         }
         .alert("대화를 처리하지 못했어요", isPresented: Binding(
             get: { discussions.errorMessage != nil && discussions.composer == nil },
@@ -589,7 +595,8 @@ struct ReadingView: View {
         participant.currentPage = min(max(page, 1), pageCount)
     }
 
-    /// 마지막 쪽수를 저장한 뒤 화면을 닫는다. 실패하면 리더에 머물러 재시도할 수 있다.
+    /// 실제 EPUB 전체 쪽수와 마지막 쪽수가 모두 저장된 뒤 화면을 닫는다.
+    /// 실패하면 리더에 머물러 현재 위치로 재시도할 수 있다.
     private func saveProgressAndDismiss() {
         guard !isSavingProgress else { return }
         isPageInputFocused = false
@@ -604,20 +611,15 @@ struct ReadingView: View {
         }
 
         let page = displayedPage
-        let roomId = participant.roomId
-        let userId = participant.userId
-        let roomService = services.room
-        isSavingProgress = true
-        showsProgressSaveError = false
+        let totalPageCount = pageCount
+        let participant = participant
 
         Task { @MainActor in
-            do {
-                try await roomService.updateCurrentPage(roomId: roomId, userId: userId, page: page)
-                isSavingProgress = false
+            if await progressViewModel.save(
+                book: book, participant: participant, page: page, totalPageCount: totalPageCount,
+                bookService: services.book, roomService: services.room
+            ) {
                 dismiss()
-            } catch {
-                isSavingProgress = false
-                showsProgressSaveError = true
             }
         }
     }

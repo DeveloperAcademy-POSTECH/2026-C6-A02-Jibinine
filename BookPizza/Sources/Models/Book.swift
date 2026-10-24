@@ -36,7 +36,7 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     let epubStoragePath: String?
 
     /// 공통 EPUB 레이아웃 기준으로 계산된 논리 페이지 수
-    let epubPageCount: Int?
+    var epubPageCount: Int?
 
     /// EPUB 원문을 가져온 출처 이름 (예: 위키문헌)
     let sourceName: String?
@@ -48,6 +48,32 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
 }
 
 nonisolated extension Book {
+    /// EPUBDocumentLoader가 허용하는 논리 페이지 수와 동일한 상한이다.
+    static let maximumEPUBPageCount = 5_000
+
+    enum EPUBPaginationError: LocalizedError, Equatable {
+        case invalidPageCount
+        case sourceChanged
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidPageCount: "EPUB 전체 페이지 수를 확인해 주세요."
+            case .sourceChanged: "책 파일 정보가 변경되었어요. 책을 다시 열어 주세요."
+            }
+        }
+    }
+
+    /// 측정한 EPUB 경로가 현재 책의 경로와 같은지 확인한 뒤 전체 쪽수를 반영한다.
+    mutating func recordEPUBPageCount(_ pageCount: Int, storagePath: String) throws {
+        guard (1...Self.maximumEPUBPageCount).contains(pageCount) else {
+            throw EPUBPaginationError.invalidPageCount
+        }
+        guard storagePath == "books/\(id)/content.epub", epubStoragePath == storagePath else {
+            throw EPUBPaginationError.sourceChanged
+        }
+        epubPageCount = pageCount
+    }
+
     /// 책 카드와 상세 화면에서 공통으로 사용하는 서지정보 문자열
     var bibliographicSubtitle: String {
         var components = [author]
@@ -64,11 +90,14 @@ nonisolated extension Book {
         return components.joined(separator: " · ")
     }
 
-    /// 독서 진도 계산은 EPUB 논리 페이지 수를 우선하고 기존 데이터로 대체한다.
+    /// EPUB의 전체 쪽수를 모르면 0을 반환해 진도를 미확인으로 표시한다.
+    /// 종이책 쪽수로 나누면 EPUB의 진도·완독 기준이 달라지므로, 기존 비 EPUB 데이터에만 대체값을 쓴다.
     var progressPageCount: Int {
-        if let epubPageCount, epubPageCount > 0 {
+        if let epubPageCount, (1...Self.maximumEPUBPageCount).contains(epubPageCount) {
             return epubPageCount
         }
+
+        if let epubStoragePath, !epubStoragePath.isEmpty { return 0 }
 
         if let pageCount, pageCount > 0 {
             return pageCount

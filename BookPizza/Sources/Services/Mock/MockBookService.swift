@@ -9,7 +9,7 @@ import Foundation
 
 /// 목업 데이터로 동작하는 BookService (프리뷰, Firebase 연동 전 화면 작업용)
 actor MockBookService: BookService {
-    private let books: [Book]
+    private var books: [Book]
 
     init(books: [Book] = Book.mocks) {
         self.books = books
@@ -32,5 +32,12 @@ actor MockBookService: BookService {
 
     func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book] {
         books.filter { field.matches($0, keyword: keyword) }
+    }
+
+    func updateEPUBPageCount(bookId: String, storagePath: String, pageCount: Int) async throws {
+        guard let index = books.firstIndex(where: { $0.id == bookId }) else {
+            throw ServiceError.notFound
+        }
+        try books[index].recordEPUBPageCount(pageCount, storagePath: storagePath)
     }
 }
