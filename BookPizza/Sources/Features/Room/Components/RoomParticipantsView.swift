@@ -35,7 +35,7 @@ struct RoomParticipantsView: View {
 
             if !members.isEmpty {
                 LazyVGrid(
-                    columns: Array(repeating: GridItem(.fixed(44), spacing: 30, alignment: .top), count: 3),
+                    columns: [GridItem(.adaptive(minimum: 44), spacing: 30, alignment: .top)],
                     alignment: .leading,
                     spacing: 24
                 ) {
@@ -67,7 +67,7 @@ struct RoomParticipantsView: View {
                 }
             }
         }
-        .frame(width: 192, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .background {
             RoundedRectangle(cornerRadius: 16)
