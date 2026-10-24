@@ -10,6 +10,7 @@ import SwiftUI
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
     let data: RoomDetailDisplayData
+    let availableWidth: CGFloat
     let readingPeriodText: String
     let readButtonTitle: String
     let isRoomFinished: Bool
@@ -19,7 +20,23 @@ struct RoomDetailHeaderView: View {
     let onOpenBook: () -> Void
     let onWriteReview: () -> Void
 
+    // 표지·책 정보·화덕을 같은 줄에 둘 수 있는 공간이 있을 때만 기존 가로 배치를 사용한다.
+    private var showsWideContent: Bool { availableWidth >= 600 }
+    private var buttonsWidth: CGFloat { availableWidth - (showsWideContent ? 147 : 0) }
+    private var showsInlineButtons: Bool { buttonsWidth >= 340 }
+
     var body: some View {
+        Group {
+            if showsWideContent {
+                wideContent
+            } else {
+                compactContent
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var wideContent: some View {
         HStack(alignment: .top, spacing: 20) {
             bookCover
 
@@ -32,16 +49,42 @@ struct RoomDetailHeaderView: View {
                 }
                 .frame(minHeight: 130, alignment: .top)
 
-                HStack(spacing: 16) {
-                    readButton
-                        .frame(maxWidth: showsReviewButton ? 140 : .infinity)
-
-                    if showsReviewButton {
-                        reviewButton
-                    }
-                }
+                actionButtons
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var compactContent: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            let bookLayout = availableWidth >= 350
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
+
+            bookLayout {
+                bookCover
+                roomAndBookInformation
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            pizzaIllustration
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            actionButtons
+        }
+    }
+
+    private var actionButtons: some View {
+        let layout = showsInlineButtons
+            ? AnyLayout(HStackLayout(spacing: 16))
+            : AnyLayout(VStackLayout(spacing: 12))
+
+        return layout {
+            readButton
+                .frame(maxWidth: showsReviewButton && showsInlineButtons ? 140 : .infinity)
+
+            if showsReviewButton {
+                reviewButton
+            }
         }
     }
 
@@ -77,8 +120,9 @@ struct RoomDetailHeaderView: View {
                 Text(data.name)
                     .font(Font.Pretendard.headline)
                     .foregroundStyle(Color.textAccent)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 6) {
+                HStack(alignment: .top, spacing: 6) {
                     Image("flag")
                         .renderingMode(.template)
                         .resizable()
@@ -89,6 +133,7 @@ struct RoomDetailHeaderView: View {
                     Text(readingPeriodText)
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -142,6 +187,7 @@ struct RoomDetailHeaderView: View {
 
                 Text(readButtonTitle)
                     .font(Font.Pretendard.headline)
+                    .lineLimit(1)
             }
             .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -165,6 +211,7 @@ struct RoomDetailHeaderView: View {
 
                 Text("완독 리뷰 남기기")
                     .font(Font.Pretendard.headline)
+                    .lineLimit(1)
             }
             .foregroundStyle(Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)

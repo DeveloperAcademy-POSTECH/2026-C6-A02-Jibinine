@@ -35,7 +35,7 @@ struct RoomParticipantsView: View {
 
             if !members.isEmpty {
                 LazyVGrid(
-                    columns: Array(repeating: GridItem(.fixed(44), spacing: 30, alignment: .top), count: 3),
+                    columns: [GridItem(.adaptive(minimum: 44), spacing: 30, alignment: .top)],
                     alignment: .leading,
                     spacing: 24
                 ) {
@@ -67,7 +67,7 @@ struct RoomParticipantsView: View {
                 }
             }
         }
-        .frame(width: 192, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .background {
             RoundedRectangle(cornerRadius: 16)
@@ -92,8 +92,11 @@ private struct RoomParticipantButton: View {
                 Text(member.nickname)
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textPrimary)
-                    .lineLimit(1)
-                    .frame(width: 44)
+                    // 토핑의 44pt 너비와 분리해 최대 8자 이름도 줄바꿈으로 모두 표시한다.
+                    .lineLimit(nil)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
             }
             .contentShape(Rectangle())
         }

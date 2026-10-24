@@ -46,42 +46,30 @@ struct RoomDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
-                RoomDetailHeaderView(
-                    data: viewModel.detail,
-                    readingPeriodText: viewModel.readingPeriodText,
-                    readButtonTitle: viewModel.readButtonTitle,
-                    isRoomFinished: viewModel.isRoomFinished,
-                    showsReviewButton: viewModel.showsReviewButton,
-                    coverAssetName: coverAssetName,
-                    onReadBook: { onReadBook(viewModel.detail.id) },
-                    onOpenBook: openBookDetail,
-                    onWriteReview: openReview
-                )
+        GeometryReader { geometry in
+            let contentWidth = max(0, geometry.size.width - 64)
 
-                HStack(alignment: .top, spacing: 16) {
-                    RoomParticipantsView(
-                        roomId: viewModel.detail.id,
-                        members: viewModel.detail.members,
-                        overallProgress: viewModel.overallProgress,
-                        myProgress: viewModel.myProgress,
-                        myCharacter: viewModel.myMember?.character,
-                        showsProgress: viewModel.showsProgress,
-                        progressForMember: { viewModel.progress(for: $0) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    RoomDetailHeaderView(
+                        data: viewModel.detail,
+                        availableWidth: contentWidth,
+                        readingPeriodText: viewModel.readingPeriodText,
+                        readButtonTitle: viewModel.readButtonTitle,
+                        isRoomFinished: viewModel.isRoomFinished,
+                        showsReviewButton: viewModel.showsReviewButton,
+                        coverAssetName: coverAssetName,
+                        onReadBook: { onReadBook(viewModel.detail.id) },
+                        onOpenBook: openBookDetail,
+                        onWriteReview: openReview
                     )
 
-                    RoomDiscussionsView(
-                        discussions: viewModel.discussionPreviews,
-                        // TODO: 대화의 장 전체보기·상세 화면이 준비되면 호출하는 쪽에서 연결한다.
-                        onOpenAllDiscussions: { onOpenAllDiscussions(viewModel.detail.id) },
-                        onOpenDiscussion: { onOpenDiscussion($0.id, $0.page) }
-                    )
+                    supplementarySections(availableWidth: contentWidth)
                 }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 32)
+                .frame(width: geometry.size.width, alignment: .topLeading)
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 32)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
@@ -166,6 +154,33 @@ struct RoomDetailView: View {
             Button("확인", role: .cancel) {}
         } message: {
             Text("방 정보를 다시 불러온 뒤 시도해 주세요.")
+        }
+    }
+
+    private func supplementarySections(availableWidth: CGFloat) -> some View {
+        let showsColumns = availableWidth >= 600
+        let layout = showsColumns
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+
+        return layout {
+            RoomParticipantsView(
+                roomId: viewModel.detail.id,
+                members: viewModel.detail.members,
+                overallProgress: viewModel.overallProgress,
+                myProgress: viewModel.myProgress,
+                myCharacter: viewModel.myMember?.character,
+                showsProgress: viewModel.showsProgress,
+                progressForMember: { viewModel.progress(for: $0) }
+            )
+            .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
+
+            RoomDiscussionsView(
+                discussions: viewModel.discussionPreviews,
+                // TODO: 대화의 장 전체보기·상세 화면이 준비되면 호출하는 쪽에서 연결한다.
+                onOpenAllDiscussions: { onOpenAllDiscussions(viewModel.detail.id) },
+                onOpenDiscussion: { onOpenDiscussion($0.id, $0.page) }
+            )
         }
     }
 

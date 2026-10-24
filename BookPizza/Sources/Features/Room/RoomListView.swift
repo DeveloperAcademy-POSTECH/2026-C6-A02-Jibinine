@@ -62,13 +62,20 @@ struct RoomListView: View {
 
     private var roomListContent: some View {
         GeometryReader { geometry in
+            let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
+            let columns = columns(for: contentWidth)
+            let cardWidth = max(0, (contentWidth - CGFloat(columns.count - 1) * RoomListStyle.spacing) / CGFloat(columns.count))
+            let controlsLayout = contentWidth >= 500
+                ? AnyLayout(HStackLayout(spacing: 20))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+
             ScrollView {
                 VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
                     TabScreenTitle("교환독서")
                         // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
                         .padding(.bottom, TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
-                    HStack(spacing: 20) {
+                    controlsLayout {
                         statusFilter
                         searchField
                     }
@@ -82,14 +89,15 @@ struct RoomListView: View {
                     if viewModel.visibleCards.isEmpty {
                         emptyState
                     } else {
-                        LazyVGrid(columns: columns(for: geometry.size.width), alignment: .leading, spacing: RoomListStyle.spacing) {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
-                                RoomCardView(data: card, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                                RoomCardView(data: card, availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
                             }
                         }
                     }
                 }
                 .tabScreenPadding()
+                .frame(width: geometry.size.width, alignment: .topLeading)
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -145,6 +153,7 @@ struct RoomListView: View {
                     prompt: Text("책 제목 또는 방 이름 검색").foregroundStyle(Color.textTertiary)
                 )
                     .font(Font.Pretendard.body)
+                    .frame(minWidth: 0)
                     .foregroundStyle(Color.textPrimary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -154,6 +163,7 @@ struct RoomListView: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
+            .frame(maxWidth: .infinity)
             .glassEffect(.regular, in: .capsule)
 
             if !viewModel.searchText.isEmpty {
@@ -174,6 +184,7 @@ struct RoomListView: View {
                 .accessibilityLabel("검색어 지우기")
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -222,11 +233,10 @@ struct RoomListView: View {
         .frame(maxWidth: .infinity, minHeight: 240)
     }
 
-    private func columns(for width: CGFloat) -> [GridItem] {
-        let contentWidth = max(0, width - TabScreenLayout.horizontalPadding * 2)
+    private func columns(for contentWidth: CGFloat) -> [GridItem] {
         let twoColumnWidth = RoomListStyle.minimumCardWidth * 2 + RoomListStyle.spacing
         let count = !dynamicTypeSize.isAccessibilitySize && contentWidth >= twoColumnWidth ? 2 : 1
-        return Array(repeating: GridItem(.flexible(), spacing: RoomListStyle.spacing, alignment: .top), count: count)
+        return Array(repeating: GridItem(.flexible(minimum: 0), spacing: RoomListStyle.spacing, alignment: .top), count: count)
     }
 }
 

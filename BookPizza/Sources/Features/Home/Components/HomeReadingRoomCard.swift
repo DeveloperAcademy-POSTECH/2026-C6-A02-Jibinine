@@ -11,40 +11,85 @@ import SwiftUI
 struct HomeReadingRoomCard: View {
     let data: RoomCardDisplayData
     let rooms: [RoomCardDisplayData]
+    let availableWidth: CGFloat
     let coverAssetName: String?
     let onSelectRoom: (String) -> Void
     let onReadBook: (String) -> Void
     let onOpenRoom: (String) -> Void
 
+    private var contentWidth: CGFloat { max(0, availableWidth - 40) }
+    // 표지·책 정보·두 피자를 한 행에 표시할 공간이 있을 때만 가로로 배치한다.
+    private var showsWideContent: Bool { contentWidth >= 540 }
+    private var stacksRoomPicker: Bool { contentWidth < 420 }
+
     var body: some View {
         HomeSectionCard(title: sectionTitle, iconName: "book", accessory: {
-            roomPicker
+            if !stacksRoomPicker { roomPicker }
         }) {
-            HStack(alignment: .top, spacing: 20) {
-                bookCover
-
-                VStack(spacing: 40) {
-                    HStack(alignment: .top, spacing: 16) {
-                        bookInformation
-                        progressSummary
-                    }
-                    .frame(minHeight: 100, alignment: .top)
-
-                    HStack(spacing: 12) {
-                        Button { onReadBook(data.id) } label: {
-                            actionLabel(readButtonTitle, iconName: "book")
-                        }
-                        .buttonStyle(.primary)
-
-                        Button { onOpenRoom(data.id) } label: {
-                            actionLabel("방 들어가기", iconName: "room")
-                        }
-                        .buttonStyle(.secondary)
-                    }
+            VStack(alignment: .leading, spacing: 16) {
+                if stacksRoomPicker {
+                    roomPicker.frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if showsWideContent {
+                    wideContent
+                } else {
+                    compactContent
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 192, alignment: .topLeading)
+        }
+    }
+
+    private var wideContent: some View {
+        HStack(alignment: .top, spacing: 20) {
+            bookCover
+
+            VStack(spacing: 40) {
+                HStack(alignment: .top, spacing: 16) {
+                    bookInformation
+                    progressSummary
+                }
+                .frame(minHeight: 100, alignment: .top)
+
+                actionButtons
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var compactContent: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            let bookLayout = contentWidth >= 300
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+
+            bookLayout {
+                bookCover
+                bookInformation
+            }
+
+            progressSummary
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            actionButtons
+        }
+    }
+
+    private var actionButtons: some View {
+        let layout = contentWidth >= 312
+            ? AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(VStackLayout(spacing: 12))
+
+        return layout {
+            Button { onReadBook(data.id) } label: {
+                actionLabel(readButtonTitle, iconName: "book")
+            }
+            .buttonStyle(.primary)
+
+            Button { onOpenRoom(data.id) } label: {
+                actionLabel("방 들어가기", iconName: "room")
+            }
+            .buttonStyle(.secondary)
         }
     }
 
@@ -142,6 +187,7 @@ struct HomeReadingRoomCard: View {
                 .scaledToFit()
                 .frame(width: 24, height: 24)
             Text(title)
+                .lineLimit(1)
         }
     }
 }

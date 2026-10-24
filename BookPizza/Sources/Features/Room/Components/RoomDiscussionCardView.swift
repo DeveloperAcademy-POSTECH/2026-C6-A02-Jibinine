@@ -35,22 +35,20 @@ struct RoomDiscussionCardView: View {
                     .lineLimit(1)
                     .frame(height: 20, alignment: .leading)
 
-                HStack {
-                    Text("\(data.page)쪽")
-                        .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textTertiary)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        pageLabel.fixedSize()
+                        Spacer(minLength: 8)
+                        counters.fixedSize()
+                    }
+                    .frame(height: 20)
 
-                    Spacer(minLength: 8)
-
-                    HStack(spacing: 20) {
-                        if let voteCount = data.voteCount {
-                            counter(icon: "vote", count: voteCount)
-                        }
-
-                        counter(icon: "comments", count: data.commentCount)
+                    VStack(alignment: .leading, spacing: 8) {
+                        pageLabel
+                        counters
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }
-                .frame(height: 20)
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,6 +56,22 @@ struct RoomDiscussionCardView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+    }
+
+    private var pageLabel: some View {
+        Text("\(data.page)쪽")
+            .font(Font.Pretendard.caption)
+            .foregroundStyle(Color.textTertiary)
+    }
+
+    private var counters: some View {
+        HStack(spacing: 20) {
+            if let voteCount = data.voteCount {
+                counter(icon: "vote", count: voteCount)
+            }
+
+            counter(icon: "comments", count: data.commentCount)
+        }
     }
 
     private var avatar: some View {

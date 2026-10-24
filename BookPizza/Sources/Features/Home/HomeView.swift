@@ -40,6 +40,8 @@ struct HomeView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     TabScreenTitle("홈")
@@ -48,16 +50,16 @@ struct HomeView: View {
                         HomeReadingRoomCard(
                             data: room,
                             rooms: viewModel.rooms,
+                            availableWidth: contentWidth,
                             coverAssetName: coverAssetNameForRoom(room.id),
                             onSelectRoom: { viewModel.selectRoom(id: $0) },
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
                         )
-                        readingSupplementarySections
+                        readingSupplementarySections(availableWidth: contentWidth)
                     } else {
-                        // 빈 상태는 가로에서만 알림을 오른쪽에 두고, 세로에서는 아래에 둔다.
                         HomeEmptyStateView(
-                            usesLandscapeLayout: geometry.size.width > geometry.size.height,
+                            availableWidth: contentWidth,
                             notifications: viewModel.notifications,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
@@ -65,6 +67,8 @@ struct HomeView: View {
                     }
                 }
                 .tabScreenPadding()
+                // 자식의 최소 너비가 아니라 현재 창을 기준으로 전체 스크롤 콘텐츠의 폭을 정한다.
+                .frame(width: geometry.size.width, alignment: .topLeading)
             }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
@@ -72,12 +76,18 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var readingSupplementarySections: some View {
-        HStack(alignment: .top, spacing: 32) {
+    private func readingSupplementarySections(availableWidth: CGFloat) -> some View {
+        let showsColumns = availableWidth >= 650
+        // 자식 뷰는 그대로 두고, 창에 두 카드가 들어가는지에 따라 쌓는 방향만 바꾼다.
+        let layout = showsColumns
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
+
+        return layout {
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
                 HomeCompletedPizzasView(rooms: viewModel.completedRooms)
             }
-            .frame(width: 330)
+            .frame(maxWidth: showsColumns ? 330 : .infinity)
 
             HomeNotificationsView(notifications: viewModel.notifications, contentHeight: 413)
         }

@@ -9,13 +9,20 @@ import SwiftUI
 
 /// 진행 중인 방과 완독한 방이 없는 홈의 기본 구성.
 struct HomeEmptyStateView: View {
-    let usesLandscapeLayout: Bool
+    let availableWidth: CGFloat
     let notifications: [HomeNotificationDisplayData]
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
+    // 방향이 같아도 창 너비는 달라질 수 있으므로 실제 사용할 수 있는 폭으로 배치를 정한다.
+    private var showsSideNotifications: Bool { availableWidth >= 1_000 }
+
+    private var introductionContentWidth: CGFloat {
+        max(0, availableWidth - (showsSideNotifications ? 332 : 0) - 40)
+    }
+
     var body: some View {
-        if usesLandscapeLayout {
+        if showsSideNotifications {
             HStack(alignment: .top, spacing: 32) {
                 VStack(spacing: 32) {
                     introductionCard
@@ -24,16 +31,19 @@ struct HomeEmptyStateView: View {
                 .frame(maxWidth: .infinity)
 
                 HomeNotificationsView(notifications: notifications, contentHeight: 544)
-                    .frame(width: 300)
+                    .frame(maxWidth: 300)
             }
         } else {
             VStack(spacing: 32) {
                 introductionCard
 
-                HStack(alignment: .top, spacing: 32) {
+                let layout = availableWidth >= 650
+                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
+
+                layout {
                     readingEmptyCard
                     HomeNotificationsView(notifications: notifications, contentHeight: 220)
-                        .frame(width: 300)
                 }
             }
         }
@@ -42,7 +52,11 @@ struct HomeEmptyStateView: View {
     private var introductionCard: some View {
         HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
             VStack(spacing: 16) {
-                HStack(spacing: 24) {
+                let introductionLayout = introductionContentWidth >= 450
+                    ? AnyLayout(HStackLayout(spacing: 24))
+                    : AnyLayout(VStackLayout(spacing: 24))
+
+                introductionLayout {
                     Image("home-pizza-chef")
                         .resizable()
                         .scaledToFit()
@@ -59,12 +73,16 @@ struct HomeEmptyStateView: View {
                             .lineSpacing(1)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(width: 373, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: usesLandscapeLayout ? 207 : 202)
+                .frame(minHeight: showsSideNotifications ? 207 : 202)
 
-                HStack(spacing: 12) {
+                let buttonLayout = introductionContentWidth >= 400
+                    ? AnyLayout(HStackLayout(spacing: 12))
+                    : AnyLayout(VStackLayout(spacing: 12))
+
+                buttonLayout {
                     Button(action: onCreateRoom) {
                         buttonLabel("새 방 만들기", iconName: "book")
                     }
@@ -92,7 +110,7 @@ struct HomeEmptyStateView: View {
                     .foregroundStyle(Color.textSecondary)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: usesLandscapeLayout ? 157 : 220)
+            .frame(height: showsSideNotifications ? 157 : 220)
         }
     }
 
@@ -104,6 +122,7 @@ struct HomeEmptyStateView: View {
                 .scaledToFit()
                 .frame(width: 24, height: 24)
             Text(title)
+                .lineLimit(1)
         }
     }
 }
