@@ -412,3 +412,93 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
                           persist: ended)
     }
 }
+
+#if DEBUG
+/// 실제 메모 레이어와 메모리 저장소를 사용해 입력·이동·삭제까지 확인하는 프리뷰.
+@MainActor
+private struct TextAnnotationPreview: View {
+    @StateObject private var model: ReadingAnnotationsViewModel
+
+    init(color: ParticipantColor, text: String = "", selected: Bool = true) {
+        let participant = Participant(roomId: "text-preview-room", userId: "preview-user", color: color)
+        let store = ReadingPreviewStore(participant: participant)
+        let model = ReadingAnnotationsViewModel(
+            bookID: "text-preview-book", participant: participant, service: store
+        )
+        let scope = AnnotationScope(roomId: participant.roomId, bookId: "text-preview-book",
+                                editionID: "preview-edition", pageKeys: ["preview-page"])
+        // Canvas의 비동기 task 실행을 기다리지 않고 처음부터 샘플 메모를 표시한다.
+        model.observe(scope)
+        model.setTool(.text)
+        model.tapPage(pageKey: "preview-page", x: 0.15, y: 0.25)
+        if let id = model.selectedID {
+            model.updateFrame(id: id, x: 0.15, y: 0.25, width: 0.6, height: 0.28, persist: false)
+            if !text.isEmpty { model.updateText(id: id, text: text) }
+        }
+        if !selected { model.finishEditing() }
+        _model = StateObject(wrappedValue: model)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("텍스트 메모")
+                .font(.title2.bold())
+            Text("텍스트 상자 어디든 드래그해 이동하고, 탭하면 입력할 수 있어요.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+            ZStack(alignment: .topLeading) {
+                Text("함께 읽은 책에는 서로의 생각이 남습니다.\n\n마음에 드는 문장 곁에 나만의 메모를 남겨 보세요.\n\n한 줄의 기록이 다음 사람에게 새로운 이야기가 됩니다.")
+                    .font(.system(size: 20))
+                    .lineSpacing(14)
+                    .padding(24)
+                    .allowsHitTesting(false)
+                TextAnnotationPreviewLayer(model: model)
+            }
+            .frame(height: 320)
+            .background(Color.surfaceCanvas)
+
+            HStack {
+                Button("새 메모") { addNote() }
+                Button("선택 해제") { model.finishEditing() }
+            }
+            .buttonStyle(.bordered)
+            .tint(Color(model.color.annotationUIColor))
+            Spacer(minLength: 0)
+        }
+        .padding(32)
+        .background(Color.surfaceCanvas)
+        .preferredColorScheme(.light)
+    }
+
+    private func addNote(text: String = "") {
+        model.setTool(.text)
+        model.tapPage(pageKey: "preview-page", x: 0.15, y: 0.25)
+        guard let id = model.selectedID else { return }
+        model.updateFrame(id: id, x: 0.15, y: 0.25, width: 0.6, height: 0.28, persist: false)
+        if !text.isEmpty { model.updateText(id: id, text: text) }
+    }
+}
+
+private struct TextAnnotationPreviewLayer: UIViewRepresentable {
+    let model: ReadingAnnotationsViewModel
+
+    func makeUIView(context: Context) -> AnnotationOverlayView {
+        AnnotationOverlayView(model: model, pageKey: "preview-page")
+    }
+
+    func updateUIView(_ uiView: AnnotationOverlayView, context: Context) {}
+}
+
+#Preview("텍스트 메모 · 빈 입력") {
+    TextAnnotationPreview(color: .color1)
+}
+
+#Preview("텍스트 메모 · 작성 중") {
+    TextAnnotationPreview(color: .color2, text: "이 문장을 오래 기억하고 싶어요.")
+}
+
+#Preview("텍스트 메모 · 선택 해제") {
+    TextAnnotationPreview(color: .color3, text: "함께 읽으니 새로운 생각이 떠올라요.", selected: false)
+}
+#endif
