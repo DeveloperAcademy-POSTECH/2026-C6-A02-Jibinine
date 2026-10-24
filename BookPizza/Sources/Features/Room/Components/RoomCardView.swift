@@ -10,22 +10,25 @@ import SwiftUI
 /// 표시 데이터만 렌더링하고, 화면 이동은 호출하는 쪽에 맡기는 방 카드.
 struct RoomCardView: View {
     let data: RoomCardDisplayData
+    let availableWidth: CGFloat
     let onOpenRoom: (String) -> Void
     let onReadBook: (String) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var contentWidth: CGFloat { max(0, availableWidth - 40) }
+    private var showsHorizontalContent: Bool {
+        !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             header
 
-            if dynamicTypeSize.isAccessibilitySize {
-                verticalContent
+            if showsHorizontalContent {
+                horizontalContent
             } else {
-                ViewThatFits(in: .horizontal) {
-                    horizontalContent
-                    verticalContent
-                }
+                verticalContent
             }
         }
         .padding(20)
@@ -37,29 +40,44 @@ struct RoomCardView: View {
         }
     }
 
+    @ViewBuilder
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    roomName.fixedSize(horizontal: true, vertical: false)
-                    memberAvatars
+        if contentWidth < 400 || dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
+                    roomName.frame(maxWidth: .infinity, alignment: .leading)
+                    statusIndicators
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    roomName
-                    memberAvatars
+                memberAvatars
+            }
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        roomName.fixedSize(horizontal: true, vertical: false)
+                        memberAvatars
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        roomName
+                        memberAvatars
+                    }
                 }
+                Spacer(minLength: 0)
+                statusIndicators
             }
-            Spacer(minLength: 0)
-            HStack(spacing: 6) {
-                // 알림 내용은 방 상세에서 확인한다. 종은 동작 없는 표시용 이미지다.
-                Image("bell")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
-                    .frame(width: 24, height: 24)
-                statusBadge
-            }
+        }
+    }
+
+    private var statusIndicators: some View {
+        HStack(spacing: 6) {
+            // 알림 내용은 방 상세에서 확인한다. 종은 동작 없는 표시용 이미지다.
+            Image("bell")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
+                .frame(width: 24, height: 24)
+            statusBadge
         }
     }
 
@@ -126,16 +144,23 @@ struct RoomCardView: View {
                 .frame(minHeight: 108, alignment: .top)
                 actionButtons
             }
-            .frame(minWidth: 300, maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minWidth: 447, idealWidth: 447, maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var verticalContent: some View {
         VStack(alignment: .leading, spacing: 20) {
-            bookCover
-            bookInformation
+            let bookLayout = contentWidth >= 300 && !dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+
+            bookLayout {
+                bookCover
+                bookInformation
+            }
             progressSummary
+                .frame(maxWidth: .infinity, alignment: .trailing)
             actionButtons
         }
     }
@@ -186,13 +211,14 @@ struct RoomCardView: View {
         data.members.compactMap(\.character)
     }
 
-    @ViewBuilder
     private var actionButtons: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 12) { actions }
-        } else {
-            HStack(spacing: 12) { actions }
-        }
+        // 가로 배치에서는 표지 127pt와 간격 20pt를 제외한 너비가 버튼에 배정된다.
+        let buttonsWidth = contentWidth - (showsHorizontalContent ? 147 : 0)
+        let layout = buttonsWidth >= 312 && !dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(VStackLayout(spacing: 12))
+
+        return layout { actions }
     }
 
     @ViewBuilder
@@ -218,6 +244,7 @@ struct RoomCardView: View {
                 .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
             Text(title)
+                .lineLimit(1)
         }
     }
 }
@@ -252,6 +279,7 @@ private enum RoomCardStyle {
 
     RoomCardView(
         data: RoomCardPreviewData.reading,
+        availableWidth: 565,
         onOpenRoom: { _ in },
         onReadBook: { _ in }
     )
