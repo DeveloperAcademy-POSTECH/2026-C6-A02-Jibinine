@@ -220,18 +220,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         // 입력창 스크롤보다 박스 전체 이동을 우선해 글자 위에서도 드래그할 수 있다.
         editor.panGestureRecognizer.require(toFail: moveGesture)
         editor.accessibilityHint = "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요."
-        deleteButton.setImage(UIImage(named: "x")?.withRenderingMode(.alwaysTemplate), for: .normal)
+        deleteButton.setImage(Self.icon(named: "x"), for: .normal)
         deleteButton.accessibilityLabel = "내 메모 삭제"
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
         addSubview(deleteButton)
-        resizeHandle.image = UIImage(named: "arrow-right-down")?.withRenderingMode(.alwaysTemplate)
+        resizeHandle.image = Self.icon(named: "arrow-right-down")
         resizeHandle.contentMode = .center
         resizeHandle.isUserInteractionEnabled = true
         resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
         resizeHandle.accessibilityLabel = "메모 크기 조절 핸들"
         addSubview(resizeHandle)
         for control in [deleteButton as UIView, resizeHandle] {
-            control.layer.cornerRadius = 18
+            control.layer.cornerRadius = 12
             control.layer.borderWidth = 1
         }
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
@@ -242,6 +242,13 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private static func icon(named name: String) -> UIImage? {
+        guard let image = UIImage(named: name) else { return nil }
+        return UIGraphicsImageRenderer(size: CGSize(width: 18, height: 18)).image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: 18, height: 18))
+        }.withRenderingMode(.alwaysTemplate)
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -300,11 +307,11 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
         placeholder.frame = CGRect(x: 2, y: 2, width: max(editor.bounds.width - 4, 0), height: editor.font?.lineHeight ?? 24)
 
-        let canvas = superview?.bounds ?? frame.insetBy(dx: -18, dy: -18)
-        deleteButton.frame = CGRect(x: max(-18, canvas.minX - frame.minX),
-                                    y: max(-18, canvas.minY - frame.minY), width: 36, height: 36)
-        resizeHandle.frame = CGRect(x: min(bounds.width - 18, canvas.maxX - frame.minX - 36),
-                                    y: min(bounds.height - 18, canvas.maxY - frame.minY - 36), width: 36, height: 36)
+        let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
+        deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
+                                    y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
+        resizeHandle.frame = CGRect(x: min(bounds.width - 12, canvas.maxX - frame.minX - 24),
+                                    y: min(bounds.height - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
     }
 
     // 모서리 바깥으로 나온 원형 컨트롤에도 기존 삭제·크기 조절 동작을 전달한다.
