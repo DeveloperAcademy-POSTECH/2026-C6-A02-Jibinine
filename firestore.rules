@@ -36,11 +36,19 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
-    // MARK: - books: 읽기만 가능 (등록·수정은 콘솔에서)
+    // MARK: - books: 책 정보는 콘솔에서 관리, 앱은 EPUB 전체 쪽수만 수정 가능
 
     match /books/{bookId} {
       allow read: if isSignedIn();
-      allow write: if false;
+      allow create, delete: if false;
+      // 측정된 쪽수만 허용한다. 제목·원본 경로 등 다른 필드의 추가·수정·삭제는 차단한다.
+      // 5000은 Book.maximumEPUBPageCount 및 리더의 페이지 분할 상한과 동일하다.
+      allow update: if isSignedIn()
+        && onlyChanges(['epubPageCount'])
+        && resource.data.epubStoragePath == 'books/' + bookId + '/content.epub'
+        && request.resource.data.epubPageCount is int
+        && request.resource.data.epubPageCount >= 1
+        && request.resource.data.epubPageCount <= 5000;
     }
 
     // MARK: - users: 누구나 읽기 (메이트 닉네임 표시), 쓰기는 본인만
