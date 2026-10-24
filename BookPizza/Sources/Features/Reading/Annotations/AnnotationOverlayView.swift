@@ -199,6 +199,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.delegate = self
         editor.accessibilityLabel = "페이지 텍스트 메모"
         addSubview(editor)
+        AnalyticsTracker.mask(editor) // 메모 내용은 UT 녹화에서 가림
 
         header.text = "⠿"
         header.font = .systemFont(ofSize: 12, weight: .medium)

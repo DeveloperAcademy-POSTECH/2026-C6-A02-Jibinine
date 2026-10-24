@@ -112,6 +112,7 @@ struct BookReviewView: View {
         .frame(height: 40, alignment: .topLeading)
         .padding(20)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+        .analyticsMask()
     }
 
     private var actions: some View {

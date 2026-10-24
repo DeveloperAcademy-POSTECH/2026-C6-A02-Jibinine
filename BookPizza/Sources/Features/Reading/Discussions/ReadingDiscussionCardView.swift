@@ -18,6 +18,7 @@ struct ReadingDiscussionCardView: View {
                             Text(discussion.title).font(Font.Pretendard.title2)
                             Text(discussion.body).font(Font.Pretendard.body)
                         }.foregroundStyle(Color.textPrimary).textSelection(.enabled)
+                            .analyticsMask()
                     }.padding(.bottom, 4)
                 }.listRowSeparator(.hidden).listRowBackground(Color.surfaceCard)
                     .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 0, trailing: 20))
@@ -29,6 +30,7 @@ struct ReadingDiscussionCardView: View {
                         author(comment.authorId)
                         Text(comment.text).font(Font.Pretendard.body)
                             .foregroundStyle(Color.textPrimary).textSelection(.enabled)
+                            .analyticsMask()
                     }.padding(.vertical, 4)
                 }.listRowBackground(Color.surfaceCard)
             }
@@ -108,6 +110,7 @@ struct ReadingDiscussionCardView: View {
                     .foregroundStyle(Color.iconAccent)
                 Text(option.text).font(Font.Pretendard.body)
                     .foregroundStyle(Color.textPrimary).multilineTextAlignment(.leading)
+                    .analyticsMask()
                 Spacer(minLength: 8)
                 if showsResults {
                     Text("\(discussion.voteCount(for: option.id))명 · \(discussion.percentage(for: option.id))%")
@@ -146,6 +149,7 @@ struct ReadingDiscussionCardView: View {
                 .frame(minHeight: 52)
                 .background(Color.surfaceCanvas, in: RoundedRectangle(cornerRadius: 16))
                 .disabled(model.isSendingComment || model.isDeleting)
+                .analyticsMask()
             Button {
                 let text = commentInput
                 Task {
