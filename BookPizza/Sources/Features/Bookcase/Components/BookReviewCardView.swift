@@ -37,6 +37,7 @@ struct BookReviewCardView: View {
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .analyticsMask()
         }
         .padding(Layout.padding)
         .frame(maxWidth: .infinity, alignment: .leading)

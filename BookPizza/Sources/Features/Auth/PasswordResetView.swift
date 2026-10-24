@@ -42,6 +42,7 @@ struct PasswordResetView: View {
                     .textContentType(.username)
             }
         }
+        .analyticsScreen(.passwordReset)
         .alert("이메일 전송 완료", isPresented: $viewModel.isSent) {
             Button("확인") { dismiss() } // 로그인 화면으로 돌아가기
         } message: {

@@ -21,6 +21,7 @@ struct BookReviewListView: View {
                 authorNickname: item.authorNickname
             )
         }
+        .analyticsScreen(.reviewList)
     }
 }
 

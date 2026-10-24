@@ -33,6 +33,7 @@ struct RoomDiscussionListCardView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .analyticsMask()
 
                 footer
             }

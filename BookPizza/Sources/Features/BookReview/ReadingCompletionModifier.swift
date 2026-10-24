@@ -57,6 +57,7 @@ struct ReadingCompletionModifier: ViewModifier {
                   me.currentPage >= pageCount else { return }
 
             try await services.room.finishReading(roomId: roomId, userId: userID)
+            AnalyticsTracker.send(.bookFinished)
             presentation = Presentation(
                 viewModel: BookReviewViewModel(
                     roomId: roomId,

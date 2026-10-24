@@ -54,6 +54,7 @@ struct ReadingDestinationView: View {
                 placeholder
             }
         }
+        .analyticsScreen(.reading)
         .task {
             guard content == nil else { return }
             await load()

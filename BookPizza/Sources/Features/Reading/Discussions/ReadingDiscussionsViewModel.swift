@@ -142,7 +142,10 @@ final class ReadingDiscussionsViewModel: ObservableObject {
         defer { isSaving = false }
         do {
             if composer.isEditing { try await service.update(value, actorID: userID) }
-            else { try await service.create(value, actorID: userID) }
+            else {
+                try await service.create(value, actorID: userID)
+                AnalyticsTracker.send(.discussionCreated)
+            }
             // 서버가 저장을 확인한 뒤에만 생성 전 위치 표시를 제거한다.
             lastCreatedMarkerID = composer.markerID
             self.composer = nil
@@ -175,8 +178,10 @@ final class ReadingDiscussionsViewModel: ObservableObject {
               value.votes[userID] != optionID else { return }
         isVoting = true
         defer { isVoting = false }
-        do { try await service.vote(in: value, optionID: optionID, actorID: userID) }
-        catch { report(error) }
+        do {
+            try await service.vote(in: value, optionID: optionID, actorID: userID)
+            AnalyticsTracker.send(.discussionVoted)
+        } catch { report(error) }
     }
 
     /// 작성 버튼을 연속 눌러도 동일 요청이 중복 전송되지 않는다. 실패하면 입력창은 유지한다.
@@ -191,6 +196,7 @@ final class ReadingDiscussionsViewModel: ObservableObject {
                 id: UUID().uuidString, discussionId: discussionID, roomId: roomID,
                 authorId: userID, text: text, createdAt: .now
             ), actorID: userID)
+            AnalyticsTracker.send(.commentCreated)
             return true
         } catch { report(error); return false }
     }

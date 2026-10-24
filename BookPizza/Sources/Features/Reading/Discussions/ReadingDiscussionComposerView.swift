@@ -36,6 +36,7 @@ struct ReadingDiscussionComposerView: View {
                 Section {
                     TextField("제목", text: $title)
                         .focused($focusedField, equals: .title)
+                        .analyticsMask()
                         .padding(.horizontal, 20)
                         .frame(minHeight: 52)
                         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
@@ -52,6 +53,7 @@ struct ReadingDiscussionComposerView: View {
                             .scrollContentBackground(.hidden)
                             .focused($focusedField, equals: .content)
                             .accessibilityLabel("내용")
+                            .analyticsMask()
                     }
                     .frame(height: 96)
                     .padding(.vertical, 12)
@@ -132,6 +134,7 @@ struct ReadingDiscussionComposerView: View {
                 let index = options.firstIndex(where: { $0.id == option.id }) ?? 0
                 TextField("항목 \(index + 1)", text: $option.text)
                     .focused($focusedField, equals: .option(option.id))
+                    .analyticsMask()
                     .padding(.horizontal, 20)
                     .frame(minHeight: 52)
                     .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))

@@ -46,6 +46,7 @@ struct LoginView: View {
             .frame(maxWidth: .infinity)
             .containerRelativeFrame(.vertical) // 화면 세로 가운데 정렬
         }
+        .analyticsScreen(.login)
         .scrollBounceBehavior(.basedOnSize)
         .background(Color.surfaceCanvas)
         .alert(

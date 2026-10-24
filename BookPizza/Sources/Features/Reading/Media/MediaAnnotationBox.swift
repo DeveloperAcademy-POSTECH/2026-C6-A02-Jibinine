@@ -26,6 +26,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         imageView.contentMode = .scaleAspectFit
         imageView.clipsToBounds = true
         addSubview(imageView)
+        AnalyticsTracker.mask(imageView) // 사진 메모는 UT 녹화에서 가림
         playButton.addTarget(self, action: #selector(playAudio), for: .touchUpInside)
         addSubview(playButton)
         timeLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)

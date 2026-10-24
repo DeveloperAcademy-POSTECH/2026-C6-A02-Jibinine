@@ -538,6 +538,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                         try await service.update(value, actorID: userID)
                     } else {
                         try await service.create(value, actorID: userID)
+                        AnalyticsTracker.send(.memoCreated(value))
                         persisted.insert(id)
                         newDrafts.remove(id)
                     }
