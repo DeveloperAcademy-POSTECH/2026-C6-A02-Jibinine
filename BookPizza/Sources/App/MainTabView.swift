@@ -50,7 +50,8 @@ struct MainTabView: View {
                     if let currentUser = session.currentUser {
                         BookcaseView(
                             userID: currentUser.id,
-                            services: session.services
+                            services: session.services,
+                            isActive: selectedTab == .bookcase
                         )
                     } else {
                         ProgressView()
@@ -67,7 +68,8 @@ struct MainTabView: View {
                             viewModel: MyPageViewModel(
                                 userId: currentUser.id,
                                 services: session.services
-                            )
+                            ),
+                            isActive: selectedTab == .myPage
                         )
                     } else {
                         ProgressView()
