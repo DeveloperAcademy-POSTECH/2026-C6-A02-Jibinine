@@ -129,14 +129,6 @@ struct BookcaseView: View {
         .fullScreenCover(item: $reviewListPresentation) { presentation in
             NavigationStack {
                 BookReviewListView(reviewItems: presentation.reviewItems)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(action: dismissReviewList) {
-                                Image(systemName: "chevron.left")
-                            }
-                            .accessibilityLabel("책장으로 돌아가기")
-                        }
-                    }
             }
         }
         .fullScreenCover(
@@ -370,11 +362,6 @@ private extension BookcaseView {
 
         self.pendingRoomCreationBook = nil
         roomCreationBook = pendingRoomCreationBook
-    }
-
-    /// 리뷰 전체보기를 닫고 책장으로 복귀
-    func dismissReviewList() {
-        reviewListPresentation = nil
     }
 
     /// 선택한 책을 보관한 뒤 상세 시트 닫기 시작

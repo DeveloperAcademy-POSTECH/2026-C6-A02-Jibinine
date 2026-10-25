@@ -75,14 +75,6 @@ private struct WishlistBookDetailCover: ViewModifier {
             .fullScreenCover(item: $reviewListPresentation) { presentation in
                 NavigationStack {
                     BookReviewListView(reviewItems: presentation.reviewItems)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button { reviewListPresentation = nil } label: {
-                                    Image(systemName: "chevron.left")
-                                }
-                                .accessibilityLabel("마이페이지로 돌아가기")
-                            }
-                        }
                 }
             }
             .fullScreenCover(
