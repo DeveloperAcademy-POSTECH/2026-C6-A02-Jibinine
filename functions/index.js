@@ -10,6 +10,9 @@ const { getStorage } = require("firebase-admin/storage");
 
 initializeApp();
 
+// 기존 빈 방 정리는 그대로 두고 대화 생성 알림 함수만 추가한다.
+Object.assign(exports, require("./discussionNotifications"));
+
 /**
  * 빈 방 정리
  *
