@@ -87,14 +87,6 @@ struct RoomBookDetailView: View {
         .fullScreenCover(item: $reviewListItems) { list in
             NavigationStack {
                 BookReviewListView(reviewItems: list.items)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button { reviewListItems = nil } label: {
-                                Image(systemName: "chevron.left")
-                            }
-                            .accessibilityLabel("책 상세로 돌아가기")
-                        }
-                    }
             }
         }
         .task { await viewModel.loadIfNeeded() }
