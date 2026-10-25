@@ -88,7 +88,10 @@ final class EPUBPageCurlController: UIPageViewController,
 
     func setPagingEnabled(_ enabled: Bool) {
         pagingEnabled = enabled
-        for gesture in gestureRecognizers where gesture is UIPanGestureRecognizer {
+        for case let gesture as UIPanGestureRecognizer in gestureRecognizers {
+            // 펜·지우개 도구에서도 Pencil 필기는 그대로 두고 한 손가락으로만 종이를 넘긴다.
+            gesture.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            gesture.maximumNumberOfTouches = 1
             if gesture.isEnabled != enabled { gesture.isEnabled = enabled }
         }
     }

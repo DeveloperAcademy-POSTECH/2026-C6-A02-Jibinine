@@ -36,9 +36,10 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     let discussions: ReadingDiscussionsViewModel?
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    // 메모를 끌거나 필기하는 손동작이 책 넘김으로 동시에 처리되지 않도록 한다.
+    // 펜·지우개는 Pencil 전용이므로 손가락 넘김을 허용한다. 상자를 편집 중일 때는 넘기지 않는다.
     var blocksPageTurning: Bool {
-        areAnnotationsVisible && (tool != .read || selectedID != nil || discussions?.selectedID != nil)
+        let allowsFingerTurning = tool == .read || tool == .draw || tool == .erase
+        return areAnnotationsVisible && (!allowsFingerTurning || selectedID != nil || discussions?.selectedID != nil)
     }
     var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
 
