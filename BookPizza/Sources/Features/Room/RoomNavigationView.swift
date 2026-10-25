@@ -14,7 +14,6 @@ struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
-    @State private var navigationSessionID = UUID()
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
     /// 방 만들기 전체 화면 표시 여부
@@ -34,6 +33,7 @@ struct RoomNavigationView: View {
     private let userId: String
     private let detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)?
     private let coverAssetNameForBook: (String) -> String?
+    private let onNavigationDepthChanged: (Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
@@ -54,7 +54,8 @@ struct RoomNavigationView: View {
         services: AppServices,
         requestedRoomID: Binding<Room.ID?> = .constant(nil),
         detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)? = nil,
-        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
+        onNavigationDepthChanged: @escaping (Int) -> Void = { _ in }
     ) {
         _listViewModel = State(initialValue: listViewModel)
         _requestedRoomID = requestedRoomID
@@ -62,6 +63,7 @@ struct RoomNavigationView: View {
         _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
+        self.onNavigationDepthChanged = onNavigationDepthChanged
     }
 
     /// 프리뷰용 Mock (앱에서는 MainTabView가 로그인 사용자·실제 Service를 주입한다)
@@ -110,13 +112,9 @@ struct RoomNavigationView: View {
                 }
             }
         }
-        .id(navigationSessionID)
-        // 탭 바는 목록(경로가 빈 상태)에서만 보여 준다 (상세·대화의 장·책 읽기·방 설정에서는 숨김)
-        // 상세 화면마다 숨기면 뒤로 갈 때 전환이 끝난 뒤에야 탭 바가 다시 나타나 깜빡이고 화면이 튀므로,
-        // 여기서 path로 한 번에 제어해서 뒤로 가기가 시작되는 순간 탭 바가 다시 보이게 한다
-        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
-        .onChange(of: path) { oldPath, newPath in
+        .onChange(of: path, initial: true) { oldPath, newPath in
+            onNavigationDepthChanged(newPath.count)
             if oldPath.last?.isReading == true, newPath.last?.isReading != true {
                 detailRefreshID = UUID()
                 refreshRequestID = UUID()
@@ -254,9 +252,6 @@ struct RoomNavigationView: View {
         // 요청이 끝나기 전에 다른 방으로 이동했을 수 있다. 해당 방을 보고 있을 때만 목록으로 돌아간다.
         if path.last == .detail(roomId: roomId) {
             path.removeAll()
-            // 설정의 Bool 목적지는 path 밖에 있으므로 스택도 새로 만들어 함께 닫는다.
-            // 목록 ViewModel은 유지해 검색어·필터와 다른 방 목록을 보존한다.
-            navigationSessionID = UUID()
         }
     }
 }
