@@ -50,7 +50,7 @@ struct BookcaseStateView: View {
                 )
 
             case let .searchEmpty(query):
-                ContentUnavailableView.search(text: query)
+                searchEmptyView(query: query)
             }
         }
         .frame(maxWidth: .infinity, minHeight: Layout.minimumHeight)
@@ -78,11 +78,38 @@ struct BookcaseStateView: View {
                 .buttonStyle(.borderedProminent)
         }
     }
+
+    /// Figma 책장 검색 결과 없음 상태
+    private func searchEmptyView(query: String) -> some View {
+        VStack(spacing: Layout.searchEmptySpacing) {
+            Image("firepot")
+                .resizable()
+                .scaledToFit()
+                .frame(
+                    width: Layout.searchEmptyImageWidth,
+                    height: Layout.searchEmptyImageHeight
+                )
+
+            Text("검색 결과가 없어요.")
+                .font(Font.Pretendard.body)
+                .foregroundStyle(Color.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .containerRelativeFrame(.vertical, alignment: .center) { length, _ in
+            max(Layout.minimumHeight, length - Layout.searchEmptyTopContentHeight)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(query) 검색 결과가 없어요.")
+    }
 }
 
 private extension BookcaseStateView {
     enum Layout {
         static let minimumHeight: CGFloat = 278
+        static let searchEmptySpacing: CGFloat = 12
+        static let searchEmptyImageWidth: CGFloat = 100
+        static let searchEmptyImageHeight: CGFloat = 88
+        static let searchEmptyTopContentHeight: CGFloat = 268
     }
 }
 

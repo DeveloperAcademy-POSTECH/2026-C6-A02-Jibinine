@@ -65,10 +65,7 @@ struct BookcaseView: View {
             VStack(alignment: .leading, spacing : 32) {
                 TabScreenTitle("책장")
 
-                BookSearchControlsView(
-                    searchText: searchTextBinding,
-                    searchField: searchFieldBinding
-                )
+                searchSection
 
                 bookcaseContent
             }
@@ -188,6 +185,31 @@ private extension BookcaseView {
         case .loaded:
             loadedContent
         }
+    }
+
+    /// 검색 컨트롤과 검색 완료 후 결과 개수 표시
+    var searchSection: some View {
+        VStack(alignment: .leading, spacing: Layout.searchResultSpacing) {
+            BookSearchControlsView(
+                searchText: searchTextBinding,
+                searchField: searchFieldBinding
+            )
+
+            if showsSearchResultCount {
+                Text("검색결과 \(viewModel.books.count)개")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+            }
+        }
+    }
+
+    /// 검색어가 있고 최신 검색 결과가 준비된 경우에만 개수 노출
+    var showsSearchResultCount: Bool {
+        !viewModel.searchText
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty
+            && viewModel.loadState == .loaded
+            && viewModel.searchState == .idle
     }
 
     /// 초기 조회 완료 이후 검색 상태 분기
@@ -389,6 +411,7 @@ private extension BookcaseView {
 
         static let horizontalSpacing: CGFloat = 13.5
         static let verticalSpacing: CGFloat = 28
+        static let searchResultSpacing: CGFloat = 16
         static let feedbackBottomPadding: CGFloat = 12
         static let feedbackDisplayDuration: Double = 2
         static let feedbackAnimationDuration: Double = 0.2
