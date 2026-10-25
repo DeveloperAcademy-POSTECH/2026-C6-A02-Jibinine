@@ -16,7 +16,7 @@ actor MockBookService: BookService {
     }
 
     func fetchBooks() async throws -> [Book] {
-        books
+        visibleBooks
     }
 
     func fetchBook(id: String) async throws -> Book {
@@ -27,11 +27,12 @@ actor MockBookService: BookService {
     }
 
     func fetchBooks(ids: [String]) async throws -> [Book] {
+        // 기존 참조를 재현하도록 ID 조회에서는 노출 상태를 필터하지 않는다.
         books.filter { ids.contains($0.id) }
     }
 
     func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book] {
-        books.filter { field.matches($0, keyword: keyword) }
+        visibleBooks.filter { field.matches($0, keyword: keyword) }
     }
 
     func updateEPUBPageCount(bookId: String, storagePath: String, pageCount: Int) async throws {
@@ -39,5 +40,9 @@ actor MockBookService: BookService {
             throw ServiceError.notFound
         }
         try books[index].recordEPUBPageCount(pageCount, storagePath: storagePath)
+    }
+
+    private var visibleBooks: [Book] {
+        books.filter(\.isVisibleInCatalog)
     }
 }

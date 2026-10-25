@@ -11,7 +11,6 @@ import SwiftUI
 struct HomeNavigationView: View {
     @State private var viewModel: HomeViewModel
     @State private var path: [Route] = []
-    @State private var navigationSessionID = UUID()
     @State private var showsCreation = false
     @State private var createdRoomIdToOpen: String?
     @State private var refreshRequestID: UUID?
@@ -29,6 +28,7 @@ struct HomeNavigationView: View {
     private let userId: String
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
+    private let onNavigationDepthChanged: (Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
@@ -48,7 +48,8 @@ struct HomeNavigationView: View {
         userId: String,
         services: AppServices,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
-        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
+        onNavigationDepthChanged: @escaping (Int) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
@@ -56,6 +57,7 @@ struct HomeNavigationView: View {
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
+        self.onNavigationDepthChanged = onNavigationDepthChanged
     }
 
     private var loader: RoomDetailLoader {
@@ -124,13 +126,9 @@ struct HomeNavigationView: View {
                 }
             }
         }
-        .id(navigationSessionID)
-        // 탭 바는 목록(경로가 빈 상태)에서만 보여 준다 (상세·대화의 장·책 읽기·방 설정에서는 숨김)
-        // 상세 화면마다 숨기면 뒤로 갈 때 전환이 끝난 뒤에야 탭 바가 다시 나타나 깜빡이고 화면이 튀므로,
-        // 여기서 path로 한 번에 제어해서 뒤로 가기가 시작되는 순간 탭 바가 다시 보이게 한다
-        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
-        .onChange(of: path) { oldPath, newPath in
+        .onChange(of: path, initial: true) { oldPath, newPath in
+            onNavigationDepthChanged(newPath.count)
             if oldPath.last?.isReading == true, newPath.last?.isReading != true {
                 detailRefreshID = UUID()
                 reloadRequestID = UUID()
@@ -206,8 +204,6 @@ struct HomeNavigationView: View {
         viewModel.removeRoom(id: roomId)
         if path.last == .detail(roomId: roomId) {
             path.removeAll()
-            // 설정 화면의 Bool 목적지도 함께 닫고 홈의 선택 상태는 그대로 유지한다.
-            navigationSessionID = UUID()
         }
     }
 }

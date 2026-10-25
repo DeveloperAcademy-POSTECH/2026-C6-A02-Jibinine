@@ -11,6 +11,8 @@ import SwiftUI
 struct HomeEmptyStateView: View {
     let availableWidth: CGFloat
     let notifications: [HomeNotificationDisplayData]
+    @Binding var isReadMenuPresented: Bool
+    let onMarkAllAsRead: () -> Void
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
@@ -30,7 +32,12 @@ struct HomeEmptyStateView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                HomeNotificationsView(notifications: notifications, contentHeight: 544)
+                HomeNotificationsView(
+                    notifications: notifications,
+                    contentHeight: 544,
+                    isReadMenuPresented: $isReadMenuPresented,
+                    onMarkAllAsRead: onMarkAllAsRead
+                )
                     .frame(maxWidth: 300)
             }
         } else {
@@ -43,7 +50,12 @@ struct HomeEmptyStateView: View {
 
                 layout {
                     readingEmptyCard
-                    HomeNotificationsView(notifications: notifications, contentHeight: 220)
+                    HomeNotificationsView(
+                        notifications: notifications,
+                        contentHeight: 220,
+                        isReadMenuPresented: $isReadMenuPresented,
+                        onMarkAllAsRead: onMarkAllAsRead
+                    )
                 }
             }
         }
