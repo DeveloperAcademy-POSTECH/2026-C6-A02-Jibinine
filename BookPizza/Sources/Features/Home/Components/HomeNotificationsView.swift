@@ -15,7 +15,7 @@ struct HomeNotificationsView: View {
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
             if !notifications.isEmpty {
-                // TODO: 전체 읽기 메뉴와 읽음 상태에 따른 불투명도는 디자인 확정 후 연결한다.
+                // TODO: 전체 읽기 메뉴를 연결한다.
                 Image("more")
                     .renderingMode(.template)
                     .resizable()
@@ -100,5 +100,7 @@ private struct HomeNotificationRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // 아이콘과 본문만 흐리게 하고, List가 그리는 구분선은 그대로 유지한다.
+        .opacity(data.isRead ? 0.4 : 1)
     }
 }
