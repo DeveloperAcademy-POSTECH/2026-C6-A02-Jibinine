@@ -67,6 +67,7 @@ struct RoomCreationBookPickerView: View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             selectedBookRow
             wishlistPanel
+            allBooksPanel
         }
     }
 
@@ -136,6 +137,43 @@ struct RoomCreationBookPickerView: View {
                         .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
                 } else {
                     bookScroller(books: viewModel.wishlistBooks)
+                }
+            }
+        }
+        .padding(Layout.panelPadding)
+        .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
+        .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
+    }
+
+    @ViewBuilder
+    private var allBooksPanel: some View {
+        VStack(alignment: .leading, spacing: Layout.panelSpacing) {
+            Label("전체 책 목록", systemImage: "book.closed.fill")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+
+            switch viewModel.loadState {
+            case .idle, .loading:
+                ProgressView("전체 책 불러오는 중")
+                    .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
+            case .failed:
+                ContentUnavailableView {
+                    Label(
+                        "전체 책을 불러오지 못했어요.",
+                        systemImage: "exclamationmark.arrow.triangle.2.circlepath"
+                    )
+                } actions: {
+                    Button("다시 시도") {
+                        Task { await viewModel.retryLoading() }
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
+            case .loaded:
+                if viewModel.allBooks.isEmpty {
+                    ContentUnavailableView("등록된 책이 없어요.", systemImage: "books.vertical")
+                        .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
+                } else {
+                    bookScroller(books: viewModel.allBooks)
                 }
             }
         }
