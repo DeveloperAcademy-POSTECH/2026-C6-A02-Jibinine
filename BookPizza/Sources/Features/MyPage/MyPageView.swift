@@ -25,13 +25,15 @@ struct MyPageView: View {
     @State private var isShowingMailFallback = false
     @Environment(\.selectTab) private var selectTab
     @State private var viewModel: MyPageViewModel
+    private let isActive: Bool
     /// 위시리스트 책을 눌렀을 때 띄울 책 상세 (nil이면 닫힘)
     @State private var detailSelection: WishlistBookDetailSelection?
     
     // State(initialValue:) : 처음 한 번만 그 값을 쓰고 그다음부터 새로 들어오는 값은 무시하고 처음 것을 계속 유지함
     // 부모가 ViewModel을 다시 만들어 넘겨도 마이페이지는 처음 만든 ViewModel과 그 안의 데이터를 그대로 씀
-    init(viewModel: MyPageViewModel) {
+    init(viewModel: MyPageViewModel, isActive: Bool = true) {
         _viewModel = State(initialValue: viewModel)
+        self.isActive = isActive
     }
     
     var body: some View {
@@ -55,10 +57,10 @@ struct MyPageView: View {
             destination(for: route)
         }
         // 화면에 들어올 때마다 새로 불러옴 (다른 탭에서 위시리스트가 바뀌었을 수 있음)
-        // .task: 이 뷰가 화면에 나타날 때 이 작업을 실행하고 화면에서 사라지면 작업을 취소함
-        // 여튼 처음 한 번만 실행되는게 아니라 나타날 때마다 실행 됨
-        // 덕분에 책장에서 위시리스트를 바꾸거나 닉네임을 수정한게 바로바로 반영이 됨
-        .task {
+        // 메인 탭 선택 여부가 바뀐 때 이전 작업은 취소되고 새 task가 시작됨
+        // 마이페이지 탭이 선택된 경우에만 서버의 최신 위시리스트와 프로필을 다시 불러옴
+        .task(id: isActive) {
+            guard isActive else { return }
             await viewModel.load()
         }
         .myPageFeedbackToast(viewModel)

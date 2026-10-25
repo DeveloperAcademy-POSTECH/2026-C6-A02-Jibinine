@@ -89,6 +89,24 @@ final class BookcaseViewModel {
         await load()
     }
 
+    /// 다른 탭에서 변경된 위시리스트만 책 목록 재로딩 없이 동기화
+    func refreshWishlist() async {
+        guard loadState == .loaded else {
+            await loadIfNeeded()
+            return
+        }
+
+        do {
+            let fetchedUser = try await userService.fetchUser(id: userID)
+            wishlistBookIDs = Set(fetchedUser.wishlistBookIds)
+        } catch is CancellationError {
+            return
+        } catch {
+            // 이미 보여 주는 책장은 유지하고 다음 탭 진입에서 다시 동기화
+            return
+        }
+    }
+
     // MARK: - 검색
 
     /// 입력값 변경과 검색 예약
