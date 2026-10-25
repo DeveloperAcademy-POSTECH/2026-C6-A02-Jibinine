@@ -5,6 +5,8 @@ const hash = (value) => createHash("sha256").update(value).digest("hex");
 const validId = (value) => typeof value === "string" && value.length > 0 &&
   value.length <= 1500 && !value.includes("/");
 const validFID = (value) => typeof value === "string" && /^[\w-]{22}$/.test(value);
+const inboxId = (discussionId) => `discussion-created-${hash(discussionId)}`;
+const milliseconds = (value) => value?.toMillis?.() ?? (typeof value === "number" ? value : 0);
 
 function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.now }) {
   // 앱은 Firestore에 직접 기기 정보를 쓰지 않는다. 인증된 계정의 기기만 서버가 등록/해제한다.
@@ -50,10 +52,11 @@ function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.n
         !validId(discussion.authorId) || !validId(discussion.bookId) ||
         typeof discussion.title !== "string" || !discussion.title.trim() || discussion.isDeleting) return;
     const { roomId, authorId, bookId } = discussion;
-    const [room, author, members] = await Promise.all([
+    const [room, author, members, book] = await Promise.all([
       db.collection("rooms").doc(roomId).get(),
       db.collection("users").doc(authorId).get(),
       db.collection("participants").where("roomId", "==", roomId).get(),
+      db.collection("books").doc(bookId).get(),
     ]);
     if (!room.exists || room.get("bookId") !== bookId || !author.exists ||
         typeof author.get("nickname") !== "string" || !author.get("nickname").trim() ||
@@ -64,6 +67,9 @@ function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.n
     // 방 인원이 늘어도 한꺼번에 무제한 요청하지 않는다.
     for (let start = 0; start < recipients.length; start += 10) {
       const results = await Promise.allSettled(recipients.slice(start, start + 10).map(async (userId) => {
+        // 푸시 권한·기기 등록 여부와 무관하게 계정별 알림함에 먼저 한 건만 기록한다.
+        const stored = await storeInbox({ userId, discussionId, discussion, room, author, book });
+        if (!stored) return;
         const profile = await db.collection("users").doc(userId).get();
         if (profile.get("isNotificationEnabled") !== true) return;
         const devices = await db.collection("pushDevices").where("userId", "==", userId).get();
@@ -74,6 +80,63 @@ function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.n
       }));
       const failed = results.find((result) => result.status === "rejected");
       if (failed) throw new Error("discussion-push-retry-required");
+    }
+  }
+
+  function inbox(userId) {
+    return db.collection("users").doc(userId).collection("notifications");
+  }
+
+  async function storeInbox({ userId, discussionId, discussion, room, author, book }) {
+    const ref = inbox(userId).doc(inboxId(discussionId));
+    return db.runTransaction(async (tx) => {
+      const [previous, member, current, profile] = await Promise.all([
+        tx.get(ref), tx.get(db.collection("participants").doc(`${discussion.roomId}_${userId}`)),
+        tx.get(db.collection("discussions").doc(discussionId)), tx.get(db.collection("users").doc(userId)),
+      ]);
+      // 생성 이벤트 처리 중 탈퇴·삭제가 일어났거나 재입장 이전 대화라면 기록하지 않는다.
+      if (!profile.exists || member.get("roomId") !== discussion.roomId || member.get("userId") !== userId ||
+          !current.exists || current.get("isDeleting") ||
+          milliseconds(member.createTime) > milliseconds(discussion.createdAt)) return false;
+      if (!previous.exists) tx.set(ref, {
+        id: ref.id, kind: "discussionCreated", recipientId: userId,
+        authorId: discussion.authorId, authorName: author.get("nickname"),
+        roomId: discussion.roomId, roomName: room.get("name") ?? "",
+        bookId: discussion.bookId, bookTitle: book.get("title") ?? "",
+        discussionId, page: discussion.page ?? 1, preview: discussion.title,
+        createdAt: discussion.createdAt ?? serverTimestamp(), isRead: false,
+      });
+      // 중복 실행으로 읽음 상태를 false로 되돌리지 않는다.
+      return true;
+    });
+  }
+
+  async function discussionDeleted(event) {
+    const discussion = event.data?.data();
+    const discussionId = event.params?.discussionId;
+    if (!validId(discussionId) || !validId(discussion?.roomId)) return;
+    const members = await db.collection("participants").where("roomId", "==", discussion.roomId).get();
+    // 이미 방을 나간 사람의 기록은 participantDeleted가 정리한다.
+    for (const member of members.docs) {
+      const userId = member.get("userId");
+      if (validId(userId)) await inbox(userId).doc(inboxId(discussionId)).delete();
+    }
+  }
+
+  async function participantDeleted(event) {
+    const participant = event.data?.data();
+    if (!validId(participant?.userId) || !validId(participant?.roomId)) return;
+    const notifications = await inbox(participant.userId).where("roomId", "==", participant.roomId).get();
+    const deletedAt = Date.parse(event.time);
+    for (const notification of notifications.docs) {
+      await db.runTransaction(async (tx) => {
+        const current = await tx.get(notification.ref);
+        // 늦게 도착한 탈퇴 이벤트가 재입장 후 새로 받은 알림까지 지우지 않게 한다.
+        if (current.exists && current.get("roomId") === participant.roomId &&
+            Number.isFinite(deletedAt) && milliseconds(current.get("createdAt")) <= deletedAt) {
+          tx.delete(notification.ref);
+        }
+      });
     }
   }
 
@@ -152,7 +215,7 @@ function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.n
     }
   }
 
-  return { updatePushDevice, discussionCreated };
+  return { updatePushDevice, discussionCreated, discussionDeleted, participantDeleted };
 }
 
 module.exports = { createPushHandlers };

@@ -5,6 +5,7 @@ const { createPushHandlers } = require("./discussionPushHandlers");
 const fidA = "cAAAAAAAAAAAAAAAAAAAAA";
 const fidB = "cBBBBBBBBBBBBBBBBBBBBB";
 const digest = (value) => createHash("sha256").update(value).digest("hex");
+const inboxPath = (uid) => `users/${uid}/notifications/discussion-created-${digest("discussion")}`;
 
 // Admin Firestore의 필요한 인터페이스만 흉내 낸다. 실제 DB/FCM에는 연결하지 않는다.
 function fixture() {
@@ -17,10 +18,12 @@ function fixture() {
   const doc = (path) => ({
     path, id: path.split("/").at(-1),
     get: async () => snapshot(path),
+    collection: (name) => query(`${path}/${name}`),
+    delete: async () => { records.delete(path); },
   });
   const snapshot = (path) => {
     const data = records.has(path) ? structuredClone(records.get(path)) : undefined;
-    return { id: path.split("/").at(-1), ref: doc(path), exists: data !== undefined,
+    return { id: path.split("/").at(-1), ref: doc(path), exists: data !== undefined, createTime: data?.joinedAt,
       data: () => data, get: (key) => data?.[key] };
   };
   const query = (name, filters = []) => ({
@@ -30,7 +33,8 @@ function fixture() {
       return query(name, [...filters, [key, value]]);
     },
     get: async () => ({ docs: [...records.keys()].filter((path) =>
-      path.startsWith(`${name}/`) && filters.every(([key, value]) => records.get(path)[key] === value))
+      path.startsWith(`${name}/`) && path.split("/").length === name.split("/").length + 1 &&
+      filters.every(([key, value]) => records.get(path)[key] === value))
       .map(snapshot) }),
   });
   const db = {
@@ -66,10 +70,11 @@ function fixture() {
     } },
   });
   const put = (path, value) => records.set(path, value);
-  put("rooms/room", { bookId: "book" });
+  put("rooms/room", { bookId: "book", name: "같이 읽기" });
+  put("books/book", { title: "광염 소나타" });
   put("users/author", { nickname: "정빈", isNotificationEnabled: true });
   put("participants/room_author", { roomId: "room", userId: "author" });
-  const discussion = { roomId: "room", bookId: "book", authorId: "author", title: "이 장면 어땠어?" };
+  const discussion = { roomId: "room", bookId: "book", authorId: "author", title: "이 장면 어땠어?", page: 12, createdAt: 1000 };
   put("discussions/discussion", discussion);
   const addRecipient = (uid, fid, enabled = true, roomId = "room") => {
     put(`users/${uid}`, { nickname: uid, isNotificationEnabled: enabled });
@@ -111,6 +116,78 @@ test("기기 여러 개 지원, 같은 생성 이벤트 재실행은 발송 완�
   await f.handlers.discussionCreated(f.event());
   await f.handlers.discussionCreated(f.event());
   assert.equal(f.sent.length, 2);
+  assert.equal([...f.records.keys()].filter((path) => path.startsWith("users/reader/notifications/")).length, 1);
+});
+
+test("푸시를 껐거나 등록 기기가 없어도 본인 외 같은 방 참여자의 알림함에는 기록", async () => {
+  const f = fixture();
+  f.addRecipient("disabled", fidA, false);
+  f.addRecipient("noDevice", fidB);
+  f.records.delete(`pushDevices/${digest(fidB)}`);
+  await f.handlers.discussionCreated(f.event());
+  assert.equal(f.sent.length, 0);
+  for (const uid of ["disabled", "noDevice"]) {
+    const value = f.records.get(inboxPath(uid));
+    assert.equal(value.recipientId, uid);
+    assert.equal(value.authorName, "정빈");
+    assert.equal(value.roomName, "같이 읽기");
+    assert.equal(value.bookTitle, "광염 소나타");
+    assert.equal(value.preview, "이 장면 어땠어?");
+    assert.equal(value.page, 12);
+    assert.equal(value.isRead, false);
+  }
+  assert.equal(f.records.has(inboxPath("author")), false);
+});
+
+test("중복 생성 이벤트는 읽음 상태·기존 기록을 덮어쓰지 않음", async () => {
+  const f = fixture();
+  f.addRecipient("reader", fidA);
+  await f.handlers.discussionCreated(f.event());
+  f.records.get(inboxPath("reader")).isRead = true;
+  f.advance(1000);
+  await f.handlers.discussionCreated(f.event());
+  assert.equal(f.records.get(inboxPath("reader")).isRead, true);
+  assert.equal(f.records.get(inboxPath("reader")).createdAt, 1000);
+});
+
+test("푸시 전송이 실패해도 알림함 기록은 유지", async () => {
+  const f = fixture();
+  f.addRecipient("reader", fidA);
+  f.failSend("messaging/server-unavailable");
+  await assert.rejects(f.handlers.discussionCreated(f.event()));
+  assert.equal(f.records.has(inboxPath("reader")), true);
+});
+
+test("대화 삭제 시 관련 알림만 삭제하고 늦은 생성 이벤트도 되살리지 않음", async () => {
+  const f = fixture();
+  f.addRecipient("reader", fidA);
+  await f.handlers.discussionCreated(f.event());
+  f.put("users/reader/notifications/other", { discussionId: "other", roomId: "room" });
+  f.records.delete("discussions/discussion");
+  await f.handlers.discussionDeleted(f.event());
+  await f.handlers.discussionCreated(f.event());
+  assert.equal(f.records.has(inboxPath("reader")), false);
+  assert.equal(f.records.has("users/reader/notifications/other"), true);
+});
+
+test("방 탈퇴 시 그 계정의 해당 방 알림만 삭제, 재입장 후 새 알림은 유지", async () => {
+  const f = fixture();
+  f.addRecipient("reader", fidA);
+  f.addRecipient("mate", fidB);
+  await f.handlers.discussionCreated(f.event());
+  f.put("users/reader/notifications/otherRoom", { roomId: "other", createdAt: 1000 });
+  f.put("users/reader/notifications/afterRejoin", { roomId: "room", createdAt: 3000 });
+  f.records.delete("participants/room_reader");
+  const event = { time: new Date(2000).toISOString(), data: { data: () => ({ roomId: "room", userId: "reader" }) } };
+  await f.handlers.participantDeleted(event);
+  await f.handlers.participantDeleted(event);
+  assert.equal(f.records.has(inboxPath("reader")), false);
+  assert.equal(f.records.has(inboxPath("mate")), true);
+  assert.equal(f.records.has("users/reader/notifications/otherRoom"), true);
+  assert.equal(f.records.has("users/reader/notifications/afterRejoin"), true);
+  f.put("participants/room_reader", { roomId: "room", userId: "reader", joinedAt: 3000 });
+  await f.handlers.discussionCreated(f.event());
+  assert.equal(f.records.has(inboxPath("reader")), false);
 });
 
 test("일시 발송 오류는 재시도하고, 이미 성공한 기기는 중복 발송하지 않음", async () => {

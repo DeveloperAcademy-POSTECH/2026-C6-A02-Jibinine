@@ -13,6 +13,7 @@ struct HomeNotificationsView: View {
     let contentHeight: CGFloat
     @Binding var isReadMenuPresented: Bool
     let onMarkAllAsRead: () -> Void
+    var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
 
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
@@ -66,7 +67,11 @@ struct HomeNotificationsView: View {
     private var notificationList: some View {
         List {
             ForEach(notifications) { notification in
-                HomeNotificationRow(data: notification)
+                Button { onOpenNotification(notification) } label: {
+                    HomeNotificationRow(data: notification)
+                        .contentShape(Rectangle())
+                }
+                    .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden, edges: .top)
@@ -106,7 +111,7 @@ private struct HomeNotificationRow: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(Text(data.authorName).font(Font.Pretendard.headline))님이 내 대화의 장에 댓글을 달았어요.")
+                    Text("\(Text(data.authorName).font(Font.Pretendard.headline))\(data.message)")
                         .font(Font.Pretendard.body)
                         .foregroundStyle(Color.textPrimary)
                         .lineLimit(1)

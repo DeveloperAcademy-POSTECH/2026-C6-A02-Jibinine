@@ -26,6 +26,7 @@ struct HomeNavigationView: View {
     @State private var showsJoinWithCode = false
 
     private let userId: String
+    private let notificationService: (any HomeNotificationService)?
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
     private let onNavigationDepthChanged: (Int) -> Void
@@ -47,12 +48,14 @@ struct HomeNavigationView: View {
         viewModel: HomeViewModel,
         userId: String,
         services: AppServices,
+        notificationService: @MainActor () -> (any HomeNotificationService)? = { FirestoreHomeNotificationService() },
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         onNavigationDepthChanged: @escaping (Int) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
+        self.notificationService = notificationService()
         // 부모 탭이 다시 그려져도 생성·설정에 사용한 같은 Mock actor들을 유지한다.
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
@@ -76,6 +79,7 @@ struct HomeNavigationView: View {
         )
         self.init(
             viewModel: HomeViewModel(), userId: AppUser.mock.id, services: services,
+            notificationService: { nil },
             coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
         )
     }
@@ -90,7 +94,14 @@ struct HomeNavigationView: View {
                 onReadBook: { path.append(.reading(roomId: $0)) },
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onCreateRoom: { showsCreation = true },
-                onJoinWithCode: { showsJoinWithCode = true }
+                onJoinWithCode: { showsJoinWithCode = true },
+                onOpenNotification: { notification in
+                    Task {
+                        if let target = await viewModel.openNotification(notification) {
+                            openDiscussion(roomId: target.roomId, discussionId: target.discussionId, page: target.page)
+                        }
+                    }
+                }
             )
             .overlay {
                 if !hasLoadedRooms {
@@ -158,6 +169,19 @@ struct HomeNavigationView: View {
         .environment(\.services, services)
         // 탭이 보일 때마다 내 방 전체를 다시 불러온다 (다른 참여자의 진도·방 이름 변경 반영)
         .task(id: reloadRequestID) { await loadRooms() }
+        .task(id: userId) {
+            if let notificationService {
+                await viewModel.observeNotifications(userId: userId, service: notificationService)
+            }
+        }
+        .alert("알림", isPresented: Binding(
+            get: { viewModel.notificationErrorMessage != nil },
+            set: { if !$0 { viewModel.notificationErrorMessage = nil } }
+        )) {
+            Button("확인", role: .cancel) { viewModel.notificationErrorMessage = nil }
+        } message: {
+            Text(viewModel.notificationErrorMessage ?? "")
+        }
         .task(id: refreshRequestID) {
             guard refreshRequestID != nil else { return }
             do {

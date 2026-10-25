@@ -1,5 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentDeleted } = require("firebase-functions/v2/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
@@ -28,4 +28,14 @@ exports.updatePushDevice = onRequest(
 exports.notifyDiscussionCreated = onDocumentCreated(
   { document: "discussions/{discussionId}", region: "asia-northeast3", retry: false },
   handlers.discussionCreated
+);
+
+exports.removeDeletedDiscussionNotifications = onDocumentDeleted(
+  { document: "discussions/{discussionId}", region: "asia-northeast3", retry: false },
+  handlers.discussionDeleted
+);
+
+exports.removeDepartedRoomNotifications = onDocumentDeleted(
+  { document: "participants/{participantId}", region: "asia-northeast3", retry: false },
+  handlers.participantDeleted
 );

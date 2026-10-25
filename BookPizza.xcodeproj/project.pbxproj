@@ -131,7 +131,9 @@
 					0CC05683306A579D00DABEE5 = {
 						CreatedOnToolsVersion = 26.4;
 						SystemCapabilities = {
-							com.apple.Push = { enabled = 1; };
+							com.apple.Push = {
+								enabled = 1;
+							};
 						};
 					};
 				};
