@@ -16,7 +16,9 @@ nonisolated struct FirestoreBookService: BookService {
 
     func fetchBooks() async throws -> [Book] {
         // 책장 정렬: 가나다순
-        try await books.order(by: "title").fetchModels(Book.self)
+        try await books.order(by: "title")
+            .fetchModels(Book.self)
+            .filter(\.isVisibleInCatalog)
     }
 
     func fetchBook(id: String) async throws -> Book {
@@ -24,6 +26,7 @@ nonisolated struct FirestoreBookService: BookService {
     }
 
     func fetchBooks(ids: [String]) async throws -> [Book] {
+        // 기존 방·위시리스트가 참조하는 숨김 책도 ID 조회는 유지한다.
         try await books.fetchModels(Book.self, ids: ids)
     }
 

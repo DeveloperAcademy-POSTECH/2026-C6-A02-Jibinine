@@ -27,6 +27,10 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     
     /// 책 소개
     let summary: String
+
+    /// 책장·검색 목록 노출 여부
+    /// 기존 Firestore 문서에 필드가 없는 경우를 호환하기 위해 선택값으로 유지한다.
+    let isVisible: Bool?
     
     /// 표지 이미지 URL (Firebase Storage)
     let coverImageURL: String?
@@ -61,6 +65,11 @@ nonisolated extension Book {
             case .sourceChanged: "책 파일 정보가 변경되었어요. 책을 다시 열어 주세요."
             }
         }
+    }
+
+    /// `isVisible` 필드가 없던 기존 책은 기존 동작처럼 목록에 노출한다.
+    var isVisibleInCatalog: Bool {
+        isVisible ?? true
     }
 
     /// 측정한 EPUB 경로가 현재 책의 경로와 같은지 확인한 뒤 전체 쪽수를 반영한다.
