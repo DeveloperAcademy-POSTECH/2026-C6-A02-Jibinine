@@ -71,24 +71,31 @@ struct RoomListView: View {
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
 
             ScrollView {
-                VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
-                    TabScreenTitle("교환독서")
-                        // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
-                        .padding(.bottom, TabScreenLayout.titleSpacing - RoomListStyle.spacing)
+                VStack(alignment: .leading, spacing: viewModel.visibleCards.isEmpty ? 32 : RoomListStyle.spacing) {
+                    VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
+                        TabScreenTitle("교환독서")
+                            // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
+                            .padding(.bottom, TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
-                    controlsLayout {
-                        statusFilter
-                        searchField
-                    }
+                        controlsLayout {
+                            statusFilter
+                            searchField
+                        }
 
-                    if viewModel.hasSearchText {
-                        Text("검색 결과 \(viewModel.visibleCards.count)개")
-                            .font(Font.Pretendard.caption)
-                            .foregroundStyle(Color.textSecondary)
+                        if viewModel.hasSearchText {
+                            Text("검색 결과 \(viewModel.visibleCards.count)개")
+                                .font(Font.Pretendard.caption)
+                                .foregroundStyle(Color.textSecondary)
+                        }
                     }
 
                     if viewModel.visibleCards.isEmpty {
-                        emptyState
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            emptyState
+                            Spacer(minLength: 0)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
@@ -98,13 +105,15 @@ struct RoomListView: View {
                     }
                 }
                 .tabScreenPadding()
+                // 내용이 짧아도 실제 스크롤 영역을 채워, 헤더 아래 남은 공간에서 중앙에 놓는다.
+                .frame(minHeight: viewModel.visibleCards.isEmpty ? geometry.size.height : nil, alignment: .topLeading)
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                // 목록 끝까지 스크롤했을 때 마지막 카드가 플러스 버튼에 가려지지 않게 한다.
-                Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
-            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // 플러스 버튼 영역을 먼저 제외해야 안쪽 GeometryReader가 실제 남은 높이를 받는다.
+            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
         }
     }
 
@@ -188,50 +197,21 @@ struct RoomListView: View {
         .frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder
     private var emptyState: some View {
-        if viewModel.hasSearchText {
-            emptyStateContent(
-                title: "검색 결과가 없어요.",
-                description: "검색어나 상태 필터를 바꿔 보세요.",
-                icon: "search"
-            )
-        } else if !viewModel.cards.isEmpty, viewModel.selectedFilter != .all {
-            emptyStateContent(
-                title: viewModel.selectedFilter.emptyTitle,
-                description: "다른 상태의 방도 확인해 보세요.",
-                icon: "book"
-            )
-        } else {
-            emptyStateContent(
-                title: "표시할 교환독서 방이 없어요.",
-                description: "새로운 교환독서를 시작해 보세요.",
-                icon: "book"
-            )
-        }
-    }
-
-    private func emptyStateContent(title: String, description: String, icon: String) -> some View {
-        VStack(spacing: 16) {
-            Image(icon)
-                .renderingMode(.template)
+        VStack(spacing: 20) {
+            Image("firepot")
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Color.iconSecondary)
-                .frame(width: 48, height: 48)
-                .accessibilityHidden(true)
-            VStack(spacing: 8) {
-                Text(title)
-                    .font(Font.Pretendard.title)
-                    .foregroundStyle(Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(description)
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textSecondary)
-            }
+                .frame(width: 114.014, height: 100)
+
+            Text(viewModel.hasSearchText ? "검색 결과가 없어요." : viewModel.selectedFilter.emptyTitle)
+                .font(Font.Pretendard.body)
+                .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 20)
         }
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: 240)
+        .frame(maxWidth: .infinity)
     }
 
     private func columns(for contentWidth: CGFloat) -> [GridItem] {
