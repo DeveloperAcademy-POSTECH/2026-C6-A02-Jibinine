@@ -34,6 +34,7 @@ final class RoomCreationViewModel {
     }
 
     private(set) var wishlistBooks: [Book] = []
+    private(set) var allBooks: [Book] = []
     private(set) var searchResults: [Book] = []
     private(set) var selectedBook: Book?
     private(set) var loadState: LoadState = .idle
@@ -104,17 +105,17 @@ final class RoomCreationViewModel {
         roomName = String(name.prefix(Self.maximumRoomNameLength))
     }
 
-    /// 로그인 사용자의 위시리스트 ID를 실제 책 정보로 변환
+    /// 로그인 사용자의 위시리스트와 앱 전체 책 목록을 함께 조회
     func loadIfNeeded() async {
         guard bookSelectionPolicy == .editable else { return }
         guard loadState == .idle else { return }
-        await loadWishlist()
+        await loadBooks()
     }
 
-    /// 위시리스트 조회 실패 이후 재시도
+    /// 위시리스트 또는 전체 책 목록을 불러오지 못했을 때 재시도
     func retryLoading() async {
         guard bookSelectionPolicy == .editable else { return }
-        await loadWishlist()
+        await loadBooks()
     }
 
     /// 화면 이탈 시 예약 검색 해제
@@ -122,17 +123,21 @@ final class RoomCreationViewModel {
         cancelScheduledSearch()
     }
 
-    private func loadWishlist() async {
+    private func loadBooks() async {
         loadState = .loading
 
         do {
-            let user = try await userService.fetchUser(id: userID)
-            let books = try await bookService.fetchBooks(ids: user.wishlistBookIds)
+            async let userRequest = userService.fetchUser(id: userID)
+            async let booksRequest = bookService.fetchBooks()
+            let (user, books) = try await (userRequest, booksRequest)
             let bookByID = Dictionary(uniqueKeysWithValues: books.map { ($0.id, $0) })
+
             wishlistBooks = user.wishlistBookIds.compactMap { bookByID[$0] }
+            allBooks = books
             loadState = .loaded
         } catch {
             wishlistBooks = []
+            allBooks = []
             loadState = .failed
         }
     }

@@ -27,12 +27,14 @@ struct BookcaseView: View {
     private let userID: AppUser.ID
     private let services: AppServices
     private let coverAssetNames: [Book.ID: String]
+    private let isActive: Bool
 
     /// 인증된 사용자와 앱 서비스를 전달받아 실제 책장 ViewModel을 구성
     init(
         userID: AppUser.ID,
         services: AppServices,
-        coverAssetNames: [Book.ID: String] = [:]
+        coverAssetNames: [Book.ID: String] = [:],
+        isActive: Bool = true
     ) {
         self.init(
             viewModel: BookcaseViewModel(
@@ -42,7 +44,8 @@ struct BookcaseView: View {
             ),
             userID: userID,
             services: services,
-            coverAssetNames: coverAssetNames
+            coverAssetNames: coverAssetNames,
+            isActive: isActive
         )
     }
 
@@ -51,11 +54,13 @@ struct BookcaseView: View {
         viewModel: BookcaseViewModel,
         userID: AppUser.ID,
         services: AppServices,
-        coverAssetNames: [Book.ID: String] = [:]
+        coverAssetNames: [Book.ID: String] = [:],
+        isActive: Bool = true
     ) {
         self.userID = userID
         self.services = services
         self.coverAssetNames = coverAssetNames
+        self.isActive = isActive
         _viewModel = State(initialValue: viewModel)
         _selectedBookID = State(initialValue: nil)
     }
@@ -77,8 +82,9 @@ struct BookcaseView: View {
         }
         .analyticsScreen(.bookcase)
         .toolbar(.hidden, for: .navigationBar)
-        .task {
-            await viewModel.loadIfNeeded()
+        .task(id: isActive) {
+            guard isActive else { return }
+            await viewModel.refreshWishlist()
         }
         .background(Color.surfaceCanvas)
         .overlay(alignment: .bottom) {
