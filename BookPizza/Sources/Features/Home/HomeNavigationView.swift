@@ -11,7 +11,6 @@ import SwiftUI
 struct HomeNavigationView: View {
     @State private var viewModel: HomeViewModel
     @State private var path: [Route] = []
-    @State private var navigationSessionID = UUID()
     @State private var showsCreation = false
     @State private var createdRoomIdToOpen: String?
     @State private var refreshRequestID: UUID?
@@ -127,7 +126,6 @@ struct HomeNavigationView: View {
                 }
             }
         }
-        .id(navigationSessionID)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
         .onChange(of: path, initial: true) { oldPath, newPath in
             onNavigationDepthChanged(newPath.count)
@@ -206,8 +204,6 @@ struct HomeNavigationView: View {
         viewModel.removeRoom(id: roomId)
         if path.last == .detail(roomId: roomId) {
             path.removeAll()
-            // 설정 화면의 Bool 목적지도 함께 닫고 홈의 선택 상태는 그대로 유지한다.
-            navigationSessionID = UUID()
         }
     }
 }

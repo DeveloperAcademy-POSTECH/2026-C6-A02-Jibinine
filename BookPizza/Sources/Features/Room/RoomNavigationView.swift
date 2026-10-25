@@ -14,7 +14,6 @@ struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
-    @State private var navigationSessionID = UUID()
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
     /// 방 만들기 전체 화면 표시 여부
@@ -113,7 +112,6 @@ struct RoomNavigationView: View {
                 }
             }
         }
-        .id(navigationSessionID)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
         .onChange(of: path, initial: true) { oldPath, newPath in
             onNavigationDepthChanged(newPath.count)
@@ -254,9 +252,6 @@ struct RoomNavigationView: View {
         // 요청이 끝나기 전에 다른 방으로 이동했을 수 있다. 해당 방을 보고 있을 때만 목록으로 돌아간다.
         if path.last == .detail(roomId: roomId) {
             path.removeAll()
-            // 설정의 Bool 목적지는 path 밖에 있으므로 스택도 새로 만들어 함께 닫는다.
-            // 목록 ViewModel은 유지해 검색어·필터와 다른 방 목록을 보존한다.
-            navigationSessionID = UUID()
         }
     }
 }
