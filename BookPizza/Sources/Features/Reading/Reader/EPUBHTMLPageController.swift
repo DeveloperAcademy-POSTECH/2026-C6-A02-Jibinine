@@ -9,7 +9,17 @@ import WebKit
 
 /// WebKit 레이아웃은 항상 기준 크기. 화면 크기가 바뀔 때 본문을 재배치하지 않고 축소/확대만 함.
 @MainActor
-final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
+final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, ReadingPagePositioning, ReadingPageReadiness {
+    var onPageReadinessChanged: ((Bool) -> Void)?
+    private(set) var isPageReady = false {
+        didSet { onPageReadinessChanged?(isPageReady) }
+    }
+    var pagePlacement: ReadingPagePlacement = .centered {
+        didSet {
+            lastLayoutSize = nil
+            if isViewLoaded { view.setNeedsLayout() }
+        }
+    }
     private let server: EPUBResourceServer
     private let layout: EPUBLayoutProfile
     private let webView: WKWebView
@@ -115,10 +125,11 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         // 입력/포커스 갱신만으로 같은 책의 기준 프레임과 배율을 다시 설정하지 않는다.
         guard size != lastLayoutSize else { return }
         lastLayoutSize = size
-        let scale = min(size.width / layout.width, size.height / layout.height)
+        let pageFrame = pagePlacement.frame(pageSize: layout.pageSize, in: view.bounds)
+        let scale = pageFrame.width / layout.width
         // 본문과 메모를 같은 좌표계에서 한 번에 변환한다.
         pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)
-        pageContainer.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        pageContainer.center = CGPoint(x: pageFrame.midX, y: pageFrame.midY)
         pageContainer.transform = CGAffineTransform(scaleX: scale, y: scale)
         webView.frame = pageContainer.bounds
         annotationOverlay?.frame = pageContainer.bounds
@@ -133,6 +144,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
     func prepare(link: Link, column: Int? = nil) async throws -> Int {
         cancelPreparation()
         loadViewIfNeeded()
+        isPageReady = false
         let url = try server.url(for: link)
         let identifier = UUID()
         requestID = identifier
@@ -176,7 +188,10 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
         continuation = nil
         timeout?.cancel()
         timeout = nil
-        if case .success = result { loadingCover.isHidden = true }
+        if case .success = result {
+            loadingCover.isHidden = true
+            isPageReady = true
+        }
         pending.resume(with: result)
     }
 
@@ -214,6 +229,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate {
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         didPrepareInitialPage = false
+        isPageReady = false
         if continuation != nil { finish(.failure(EPUBReadingError.renderingStopped)) }
         else {
             errorLabel.text = "페이지를 다시 열어 주세요."

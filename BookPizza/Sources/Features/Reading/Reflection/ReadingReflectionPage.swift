@@ -3,7 +3,13 @@ import UIKit
 
 /// 본문과 같은 기준 크기에 소감과 필기를 얹는다. EPUB 원본과 공용 메모 모델은 바꾸지 않는다.
 @MainActor
-final class ReadingReflectionPageController: UIViewController {
+final class ReadingReflectionPageController: UIViewController, ReadingPagePositioning {
+    var pagePlacement: ReadingPagePlacement = .centered {
+        didSet {
+            previousSize = nil
+            if isViewLoaded { view.setNeedsLayout() }
+        }
+    }
     private let layout: EPUBLayoutProfile
     private let pageContainer = UIView()
     private let heading = UIHostingController(rootView: ReadingReflectionHeading())
@@ -41,9 +47,10 @@ final class ReadingReflectionPageController: UIViewController {
         let size = view.bounds.size
         guard size.width > 0, size.height > 0, previousSize != size else { return }
         previousSize = size
-        let scale = min(size.width / layout.width, size.height / layout.height)
+        let pageFrame = pagePlacement.frame(pageSize: layout.pageSize, in: view.bounds)
+        let scale = pageFrame.width / layout.width
         pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)
-        pageContainer.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        pageContainer.center = CGPoint(x: pageFrame.midX, y: pageFrame.midY)
         pageContainer.transform = CGAffineTransform(scaleX: scale, y: scale)
         heading.view.frame = CGRect(x: 28, y: 28, width: layout.width - 56, height: 48)
         annotationOverlay.frame = pageContainer.bounds
