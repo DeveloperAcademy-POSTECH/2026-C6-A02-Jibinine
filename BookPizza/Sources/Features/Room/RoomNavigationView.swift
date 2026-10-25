@@ -28,8 +28,6 @@ struct RoomNavigationView: View {
     @State private var showsLoadError = false
     /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
     @State private var detailRefreshID = UUID()
-    /// 읽기 화면에서 막 돌아온 방 → 완독 여부 확인 (readingCompletion)
-    @State private var completionCheckRoomId: String?
     /// 부모 탭이 다시 그려져도 같은 Service(Mock actor 포함)를 유지
     @State private var services: AppServices
 
@@ -122,21 +120,8 @@ struct RoomNavigationView: View {
             if oldPath.last?.isReading == true, newPath.last?.isReading != true {
                 detailRefreshID = UUID()
                 refreshRequestID = UUID()
-                if case let .reading(roomId, _) = oldPath.last {
-                    completionCheckRoomId = roomId
-                }
             }
         }
-        // 마지막 쪽까지 읽고 돌아왔으면 완독 처리 → 완독 화면(별점·한줄평)
-        .readingCompletion(
-            roomId: $completionCheckRoomId,
-            userID: userId,
-            services: services,
-            onFinished: {
-                detailRefreshID = UUID()
-                refreshRequestID = UUID()
-            }
-        )
         // 방 만들기 → 토핑 선택 → 초대코드. 모달이 닫힌 뒤 방 상세로 이동 (홈과 같은 흐름)
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
             RoomCreationFlowView(

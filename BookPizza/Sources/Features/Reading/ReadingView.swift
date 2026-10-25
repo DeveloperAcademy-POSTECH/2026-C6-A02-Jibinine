@@ -30,6 +30,7 @@ struct ReadingView: View {
     @State private var pageErrorMessage = ""
     @State private var showsPageError = false
     @State private var showsCompletionConfirmation = false
+    @State private var requestsCompletion = false
     @State private var progressViewModel = ReadingProgressViewModel()
     @State private var discussionKeyboardOverlap: CGFloat = 0
     @FocusState private var isPageInputFocused: Bool
@@ -100,6 +101,15 @@ struct ReadingView: View {
 
     var body: some View {
         readerWithLifecycle
+        .background {
+            ReadingCompletionAlertPresenter(isPresented: $showsCompletionConfirmation) {
+                requestsCompletion = true
+            }
+        }
+        .readingCompletion(
+            isRequested: $requestsCompletion, book: book, participant: participant,
+            totalPageCount: pageCount, services: services, onFinished: { dismiss() }
+        )
         // 다른 사람의 글이나 이미지는 편집 상자 대신 읽기 전용 상세 화면으로 연다.
         .sheet(item: Binding(
             get: { annotations.inspectedAnnotation },
@@ -125,14 +135,6 @@ struct ReadingView: View {
             Button("확인", role: .cancel) {}
         } message: {
             Text(pageErrorMessage)
-        }
-        .alert("이 책을 다 읽으셨나요?", isPresented: $showsCompletionConfirmation) {
-            Button("더 작성하기", role: .cancel) {}
-            Button("완독하기") {
-                // 완독 리뷰 연결·완독 상태 저장은 다음 작업에서 연결한다.
-            }
-        } message: {
-            Text("이 책을 완독 처리하고,\n별점과 한줄평을 남기는 화면으로 이동해요.")
         }
         .alert("진도를 저장하지 못했어요", isPresented: Binding(
             get: { progressViewModel.errorMessage != nil },
