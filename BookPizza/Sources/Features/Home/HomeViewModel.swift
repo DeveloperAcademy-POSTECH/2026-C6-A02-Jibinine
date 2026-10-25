@@ -107,9 +107,17 @@ final class HomeViewModel {
         bookIdsByRoom[id]
     }
 
-    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다. 읽음 상태와 실제 조회는 추후 연결한다.
+    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다. 실제 조회는 Service 연동 시 연결한다.
     func updateNotifications(_ notifications: [HomeNotificationDisplayData]) {
         self.notifications = notifications
+    }
+
+    /// 현재 홈에 전달된 전체 방의 알림을 읽음 처리한다. 이후 추가된 알림에는 적용하지 않는다.
+    func markAllNotificationsAsRead() {
+        // TODO: 알림 Service 연동 시 읽음 상태 저장과 저장 실패 처리를 연결한다.
+        for index in notifications.indices where !notifications[index].isRead {
+            notifications[index].isRead = true
+        }
     }
 
     func importNewRooms(using loader: RoomDetailLoader) async throws {
