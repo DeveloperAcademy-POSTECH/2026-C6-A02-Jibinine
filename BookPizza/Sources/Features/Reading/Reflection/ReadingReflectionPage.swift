@@ -1,0 +1,95 @@
+import SwiftUI
+import UIKit
+
+/// 본문과 같은 기준 크기에 소감과 필기를 얹는다. EPUB 원본과 공용 메모 모델은 바꾸지 않는다.
+@MainActor
+final class ReadingReflectionPageController: UIViewController {
+    private let layout: EPUBLayoutProfile
+    private let pageContainer = UIView()
+    private let heading = UIHostingController(rootView: ReadingReflectionHeading())
+    private let annotationOverlay: AnnotationOverlayView
+    private var previousSize: CGSize?
+
+    init(layout: EPUBLayoutProfile, annotations: ReadingAnnotationsViewModel, pageKey: String) {
+        self.layout = layout
+        annotationOverlay = AnnotationOverlayView(model: annotations, pageKey: pageKey)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func loadView() {
+        view = UIView()
+        view.backgroundColor = .white
+        view.clipsToBounds = true
+        pageContainer.backgroundColor = UIColor(Color.surfaceCard)
+        pageContainer.layer.cornerRadius = 16
+        pageContainer.layer.cornerCurve = .continuous
+        pageContainer.clipsToBounds = true
+        view.addSubview(pageContainer)
+
+        addChild(heading)
+        heading.view.backgroundColor = .clear
+        heading.view.isUserInteractionEnabled = false
+        pageContainer.addSubview(heading.view)
+        heading.didMove(toParent: self)
+        pageContainer.addSubview(annotationOverlay)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let size = view.bounds.size
+        guard size.width > 0, size.height > 0, previousSize != size else { return }
+        previousSize = size
+        let scale = min(size.width / layout.width, size.height / layout.height)
+        pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)
+        pageContainer.center = CGPoint(x: size.width / 2, y: size.height / 2)
+        pageContainer.transform = CGAffineTransform(scaleX: scale, y: scale)
+        heading.view.frame = CGRect(x: 28, y: 28, width: layout.width - 56, height: 48)
+        annotationOverlay.frame = pageContainer.bounds
+        annotationOverlay.displayScale = scale
+    }
+}
+
+private struct ReadingReflectionHeading: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image("pen")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .foregroundStyle(Color.iconAccent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("교환독서 소감")
+                    .font(Font.Pretendard.title2)
+                    .tracking(-0.36)
+                    .foregroundStyle(Color.textAccent)
+                Text("함께 읽은 소감을 자유롭게 남겨 주세요.")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textTertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// 소감이 보이는 마지막 펼침에서만 다음 단계를 확인한다. 리뷰 화면 연결은 여기서 하지 않는다.
+struct ReadingReflectionControls<Pages: View>: View {
+    let onNext: () -> Void
+    @ViewBuilder let pages: () -> Pages
+
+    var body: some View {
+        HStack {
+            Color.clear.frame(width: 140, height: 52).accessibilityHidden(true)
+            Spacer(minLength: 0)
+            pages()
+            Spacer(minLength: 0)
+            Button("다음으로", action: onNext)
+                .buttonStyle(.primary)
+                .frame(width: 140)
+        }
+        .padding(.horizontal, 32)
+    }
+}
