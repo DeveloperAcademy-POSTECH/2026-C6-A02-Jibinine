@@ -29,6 +29,7 @@ struct ReadingView: View {
     @State private var pageInput = ""
     @State private var pageErrorMessage = ""
     @State private var showsPageError = false
+    @State private var showsCompletionConfirmation = false
     @State private var progressViewModel = ReadingProgressViewModel()
     @State private var discussionKeyboardOverlap: CGFloat = 0
     @FocusState private var isPageInputFocused: Bool
@@ -124,6 +125,14 @@ struct ReadingView: View {
             Button("확인", role: .cancel) {}
         } message: {
             Text(pageErrorMessage)
+        }
+        .alert("이 책을 다 읽으셨나요?", isPresented: $showsCompletionConfirmation) {
+            Button("더 작성하기", role: .cancel) {}
+            Button("완독하기") {
+                // 완독 리뷰 연결·완독 상태 저장은 다음 작업에서 연결한다.
+            }
+        } message: {
+            Text("이 책을 완독 처리하고,\n별점과 한줄평을 남기는 화면으로 이동해요.")
         }
         .alert("진도를 저장하지 못했어요", isPresented: Binding(
             get: { progressViewModel.errorMessage != nil },
@@ -270,8 +279,20 @@ struct ReadingView: View {
                     }, isEnabled: isPageInputFocused)
 
                 if pageCount > 0 {
-                    pageControls(displaysTwoPages: displaysTwoPages)
+                    if isReflectionVisible(displaysTwoPages: displaysTwoPages) {
+                        ReadingReflectionControls(onNext: {
+                            isPageInputFocused = false
+                            annotations.finishEditing()
+                            annotations.stopAudio()
+                            showsCompletionConfirmation = true
+                        }) {
+                            pageControls(displaysTwoPages: displaysTwoPages)
+                        }
                         .padding(.bottom, 12)
+                    } else {
+                        pageControls(displaysTwoPages: displaysTwoPages)
+                            .padding(.bottom, 12)
+                    }
                 }
             }
             // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
@@ -317,10 +338,8 @@ struct ReadingView: View {
 
     private func discussionPageNumbers(displaysTwoPages: Bool) -> [String: Int] {
         guard let document = epubLoader.document, document.pageCount > 0 else { return [:] }
-        let index = max(displayedPage - 1, 0)
-        let first = displaysTwoPages ? index - index % 2 : index
-        let end = min(first + (displaysTwoPages ? 2 : 1), document.pageCount)
-        return Dictionary(uniqueKeysWithValues: (first..<end).map { (document.annotationPageKey(at: $0), $0 + 1) })
+        let range = document.pageSequence.visibleRange(containing: displayedPage, displaysTwoPages: displaysTwoPages)
+        return Dictionary(uniqueKeysWithValues: range.map { (document.annotationPageKey(at: $0), $0 + 1) })
     }
 
     private func discussionAlignment(displaysTwoPages: Bool) -> Alignment {
@@ -395,11 +414,15 @@ struct ReadingView: View {
     /// 방·책·판본과 현재 보이는 페이지 키를 묶어, 불러올 메모의 범위를 만든다.
     private func annotationScope(displaysTwoPages: Bool) -> AnnotationScope? {
         guard let document = epubLoader.document, document.pageCount > 0 else { return nil }
-        let index = displayedPage - 1
-        let first = displaysTwoPages ? index - index % 2 : index
-        let end = min(first + (displaysTwoPages ? 2 : 1), document.pageCount)
+        let range = document.pageSequence.visibleRange(containing: displayedPage, displaysTwoPages: displaysTwoPages)
         return AnnotationScope(roomId: participant.roomId, bookId: book.id, editionID: document.editionID,
-                               pageKeys: (first..<end).map { document.annotationPageKey(at: $0) })
+                               pageKeys: range.map { document.annotationPageKey(at: $0) })
+    }
+
+    private func isReflectionVisible(displaysTwoPages: Bool) -> Bool {
+        guard let document = epubLoader.document else { return false }
+        return document.pageSequence.visibleRange(containing: displayedPage, displaysTwoPages: displaysTwoPages)
+            .contains(document.pageSequence.reflectionPageIndex)
     }
 
     /// 준비 중 / 준비 완료 / 실패 상태에 따라 본문 영역을 교체한다.

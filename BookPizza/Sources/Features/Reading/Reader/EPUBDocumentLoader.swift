@@ -49,7 +49,8 @@ final class EPUBReadingDocument: Identifiable {
     let server: EPUBResourceServer
     private let fileAccess: EPUBFileAccess
 
-    var pageCount: Int { pages.count }
+    var pageSequence: ReadingPageSequence { ReadingPageSequence(contentPageCount: pages.count) }
+    var pageCount: Int { pageSequence.totalPageCount }
     // 필기는 같은 EPUB 원본/페이지 분할 설정에서만 공유한다.
     var editionID: String { "\(sourceFingerprint):\(layout.identifier)" }
 
@@ -66,11 +67,19 @@ final class EPUBReadingDocument: Identifiable {
 
     /// 단순 쪽수 대신 판본·본문 파일·분할 위치로 메모가 붙을 페이지를 식별한다.
     func annotationPageKey(at index: Int) -> String {
+        if pageSequence.isReflection(at: index) {
+            // EPUB 파일을 수정하지 않고 덧붙인 소감 쪽에도 방·책·판본별로 고유한 필기 키를 부여한다.
+            return AnnotationScope.pageKey(editionID: editionID, href: "bookpizza://completion-reflection-v1", column: 0)
+        }
         let page = pages[index]
         return AnnotationScope.pageKey(editionID: editionID, href: page.href, column: page.columnIndex)
     }
 
     func pageController(at index: Int, annotations: ReadingAnnotationsViewModel) -> UIViewController {
+        if pageSequence.isReflection(at: index) {
+            return ReadingReflectionPageController(layout: layout, annotations: annotations,
+                                                   pageKey: annotationPageKey(at: index))
+        }
         let page = pages[index]
         let link = server.publication.readingOrder[page.spineIndex]
         let controller = EPUBHTMLPageController(
