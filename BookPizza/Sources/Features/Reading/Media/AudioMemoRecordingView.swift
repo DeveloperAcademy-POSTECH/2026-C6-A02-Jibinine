@@ -74,9 +74,11 @@ struct AudioMemoRecordingView: View {
 
 /// 녹음·재생 시간을 '분:초'로 표시하는 공통 변환 함수.
 nonisolated enum AnnotationTime {
-    static func label(_ duration: TimeInterval) -> String {
-        guard duration.isFinite, duration >= 0, duration < Double(Int.max) else { return "0:00" }
+    static func label(_ duration: TimeInterval, padsMinutes: Bool = false) -> String {
+        guard duration.isFinite, duration >= 0, duration < Double(Int.max) else {
+            return padsMinutes ? "00:00" : "0:00"
+        }
         let seconds = Int(duration)
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        return String(format: padsMinutes ? "%02d:%02d" : "%d:%02d", seconds / 60, seconds % 60)
     }
 }

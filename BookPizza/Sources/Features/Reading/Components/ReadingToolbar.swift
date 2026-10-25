@@ -78,10 +78,10 @@ struct ReadingToolbar: ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: Metrics.groupGap) {
                 HStack(spacing: Metrics.buttonGap) {
-                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
                     iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
                     iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
-                               systemImage: true, action: onErase)
+                                action: onErase)
+                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
                     iconButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
                     iconButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
                 }
