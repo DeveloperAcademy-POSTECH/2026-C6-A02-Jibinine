@@ -12,7 +12,7 @@ struct BookcaseStateView: View {
         case searching
         case loadFailed
         case searchFailed
-        case searchEmpty(query: String)
+        case searchEmpty
     }
 
     let state: State
@@ -49,11 +49,23 @@ struct BookcaseStateView: View {
                     description: "잠시 후 다시 검색해 주세요."
                 )
 
-            case let .searchEmpty(query):
-                ContentUnavailableView.search(text: query)
+            case .searchEmpty:
+                VStack(spacing: 12) {
+                    Image("firepot")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 87.709)
+
+                    Text("검색 결과가 없어요.")
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 20)
+                }
+                .multilineTextAlignment(.center)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: Layout.minimumHeight)
+        .frame(maxWidth: .infinity, minHeight: state == .searchEmpty ? nil : Layout.minimumHeight)
     }
 
     /// 완료 시점을 알 수 없는 데이터 작업 표시
@@ -87,7 +99,5 @@ private extension BookcaseStateView {
 }
 
 #Preview("검색 결과 없음") {
-    BookcaseStateView(
-        state: .searchEmpty(query: "검색어")
-    )
+    BookcaseStateView(state: .searchEmpty)
 }

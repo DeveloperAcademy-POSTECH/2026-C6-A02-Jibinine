@@ -66,19 +66,34 @@ struct BookcaseView: View {
     }
 
     var body: some View {
-        ScrollView{
-            VStack(alignment: .leading, spacing : 32) {
-                TabScreenTitle("책장")
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 32) {
+                        TabScreenTitle("책장")
 
-                BookSearchControlsView(
-                    searchText: searchTextBinding,
-                    searchField: searchFieldBinding
-                )
+                        VStack(alignment: .leading, spacing: 16) {
+                            BookSearchControlsView(
+                                searchText: searchTextBinding,
+                                searchField: searchFieldBinding
+                            )
 
-                bookcaseContent
+                            if isShowingEmptySearchResults {
+                                Text("검색결과 0개")
+                                    .font(Font.Pretendard.caption)
+                                    .foregroundStyle(Color.textSecondary)
+                            }
+                        }
+                    }
+
+                    bookcaseContent
+                        .frame(maxHeight: isShowingEmptySearchResults ? .infinity : nil)
+                }
+                .tabScreenPadding()
+                // 검색 결과가 없으면 검색 영역 아래 남은 높이를 채워 안내를 중앙에 놓는다.
+                .frame(minHeight: isShowingEmptySearchResults ? geometry.size.height : nil, alignment: .topLeading)
+                .frame(width: geometry.size.width, alignment: .topLeading)
             }
-            .tabScreenPadding()
-
         }
         .analyticsScreen(.bookcase)
         .toolbar(.hidden, for: .navigationBar)
@@ -177,6 +192,11 @@ private extension BookcaseView {
         viewModel.dismissFeedback(id: feedback.id)
     }
 
+    /// 검색 중이나 실패 상태에는 빈 결과 레이아웃을 적용하지 않는다.
+    var isShowingEmptySearchResults: Bool {
+        viewModel.isSearchResultEmpty && viewModel.searchState == .idle
+    }
+
     /// ViewModel 상태 기반 책장 콘텐츠 분기
     @ViewBuilder
     var bookcaseContent: some View {
@@ -210,9 +230,7 @@ private extension BookcaseView {
 
         case .idle:
             if viewModel.isSearchResultEmpty {
-                BookcaseStateView(
-                    state: .searchEmpty(query: viewModel.searchText)
-                )
+                BookcaseStateView(state: .searchEmpty)
             } else {
                 bookGrid
             }

@@ -23,9 +23,8 @@ nonisolated enum RoomListFilter: String, CaseIterable, Identifiable {
 
     var emptyTitle: String {
         switch self {
-        case .all: "표시할 교환독서 방이 없어요."
-        case .reading: "진행 중인 교환독서 방이 없어요."
-        case .finished: "완독한 교환독서 방이 없어요."
+        case .all, .reading: "진행 중인 교환독서가 없어요."
+        case .finished: "완독한 교환독서가 없어요."
         }
     }
 
