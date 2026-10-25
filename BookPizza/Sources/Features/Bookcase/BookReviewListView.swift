@@ -7,11 +7,13 @@ import SwiftUI
 
 /// 선택한 책에 등록된 리뷰 전체보기
 struct BookReviewListView: View {
+    @Environment(\.dismiss) private var dismiss
+
     let reviewItems: [BookDetailViewModel.ReviewItem]
 
     var body: some View {
         ReviewListLayout(
-            title: "리뷰",
+            title: "리뷰 전체보기",
             items: reviewItems
         ) {
             emptyContent
@@ -22,6 +24,17 @@ struct BookReviewListView: View {
             )
         }
         .analyticsScreen(.reviewList)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .accessibilityLabel("이전 화면으로 돌아가기")
+            }
+        }
     }
 }
 
