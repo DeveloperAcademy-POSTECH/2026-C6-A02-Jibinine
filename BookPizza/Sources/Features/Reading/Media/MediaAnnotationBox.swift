@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 
 /// 페이지 위의 사진 또는 음성 메모 하나. 내 메모만 이동·삭제할 수 있다.
 @MainActor
@@ -6,13 +7,15 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let imageView = UIImageView()
+    private let audioBadge = UIView()
     private let playButton = UIButton(type: .system)
+    private let audioIcon = UIImageView()
     private let timeLabel = UILabel()
     private let header = UILabel()
     private let deleteButton = UIButton(type: .system)
     private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
     private let spinner = UIActivityIndicatorView(style: .medium)
-    private let imagePan = UIPanGestureRecognizer()
+    private let movePan = UIPanGestureRecognizer()
     private var value: Annotation?
     private var initialFrame = CGRect.zero
     private var imagePath: String?
@@ -28,10 +31,13 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         addSubview(imageView)
         AnalyticsTracker.mask(imageView) // 사진 메모는 UT 녹화에서 가림
         playButton.addTarget(self, action: #selector(playAudio), for: .touchUpInside)
-        addSubview(playButton)
-        timeLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-        timeLabel.textAlignment = .right
-        playButton.addSubview(timeLabel)
+        addSubview(audioBadge)
+        audioBadge.addSubview(playButton)
+        audioIcon.contentMode = .scaleAspectFit
+        playButton.addSubview(audioIcon)
+        timeLabel.font = UIFont(name: "Pretendard-Regular", size: 14) ?? .systemFont(ofSize: 14)
+        timeLabel.textAlignment = .left
+        audioBadge.addSubview(timeLabel)
         addSubview(spinner)
         header.text = "⠿"
         header.isUserInteractionEnabled = true
@@ -49,10 +55,10 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         addSubview(resizeHandle)
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.delegate = self
-        imagePan.addTarget(self, action: #selector(drag(_:)))
-        imagePan.delegate = self
-        addGestureRecognizer(imagePan)
-        tap.require(toFail: imagePan)
+        movePan.addTarget(self, action: #selector(drag(_:)))
+        movePan.delegate = self
+        addGestureRecognizer(movePan)
+        tap.require(toFail: movePan)
         addGestureRecognizer(tap)
         addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(longPressed(_:))))
     }
@@ -63,33 +69,43 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     func configure(_ value: Annotation, selected: Bool) {
         self.value = value
         guard let attachment = value.attachment else { return }
-        let color = model.displayColor(for: value).annotationUIColor
+        let participantColor = model.displayColor(for: value)
+        let color = participantColor.annotationUIColor
         let isImage = attachment.kind == .image
         let editable = selected && value.authorId == model.userID
-        imagePan.isEnabled = editable && isImage && !model.usesDrawingCanvas
+        movePan.isEnabled = editable && !model.usesDrawingCanvas
         imageView.isHidden = !isImage
-        playButton.isHidden = isImage
-        header.isHidden = !editable
+        audioBadge.isHidden = isImage
+        header.isHidden = !editable || !isImage
         deleteButton.isHidden = !editable
         resizeHandle.isHidden = !editable || !isImage
         header.textColor = color
         deleteButton.tintColor = color
         resizeHandle.tintColor = color
-        playButton.tintColor = color
-        timeLabel.textColor = color
         layer.borderColor = color.cgColor
-        layer.borderWidth = editable ? 1 : 0
+        layer.borderWidth = editable && isImage ? 1 : 0
         if isImage {
+            deleteButton.setImage(UIImage(systemName: "trash"), for: .normal)
+            deleteButton.backgroundColor = .clear
+            deleteButton.layer.cornerRadius = 0
             accessibilityLabel = "사진 메모"
             loadImage(attachment.storagePath, note: value)
         } else {
-            timeLabel.text = AnnotationTime.label(attachment.duration ?? 0)
+            accessibilityLabel = "음성 메모"
+            audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor
+            timeLabel.textColor = color
+            timeLabel.text = AnnotationTime.label(attachment.duration ?? 0, padsMinutes: true)
             let isPlaying = model.playingAudioID == id
-            playButton.setImage(UIImage(systemName: isPlaying ? "stop.fill" : "mic.fill"), for: .normal)
-            playButton.imageView?.contentMode = .scaleAspectFit
-            playButton.contentHorizontalAlignment = .left
+            let isLoading = model.loadingAudioID == id
+            audioIcon.image = isLoading ? nil : (isPlaying ? UIImage(systemName: "stop.fill")
+                : UIImage(named: "mic")?.withRenderingMode(.alwaysTemplate))
+            audioIcon.tintColor = color
             playButton.accessibilityLabel = isPlaying ? "음성 정지" : "음성 재생"
-            if model.loadingAudioID == id { spinner.startAnimating() }
+            deleteButton.setImage(UIImage(named: "x")?.withRenderingMode(.alwaysTemplate), for: .normal)
+            deleteButton.backgroundColor = UIColor(Color.iconOnAccent)
+            deleteButton.layer.cornerRadius = 14
+            spinner.color = color
+            if isLoading { spinner.startAnimating() }
             else { spinner.stopAnimating() }
         }
         setNeedsLayout()
@@ -97,14 +113,38 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if value?.attachment?.kind == .audio {
+            // Figma의 좌우 12pt 여백, 20pt 아이콘, 8pt 간격을 유지한다.
+            let labelWidth = ceil(timeLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: 36)).width)
+            let width = min(bounds.width, 12 + 20 + 8 + labelWidth + 12)
+            let height = min(bounds.height, 36)
+            audioBadge.frame = CGRect(x: 0, y: (bounds.height - height) / 2, width: width, height: height)
+            audioBadge.layer.cornerRadius = height / 2
+            playButton.frame = CGRect(x: 0, y: 0, width: 36, height: height)
+            audioIcon.frame = CGRect(x: 12, y: (height - 20) / 2, width: 20, height: 20)
+            timeLabel.frame = CGRect(x: 40, y: 0, width: max(width - 52, 0), height: height)
+            spinner.center = convert(CGPoint(x: 22, y: height / 2), from: audioBadge)
+            deleteButton.frame = CGRect(x: audioBadge.frame.maxX - 14, y: audioBadge.frame.minY - 14,
+                                        width: 28, height: 28)
+            return
+        }
         header.frame = CGRect(x: 6, y: 0, width: max(bounds.width - 42, 0), height: 24)
         deleteButton.frame = CGRect(x: max(bounds.width - 36, 0), y: 0, width: 36, height: 28)
         let content = CGRect(x: 4, y: 24, width: max(bounds.width - 8, 0), height: max(bounds.height - 28, 0))
         imageView.frame = content
-        playButton.frame = content
-        timeLabel.frame = CGRect(x: 30, y: 0, width: max(content.width - 34, 0), height: content.height)
         spinner.center = CGPoint(x: bounds.midX, y: bounds.midY)
         resizeHandle.frame = CGRect(x: max(bounds.width - 28, 0), y: max(bounds.height - 28, 0), width: 28, height: 28)
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard value?.attachment?.kind == .audio else { return super.hitTest(point, with: event) }
+        guard !isHidden, alpha > 0, isUserInteractionEnabled else { return nil }
+        // 선택된 메모의 X는 도형 밖으로 조금 나오므로 그 범위까지 터치를 받는다.
+        if !deleteButton.isHidden, deleteButton.frame.contains(point) {
+            return deleteButton.hitTest(convert(point, to: deleteButton), with: event)
+        }
+        guard audioBadge.frame.contains(point) else { return nil }
+        return super.hitTest(point, with: event)
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -114,8 +154,8 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     }
 
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        if gestureRecognizer === imagePan {
-            return value?.attachment?.kind == .image && value?.authorId == model.userID
+        if gestureRecognizer === movePan {
+            return value?.authorId == model.userID
                 && model.selectedID == id && !model.usesDrawingCanvas
         }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
@@ -147,12 +187,30 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func tapped() {
-        if value?.attachment?.kind == .audio { model.toggleAudio(id) }
-        else if value?.authorId == model.userID { model.select(id) }
+        if value?.authorId == model.userID { model.select(id) }
+        else if value?.attachment?.kind == .audio { return }
         else { model.inspect(id) }
     }
     @objc private func playAudio() { model.toggleAudio(id) }
-    @objc private func deleteNote() { model.delete(id) }
+    @objc private func deleteNote() {
+        guard value?.authorId == model.userID else { return }
+        guard value?.attachment?.kind == .audio else { model.delete(id); return }
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let controller = current as? UIViewController {
+                guard controller.presentedViewController == nil, window != nil else { return }
+                let alert = UIAlertController(title: "음성 메모를 삭제하시겠습니까?", message: nil, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "취소", style: .cancel))
+                alert.addAction(UIAlertAction(title: "삭제", style: .destructive) { [weak self] _ in
+                    guard let self else { return }
+                    self.model.delete(self.id)
+                })
+                controller.present(alert, animated: true)
+                return
+            }
+            responder = current.next
+        }
+    }
     @objc private func longPressed(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, value?.authorId == model.userID else { return }
         model.select(id)
