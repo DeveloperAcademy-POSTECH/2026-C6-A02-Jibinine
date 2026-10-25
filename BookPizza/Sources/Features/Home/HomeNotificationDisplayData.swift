@@ -14,4 +14,5 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
     let page: Int
     let authorName: String
     let comment: String
+    var isRead = false
 }

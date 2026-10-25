@@ -11,17 +11,23 @@ import SwiftUI
 struct HomeNotificationsView: View {
     let notifications: [HomeNotificationDisplayData]
     let contentHeight: CGFloat
+    @Binding var isReadMenuPresented: Bool
+    let onMarkAllAsRead: () -> Void
 
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
             if !notifications.isEmpty {
-                // TODO: 전체 읽기 메뉴와 읽음 상태에 따른 불투명도는 디자인 확정 후 연결한다.
-                Image("more")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color.iconPrimary)
-                    .frame(width: 24, height: 24)
+                Button {
+                    isReadMenuPresented.toggle()
+                } label: {
+                    Image("more")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Color.iconPrimary)
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
             }
         }) {
             if notifications.isEmpty {
@@ -34,6 +40,27 @@ struct HomeNotificationsView: View {
                 notificationList
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if isReadMenuPresented, !notifications.isEmpty {
+                Button {
+                    isReadMenuPresented = false
+                    onMarkAllAsRead()
+                } label: {
+                    Text("모두 읽기")
+                        .font(Font.Pretendard.headline)
+                        .foregroundStyle(Color.textPrimary)
+                        .frame(width: 120, height: 52)
+                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 46)
+                .padding(.trailing, 20)
+            }
+        }
+        .onChange(of: notifications.isEmpty) { _, isEmpty in
+            if isEmpty { isReadMenuPresented = false }
+        }
+        .onDisappear { isReadMenuPresented = false }
     }
 
     private var notificationList: some View {
@@ -100,5 +127,7 @@ private struct HomeNotificationRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // 아이콘과 본문만 흐리게 하고, List가 그리는 구분선은 그대로 유지한다.
+        .opacity(data.isRead ? 0.4 : 1)
     }
 }
