@@ -16,8 +16,8 @@ struct EPUBReaderView: UIViewControllerRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
-    func makeUIViewController(context: Context) -> EPUBPageCurlController {
-        let controller = EPUBPageCurlController(
+    func makeUIViewController(context: Context) -> EPUBZoomReaderController {
+        let controller = EPUBZoomReaderController(
             pageCount: document.pageCount, selectedPageIndex: currentPageIndex,
             displaysTwoPages: displaysTwoPages,
             makePage: { [document, annotations] index in
@@ -28,20 +28,22 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         controller.onPageTurn = { [weak coordinator = context.coordinator] index in
             coordinator?.parent.currentPageIndex = index
         }
-        controller.setPagingEnabled(!annotations.blocksPageTurning)
+        controller.setInteraction(pageTurningEnabled: !annotations.blocksPageTurning,
+                                  zoomingEnabled: annotations.tool == .read && !annotations.blocksPageTurning)
         return controller
     }
 
-    func updateUIViewController(_ controller: EPUBPageCurlController, context: Context) {
+    func updateUIViewController(_ controller: EPUBZoomReaderController, context: Context) {
         context.coordinator.parent = self
-        controller.setPagingEnabled(!annotations.blocksPageTurning)
+        controller.setInteraction(pageTurningEnabled: !annotations.blocksPageTurning,
+                                  zoomingEnabled: annotations.tool == .read && !annotations.blocksPageTurning)
         // 도구/메모/툴바만 갱신된 경우에는 같은 페이지를 다시 이동시키지 않는다.
         if context.coordinator.pageRequests.consume(currentPageIndex) {
             controller.showPage(at: currentPageIndex, animated: animatesPageChanges)
         }
     }
 
-    static func dismantleUIViewController(_ controller: EPUBPageCurlController, coordinator: Coordinator) {
+    static func dismantleUIViewController(_ controller: EPUBZoomReaderController, coordinator: Coordinator) {
         controller.stopPaging()
     }
 

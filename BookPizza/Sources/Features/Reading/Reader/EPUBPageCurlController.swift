@@ -88,7 +88,10 @@ final class EPUBPageCurlController: UIPageViewController,
 
     func setPagingEnabled(_ enabled: Bool) {
         pagingEnabled = enabled
-        for gesture in gestureRecognizers where gesture is UIPanGestureRecognizer {
+        for case let gesture as UIPanGestureRecognizer in gestureRecognizers {
+            // 펜·지우개 도구에서도 Pencil 필기는 그대로 두고 한 손가락으로만 종이를 넘긴다.
+            gesture.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            gesture.maximumNumberOfTouches = 1
             if gesture.isEnabled != enabled { gesture.isEnabled = enabled }
         }
     }
@@ -148,7 +151,9 @@ final class EPUBPageCurlController: UIPageViewController,
     private func leaf(at index: Int) -> EPUBCurlLeafController {
         if let cached = pages[index] { return cached }
         let content = index >= 0 && index < logicalPageCount ? makePage(index) : nil
-        let page = EPUBCurlLeafController(logicalIndex: index, content: content)
+        let placement: ReadingPagePlacement = displaysTwoPages
+            ? (index.isMultiple(of: 2) ? .trailing : .leading) : .centered
+        let page = EPUBCurlLeafController(logicalIndex: index, content: content, placement: placement)
         pages[index] = page
         return page
     }
@@ -228,10 +233,13 @@ final class EPUBPageCurlController: UIPageViewController,
 private final class EPUBCurlLeafController: UIViewController {
     let logicalIndex: Int
     private let content: UIViewController?
+    private let placement: ReadingPagePlacement
+    private let spineDivider = UIView()
 
-    init(logicalIndex: Int, content: UIViewController?) {
+    init(logicalIndex: Int, content: UIViewController?, placement: ReadingPagePlacement) {
         self.logicalIndex = logicalIndex
         self.content = content
+        self.placement = placement
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -242,11 +250,27 @@ private final class EPUBCurlLeafController: UIViewController {
     override func loadView() {
         view = UIView()
         view.backgroundColor = .white
+        // 각 종이와 필기 레이어는 이 경계에서 잘려 반대쪽 페이지로 넘어가지 않는다.
+        view.clipsToBounds = true
+        // 고정된 오버레이 대신 종이에 포함시켜, 넘기는 종이와 함께 가려지고 움직이게 한다.
+        spineDivider.backgroundColor = UIColor(named: "color-semantic/border-subtle")
+        spineDivider.isUserInteractionEnabled = false
+        spineDivider.isAccessibilityElement = false
+        spineDivider.isHidden = placement == .centered
+        view.addSubview(spineDivider)
         guard let content else { return }
+        (content as? ReadingPagePositioning)?.pagePlacement = placement
+        if let loadingPage = content as? ReadingPageReadiness {
+            spineDivider.isHidden = placement == .centered || !loadingPage.isPageReady
+            loadingPage.onPageReadinessChanged = { [weak self] ready in
+                guard let self else { return }
+                self.spineDivider.isHidden = self.placement == .centered || !ready
+            }
+        }
 
         addChild(content)
         content.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(content.view)
+        view.insertSubview(content.view, belowSubview: spineDivider)
         NSLayoutConstraint.activate([
             content.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             content.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -255,5 +279,17 @@ private final class EPUBCurlLeafController: UIViewController {
         ])
         content.didMove(toParent: self)
         view.accessibilityLabel = "\(logicalIndex + 1)쪽"
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard placement != .centered else { return }
+        let page = placement.frame(pageSize: EPUBLayoutProfile.shared.pageSize, in: view.bounds)
+        // 양쪽 종이에 선을 절반씩 그려, 펼쳤을 때는 기존 두께의 한 줄로 보인다.
+        let halfWidth = 0.5 / max(traitCollection.displayScale, 1)
+        let height = page.height * 0.8
+        let x = placement == .trailing ? view.bounds.maxX - halfWidth : view.bounds.minX
+        spineDivider.frame = CGRect(x: x, y: page.midY - height / 2,
+                                    width: halfWidth, height: height)
     }
 }

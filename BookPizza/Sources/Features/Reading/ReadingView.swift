@@ -313,7 +313,7 @@ struct ReadingView: View {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion)
                         .id(discussion.id)
                         .frame(width: min(450, max(geometry.size.width - 64, 0)),
-                               height: max(160, min(627, geometry.size.height - discussionKeyboardOverlap - 30)))
+                               height: max(160, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
                         .padding(.horizontal, 32).padding(.top, 18)
                 }
             }

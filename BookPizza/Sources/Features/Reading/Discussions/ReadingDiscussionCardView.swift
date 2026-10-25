@@ -11,35 +11,38 @@ struct ReadingDiscussionCardView: View {
         VStack(spacing: 0) {
             header
             List {
-                Section {
-                    VStack(alignment: .leading, spacing: 16) {
-                        author(discussion.authorId)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(discussion.title).font(Font.Pretendard.title2)
-                            Text(discussion.body).font(Font.Pretendard.body)
-                        }.foregroundStyle(Color.textPrimary).textSelection(.enabled)
-                            .analyticsMask()
-                    }.padding(.bottom, 4)
-                }.listRowSeparator(.hidden).listRowBackground(Color.surfaceCard)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 0, trailing: 20))
+                originalPost
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.surfaceCard)
+                    .listRowInsets(EdgeInsets())
 
-                if !discussion.options.isEmpty { pollSection }
+                Text("댓글 \(model.visibleComments.count)개")
+                    .font(Font.Pretendard.label)
+                    .foregroundStyle(Color.textTertiary)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 8, trailing: 20))
+                    .listRowBackground(Color.surfaceCanvas)
 
                 ForEach(model.visibleComments) { comment in
-                    VStack(alignment: .leading, spacing: 8) {
-                        author(comment.authorId)
+                    VStack(alignment: .leading, spacing: 12) {
+                        author(comment.authorId, isComment: true)
                         Text(comment.text).font(Font.Pretendard.body)
                             .foregroundStyle(Color.textPrimary).textSelection(.enabled)
                             .analyticsMask()
-                    }.padding(.vertical, 4)
-                }.listRowBackground(Color.surfaceCard)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20))
+                    .listRowBackground(Color.surfaceCanvas)
+                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .contentMargins(.all, 0, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 0)
-            .listRowSpacing(8)
+            .listRowSpacing(0)
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.surfaceCard)
+            .background(Color.surfaceCanvas)
             commentComposer
         }
         .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
@@ -70,33 +73,56 @@ struct ReadingDiscussionCardView: View {
         .padding(.horizontal, 10).padding(.top, 10)
     }
 
-    private func author(_ id: String) -> some View {
-        HStack(spacing: 8) {
+    /// 원글은 기존 크기로, 댓글 작성자는 더 작은 캐릭터·닉네임으로 구분한다.
+    private func author(_ id: String, isComment: Bool = false) -> some View {
+        HStack(spacing: isComment ? 5 : 8) {
             if let member = model.members[id] {
                 if let character = RoomCardCharacter(participantColor: member.participant.color) {
-                    Image(character.assetName).resizable().scaledToFit().frame(width: 24, height: 24)
+                    Image(character.assetName).resizable().scaledToFit()
+                        .frame(width: isComment ? 20 : 24, height: isComment ? 20 : 24)
                         .accessibilityHidden(true)
                 }
                 Text(member.user?.nickname ?? "")
-                    .font(Font.Pretendard.body).foregroundStyle(Color.textSecondary)
+                    .font(isComment ? Font.Pretendard.caption : Font.Pretendard.body)
+                    .foregroundStyle(Color.textSecondary)
             }
         }
     }
 
-    private var pollSection: some View {
-        Section {
-            ForEach(discussion.options) { option in
-                pollOption(option)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+    /// 원글과 투표는 같은 배경에 묶고, 그 아래부터 댓글 배경으로 전환한다.
+    private var originalPost: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
+                author(discussion.authorId)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(discussion.title).font(Font.Pretendard.title2)
+                        .tracking(-0.36)
+                    Text(discussion.body).font(Font.Pretendard.body)
+                }
+                .foregroundStyle(Color.textPrimary)
+                .textSelection(.enabled)
+                .analyticsMask()
             }
-        } header: {
+            if !discussion.options.isEmpty { pollSection }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 20)
+    }
+
+    private var pollSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 ReadingDiscussionIcon("vote", size: 18)
                 Text("투표").font(Font.Pretendard.label)
-            }.foregroundStyle(Color.textAccent).textCase(nil)
+            }.foregroundStyle(Color.textAccent)
+            VStack(spacing: 8) {
+                ForEach(discussion.options) { option in
+                    pollOption(option)
+                }
+            }
         }
-        .listRowBackground(Color.surfaceCard)
     }
 
     private func pollOption(_ option: Discussion.PollOption) -> some View {
@@ -107,7 +133,7 @@ struct ReadingDiscussionCardView: View {
         } label: {
             HStack(spacing: 10) {
                 ReadingDiscussionIcon(selected ? "circle-selected" : "circle", size: 24)
-                    .foregroundStyle(Color.iconAccent)
+                    .foregroundStyle(selected ? Color.iconAccent : Color.iconAccentMuted)
                 Text(option.text).font(Font.Pretendard.body)
                     .foregroundStyle(Color.textPrimary).multilineTextAlignment(.leading)
                     .analyticsMask()
@@ -147,7 +173,7 @@ struct ReadingDiscussionCardView: View {
                 .tint(Color.iconAccent).lineLimit(1...3)
                 .padding(.horizontal, 20).padding(.vertical, 16)
                 .frame(minHeight: 52)
-                .background(Color.surfaceCanvas, in: RoundedRectangle(cornerRadius: 16))
+                .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
                 .disabled(model.isSendingComment || model.isDeleting)
                 .analyticsMask()
             Button {
@@ -166,7 +192,7 @@ struct ReadingDiscussionCardView: View {
             .disabled(commentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                       || model.isSendingComment || model.isDeleting || model.members[model.userID] == nil)
             .accessibilityLabel("댓글 보내기")
-        }.padding(20).background(Color.surfaceCard)
+        }.padding(20).background(Color.surfaceCanvas)
     }
 }
 
