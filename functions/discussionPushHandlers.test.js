@@ -163,10 +163,12 @@ test("대화 삭제 시 관련 알림만 삭제하고 늦은 생성 이벤트도
   f.addRecipient("reader", fidA);
   await f.handlers.discussionCreated(f.event());
   f.put("users/reader/notifications/other", { discussionId: "other", roomId: "room" });
+  f.put("users/reader/notifications/comment", { discussionId: "discussion", kind: "commentOnOwnDiscussion", roomId: "room" });
   f.records.delete("discussions/discussion");
   await f.handlers.discussionDeleted(f.event());
   await f.handlers.discussionCreated(f.event());
   assert.equal(f.records.has(inboxPath("reader")), false);
+  assert.equal(f.records.has("users/reader/notifications/comment"), false);
   assert.equal(f.records.has("users/reader/notifications/other"), true);
 });
 

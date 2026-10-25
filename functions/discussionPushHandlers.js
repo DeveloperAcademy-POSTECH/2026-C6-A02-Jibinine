@@ -119,7 +119,10 @@ function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.n
     // 이미 방을 나간 사람의 기록은 participantDeleted가 정리한다.
     for (const member of members.docs) {
       const userId = member.get("userId");
-      if (validId(userId)) await inbox(userId).doc(inboxId(discussionId)).delete();
+      if (!validId(userId)) continue;
+      // 대화 생성 알림뿐 아니라 그 대화에 달린 댓글 알림도 함께 정리한다.
+      const notifications = await inbox(userId).where("discussionId", "==", discussionId).get();
+      for (const notification of notifications.docs) await notification.ref.delete();
     }
   }
 

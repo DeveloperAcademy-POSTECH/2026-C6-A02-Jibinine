@@ -5,6 +5,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const logger = require("firebase-functions/logger");
 const { createPushHandlers } = require("./discussionPushHandlers");
+const { createDiscussionCommentHandler } = require("./discussionCommentNotifications");
 
 const handlers = createPushHandlers({
   db: getFirestore(), auth: getAuth(), messaging: getMessaging(),
@@ -38,4 +39,10 @@ exports.removeDeletedDiscussionNotifications = onDocumentDeleted(
 exports.removeDepartedRoomNotifications = onDocumentDeleted(
   { document: "participants/{participantId}", region: "asia-northeast3", retry: false },
   handlers.participantDeleted
+);
+
+// 댓글에는 푸시를 보내지 않고 기존 홈 알림함에만 기록한다.
+exports.notifyDiscussionCommentCreated = onDocumentCreated(
+  { document: "discussionComments/{commentId}", region: "asia-northeast3", retry: false },
+  createDiscussionCommentHandler({ db: getFirestore() })
 );

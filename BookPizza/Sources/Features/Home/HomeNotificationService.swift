@@ -43,8 +43,9 @@ final class FirestoreHomeNotificationService: HomeNotificationService {
                 do {
                     let values = try snapshot.documents.map { document in
                         let value = try document.data(as: HomeNotification.self)
-                        guard value.id == document.documentID, value.recipientId == userId,
-                              value.kind == "discussionCreated" else { throw HomeNotificationError.unavailable }
+                        guard value.id == document.documentID, value.recipientId == userId else {
+                            throw HomeNotificationError.unavailable
+                        }
                         return value
                     }
                     continuation.yield(values.sorted {

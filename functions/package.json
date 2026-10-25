@@ -7,7 +7,7 @@
     "node": "22"
   },
   "scripts": {
-    "test": "node --test discussionPushHandlers.test.js",
+    "test": "node --test discussionPushHandlers.test.js discussionCommentNotifications.test.js",
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log"
