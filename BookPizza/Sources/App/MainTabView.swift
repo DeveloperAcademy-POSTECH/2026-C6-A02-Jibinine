@@ -28,7 +28,9 @@ struct MainTabView: View {
                         services: session.services
                     )
                 } else {
-                    ProgressView()
+                    NavigationStack {
+                        GuestHomeView(bookService: session.services.book)
+                    }
                 }
             } label: {
                 tabLabel(.home)

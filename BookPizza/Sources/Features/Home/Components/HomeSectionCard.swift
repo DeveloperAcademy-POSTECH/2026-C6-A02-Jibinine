@@ -11,17 +11,23 @@ import SwiftUI
 struct HomeSectionCard<Content: View, Accessory: View>: View {
     let title: String
     let iconName: String
+    let iconColor: Color
+    let titleColor: Color
     private let content: Content
     private let accessory: Accessory
 
     init(
         title: String,
         iconName: String,
+        iconColor: Color = .iconAccent,
+        titleColor: Color = .textAccent,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.iconName = iconName
+        self.iconColor = iconColor
+        self.titleColor = titleColor
         self.content = content()
         self.accessory = accessory()
     }
@@ -33,13 +39,13 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(Color.iconAccent)
+                    .foregroundStyle(iconColor)
                     .frame(width: 24, height: 24)
 
                 Text(title)
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
-                    .foregroundStyle(Color.textAccent)
+                    .foregroundStyle(titleColor)
 
                 Spacer(minLength: 12)
                 accessory
@@ -60,7 +66,20 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
 
 // 제목 옆 메뉴가 없는 섹션은 accessory를 전달하지 않아도 같은 카드 외형을 사용한다.
 extension HomeSectionCard where Accessory == EmptyView {
-    init(title: String, iconName: String, @ViewBuilder content: () -> Content) {
-        self.init(title: title, iconName: iconName, accessory: { EmptyView() }, content: content)
+    init(
+        title: String,
+        iconName: String,
+        iconColor: Color = .iconAccent,
+        titleColor: Color = .textAccent,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            title: title,
+            iconName: iconName,
+            iconColor: iconColor,
+            titleColor: titleColor,
+            accessory: { EmptyView() },
+            content: content
+        )
     }
 }
