@@ -84,7 +84,7 @@ struct MainTabView: View {
                             isActive: selectedTab == .myPage
                         )
                     } else {
-                        ProgressView()
+                        GuestMyPageView()
                     }
                 }
                 .toolbar(myPagePath.isEmpty ? .visible : .hidden, for: .tabBar)
