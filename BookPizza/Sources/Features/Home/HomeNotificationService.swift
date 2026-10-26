@@ -2,10 +2,9 @@ import Foundation
 import FirebaseAuth
 import FirebaseFirestore
 
-nonisolated struct HomeNotificationDestination: Equatable, Sendable {
-    let roomId: String
-    let discussionId: String
-    let page: Int
+nonisolated enum HomeNotificationDestination: Equatable, Sendable {
+    case room(roomId: String)
+    case discussion(roomId: String, discussionId: String, page: Int)
 }
 
 @MainActor
@@ -17,7 +16,14 @@ protocol HomeNotificationService {
 
 nonisolated enum HomeNotificationError: LocalizedError {
     case unavailable
-    var errorDescription: String? { "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요." }
+    case roomUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요."
+        case .roomUnavailable: "삭제된 방이거나 더 이상 참여 중인 방이 아니에요."
+        }
+    }
 }
 
 /// users/{uid}/notifications만 구독한다. 푸시 권한을 꺼도 알림함은 계속 동기화한다.
@@ -79,17 +85,27 @@ final class FirestoreHomeNotificationService: HomeNotificationService {
 
     func destination(userId: String, notification: HomeNotificationDisplayData) async throws -> HomeNotificationDestination {
         try requireUser(userId)
+        let unavailableError: HomeNotificationError = notification.kind == .roomJoined ? .roomUnavailable : .unavailable
+        let member = try await db.collection("participants").document("\(notification.roomId)_\(userId)").getDocument(source: .server)
+        guard member.get("userId") as? String == userId,
+              member.get("roomId") as? String == notification.roomId else { throw unavailableError }
+
+        if notification.kind == .roomJoined {
+            let room = try await db.collection("rooms").document(notification.roomId).getDocument(source: .server)
+            try requireUser(userId)
+            guard room.exists else { throw HomeNotificationError.roomUnavailable }
+            return .room(roomId: notification.roomId)
+        }
+
         guard let discussionId = notification.discussionId, let bookId = notification.bookId else {
             throw HomeNotificationError.unavailable
         }
-        let member = try await db.collection("participants").document("\(notification.roomId)_\(userId)").getDocument(source: .server)
-        guard member.get("userId") as? String == userId,
-              member.get("roomId") as? String == notification.roomId else { throw HomeNotificationError.unavailable }
         let discussion = try await db.collection("discussions").document(discussionId).getDocument(source: .server)
         guard discussion.exists, discussion.get("isDeleting") as? Bool != true,
               discussion.get("roomId") as? String == notification.roomId,
               discussion.get("bookId") as? String == bookId,
               let page = discussion.get("page") as? Int, page > 0 else { throw HomeNotificationError.unavailable }
-        return HomeNotificationDestination(roomId: notification.roomId, discussionId: discussionId, page: page)
+        try requireUser(userId)
+        return .discussion(roomId: notification.roomId, discussionId: discussionId, page: page)
     }
 }

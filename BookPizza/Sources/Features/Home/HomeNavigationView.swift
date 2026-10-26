@@ -95,7 +95,12 @@ struct HomeNavigationView: View {
                 onOpenNotification: { notification in
                     Task {
                         if let target = await viewModel.openNotification(notification) {
-                            openDiscussion(roomId: target.roomId, discussionId: target.discussionId, page: target.page)
+                            switch target {
+                            case let .room(roomId):
+                                path.append(.detail(roomId: roomId))
+                            case let .discussion(roomId, discussionId, page):
+                                openDiscussion(roomId: roomId, discussionId: discussionId, page: page)
+                            }
                         }
                     }
                 }
