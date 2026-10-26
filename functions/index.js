@@ -10,7 +10,7 @@ const { getStorage } = require("firebase-admin/storage");
 
 initializeApp();
 
-// 기존 빈 방 정리는 그대로 두고 대화 생성 알림 함수만 추가한다.
+// 대화·댓글·방 입장 알림 함수를 같은 Firebase 코드베이스에서 제공한다.
 Object.assign(exports, require("./discussionNotifications"));
 
 /**
