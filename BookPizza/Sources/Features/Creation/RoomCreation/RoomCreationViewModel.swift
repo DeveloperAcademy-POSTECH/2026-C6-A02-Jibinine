@@ -37,7 +37,8 @@ final class RoomCreationViewModel {
     private(set) var allBooks: [Book] = []
     private(set) var searchResults: [Book] = []
     private(set) var selectedBook: Book?
-    private(set) var loadState: LoadState = .idle
+    private(set) var wishlistLoadState: LoadState = .idle
+    private(set) var allBooksLoadState: LoadState = .idle
     private(set) var searchState: SearchState = .idle
 
     private(set) var roomName = ""
@@ -108,7 +109,7 @@ final class RoomCreationViewModel {
     /// 로그인 사용자의 위시리스트와 앱 전체 책 목록을 함께 조회
     func loadIfNeeded() async {
         guard bookSelectionPolicy == .editable else { return }
-        guard loadState == .idle else { return }
+        guard wishlistLoadState == .idle, allBooksLoadState == .idle else { return }
         await loadBooks()
     }
 
@@ -124,21 +125,28 @@ final class RoomCreationViewModel {
     }
 
     private func loadBooks() async {
-        loadState = .loading
+        wishlistLoadState = .loading
+        allBooksLoadState = .loading
 
-        do {
-            async let userRequest = userService.fetchUser(id: userID)
-            async let booksRequest = bookService.fetchBooks()
-            let (user, books) = try await (userRequest, booksRequest)
-            let bookByID = Dictionary(uniqueKeysWithValues: books.map { ($0.id, $0) })
+        async let userRequest = try? userService.fetchUser(id: userID)
+        async let booksRequest = try? bookService.fetchBooks()
+        let (user, books) = await (userRequest, booksRequest)
 
-            wishlistBooks = user.wishlistBookIds.compactMap { bookByID[$0] }
+        if let books {
             allBooks = books
-            loadState = .loaded
-        } catch {
-            wishlistBooks = []
+            allBooksLoadState = .loaded
+        } else {
             allBooks = []
-            loadState = .failed
+            allBooksLoadState = .failed
+        }
+
+        if let user, let books {
+            let bookByID = Dictionary(uniqueKeysWithValues: books.map { ($0.id, $0) })
+            wishlistBooks = user.wishlistBookIds.compactMap { bookByID[$0] }
+            wishlistLoadState = .loaded
+        } else {
+            wishlistBooks = []
+            wishlistLoadState = .failed
         }
     }
 
