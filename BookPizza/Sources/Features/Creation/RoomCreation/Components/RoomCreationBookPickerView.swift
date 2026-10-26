@@ -115,7 +115,7 @@ struct RoomCreationBookPickerView: View {
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
 
-            switch viewModel.loadState {
+            switch viewModel.wishlistLoadState {
             case .idle, .loading:
                 ProgressView("위시리스트 불러오는 중")
                     .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
@@ -152,7 +152,7 @@ struct RoomCreationBookPickerView: View {
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
 
-            switch viewModel.loadState {
+            switch viewModel.allBooksLoadState {
             case .idle, .loading:
                 ProgressView("전체 책 불러오는 중")
                     .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
