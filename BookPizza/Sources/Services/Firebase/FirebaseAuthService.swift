@@ -66,6 +66,7 @@ nonisolated struct FirebaseAuthService: AuthService {
     // MARK: - 계정
 
     func signOut() async throws {
+        await DiscussionPushService.shared.unregisterForCurrentAccount()
         try await convertingError {
             try auth.signOut()
         }
@@ -94,6 +95,7 @@ nonisolated struct FirebaseAuthService: AuthService {
     }
 
     func deleteAccount() async throws {
+        await DiscussionPushService.shared.unregisterForCurrentAccount()
         try await convertingError {
             guard let user = auth.currentUser else { throw AuthServiceError.notSignedIn }
             try await user.delete()

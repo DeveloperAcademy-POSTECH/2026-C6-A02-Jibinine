@@ -52,7 +52,10 @@ final class EPUBReadingDocument: Identifiable {
     var pageSequence: ReadingPageSequence { ReadingPageSequence(contentPageCount: pages.count) }
     var pageCount: Int { pageSequence.totalPageCount }
     // 필기는 같은 EPUB 원본/페이지 분할 설정에서만 공유한다.
-    var editionID: String { "\(sourceFingerprint):\(layout.identifier)" }
+    var editionID: String {
+        let layoutID = server.isFixedLayout ? EPUBFixedPageLayout.identifier : layout.identifier
+        return "\(sourceFingerprint):\(layoutID)"
+    }
 
     fileprivate init(sourceURL: URL, fingerprint: String,
                      pages: [EPUBPageLocation], layout: EPUBLayoutProfile,
@@ -139,8 +142,7 @@ final class EPUBDocumentLoader: ObservableObject {
             try Task.checkCancellation()
             guard loadID == identifier else { return }
             guard !publication.isRestricted else { throw EPUBReadingError.protectedBook }
-            guard publication.metadata.layout != .fixed,
-                  publication.metadata.layout != .scrolled,
+            guard publication.metadata.layout != .scrolled,
                   [.auto, .ltr].contains(publication.metadata.readingProgression) else {
                 throw EPUBReadingError.unsupportedLayout
             }
@@ -152,6 +154,23 @@ final class EPUBDocumentLoader: ObservableObject {
 
             let server = try EPUBResourceServer(publication: publication)
             let layout = EPUBLayoutProfile.shared
+            if server.isFixedLayout {
+                // 이미 나뉜 HTML 한 개가 한 쪽이다. 텍스트처럼 다시 단을 측정하지 않는다.
+                // 실제 페이지의 이미지·폰트 준비는 표시할 컨트롤러에서 확인한다.
+                guard readingOrder.count <= Book.maximumEPUBPageCount else {
+                    throw EPUBReadingError.invalidPagination
+                }
+                let pages = readingOrder.enumerated().map { index, link in
+                    EPUBPageLocation(spineIndex: index, columnIndex: 0, href: link.href)
+                }
+                document = EPUBReadingDocument(
+                    sourceURL: url, fingerprint: try Self.fingerprint(url), pages: pages,
+                    layout: layout, server: server, fileAccess: fileAccess
+                )
+                loadedSource = source
+                preparationController = nil
+                return
+            }
             let controller = EPUBHTMLPageController(server: server, layout: layout)
             // SwiftUI에 실제로 붙여 WebKit의 폰트·이미지·레이아웃 준비가 동작하게 함.
             preparationController = controller

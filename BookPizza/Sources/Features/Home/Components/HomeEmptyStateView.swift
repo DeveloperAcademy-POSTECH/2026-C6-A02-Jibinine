@@ -13,6 +13,7 @@ struct HomeEmptyStateView: View {
     let notifications: [HomeNotificationDisplayData]
     @Binding var isReadMenuPresented: Bool
     let onMarkAllAsRead: () -> Void
+    var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
@@ -36,7 +37,8 @@ struct HomeEmptyStateView: View {
                     notifications: notifications,
                     contentHeight: 544,
                     isReadMenuPresented: $isReadMenuPresented,
-                    onMarkAllAsRead: onMarkAllAsRead
+                    onMarkAllAsRead: onMarkAllAsRead,
+                    onOpenNotification: onOpenNotification
                 )
                     .frame(maxWidth: 300)
             }
@@ -54,7 +56,8 @@ struct HomeEmptyStateView: View {
                         notifications: notifications,
                         contentHeight: 220,
                         isReadMenuPresented: $isReadMenuPresented,
-                        onMarkAllAsRead: onMarkAllAsRead
+                        onMarkAllAsRead: onMarkAllAsRead,
+                        onOpenNotification: onOpenNotification
                     )
                 }
             }

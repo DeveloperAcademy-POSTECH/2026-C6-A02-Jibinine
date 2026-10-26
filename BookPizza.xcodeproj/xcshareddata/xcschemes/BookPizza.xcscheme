@@ -17,6 +17,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "0CC05683306A579D00DABEE5"
                BuildableName = "BookPizza.app"
+               BlueprintName = "BookPizza"
                ReferencedContainer = "container:BookPizza.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -46,6 +47,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "0CC05683306A579D00DABEE5"
             BuildableName = "BookPizza.app"
+            BlueprintName = "BookPizza"
             ReferencedContainer = "container:BookPizza.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -62,6 +64,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "0CC05683306A579D00DABEE5"
             BuildableName = "BookPizza.app"
+            BlueprintName = "BookPizza"
             ReferencedContainer = "container:BookPizza.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

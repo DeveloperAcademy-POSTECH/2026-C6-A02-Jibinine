@@ -16,6 +16,7 @@ struct HomeView: View {
     private let onOpenRoom: (String) -> Void
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
+    private let onOpenNotification: (HomeNotificationDisplayData) -> Void
 
     // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
     init(
@@ -24,7 +25,8 @@ struct HomeView: View {
         onReadBook: @escaping (String) -> Void = { _ in },
         onOpenRoom: @escaping (String) -> Void = { _ in },
         onCreateRoom: @escaping () -> Void = {},
-        onJoinWithCode: @escaping () -> Void = {}
+        onJoinWithCode: @escaping () -> Void = {},
+        onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetNameForRoom = coverAssetNameForRoom
@@ -32,6 +34,7 @@ struct HomeView: View {
         self.onOpenRoom = onOpenRoom
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
+        self.onOpenNotification = onOpenNotification
     }
 
     /// Service 연결 전 앱에서는 목업 방을 노출하지 않고 빈 상태로 시작한다.
@@ -64,6 +67,7 @@ struct HomeView: View {
                             notifications: viewModel.notifications,
                             isReadMenuPresented: $isNotificationReadMenuPresented,
                             onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
+                            onOpenNotification: onOpenNotification,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
                         )
@@ -99,7 +103,8 @@ struct HomeView: View {
                 notifications: viewModel.notifications,
                 contentHeight: 413,
                 isReadMenuPresented: $isNotificationReadMenuPresented,
-                onMarkAllAsRead: viewModel.markAllNotificationsAsRead
+                onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
+                onOpenNotification: onOpenNotification
             )
         }
     }
@@ -123,6 +128,7 @@ private struct HomePreview: View {
                 viewModel: viewModel,
                 userId: AppUser.mock.id,
                 services: services,
+                notificationService: { nil },
                 coverAssetNameForRoom: { HomePreviewData.coverAssetName(for: $0) },
                 coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
             )

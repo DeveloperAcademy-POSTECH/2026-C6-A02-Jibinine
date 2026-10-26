@@ -5,7 +5,7 @@
 //  Created by JISEOK SONG on 10/19/26.
 //
 
-/// 홈의 댓글 알림 표시 정보. 공용 알림 저장 모델과 분리한다.
+/// 기존 알림 행의 배치를 바꾸지 않고 종류별 문구와 내용을 전달한다.
 nonisolated struct HomeNotificationDisplayData: Identifiable {
     let id: String
     let roomId: String
@@ -15,4 +15,24 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
     let authorName: String
     let comment: String
     var isRead = false
+    var discussionId: String? = nil
+    var bookId: String? = nil
+    var kind: HomeNotification.Kind = .commentOnOwnDiscussion
+
+    var message: String {
+        switch kind {
+        case .discussionCreated: "님이 대화의 장을 열었어요"
+        case .commentOnOwnDiscussion: "님이 내 대화의 장에 댓글을 달았어요."
+        case .commentOnParticipatedDiscussion: "님이 내가 댓글을 남긴 대화의 장에 댓글을 달았어요."
+        }
+    }
+}
+
+nonisolated extension HomeNotificationDisplayData {
+    init(notification: HomeNotification) {
+        self.init(id: notification.id, roomId: notification.roomId, roomName: notification.roomName,
+                  bookTitle: notification.bookTitle, page: notification.page, authorName: notification.authorName,
+                  comment: notification.preview, isRead: notification.isRead,
+                  discussionId: notification.discussionId, bookId: notification.bookId, kind: notification.kind)
+    }
 }

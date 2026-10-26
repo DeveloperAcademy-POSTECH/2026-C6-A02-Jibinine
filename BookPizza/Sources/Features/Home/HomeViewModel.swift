@@ -16,6 +16,10 @@ final class HomeViewModel {
     private(set) var selectedRoomId: String?
     private(set) var notifications: [HomeNotificationDisplayData]
     private var bookIdsByRoom: [String: String] = [:]
+    var notificationErrorMessage: String?
+    private(set) var isOpeningNotification = false
+    @ObservationIgnored private var notificationService: (any HomeNotificationService)?
+    @ObservationIgnored private var notificationUserId: String?
 
     var completedRooms: [RoomCardDisplayData] {
         rooms.filter { $0.status == .finished }
@@ -107,16 +111,56 @@ final class HomeViewModel {
         bookIdsByRoom[id]
     }
 
-    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다. 실제 조회는 Service 연동 시 연결한다.
+    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다.
     func updateNotifications(_ notifications: [HomeNotificationDisplayData]) {
         self.notifications = notifications
     }
 
     /// 현재 홈에 전달된 전체 방의 알림을 읽음 처리한다. 이후 추가된 알림에는 적용하지 않는다.
     func markAllNotificationsAsRead() {
-        // TODO: 알림 Service 연동 시 읽음 상태 저장과 저장 실패 처리를 연결한다.
-        for index in notifications.indices where !notifications[index].isRead {
-            notifications[index].isRead = true
+        let ids = notifications.filter { !$0.isRead }.map(\.id)
+        guard let service = notificationService, let userId = notificationUserId else {
+            // Service를 연결하지 않는 프리뷰에서는 기존 로컬 읽음 동작을 유지한다.
+            for index in notifications.indices { notifications[index].isRead = true }
+            return
+        }
+        Task {
+            do { try await service.markRead(userId: userId, ids: ids) }
+            catch { notificationErrorMessage = "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }
+        }
+    }
+
+    /// 화면의 task가 취소되면 스트림도 종료되어 Firestore listener가 해제된다.
+    func observeNotifications(userId: String, service: any HomeNotificationService) async {
+        notificationService = service
+        notificationUserId = userId
+        do {
+            for try await values in service.observe(userId: userId) {
+                try Task.checkCancellation()
+                notifications = values.map { HomeNotificationDisplayData(notification: $0) }
+            }
+        } catch {
+            if !Task.isCancelled {
+                notificationErrorMessage = "알림을 불러오지 못했어요. 홈에 다시 들어와 주세요."
+            }
+        }
+    }
+
+    func openNotification(_ notification: HomeNotificationDisplayData) async -> HomeNotificationDestination? {
+        guard !isOpeningNotification, let service = notificationService, let userId = notificationUserId else { return nil }
+        isOpeningNotification = true
+        defer { isOpeningNotification = false }
+        do {
+            let destination = try await service.destination(userId: userId, notification: notification)
+            try await service.markRead(userId: userId, ids: [notification.id])
+            try Task.checkCancellation()
+            return destination
+        } catch {
+            if !Task.isCancelled {
+                notificationErrorMessage = (error as? HomeNotificationError)?.localizedDescription
+                    ?? "알림을 열지 못했어요. 잠시 후 다시 시도해 주세요."
+            }
+            return nil
         }
     }
 
