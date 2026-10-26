@@ -33,7 +33,11 @@ final class BookDetailViewModel {
 
     private(set) var loadState: LoadState = .idle
     private(set) var reviewItems: [ReviewItem] = []
-    private(set) var isWishlisted = false
+
+    /// 인증이 필요한 리뷰 서비스를 사용하지 않는 Guest 상세 여부
+    var isGuest: Bool {
+        reviewService == nil || userService == nil
+    }
 
     /// 전체 리뷰 기준 평균 별점
     var averageRating: Double? {
@@ -52,19 +56,16 @@ final class BookDetailViewModel {
 
     // MARK: - 의존성
 
-    private let userID: AppUser.ID?
     private let reviewService: (any ReviewService)?
     private let userService: (any UserService)?
 
     init(
         book: Book,
-        userID: AppUser.ID,
         reviewService: any ReviewService,
         userService: any UserService,
         completedReadingCount: Int? = nil
     ) {
         self.book = book
-        self.userID = userID
         self.reviewService = reviewService
         self.userService = userService
         self.completedReadingCount = completedReadingCount
@@ -73,7 +74,6 @@ final class BookDetailViewModel {
     /// Guest 상세는 책 정보만 사용하고 인증이 필요한 리뷰·사용자 조회는 수행하지 않습니다.
     init(book: Book, completedReadingCount: Int? = nil) {
         self.book = book
-        userID = nil
         reviewService = nil
         userService = nil
         self.completedReadingCount = completedReadingCount
@@ -92,11 +92,10 @@ final class BookDetailViewModel {
         await load()
     }
 
-    /// 리뷰·작성자·현재 사용자 정보 구성
+    /// 리뷰와 작성자 정보를 구성합니다.
     private func load() async {
-        guard let userID, let reviewService, let userService else {
+        guard let reviewService, let userService else {
             reviewItems = []
-            isWishlisted = false
             loadState = .loaded
             return
         }
@@ -104,9 +103,7 @@ final class BookDetailViewModel {
         loadState = .loading
 
         do {
-            async let reviews = reviewService.fetchReviews(bookId: book.id)
-            async let currentUser = userService.fetchUser(id: userID)
-            let (fetchedReviews, fetchedCurrentUser) = try await (reviews, currentUser)
+            let fetchedReviews = try await reviewService.fetchReviews(bookId: book.id)
 
             let reviewerIDs = Array(Set(fetchedReviews.map(\.userId)))
             let reviewers = try await userService.fetchUsers(ids: reviewerIDs)
@@ -120,11 +117,9 @@ final class BookDetailViewModel {
                     authorNickname: nicknameByUserID[review.userId] ?? "알 수 없음"
                 )
             }
-            isWishlisted = fetchedCurrentUser.wishlistBookIds.contains(book.id)
             loadState = .loaded
         } catch {
             reviewItems = []
-            isWishlisted = false
             loadState = .failed
         }
     }

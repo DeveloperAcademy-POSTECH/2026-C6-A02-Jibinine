@@ -219,7 +219,6 @@ private extension BookDetailPresentationView {
             BookDetailView(
                 viewModel: detailViewModel(for: book),
                 coverAssetName: coverAssetNames[book.id],
-                isGuest: userID == nil,
                 isWishlisted: isWishlisted(book),
                 isWishlistUpdating: isWishlistUpdating(book),
                 onToggleWishlist: {
@@ -255,13 +254,12 @@ private extension BookDetailPresentationView {
 
     /// 인증 여부에 따라 실제 리뷰 서비스 또는 책 정보 전용 Guest ViewModel을 구성합니다.
     func detailViewModel(for book: Book) -> BookDetailViewModel {
-        guard let userID else {
+        guard userID != nil else {
             return BookDetailViewModel(book: book)
         }
 
         return BookDetailViewModel(
             book: book,
-            userID: userID,
             reviewService: services.review,
             userService: services.user,
             completedReadingCount: nil
