@@ -15,6 +15,8 @@ struct MainTabView: View {
     @State private var myPagePath = NavigationPath()
     /// 교환독서 탭 밖에서 열기를 요청한 방
     @State private var requestedRoomID: Room.ID?
+    /// Guest 화면에서 요청한 회원가입 화면의 표시 여부
+    @State private var showsSignUp = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -91,6 +93,26 @@ struct MainTabView: View {
             requestedRoomID = roomID
             selectedTab = .exchange
         })
+        .environment(\.requestAuthentication, RequestAuthenticationAction {
+            showsSignUp = true
+        })
+        .fullScreenCover(isPresented: $showsSignUp) {
+            NavigationStack {
+                SignUpView(
+                    viewModel: SignUpViewModel(authService: session.services.auth)
+                )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            showsSignUp = false
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("회원가입 닫기")
+                    }
+                }
+            }
+        }
     }
 
     /// 탭바에 들어가는 아이콘 (텍스트 없이 아이콘만, VoiceOver는 title로 읽음)
