@@ -66,9 +66,16 @@ struct RoomCreationBookPickerView: View {
     private var wishlistSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             selectedBookRow
-            wishlistPanel
+            if shouldShowWishlistPanel {
+                wishlistPanel
+            }
             allBooksPanel
         }
+    }
+
+    /// 정상 조회된 위시리스트가 비어 있으면 섹션과 해당 여백을 함께 제거
+    private var shouldShowWishlistPanel: Bool {
+        viewModel.wishlistLoadState != .loaded || !viewModel.wishlistBooks.isEmpty
     }
 
     private var selectedBookRow: some View {
@@ -132,12 +139,7 @@ struct RoomCreationBookPickerView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .loaded:
-                if viewModel.wishlistBooks.isEmpty {
-                    ContentUnavailableView("위시리스트가 비어 있어요.", systemImage: "heart")
-                        .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
-                } else {
-                    bookScroller(books: viewModel.wishlistBooks)
-                }
+                bookScroller(books: viewModel.wishlistBooks)
             }
         }
         .padding(Layout.panelPadding)
@@ -295,6 +297,19 @@ private extension RoomCreationBookPickerView {
         userID: AppUser.mock.id,
         services: .mock,
         selectedBook: Book.mock
+    )
+
+    RoomCreationBookPickerView(
+        viewModel: viewModel,
+        coverAssetNames: Book.mockCoverAssetNames
+    )
+        .task { await viewModel.loadIfNeeded() }
+}
+
+#Preview("Empty Wishlist") {
+    @Previewable @State var viewModel = RoomCreationViewModel(
+        userID: AppUser.mocks[1].id,
+        services: .mock
     )
 
     RoomCreationBookPickerView(
