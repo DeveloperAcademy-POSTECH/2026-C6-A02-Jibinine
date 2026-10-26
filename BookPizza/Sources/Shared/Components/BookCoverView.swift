@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// Preview Asset, 원격 이미지, 메타데이터 기반 기본 표지를 같은 규칙으로 표시합니다.
 struct BookCoverView: View {
@@ -136,19 +137,11 @@ private extension BookCoverView {
     /// 다운로드 중에는 기본 표지를 유지하고 진행 상태만 겹쳐 표시합니다.
     @ViewBuilder
     func remoteCover(url: URL) -> some View {
-        AsyncImage(url: url) { phase in
-            switch phase {
-            case .empty:
-                ProgressView()
-                    .tint(generatedPalette.foreground)
-            case .success(let image):
-                coverImage(image)
-            case .failure:
-                assetCover
-            @unknown default:
-                assetCover
-            }
-        }
+        CachedRemoteBookCover(
+            url: url,
+            fallbackAssetName: coverAssetName,
+            progressTint: generatedPalette.foreground
+        )
     }
 
     /// 원격 표지 다운로드 실패 시 Preview Asset을 사용하고, Asset도 없으면 생성 표지를 유지합니다.
@@ -195,6 +188,53 @@ private extension BookCoverView {
         bookID.utf8.reduce(Layout.hashOffsetBasis) { partialResult, byte in
             (partialResult ^ UInt64(byte)) &* Layout.hashPrime
         }
+    }
+}
+
+private struct CachedRemoteBookCover: View {
+    let url: URL
+    let fallbackAssetName: String?
+    let progressTint: Color
+
+    @State private var state = State.loading
+
+    var body: some View {
+        Group {
+            switch state {
+            case .loading:
+                ProgressView()
+                    .tint(progressTint)
+            case .loaded(let image):
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            case .failed:
+                if let fallbackAssetName {
+                    Image(fallbackAssetName)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+        }
+        .task(id: url) {
+            state = .loading
+
+            do {
+                let image = try await BookCoverImageCache.shared.image(for: url)
+                try Task.checkCancellation()
+                state = .loaded(image)
+            } catch is CancellationError {
+                return
+            } catch {
+                state = .failed
+            }
+        }
+    }
+
+    private enum State {
+        case loading
+        case loaded(UIImage)
+        case failed
     }
 }
 
