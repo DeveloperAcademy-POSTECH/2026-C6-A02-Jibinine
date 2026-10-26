@@ -15,8 +15,8 @@ struct MainTabView: View {
     @State private var myPagePath = NavigationPath()
     /// 교환독서 탭 밖에서 열기를 요청한 방
     @State private var requestedRoomID: Room.ID?
-    /// Guest 화면에서 요청한 회원가입 화면의 표시 여부
-    @State private var showsSignUp = false
+    /// Guest 화면에서 요청한 로그인 시작 화면의 표시 여부
+    @State private var showsAuthentication = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -45,7 +45,9 @@ struct MainTabView: View {
                         requestedRoomID: $requestedRoomID
                     )
                 } else {
-                    ProgressView()
+                    NavigationStack {
+                        GuestRoomView()
+                    }
                 }
             } label: {
                 tabLabel(.exchange)
@@ -96,21 +98,21 @@ struct MainTabView: View {
             selectedTab = .exchange
         })
         .environment(\.requestAuthentication, RequestAuthenticationAction {
-            showsSignUp = true
+            showsAuthentication = true
         })
-        .fullScreenCover(isPresented: $showsSignUp) {
+        .fullScreenCover(isPresented: $showsAuthentication) {
             NavigationStack {
-                SignUpView(
-                    viewModel: SignUpViewModel(authService: session.services.auth)
+                LoginView(
+                    viewModel: LoginViewModel(authService: session.services.auth)
                 )
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button {
-                            showsSignUp = false
+                            showsAuthentication = false
                         } label: {
                             Image(systemName: "xmark")
                         }
-                        .accessibilityLabel("회원가입 닫기")
+                        .accessibilityLabel("로그인 닫기")
                     }
                 }
             }

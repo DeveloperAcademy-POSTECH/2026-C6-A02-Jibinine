@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Guest 화면에서 회원가입 화면을 열도록 앱의 상위 화면에 요청하는 동작입니다.
+/// Guest 화면에서 로그인 시작 화면을 열도록 앱의 상위 화면에 요청하는 동작입니다.
 /// MainTabView 밖의 Preview에서는 기본 no-op으로 동작합니다.
 nonisolated struct RequestAuthenticationAction: Sendable {
     private let action: @MainActor @Sendable () -> Void
