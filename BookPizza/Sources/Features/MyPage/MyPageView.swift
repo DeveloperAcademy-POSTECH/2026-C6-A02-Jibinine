@@ -15,14 +15,9 @@ struct MyPageView: View {
         case settings
         case wishlist
         case reviews
-        case termsOfService
-        case privacyPolicy
     }
     
     @Environment(SessionStore.self) private var session
-    @Environment(\.openURL) private var openURL
-    /// 메일 앱을 열 수 없을 때 이메일 주소 안내 알럿
-    @State private var isShowingMailFallback = false
     @Environment(\.selectTab) private var selectTab
     @State private var viewModel: MyPageViewModel
     private let isActive: Bool
@@ -43,7 +38,7 @@ struct MyPageView: View {
                     TabScreenTitle("마이페이지")
                     content
                     Spacer(minLength: 0)
-                    footer
+                    MyPageFooterView()
                 }
                 .tabScreenPadding()
                 // 내용이 짧아도 하단 링크가 화면 맨 아래에 붙도록 최소 높이 = 화면 높이
@@ -65,14 +60,6 @@ struct MyPageView: View {
         }
         .myPageFeedbackToast(viewModel)
         .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
-        .alert("메일 앱을 열 수 없어요", isPresented: $isShowingMailFallback) {
-            Button("이메일 주소 복사") {
-                SupportMail.copyAddress()
-            }
-            Button("확인", role: .cancel) {}
-        } message: {
-            Text("아래 주소로 문의해 주세요.\n\(PolicyInfo.contactEmail)")
-        }
     }
     
     // MARK: - 본문 (로딩 상태별)
@@ -208,26 +195,6 @@ struct MyPageView: View {
         }
     }
     
-    // MARK: - 하단 링크
-    
-    private var footer: some View {
-        HStack(spacing: Layout.footerSpacing) {
-            NavigationLink("이용약관", value: Route.termsOfService)
-            NavigationLink("개인정보 처리방침", value: Route.privacyPolicy)
-            Button("문의하기", action: openSupportMail)
-            Text("App version \(Self.appVersion)")
-        }
-        .buttonStyle(.plain)
-        .font(Font.Pretendard.caption3)
-        .foregroundStyle(Color.textSecondary)
-        .frame(maxWidth: .infinity)
-    }
-    
-    /// Info.plist의 버전 (MARKETING_VERSION)
-    private static var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "-"
-    }
-    
     // MARK: - 화면 이동
     
     @ViewBuilder
@@ -245,23 +212,6 @@ struct MyPageView: View {
             WishlistView(viewModel: viewModel)
         case .reviews:
             MyReviewListView(viewModel: viewModel)
-        case .termsOfService:
-            PolicyDocumentView(title: "이용약관", document: .termsOfService)
-        case .privacyPolicy:
-            PolicyDocumentView(title: "개인정보 처리방침", document: .privacyPolicy)
-        }
-    }
-
-    // MARK: - 문의하기
-
-    /// 팀 이메일로 메일 작성 화면 열기. 메일 앱을 열 수 없으면 주소 안내 알럿
-    private func openSupportMail() {
-        guard let url = SupportMail.makeURL() else {
-            isShowingMailFallback = true
-            return
-        }
-        openURL(url) { accepted in
-            if !accepted { isShowingMailFallback = true }
         }
     }
 }
@@ -280,7 +230,6 @@ private extension MyPageView {
             GridItem(.flexible(), spacing: reviewSpacing, alignment: .top),
             GridItem(.flexible(), spacing: reviewSpacing, alignment: .top)
         ]
-        static let footerSpacing: CGFloat = 20
         static let stateMinimumHeight: CGFloat = 300
     }
 }
