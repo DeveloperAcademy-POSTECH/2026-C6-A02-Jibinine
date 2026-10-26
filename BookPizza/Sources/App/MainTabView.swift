@@ -62,7 +62,10 @@ struct MainTabView: View {
                             isActive: selectedTab == .bookcase
                         )
                     } else {
-                        ProgressView()
+                        BookcaseView(
+                            services: session.services,
+                            isActive: selectedTab == .bookcase
+                        )
                     }
                 }
                 .toolbar(bookcasePath.isEmpty ? .visible : .hidden, for: .tabBar)

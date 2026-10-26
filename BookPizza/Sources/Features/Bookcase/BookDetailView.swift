@@ -10,6 +10,7 @@ struct BookDetailView: View {
     @State private var viewModel: BookDetailViewModel
 
     private let coverAssetName: String?
+    private let isGuest: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
     let onToggleWishlist: () -> Void
@@ -20,6 +21,7 @@ struct BookDetailView: View {
     init(
         viewModel: BookDetailViewModel,
         coverAssetName: String? = nil,
+        isGuest: Bool = false,
         isWishlisted: Bool,
         isWishlistUpdating: Bool,
         onToggleWishlist: @escaping () -> Void,
@@ -28,6 +30,7 @@ struct BookDetailView: View {
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
+        self.isGuest = isGuest
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
         self.onToggleWishlist = onToggleWishlist
@@ -52,16 +55,22 @@ struct BookDetailView: View {
 
                 BookDescriptionView(summary: viewModel.book.summary)
 
-                BookReviewSectionView(
-                    reviewItems: viewModel.reviewItems,
-                    loadState: viewModel.loadState,
-                    onRetry: {
-                        await viewModel.retryLoading()
-                    },
-                    onShowAllReviews: {
-                        onShowAllReviews(viewModel.reviewItems)
+                if isGuest {
+                    GuestBookReviewSectionView {
+                        onShowAllReviews([])
                     }
-                )
+                } else {
+                    BookReviewSectionView(
+                        reviewItems: viewModel.reviewItems,
+                        loadState: viewModel.loadState,
+                        onRetry: {
+                            await viewModel.retryLoading()
+                        },
+                        onShowAllReviews: {
+                            onShowAllReviews(viewModel.reviewItems)
+                        }
+                    )
+                }
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.vertical, Layout.verticalPadding)
@@ -70,6 +79,7 @@ struct BookDetailView: View {
         .navigationTitle("책 상세보기")
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            guard !isGuest else { return }
             await viewModel.loadIfNeeded()
         }
     }

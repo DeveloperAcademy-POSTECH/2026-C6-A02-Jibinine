@@ -52,9 +52,9 @@ final class BookDetailViewModel {
 
     // MARK: - 의존성
 
-    private let userID: AppUser.ID
-    private let reviewService: any ReviewService
-    private let userService: any UserService
+    private let userID: AppUser.ID?
+    private let reviewService: (any ReviewService)?
+    private let userService: (any UserService)?
 
     init(
         book: Book,
@@ -67,6 +67,15 @@ final class BookDetailViewModel {
         self.userID = userID
         self.reviewService = reviewService
         self.userService = userService
+        self.completedReadingCount = completedReadingCount
+    }
+
+    /// Guest 상세는 책 정보만 사용하고 인증이 필요한 리뷰·사용자 조회는 수행하지 않습니다.
+    init(book: Book, completedReadingCount: Int? = nil) {
+        self.book = book
+        userID = nil
+        reviewService = nil
+        userService = nil
         self.completedReadingCount = completedReadingCount
     }
 
@@ -85,6 +94,13 @@ final class BookDetailViewModel {
 
     /// 리뷰·작성자·현재 사용자 정보 구성
     private func load() async {
+        guard let userID, let reviewService, let userService else {
+            reviewItems = []
+            isWishlisted = false
+            loadState = .loaded
+            return
+        }
+
         loadState = .loading
 
         do {

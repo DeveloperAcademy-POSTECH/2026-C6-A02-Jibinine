@@ -12,7 +12,7 @@ private struct AuthenticationRequiredAlertModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.alert(
-            "로그인이 필요한 페이지입니다.",
+            "로그인이 필요한 기능입니다.",
             isPresented: $isPresented
         ) {
             Button("취소", role: .cancel) {}
