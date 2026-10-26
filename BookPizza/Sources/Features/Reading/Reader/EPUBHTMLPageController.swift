@@ -39,6 +39,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     private var initialTaskID = UUID()
     private var didPrepareInitialPage = false
     private var lastLayoutSize: CGSize?
+    private var fixedViewport: CGSize?
 
     init(server: EPUBResourceServer, layout: EPUBLayoutProfile, page: (Link, Int)? = nil,
          annotations: ReadingAnnotationsViewModel? = nil, annotationPageKey: String? = nil) {
@@ -131,7 +132,11 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)
         pageContainer.center = CGPoint(x: pageFrame.midX, y: pageFrame.midY)
         pageContainer.transform = CGAffineTransform(scaleX: scale, y: scale)
-        webView.frame = pageContainer.bounds
+        if let viewport = fixedViewport {
+            positionFixedPage(viewport: viewport)
+        } else {
+            webView.frame = pageContainer.bounds
+        }
         annotationOverlay?.frame = pageContainer.bounds
         annotationOverlay?.displayScale = scale
         loadingCover.frame = view.bounds
@@ -142,6 +147,9 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     /// HTML과 폰트·이미지가 준비될 때까지 기다린다. 반환값은 이 HTML의 분할 페이지 수다.
     /// column이 있으면 해당 쪽을 표시하고, 없으면 전체 쪽수만 측정한다.
     func prepare(link: Link, column: Int? = nil) async throws -> Int {
+        guard !server.isFixedLayout || column == nil || column == 0 else {
+            throw EPUBReadingError.invalidPagination
+        }
         cancelPreparation()
         loadViewIfNeeded()
         isPageReady = false
@@ -152,6 +160,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         errorLabel.isHidden = true
         // WebKit을 숨기지 않고 흰 덮개를 올려 레이아웃 계산은 계속 실행되게 함.
         loadingCover.isHidden = false
+        if server.isFixedLayout {
+            let viewport = try await server.fixedViewport(for: link)
+            try Task.checkCancellation()
+            guard requestID == identifier else { throw CancellationError() }
+            fixedViewport = viewport
+            // 화면 밖에서 미리 준비되는 쪽도 원본 크기로 로딩한다.
+            positionFixedPage(viewport: viewport)
+        }
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
@@ -169,6 +185,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                 self.cancelPreparation()
             }
         }
+    }
+
+    private func positionFixedPage(viewport: CGSize) {
+        let frame = EPUBFixedPageLayout.frame(viewport: viewport, in: layout.pageSize)
+        webView.bounds = CGRect(origin: .zero, size: viewport)
+        webView.center = CGPoint(x: frame.midX, y: frame.midY)
+        webView.transform = CGAffineTransform(scaleX: frame.width / viewport.width,
+                                            y: frame.height / viewport.height)
     }
 
     /// 이전 로딩과 대기 중인 작업을 함께 끝내, 책 변경·페이지 이탈 때 결과가 섞이지 않게 한다.
@@ -198,6 +222,10 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard continuation != nil, navigation === activeNavigation else { return }
         let identifier = requestID
+        if server.isFixedLayout {
+            prepareFixedPage(identifier: identifier)
+            return
+        }
         let script = column.map { layout.pageScript(column: $0) } ?? EPUBLayoutProfile.measureScript
         webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .defaultClient) {
             [weak self] result in
@@ -210,6 +238,30 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                     return
                 }
                 self.finish(.success(number.intValue))
+            case .failure(let error):
+                self.finish(.failure(error))
+            }
+        }
+    }
+
+    private func prepareFixedPage(identifier: UUID) {
+        webView.callAsyncJavaScript(EPUBFixedPageLayout.readinessScript, arguments: [:], in: nil, in: .defaultClient) {
+            [weak self] result in
+            guard let self, self.requestID == identifier, self.continuation != nil else { return }
+            switch result {
+            case .success(let value):
+                guard let dimensions = value as? [String: Any],
+                      let width = dimensions["width"] as? NSNumber,
+                      let height = dimensions["height"] as? NSNumber,
+                      let viewport = EPUBFixedPageLayout.viewport(width: width.doubleValue, height: height.doubleValue) else {
+                    self.finish(.failure(EPUBReadingError.unsupportedLayout))
+                    return
+                }
+                self.fixedViewport = viewport
+                self.lastLayoutSize = nil
+                self.view.setNeedsLayout()
+                self.view.layoutIfNeeded()
+                self.finish(.success(1))
             case .failure(let error):
                 self.finish(.failure(error))
             }

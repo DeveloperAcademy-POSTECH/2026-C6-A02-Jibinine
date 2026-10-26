@@ -15,6 +15,7 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
     private static let root = URL(string: "book-epub://publication/")!
 
     let publication: Publication
+    var isFixedLayout: Bool { publication.metadata.layout == .fixed }
     private var links: [String: Link] = [:]
     private var tasks: [ObjectIdentifier: Task<Void, Never>] = [:]
 
@@ -35,6 +36,16 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
         return url
     }
 
+    func fixedViewport(for link: Link) async throws -> CGSize {
+        guard isFixedLayout, link.mediaType?.isHTML == true,
+              let resource = publication.get(link) else { throw EPUBReadingError.unsupportedResource }
+        let data = try await resource.read().get()
+        guard data.count <= 32 * 1024 * 1024 else { throw EPUBReadingError.resourceTooLarge }
+        guard let html = String(data: data, encoding: .utf8) else { throw EPUBReadingError.unsupportedEncoding }
+        guard let viewport = EPUBFixedPageLayout.viewport(in: html) else { throw EPUBReadingError.unsupportedLayout }
+        return viewport
+    }
+
     private static func resourceURL(for href: String) -> URL? {
         guard let relative = URL(string: href), relative.scheme == nil,
               let url = URL(string: href, relativeTo: root)?.absoluteURL.standardized,
@@ -53,12 +64,15 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.setURLSchemeHandler(self, forURLScheme: Self.scheme)
-        configuration.userContentController.addUserScript(WKUserScript(
-            source: layout.installScript,
-            injectionTime: .atDocumentEnd,
-            forMainFrameOnly: true,
-            in: .defaultClient
-        ))
+        if !isFixedLayout {
+            // 고정형에는 텍스트용 강제 서체·단 나눔·이미지 크기 제한을 적용하지 않는다.
+            configuration.userContentController.addUserScript(WKUserScript(
+                source: layout.installScript,
+                injectionTime: .atDocumentEnd,
+                forMainFrameOnly: true,
+                in: .defaultClient
+            ))
+        }
 
         let webView = WKWebView(frame: CGRect(origin: .zero, size: layout.pageSize),
                                 configuration: configuration)
@@ -67,6 +81,7 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
         webView.scrollView.backgroundColor = .white
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
+        if isFixedLayout { webView.scrollView.contentInsetAdjustmentBehavior = .never }
         webView.isUserInteractionEnabled = false
         webView.allowsBackForwardNavigationGestures = false
         return webView
