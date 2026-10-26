@@ -17,9 +17,10 @@ struct RootView: View {
             case .loading:
                 ProgressView()
             case .signedOut:
-                NavigationStack {
-                    LoginView(viewModel: LoginViewModel(authService: session.services.auth))
-                }
+                // 로그인 전에도 공개 콘텐츠를 둘러볼 수 있도록 메인 탭으로 진입한다.
+                // 로그인 화면은 각 Guest 화면의 로그인 유도 동작에서 별도로 연다.
+                MainTabView()
+                    .id("guest")
             case .needsEmailVerification:
                 NavigationStack {
                     EmailVerificationView(
