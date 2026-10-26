@@ -29,7 +29,6 @@ struct HomeNavigationView: View {
     private let notificationService: (any HomeNotificationService)?
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
-    private let onNavigationDepthChanged: (Int) -> Void
 
     private enum Route: Hashable {
         case detail(roomId: String)
@@ -50,8 +49,7 @@ struct HomeNavigationView: View {
         services: AppServices,
         notificationService: @MainActor () -> (any HomeNotificationService)? = { FirestoreHomeNotificationService() },
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
-        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
-        onNavigationDepthChanged: @escaping (Int) -> Void = { _ in }
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
@@ -60,7 +58,6 @@ struct HomeNavigationView: View {
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.coverAssetNameForBook = coverAssetNameForBook
-        self.onNavigationDepthChanged = onNavigationDepthChanged
     }
 
     private var loader: RoomDetailLoader {
@@ -137,9 +134,9 @@ struct HomeNavigationView: View {
                 }
             }
         }
+        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
         .onChange(of: path, initial: true) { oldPath, newPath in
-            onNavigationDepthChanged(newPath.count)
             if oldPath.last?.isReading == true, newPath.last?.isReading != true {
                 detailRefreshID = UUID()
                 reloadRequestID = UUID()
