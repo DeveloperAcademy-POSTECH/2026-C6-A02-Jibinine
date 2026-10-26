@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 
 /// 주입받은 서비스 결과를 기존 방 상세의 표시 정보로 조합한다.
 /// 홈에서는 Mock으로 사용하고, 실제 서비스 주입은 팀의 Firebase 연결 단계에서 진행한다.
@@ -17,6 +18,12 @@ nonisolated struct RoomDetailLoader: Sendable {
     let reviewService: any ReviewService
 
     func loadDetail(roomId: String) async throws -> RoomDetailDisplayData {
+        // Instruments: 방 하나의 상세 로딩 구간 (방마다 따로 보이도록 id 부여)
+        let signposter = PerformanceSignpost.signposter
+        let signpostID = signposter.makeSignpostID()
+        let signpostState = signposter.beginInterval("loadDetail", id: signpostID, "room \(roomId, privacy: .public)")
+        defer { signposter.endInterval("loadDetail", signpostState) }
+
         let room = try await roomService.fetchRoom(id: roomId)
         guard room.id == roomId else { throw ServiceError.notFound }
 
@@ -114,7 +121,18 @@ nonisolated struct RoomDetailLoader: Sendable {
     /// 내가 참여한 방 전체 (fetchRooms 순서: 시작일 최신순)
     /// 방 하나를 불러오지 못해도(책 문서 없음 등) 나머지 방은 보여준다.
     func loadRooms() async throws -> [RoomDetailDisplayData] {
+        // Instruments: 방 목록 전체 로딩 구간 / DEBUG 콘솔: 걸린 시간
+        let signposter = PerformanceSignpost.signposter
+        let signpostState = signposter.beginInterval("loadRooms")
+        defer { signposter.endInterval("loadRooms", signpostState) }
+        #if DEBUG
+        let startedAt = ContinuousClock.now
+        #endif
+
+        let fetchRoomsState = signposter.beginInterval("fetchRooms")
         let rooms = try await roomService.fetchRooms(userId: userId)
+        signposter.endInterval("fetchRooms", fetchRoomsState)
+
         var details: [RoomDetailDisplayData] = []
         for room in rooms {
             try Task.checkCancellation()
@@ -128,6 +146,9 @@ nonisolated struct RoomDetailLoader: Sendable {
                 #endif
             }
         }
+        #if DEBUG
+        print("[RoomDetailLoader] 방 \(details.count)/\(rooms.count)개 로딩: \(ContinuousClock.now - startedAt)")
+        #endif
         return details
     }
 
