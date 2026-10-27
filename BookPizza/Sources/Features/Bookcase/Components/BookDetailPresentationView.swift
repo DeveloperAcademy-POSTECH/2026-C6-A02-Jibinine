@@ -94,6 +94,7 @@ struct BookDetailPresentationView: View {
             presentationContent(in: proxy.size)
         }
         .analyticsScreen(.bookDetail)
+        .deferRoomJoinPushNavigation()
         .ignoresSafeArea()
         .accessibilityAction(.escape, onDismiss)
     }

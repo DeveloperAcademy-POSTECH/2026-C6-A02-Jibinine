@@ -24,6 +24,7 @@ struct BookReviewListView: View {
             )
         }
         .analyticsScreen(.reviewList)
+        .deferRoomJoinPushNavigation()
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigation) {

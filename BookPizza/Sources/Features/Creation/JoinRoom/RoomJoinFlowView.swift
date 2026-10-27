@@ -42,6 +42,7 @@ struct RoomJoinFlowView: View {
                 onComplete: handleCompletion
             )
         }
+        .deferRoomJoinPushNavigation()
     }
 
     /// 입장 완료 → 상위 화면이 방으로 이동

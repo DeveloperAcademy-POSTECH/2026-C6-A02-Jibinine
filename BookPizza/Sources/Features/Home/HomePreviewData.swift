@@ -36,8 +36,14 @@ enum HomePreviewData {
     static let manyCompletedRooms = makeCompletedRooms(count: 13)
     static let allRooms = rooms + completedRooms
 
-    /// 서로 다른 방의 미읽음·읽음 댓글 알림을 함께 보여주는 Preview 전용 목록.
+    /// 방 입장과 서로 다른 방의 미읽음·읽음 댓글 알림을 함께 보여주는 Preview 전용 목록.
     static let notifications: [HomeNotificationDisplayData] = [
+        .init(
+            id: "home-room-joined", roomId: RoomCardPreviewData.reading.id,
+            roomName: RoomCardPreviewData.reading.name, bookTitle: Book.mock.title, page: nil,
+            authorName: "이브", comment: RoomCardPreviewData.reading.name,
+            bookId: Book.mock.id, kind: .roomJoined
+        ),
         .init(
             id: "home-comment-1", roomId: RoomCardPreviewData.reading.id,
             roomName: RoomCardPreviewData.reading.name, bookTitle: Book.mock.title, page: 102,
