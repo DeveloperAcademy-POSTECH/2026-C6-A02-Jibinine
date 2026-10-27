@@ -15,7 +15,6 @@ struct RoomDiscussionListView: View {
         case loading, loaded, failed
     }
 
-    @Environment(\.dismiss) private var dismiss
     @State private var discussions: [RoomDiscussionDisplayData] = []
     @State private var loadState: LoadState = .loading
     @State private var reloadID = UUID()
@@ -50,27 +49,8 @@ struct RoomDiscussionListView: View {
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(Color.iconPrimary)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .buttonSizing(.flexible)
-                .frame(width: 50, height: 50)
-                // 기본 툴바 여백에 더해 본문의 좌우 32pt 여백과 맞춘다 (방 상세와 같은 위치)
-                .padding(.leading, 16)
-                .accessibilityLabel("방 상세로 돌아가기")
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
         // 화면이 나타날 때마다 실행됨 → 읽기 화면에서 돌아오면 새 대화·댓글 수가 반영됨
         .task(id: reloadID) { await load() }
     }
