@@ -85,32 +85,3 @@ nonisolated enum AnnotationTime {
         return String(format: padsMinutes ? "%02d:%02d" : "%d:%02d", seconds / 60, seconds % 60)
     }
 }
-
-#if DEBUG
-#Preview("음성 메모 · 녹음 시작") {
-    AudioMemoRecordingView(
-        color: Color(ParticipantColor.color1.annotationUIColor),
-        onSave: { _ in true },
-        onCancel: {}
-    )
-    .frame(width: 320, height: 320)
-    .preferredColorScheme(.light)
-}
-
-#Preview("음성 메모 · 팝업 표시") {
-    @Previewable @State var isPresented = true
-
-    Color.surfaceCanvas
-        .overlay {
-            Button("음성 메모 열기") { isPresented = true }
-        }
-        .sheet(isPresented: $isPresented) {
-            AudioMemoRecordingView(
-                color: Color(ParticipantColor.color1.annotationUIColor),
-                onSave: { _ in isPresented = false; return true },
-                onCancel: { isPresented = false }
-            )
-        }
-        .preferredColorScheme(.light)
-}
-#endif
