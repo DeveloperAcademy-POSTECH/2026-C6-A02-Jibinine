@@ -10,7 +10,7 @@ import SwiftUI
 /// 방 목록의 플러스 메뉴. 화면 이동은 선택한 항목의 콜백으로 전달한다.
 struct RoomListAddMenuView: View {
     /// 마지막 카드를 플러스 버튼 위까지 스크롤할 수 있도록 확보할 공간.
-    static let reservedBottomSpace: CGFloat = 60 + 32 + 12
+    static let reservedBottomSpace: CGFloat = 64 + 32 + 12
 
     @Binding var isPresented: Bool
     let onCreateRoom: () -> Void
@@ -61,14 +61,15 @@ struct RoomListAddMenuView: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(Color.iconOnAccent)
-                .frame(width: 32.307693, height: 32.307693)
+                .frame(width: 30, height: 30)
+                .padding(10)
                 .accessibilityHidden(true)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.circle)
         .tint(Color.actionPrimaryBackground)
         .buttonSizing(.flexible)
-        .frame(width: 60, height: 60)
+        .frame(width: 64, height: 64)
         .accessibilityLabel(isPresented ? "방 만들기·참여 메뉴 닫기" : "방 만들기·참여 메뉴 열기")
         .accessibilityValue(isPresented ? "펼쳐짐" : "접힘")
     }
