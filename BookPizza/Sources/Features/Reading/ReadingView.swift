@@ -216,7 +216,6 @@ struct ReadingView: View {
         ReadingToolbar(
             title: book.title,
             totalPageCount: pageCount,
-            availableWidth: windowSize?.width ?? 834,
             isReady: epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
             isTextToolSelected: annotations.tool == .text,
