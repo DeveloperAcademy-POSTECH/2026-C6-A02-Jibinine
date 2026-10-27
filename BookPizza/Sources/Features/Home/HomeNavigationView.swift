@@ -17,8 +17,11 @@ struct HomeNavigationView: View {
     @State private var showsRefreshError = false
     /// 처음 방 목록을 다 불러오기 전에는 빈 상태 대신 로딩을 보여준다
     @State private var hasLoadedRooms = false
-    /// 바뀔 때마다 내 방 전체를 다시 불러옴 (화면이 나타날 때도 한 번 실행)
+    /// 바뀔 때마다 내 방 전체를 다시 불러옴 (처음 한 번 + 진도 변화 등 요청이 있을 때)
     @State private var reloadRequestID = UUID()
+    /// 이미 처리한 요청. 탭을 다시 열어 task가 재실행돼도 같은 요청이면 다시 불러오지 않는다
+    @State private var loadedReloadRequestID: UUID?
+    @State private var importedRefreshRequestID: UUID?
     /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
     @State private var detailRefreshID = UUID()
     @State private var services: AppServices
@@ -169,8 +172,12 @@ struct HomeNavigationView: View {
             }
         )
         .environment(\.services, services)
-        // 탭이 보일 때마다 내 방 전체를 다시 불러온다 (다른 참여자의 진도·방 이름 변경 반영)
-        .task(id: reloadRequestID) { await loadRooms() }
+        // 처음 한 번, 그리고 reloadRequestID가 바뀌었을 때만 내 방 전체를 다시 불러온다
+        // (.task는 탭이 다시 보일 때도 재실행되므로 이미 처리한 요청이면 건너뛴다)
+        .task(id: reloadRequestID) {
+            guard loadedReloadRequestID != reloadRequestID else { return }
+            await loadRooms(requestID: reloadRequestID)
+        }
         .task(id: userId) {
             if let notificationService {
                 await viewModel.observeNotifications(userId: userId, service: notificationService)
@@ -185,9 +192,10 @@ struct HomeNavigationView: View {
             Text(viewModel.notificationErrorMessage ?? "")
         }
         .task(id: refreshRequestID) {
-            guard refreshRequestID != nil else { return }
+            guard let requestID = refreshRequestID, importedRefreshRequestID != requestID else { return }
             do {
                 try await viewModel.importNewRooms(using: loader)
+                importedRefreshRequestID = requestID
             } catch {
                 if !Task.isCancelled { showsRefreshError = true }
             }
@@ -205,13 +213,16 @@ struct HomeNavigationView: View {
         path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
     }
 
-    private func loadRooms() async {
+    private func loadRooms(requestID: UUID) async {
         do {
             try await viewModel.reloadRooms(using: loader)
+            loadedReloadRequestID = requestID
         } catch is CancellationError {
+            // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다
             return
         } catch {
-            if !Task.isCancelled { showsRefreshError = true }
+            if Task.isCancelled { return }
+            showsRefreshError = true
         }
         hasLoadedRooms = true
     }
