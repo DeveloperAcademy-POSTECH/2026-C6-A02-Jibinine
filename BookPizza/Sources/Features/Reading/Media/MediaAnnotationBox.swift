@@ -7,25 +7,30 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let imageView = UIImageView()
+    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private let audioBadge = UIView()
     private let playButton = UIButton(type: .system)
     private let audioIcon = UIImageView()
     private let timeLabel = UILabel()
-    private let header = UILabel()
     private let deleteButton = UIButton(type: .system)
-    private let resizeHandle = UIImageView(image: UIImage(systemName: "arrow.down.right"))
+    private let resizeHandle = UIImageView()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let movePan = UIPanGestureRecognizer()
     private var value: Annotation?
     private var initialFrame = CGRect.zero
     private var imagePath: String?
     private var imageTask: Task<Void, Never>?
+    private static let imageDeleteIcon = icon(named: "x")
 
     init(model: ReadingAnnotationsViewModel, id: String) {
         self.model = model
         self.id = id
         super.init(frame: .zero)
         layer.cornerRadius = 6
+        blurView.isUserInteractionEnabled = false
+        blurView.clipsToBounds = true
+        blurView.isHidden = true
+        addSubview(blurView)
         imageView.contentMode = .scaleAspectFit
         imageView.clipsToBounds = true
         addSubview(imageView)
@@ -39,16 +44,13 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         timeLabel.textAlignment = .left
         audioBadge.addSubview(timeLabel)
         addSubview(spinner)
-        header.text = "⠿"
-        header.isUserInteractionEnabled = true
-        header.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:))))
-        header.accessibilityLabel = "메모 이동 핸들"
-        addSubview(header)
-        deleteButton.setImage(UIImage(systemName: "trash"), for: .normal)
         deleteButton.addTarget(self, action: #selector(deleteNote), for: .touchUpInside)
         deleteButton.accessibilityLabel = "내 메모 삭제"
         addSubview(deleteButton)
+        resizeHandle.image = Self.icon(named: "arrow-right-down")
         resizeHandle.contentMode = .center
+        resizeHandle.layer.cornerRadius = 12
+        resizeHandle.layer.borderWidth = 1
         resizeHandle.isUserInteractionEnabled = true
         resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
         resizeHandle.accessibilityLabel = "사진 크기 조절 핸들"
@@ -65,6 +67,13 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private static func icon(named name: String) -> UIImage? {
+        guard let image = UIImage(named: name) else { return nil }
+        return UIGraphicsImageRenderer(size: CGSize(width: 18, height: 18)).image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: 18, height: 18))
+        }.withRenderingMode(.alwaysTemplate)
+    }
+
     /// 메모 종류에 따라 사진 또는 재생 버튼을 표시하고, 선택한 내 메모에 편집 핸들을 붙인다.
     func configure(_ value: Annotation, selected: Bool) {
         self.value = value
@@ -76,22 +85,30 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         movePan.isEnabled = editable && !model.usesDrawingCanvas
         imageView.isHidden = !isImage
         audioBadge.isHidden = isImage
-        header.isHidden = !editable || !isImage
         deleteButton.isHidden = !editable
         resizeHandle.isHidden = !editable || !isImage
-        header.textColor = color
         deleteButton.tintColor = color
-        resizeHandle.tintColor = color
-        layer.borderColor = color.cgColor
-        layer.borderWidth = editable && isImage ? 1 : 0
+        layer.cornerRadius = isImage ? 20 : 6
+        // 테두리를 배경에 그려 모서리의 원형 버튼 위로 선이 올라오지 않게 한다.
+        blurView.layer.borderColor = color.cgColor
+        blurView.layer.borderWidth = 1
+        blurView.isHidden = !editable || !isImage
+        deleteButton.layer.borderWidth = isImage ? 1 : 0
         if isImage {
-            deleteButton.setImage(UIImage(systemName: "trash"), for: .normal)
-            deleteButton.backgroundColor = .clear
-            deleteButton.layer.cornerRadius = 0
+            deleteButton.setImage(Self.imageDeleteIcon, for: .normal)
+            deleteButton.backgroundColor = color
+            deleteButton.layer.cornerRadius = 12
+            deleteButton.layer.borderColor = color.cgColor
+            deleteButton.tintColor = UIColor(Color.iconOnAccent)
+            resizeHandle.backgroundColor = color
+            resizeHandle.layer.borderColor = color.cgColor
+            resizeHandle.tintColor = UIColor(Color.iconOnAccent)
             accessibilityLabel = "사진 메모"
+            accessibilityHint = "탭하여 선택하고, 드래그하여 메모를 이동할 수 있어요."
             loadImage(attachment.storagePath, note: value)
         } else {
             accessibilityLabel = "음성 메모"
+            accessibilityHint = nil
             audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor
             timeLabel.textColor = color
             timeLabel.text = AnnotationTime.label(attachment.duration ?? 0, padsMinutes: true)
@@ -128,28 +145,32 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                                         width: 28, height: 28)
             return
         }
-        header.frame = CGRect(x: 6, y: 0, width: max(bounds.width - 42, 0), height: 24)
-        deleteButton.frame = CGRect(x: max(bounds.width - 36, 0), y: 0, width: 36, height: 28)
-        let content = CGRect(x: 4, y: 24, width: max(bounds.width - 8, 0), height: max(bounds.height - 28, 0))
-        imageView.frame = content
+        blurView.frame = bounds
+        blurView.layer.cornerRadius = layer.cornerRadius
+        blurView.layer.cornerCurve = layer.cornerCurve
+        imageView.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
         spinner.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        resizeHandle.frame = CGRect(x: max(bounds.width - 28, 0), y: max(bounds.height - 28, 0), width: 28, height: 28)
+        let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
+        deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
+                                    y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
+        resizeHandle.frame = CGRect(x: min(bounds.width - 12, canvas.maxX - frame.minX - 24),
+                                    y: min(bounds.height - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard value?.attachment?.kind == .audio else { return super.hitTest(point, with: event) }
         guard !isHidden, alpha > 0, isUserInteractionEnabled else { return nil }
-        // 선택된 메모의 X는 도형 밖으로 조금 나오므로 그 범위까지 터치를 받는다.
-        if !deleteButton.isHidden, deleteButton.frame.contains(point) {
-            return deleteButton.hitTest(convert(point, to: deleteButton), with: event)
+        // 모서리 밖으로 나온 원형 삭제·크기 조절 컨트롤까지 터치를 받는다.
+        for control in [deleteButton as UIView, resizeHandle] where !control.isHidden {
+            if let hit = control.hitTest(convert(point, to: control), with: event) { return hit }
         }
-        guard audioBadge.frame.contains(point) else { return nil }
+        if value?.attachment?.kind == .audio, !audioBadge.frame.contains(point) { return nil }
+        if value?.attachment?.kind == .image, !blurView.frame.contains(point) { return nil }
         return super.hitTest(point, with: event)
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard !(touch.view is UIControl), touch.view?.isDescendant(of: playButton) != true,
-              touch.view !== header, touch.view !== resizeHandle else { return false }
+              touch.view !== resizeHandle else { return false }
         return true
     }
 
@@ -177,6 +198,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                 guard let self, self.imagePath == path, !Task.isCancelled else { return }
                 self.imageView.image = UIImage(cgImage: thumbnail)
                 self.spinner.stopAnimating()
+                self.setNeedsLayout()
             } catch {
                 guard let self, self.imagePath == path, !Task.isCancelled else { return }
                 self.imageView.image = UIImage(systemName: "photo.badge.exclamationmark")
