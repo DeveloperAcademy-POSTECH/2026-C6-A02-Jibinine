@@ -52,6 +52,7 @@ struct RoomCreationFlowView: View {
                 destination(for: route)
             }
         }
+        .deferRoomJoinPushNavigation()
     }
 }
 

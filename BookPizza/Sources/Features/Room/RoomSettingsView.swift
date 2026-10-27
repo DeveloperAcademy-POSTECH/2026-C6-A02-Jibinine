@@ -50,6 +50,7 @@ struct RoomSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .analyticsScreen(.roomSettings)
+        .deferRoomJoinPushNavigation()
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {

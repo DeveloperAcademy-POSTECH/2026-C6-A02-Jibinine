@@ -28,7 +28,7 @@ nonisolated enum HomeNotificationError: LocalizedError {
 
 /// users/{uid}/notifications만 구독한다. 푸시 권한을 꺼도 알림함은 계속 동기화한다.
 @MainActor
-final class FirestoreHomeNotificationService: HomeNotificationService {
+final class FirestoreHomeNotificationService: HomeNotificationService, RoomJoinPushDestinationResolving {
     private let db = Firestore.firestore()
 
     private func collection(_ userId: String) -> CollectionReference {
@@ -81,6 +81,25 @@ final class FirestoreHomeNotificationService: HomeNotificationService {
                 return nil
             }
         }
+    }
+
+    /// 푸시의 방 ID만 믿고 이동하지 않고, 현재 계정의 서버 알림과 참여 여부를 확인한다.
+    func roomID(for request: RoomJoinPushRequest) async throws -> String {
+        let userId = request.recipientId
+        try requireUser(userId)
+        let snapshot = try await collection(userId).document(request.notificationId).getDocument(source: .server)
+        guard snapshot.exists else { throw HomeNotificationError.roomUnavailable }
+        let notification = try snapshot.data(as: HomeNotification.self)
+        guard notification.id == request.notificationId, notification.recipientId == userId,
+              notification.kind == .roomJoined, notification.roomId == request.roomId else {
+            throw HomeNotificationError.roomUnavailable
+        }
+        let target = try await destination(userId: userId, notification: HomeNotificationDisplayData(notification: notification))
+        guard case .room(let roomId) = target else { throw HomeNotificationError.roomUnavailable }
+        try Task.checkCancellation()
+        try await markRead(userId: userId, ids: [notification.id])
+        try requireUser(userId)
+        return roomId
     }
 
     func destination(userId: String, notification: HomeNotificationDisplayData) async throws -> HomeNotificationDestination {
