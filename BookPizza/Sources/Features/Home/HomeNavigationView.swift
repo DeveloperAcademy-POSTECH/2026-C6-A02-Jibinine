@@ -95,7 +95,7 @@ struct HomeNavigationView: View {
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
-                onOpenNotification: { notification in
+                onRefresh: refreshRooms, onOpenNotification: { notification in
                     Task {
                         if let target = await viewModel.openNotification(notification) {
                             switch target {
@@ -219,12 +219,21 @@ struct HomeNavigationView: View {
             loadedReloadRequestID = requestID
         } catch is CancellationError {
             // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다
+            #if DEBUG
+            print("[Home] 방 목록 로딩 취소됨")
+            #endif
             return
         } catch {
             if Task.isCancelled { return }
             showsRefreshError = true
         }
         hasLoadedRooms = true
+    }
+
+    /// 당겨서 새로고침: 끝날 때까지 기다려야 스피너가 로딩이 끝난 뒤 사라진다.
+    /// reloadRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
+    private func refreshRooms() async {
+        await loadRooms(requestID: reloadRequestID)
     }
 
     private func finishCreationPresentation() {

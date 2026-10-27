@@ -87,7 +87,8 @@ struct RoomNavigationView: View {
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onReadBook: openReading,
                 onCreateRoom: { showsCreation = true },
-                onJoinWithCode: { showsJoinWithCode = true }
+                onJoinWithCode: { showsJoinWithCode = true },
+                onRefresh: refreshRooms
             )
             .overlay {
                 if loadsFromService && !hasLoadedRooms {
@@ -227,12 +228,21 @@ struct RoomNavigationView: View {
             loadedRequestID = requestID // 성공했을 때만 처리 완료로 기록
         } catch is CancellationError {
             // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다
+            #if DEBUG
+            print("[Room] 방 목록 로딩 취소됨")
+            #endif
             return
         } catch {
             if Task.isCancelled { return }
             showsLoadError = true
         }
         hasLoadedRooms = true
+    }
+
+    /// 당겨서 새로고침: 끝날 때까지 기다려야 스피너가 로딩이 끝난 뒤 사라진다.
+    /// refreshRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
+    private func refreshRooms() async {
+        await loadRooms(requestID: refreshRequestID)
     }
 
     private func finishCreationPresentation() {
