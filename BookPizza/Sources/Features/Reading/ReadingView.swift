@@ -316,8 +316,8 @@ struct ReadingView: View {
                 if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion)
                         .id(discussion.id)
-                        .frame(width: min(450, max(geometry.size.width - 64, 0)),
-                               height: max(160, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
+                        .frame(width: min(675, max(geometry.size.width - 64, 0)),
+                               height: max(160, min(1042.5, geometry.size.height - discussionKeyboardOverlap - 30)))
                         .padding(.horizontal, 32).padding(.top, 18)
                 }
             }
