@@ -20,6 +20,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private var initialFrame = CGRect.zero
     private var imagePath: String?
     private var imageTask: Task<Void, Never>?
+    private(set) var isResizing = false
     private static let imageDeleteIcon = icon(named: "x")
 
     init(model: ReadingAnnotationsViewModel, id: String) {
@@ -52,7 +53,9 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         resizeHandle.layer.cornerRadius = 12
         resizeHandle.layer.borderWidth = 1
         resizeHandle.isUserInteractionEnabled = true
-        resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
+        let resizePan = UIPanGestureRecognizer(target: self, action: #selector(resize(_:)))
+        resizePan.maximumNumberOfTouches = 1
+        resizeHandle.addGestureRecognizer(resizePan)
         resizeHandle.accessibilityLabel = "사진 크기 조절 핸들"
         addSubview(resizeHandle)
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
@@ -62,7 +65,9 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         addGestureRecognizer(movePan)
         tap.require(toFail: movePan)
         addGestureRecognizer(tap)
-        addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(longPressed(_:))))
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(longPressed(_:)))
+        longPress.delegate = self
+        addGestureRecognizer(longPress)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -145,16 +150,23 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                                         width: 28, height: 28)
             return
         }
-        blurView.frame = bounds
+        // 이미지 비율에 맞춘 실제 표시 영역에 테두리와 핸들을 붙인다.
+        var imageSize = CGSize(width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
+        if let image = imageView.image, image.size.width > 0, image.size.height > 0 {
+            let scale = min(imageSize.width / image.size.width, imageSize.height / image.size.height)
+            imageSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        }
+        imageView.frame = CGRect(origin: CGPoint(x: 12, y: 12), size: imageSize)
+        let imageBounds = CGRect(x: 0, y: 0, width: imageSize.width + 24, height: imageSize.height + 24)
+        blurView.frame = imageBounds
         blurView.layer.cornerRadius = layer.cornerRadius
         blurView.layer.cornerCurve = layer.cornerCurve
-        imageView.frame = CGRect(x: 12, y: 12, width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
-        spinner.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        spinner.center = CGPoint(x: imageBounds.midX, y: imageBounds.midY)
         let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
         deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
                                     y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
-        resizeHandle.frame = CGRect(x: min(bounds.width - 12, canvas.maxX - frame.minX - 24),
-                                    y: min(bounds.height - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
+        resizeHandle.frame = CGRect(x: min(imageBounds.maxX - 12, canvas.maxX - frame.minX - 24),
+                                    y: min(imageBounds.maxY - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -162,6 +174,10 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         // 모서리 밖으로 나온 원형 삭제·크기 조절 컨트롤까지 터치를 받는다.
         for control in [deleteButton as UIView, resizeHandle] where !control.isHidden {
             if let hit = control.hitTest(convert(point, to: control), with: event) { return hit }
+        }
+        // 보이는 버튼은 24pt로 유지하면서 크기 조절 터치 영역은 44pt로 확보한다.
+        if !resizeHandle.isHidden, resizeHandle.frame.insetBy(dx: -10, dy: -10).contains(point) {
+            return resizeHandle
         }
         if value?.attachment?.kind == .audio, !audioBadge.frame.contains(point) { return nil }
         if value?.attachment?.kind == .image, !blurView.frame.contains(point) { return nil }
@@ -237,18 +253,62 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         guard gesture.state == .began, value?.authorId == model.userID else { return }
         model.select(id)
     }
-    @objc private func drag(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: false) }
-    @objc private func resize(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: true) }
+    @objc private func resize(_ gesture: UIPanGestureRecognizer) {
+        guard value?.authorId == model.userID, model.selectedID == id,
+              let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0,
+              imageView.image != nil else {
+            isResizing = false
+            return
+        }
+        if gesture.state == .began { isResizing = true }
+        guard isResizing else { return }
+        layoutIfNeeded()
+        let visibleFrame = CGRect(origin: frame.origin, size: blurView.bounds.size)
+        let rect = Self.resizedImageFrame(visibleFrame, by: gesture.translation(in: canvas), in: canvas.bounds)
+        // 모델의 페이지 전체 재렌더링을 거치지 않고 손가락 움직임을 즉시 반영한다.
+        UIView.performWithoutAnimation {
+            frame = rect
+            setNeedsLayout()
+            layoutIfNeeded()
+        }
+        // 제한에 닿은 뒤 반대로 움직이면 누적된 드래그 거리 없이 바로 반응한다.
+        gesture.setTranslation(.zero, in: canvas)
+        if [.ended, .cancelled, .failed].contains(gesture.state) {
+            isResizing = false
+            model.updateFrame(id: id, x: rect.minX / canvas.bounds.width, y: rect.minY / canvas.bounds.height,
+                              width: rect.width / canvas.bounds.width, height: rect.height / canvas.bounds.height,
+                              persist: true)
+        }
+    }
+
+    private static func resizedImageFrame(_ visibleFrame: CGRect, by delta: CGPoint, in canvas: CGRect) -> CGRect {
+        let content = CGSize(width: visibleFrame.width - 24, height: visibleFrame.height - 24)
+        guard content.width > 0, content.height > 0 else { return visibleFrame }
+        let proposedScale = 1 + (delta.x * content.width + delta.y * content.height)
+            / (content.width * content.width + content.height * content.height)
+        let minimumWidth = canvas.width * 0.2
+        let minimumHeight = canvas.height * 0.075
+        // 저장 영역의 최소 폭·높이는 따로 확보해 이미지 자체가 갑자기 커지지 않게 한다.
+        let minimumScale = min(max(minimumWidth - 24, 1) / content.width,
+                               max(minimumHeight - 24, 1) / content.height)
+        let maximumScale = min((canvas.maxX - visibleFrame.minX - 24) / content.width,
+                               (canvas.maxY - visibleFrame.minY - 24) / content.height)
+        let scale = min(max(proposedScale, minimumScale), maximumScale)
+        guard scale > 0 else { return visibleFrame }
+        return CGRect(origin: visibleFrame.origin,
+                      size: CGSize(width: max(content.width * scale + 24, minimumWidth),
+                                   height: max(content.height * scale + 24, minimumHeight)))
+    }
 
     /// 화면 좌표를 0~1 비율로 바꿔 전달하므로, 화면 방향이 달라져도 같은 곳에 표시된다.
-    private func transformBox(_ gesture: UIPanGestureRecognizer, resizing: Bool) {
+    @objc private func drag(_ gesture: UIPanGestureRecognizer) {
         guard value?.authorId == model.userID, model.selectedID == id,
               let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
         if gesture.state == .began { initialFrame = frame }
         let delta = gesture.translation(in: canvas)
         var rect = initialFrame
-        if resizing { rect.size.width += delta.x; rect.size.height += delta.y }
-        else { rect.origin.x += delta.x; rect.origin.y += delta.y }
+        rect.origin.x += delta.x
+        rect.origin.y += delta.y
         let ended = [.ended, .cancelled, .failed].contains(gesture.state)
         model.updateFrame(id: id, x: rect.minX / canvas.bounds.width, y: rect.minY / canvas.bounds.height,
                           width: rect.width / canvas.bounds.width, height: rect.height / canvas.bounds.height,

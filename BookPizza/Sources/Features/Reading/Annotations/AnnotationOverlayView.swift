@@ -112,8 +112,10 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                 mediaBoxes[value.id] = box
                 addSubview(box)
             }
-            box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
-                               width: value.width * bounds.width, height: value.height * bounds.height)
+            if !box.isResizing {
+                box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
+                                   width: value.width * bounds.width, height: value.height * bounds.height)
+            }
             box.configure(value, selected: model.selectedID == value.id)
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
