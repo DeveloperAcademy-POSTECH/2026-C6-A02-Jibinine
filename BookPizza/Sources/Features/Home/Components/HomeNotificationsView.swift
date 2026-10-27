@@ -102,7 +102,7 @@ private struct HomeNotificationRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image("comments")
+            Image(data.iconName)
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
