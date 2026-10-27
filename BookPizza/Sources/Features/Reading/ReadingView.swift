@@ -107,7 +107,7 @@ struct ReadingView: View {
             }
         }
         .readingCompletion(
-            isRequested: $requestsCompletion, book: book, participant: participant,
+            isRequested: $requestsCompletion, book: book, participant: $participant,
             totalPageCount: pageCount, services: services, onFinished: { dismiss() }
         )
         // 다른 사람의 글이나 이미지는 편집 상자 대신 읽기 전용 상세 화면으로 연다.
@@ -172,7 +172,14 @@ struct ReadingView: View {
         }
         // 그 쪽의 대화와 참여자 정보를 받아온 뒤에 대화를 연다 (둘 다 실시간 구독이라 도착 순서가 정해져 있지 않음)
         .onChange(of: discussions.discussions) { _, _ in openPendingDiscussionIfReady() }
-        .onChange(of: discussions.members) { _, _ in openPendingDiscussionIfReady() }
+        .onChange(of: discussions.members) { _, members in
+            openPendingDiscussionIfReady()
+            // 다시 입장했을 때도 이 방의 내 완독 상태만 반영한다. 읽는 중인 쪽수는 유지한다.
+            if let me = members[participant.userId]?.participant,
+               me.roomId == participant.roomId, let finishedAt = me.finishedAt {
+                participant.finishedAt = finishedAt
+            }
+        }
         .onAppear {
             pageInput = String(displayedPage)
         }
@@ -285,7 +292,7 @@ struct ReadingView: View {
                     }, isEnabled: isPageInputFocused)
 
                 if pageCount > 0 {
-                    if isReflectionVisible(displaysTwoPages: displaysTwoPages) {
+                    if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
                         ReadingReflectionControls(onNext: {
                             isPageInputFocused = false
                             annotations.finishEditing()
