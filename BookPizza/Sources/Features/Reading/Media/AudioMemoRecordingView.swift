@@ -39,6 +39,7 @@ struct AudioMemoRecordingView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(color)
+            .padding(.vertical, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationTitle("음성 메모")
             .navigationBarTitleDisplayMode(.inline)
@@ -48,7 +49,9 @@ struct AudioMemoRecordingView: View {
                 }
             }
         }
-        .presentationDetents([.height(260)])
+        .frame(idealWidth: 320, maxWidth: 360, idealHeight: 320)
+        .presentationSizing(.fitted)
+        .presentationDetents([.height(320)])
         .interactiveDismissDisabled(recorder.isRecording || isSaving)
         // 정지 후 녹음 파일이 확정되면 별도의 완료 버튼 없이 저장을 요청한다.
         .onChange(of: recorder.recordedURL) { _, url in
