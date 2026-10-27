@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
-struct ReadingToolbar: ToolbarContent {
+struct ReadingToolbar: View {
     let title: String
     let totalPageCount: Int
     let availableWidth: CGFloat
@@ -42,8 +42,8 @@ struct ReadingToolbar: ToolbarContent {
         max(80, min(176, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
     }
 
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+    var body: some View {
+        HStack(spacing: 0) {
             HStack(spacing: 16) {
                 Button(action: onBack) {
                     Image(systemName: "chevron.backward")
@@ -72,10 +72,7 @@ struct ReadingToolbar: ToolbarContent {
             }
             .fixedSize(horizontal: true, vertical: false)
             .padding(.leading, 16)
-        }
-        .sharedBackgroundVisibility(.hidden)
-
-        ToolbarItem(placement: .topBarTrailing) {
+            Spacer(minLength: 0)
             HStack(spacing: Metrics.groupGap) {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
@@ -107,7 +104,6 @@ struct ReadingToolbar: ToolbarContent {
             .disabled(!isReady)
             .padding(.trailing, 16)
         }
-        .sharedBackgroundVisibility(.hidden)
     }
 
     private func iconButton(_ asset: String, label: String, selected: Bool = false,

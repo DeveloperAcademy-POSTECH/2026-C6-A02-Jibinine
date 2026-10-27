@@ -56,6 +56,8 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         scrollView.addSubview(spreadContainer)
 
         addChild(pageController)
+        // 접히는 종이와 그림자가 본문 프레임 밖의 상·하단 여백에도 그려질 수 있게 한다.
+        pageController.view.clipsToBounds = false
         pageController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         spreadContainer.addSubview(pageController.view)
         pageController.didMove(toParent: self)
@@ -156,6 +158,8 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     private func updateGestures() {
         guard isActive else { return }
         let isAtMinimum = ReadingZoomPolicy.isAtMinimum(scrollView.zoomScale)
+        // 기본 배율의 종이 넘김은 경계 밖까지 표시하고, 확대된 본문은 기존 화면 안에서 자른다.
+        scrollView.clipsToBounds = !isAtMinimum
         if pinch.isEnabled != zoomingEnabled {
             pinch.isEnabled = zoomingEnabled
             if !zoomingEnabled { isZooming = false }
