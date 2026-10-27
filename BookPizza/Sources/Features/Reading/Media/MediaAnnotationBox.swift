@@ -123,9 +123,10 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                 : UIImage(named: "mic")?.withRenderingMode(.alwaysTemplate))
             audioIcon.tintColor = color
             playButton.accessibilityLabel = isPlaying ? "음성 정지" : "음성 재생"
-            deleteButton.setImage(UIImage(named: "x")?.withRenderingMode(.alwaysTemplate), for: .normal)
-            deleteButton.backgroundColor = UIColor(Color.iconOnAccent)
-            deleteButton.layer.cornerRadius = 14
+            deleteButton.setImage(Self.imageDeleteIcon, for: .normal)
+            deleteButton.tintColor = UIColor(Color.iconOnAccent)
+            deleteButton.backgroundColor = color
+            deleteButton.layer.cornerRadius = 12
             spinner.color = color
             if isLoading { spinner.startAnimating() }
             else { spinner.stopAnimating() }
@@ -146,8 +147,10 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             audioIcon.frame = CGRect(x: 12, y: (height - 20) / 2, width: 20, height: 20)
             timeLabel.frame = CGRect(x: 40, y: 0, width: max(width - 52, 0), height: height)
             spinner.center = convert(CGPoint(x: 22, y: height / 2), from: audioBadge)
-            deleteButton.frame = CGRect(x: audioBadge.frame.maxX - 14, y: audioBadge.frame.minY - 14,
-                                        width: 28, height: 28)
+            let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
+            deleteButton.frame = CGRect(x: max(audioBadge.frame.minX - 12, canvas.minX - frame.minX),
+                                        y: max(audioBadge.frame.minY - 12, canvas.minY - frame.minY),
+                                        width: 24, height: 24)
             return
         }
         // 이미지 비율에 맞춘 실제 표시 영역에 테두리와 핸들을 붙인다.
