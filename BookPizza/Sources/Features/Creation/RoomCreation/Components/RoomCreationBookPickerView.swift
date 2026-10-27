@@ -57,7 +57,7 @@ struct RoomCreationBookPickerView: View {
                 .foregroundStyle(.accent)
         }
         .font(.title2)
-        .buttonStyle(.glass)
+        .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .accessibilityLabel(viewModel.selectionMode == .search ? "검색 닫기" : "책 검색")
@@ -99,7 +99,7 @@ struct RoomCreationBookPickerView: View {
                             .scaledToFit()
                             .foregroundStyle(.accent)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
                     .accessibilityLabel("선택한 책 해제")
