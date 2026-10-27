@@ -148,8 +148,8 @@ private extension BookCardView {
         static let informationSpacing: CGFloat = 2
         static let minimumHitArea: CGFloat = 44
         static let heartVisualSize: CGFloat = 28
-        static let heartIconWidth: CGFloat = 14
-        static let heartIconHeight: CGFloat = 13
+        static let heartIconWidth: CGFloat = 16
+        static let heartIconHeight: CGFloat = 16
     }
 }
 
