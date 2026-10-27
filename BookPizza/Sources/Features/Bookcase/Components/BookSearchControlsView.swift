@@ -40,7 +40,7 @@ struct BookSearchControlsView: View {
         }
         .padding(.horizontal, Layout.searchHorizontalPadding)
         .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
-        .glassEffect(.regular, in: Capsule())
+        .platformGlassEffect(in: Capsule())
     }
 
     /// 검색 취소와 전체 목록 복원용 시스템 버튼
@@ -51,7 +51,7 @@ struct BookSearchControlsView: View {
                 .scaledToFit()
                 .foregroundStyle(.accent)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .frame(width: Layout.controlHeight, height: Layout.controlHeight)
@@ -67,7 +67,7 @@ struct BookSearchControlsView: View {
         }
         .padding(.horizontal, Layout.scopeHorizontalPadding)
         .frame(height: Layout.controlHeight)
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .platformGlassEffect(interactive: true, in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityLabel("검색 기준")
     }

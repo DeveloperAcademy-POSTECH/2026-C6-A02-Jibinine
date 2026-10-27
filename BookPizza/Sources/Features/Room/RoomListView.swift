@@ -138,7 +138,7 @@ struct RoomListView: View {
             .foregroundStyle(RoomListStyle.accent)
             .padding(.horizontal, 12)
             .frame(minHeight: 48)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .platformGlassEffect(interactive: true, in: .capsule)
         }
         .buttonStyle(.plain)
         .fixedSize(horizontal: true, vertical: false)
@@ -173,7 +173,7 @@ struct RoomListView: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
             .frame(maxWidth: .infinity)
-            .glassEffect(.regular, in: .capsule)
+            .platformGlassEffect(in: .capsule)
 
             if !viewModel.searchText.isEmpty {
                 Button {
@@ -187,7 +187,7 @@ struct RoomListView: View {
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
                 .accessibilityLabel("검색어 지우기")
