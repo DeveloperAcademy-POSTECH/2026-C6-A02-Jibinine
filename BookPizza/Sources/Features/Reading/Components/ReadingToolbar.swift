@@ -26,8 +26,6 @@ struct ReadingToolbar: ToolbarContent {
     private enum Metrics {
         static let button: CGFloat = 50
         static let icon: CGFloat = 24
-        static let buttonGap: CGFloat = 4
-        static let groupGap: CGFloat = 28
         static let toolsWidth: CGFloat = 476
         static let titleCharacterLimit = 10
     }
@@ -44,111 +42,147 @@ struct ReadingToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: 16) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 20, weight: .medium))
-                }
-                .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
-                .accessibilityLabel("뒤로")
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(displayedTitle)
-                        .font(Font.Pretendard.headline)
-                        .foregroundStyle(Color.textPrimary)
-                        .accessibilityLabel(title)
-                    if totalPageCount > 0 {
-                        Text("\(totalPageCount)쪽")
-                            .font(Font.Pretendard.caption)
-                            .foregroundStyle(Color.textSecondary)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: titleWidth, alignment: .leading)
-                .layoutPriority(1)
-                .accessibilityElement(children: .combine)
+            Button(action: onBack) {
+                Image(systemName: "chevron.backward")
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.leading, 16)
+            .accessibilityLabel("뒤로")
         }
-        .sharedBackgroundVisibility(.hidden)
 
-        ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: Metrics.groupGap) {
-                HStack(spacing: Metrics.buttonGap) {
-                    iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
-                    iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
-                                action: onErase)
-                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
-                    iconButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
-                    iconButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
-                }
-                .disabled(!areAnnotationsVisible)
+        titleToolbarItem
 
-                HStack(spacing: Metrics.buttonGap) {
-                    iconButton("touch", label: "읽기 모드, 페이지 넘기기",
-                               selected: !isTextToolSelected && !isDrawToolSelected
-                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected
-                                && !isDiscussionToolSelected,
-                               action: onRead)
-                    iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
-                               action: onDiscussion)
-                        .disabled(!areAnnotationsVisible)
-                }
+        toolItem("draw", label: "펜 필기", selected: isDrawToolSelected,
+                 enabled: areAnnotationsVisible, action: onDraw)
 
-                iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                           label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
-                           selected: areAnnotationsVisible, action: onToggleAnnotations)
-                    .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            .disabled(!isReady)
-            .padding(.trailing, 16)
-        }
-        .sharedBackgroundVisibility(.hidden)
+        fixedTrailingSpacer
+
+        toolItem("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
+                 enabled: areAnnotationsVisible, action: onErase)
+
+        fixedTrailingSpacer
+
+        toolItem("text", label: "텍스트 메모", selected: isTextToolSelected,
+                 enabled: areAnnotationsVisible, action: onText)
+
+        fixedTrailingSpacer
+
+        toolItem("image", label: "사진 메모", selected: isImageToolSelected,
+                 enabled: areAnnotationsVisible, action: onImage)
+
+        fixedTrailingSpacer
+
+        toolItem("mic", label: "음성 메모", selected: isAudioToolSelected,
+                 enabled: areAnnotationsVisible, action: onAudio)
+
+        fixedTrailingSpacer
+
+        toolItem("touch", label: "읽기 모드, 페이지 넘기기",
+                 selected: isReadingToolSelected, action: onRead)
+
+        fixedTrailingSpacer
+
+        toolItem("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
+                 enabled: areAnnotationsVisible, action: onDiscussion)
+
+        fixedTrailingSpacer
+
+        toolItem(
+            areAnnotationsVisible ? "eye-on" : "eye-off",
+            label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+            selected: areAnnotationsVisible,
+            accessibilityValue: areAnnotationsVisible ? "보임" : "숨김",
+            action: onToggleAnnotations
+        )
     }
 
+    private var isReadingToolSelected: Bool {
+        !isTextToolSelected && !isDrawToolSelected && !isEraseToolSelected
+            && !isImageToolSelected && !isAudioToolSelected && !isDiscussionToolSelected
+    }
+
+    @ToolbarContentBuilder
+    private var titleToolbarItem: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) {
+                titleLabel
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) {
+                titleLabel
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var fixedTrailingSpacer: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        }
+    }
+
+    private var titleLabel: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(displayedTitle)
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textPrimary)
+                .accessibilityLabel(title)
+            if totalPageCount > 0 {
+                Text("\(totalPageCount)쪽")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .frame(width: titleWidth, alignment: .leading)
+        .layoutPriority(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func toolItem(
+        _ asset: String,
+        label: String,
+        selected: Bool,
+        enabled: Bool = true,
+        accessibilityValue: String = "",
+        action: @escaping () -> Void
+    ) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            iconButton(asset, label: label, selected: selected, action: action)
+                // 선택 스타일이 바뀌어도 각 도구가 같은 공간을 차지해 위치가 흔들리지 않는다.
+                .frame(width: Metrics.button, height: Metrics.button)
+                .disabled(!isReady || !enabled)
+                .accessibilityValue(accessibilityValue)
+        }
+    }
+
+    @ViewBuilder
     private func iconButton(_ asset: String, label: String, selected: Bool = false,
-                            systemImage: Bool = false,
                             action: @escaping () -> Void) -> some View {
+        if selected {
+            toolbarButton(asset, label: label, action: action)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.circle)
+                .tint(Color.iconAccent)
+                .foregroundStyle(Color.iconOnAccent)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            toolbarButton(asset, label: label, action: action)
+                .foregroundStyle(Color.iconAccent)
+        }
+    }
+
+    private func toolbarButton(_ asset: String, label: String,
+                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            (systemImage ? Image(systemName: asset) : Image(asset))
+            Image(asset)
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
                 .frame(width: Metrics.icon, height: Metrics.icon)
                 .accessibilityHidden(true)
         }
-        .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, isSelected: selected))
         .accessibilityLabel(label)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// 선택됐거나 누르는 중에는 accent 배경과 onAccent 아이콘으로 통일한다.
-private struct ReadingToolbarButtonStyle: ButtonStyle {
-    let diameter: CGFloat
-    var isSelected = false
-    var iconColor: Color = .iconAccent
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        Group {
-            if isSelected || configuration.isPressed {
-                configuration.label
-                    .foregroundStyle(Color.iconOnAccent)
-                    .frame(width: diameter, height: diameter)
-                    .background(Color.iconAccent, in: Circle())
-            } else {
-                configuration.label
-                    .foregroundStyle(iconColor)
-                    .frame(width: diameter, height: diameter)
-                    .glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Circle())
-            }
-        }
-        .contentShape(Circle())
-        .opacity(isEnabled ? 1 : 0.4)
     }
 }
