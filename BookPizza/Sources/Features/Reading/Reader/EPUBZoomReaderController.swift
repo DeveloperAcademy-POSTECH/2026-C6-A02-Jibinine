@@ -2,10 +2,12 @@ import UIKit
 
 /// 기존 페이지 넘김 화면 전체를 확대한다. 본문·텍스트·사진·펜 필기가 같은 배율로 움직인다.
 @MainActor
-final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate,
+    UIPencilInteractionDelegate {
     private let pageController: EPUBPageCurlController
     private let scrollView = UIScrollView()
     private let spreadContainer = UIView()
+    private let pencilInteraction = UIPencilInteraction()
     private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
     private var previousSize: CGSize?
     private var contentAllowsTurning = true
@@ -14,6 +16,8 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     private var pinchStartScale: CGFloat = 1
     private var pinchAnchor = CGPoint.zero
     private var isActive = true
+
+    var onPencilDoubleTap: (() -> Void)?
 
     var onPageTurn: ((Int) -> Void)? {
         get { pageController.onPageTurn }
@@ -34,6 +38,9 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     override func loadView() {
         view = UIView()
         view.backgroundColor = .white
+        // 펼침의 양쪽 페이지에서 중복 수신하지 않도록 리더 전체에 한 번만 등록한다.
+        pencilInteraction.delegate = self
+        view.addInteraction(pencilInteraction)
         scrollView.delegate = self
         scrollView.minimumZoomScale = ReadingZoomPolicy.minimumScale
         scrollView.maximumZoomScale = ReadingZoomPolicy.maximumScale
@@ -94,10 +101,18 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
 
     func stopPaging() {
         isActive = false
+        onPencilDoubleTap = nil
+        pencilInteraction.isEnabled = false
+        pencilInteraction.delegate = nil
         scrollView.delegate = nil
         scrollView.panGestureRecognizer.isEnabled = false
         pinch.isEnabled = false
         pageController.stopPaging()
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        guard isActive else { return }
+        onPencilDoubleTap?()
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { spreadContainer }

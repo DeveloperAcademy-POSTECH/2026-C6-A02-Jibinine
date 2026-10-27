@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: View {
@@ -27,8 +28,7 @@ struct ReadingToolbar: View {
         static let icon: CGFloat = 24
         static let buttonGap: CGFloat = 4
         static let groupGap: CGFloat = 28
-        static let toolsWidth: CGFloat = 476
-        static let titleCharacterLimit = 10
+        static let titleCharacterLimit = 20
     }
 
     private var displayedTitle: String {
@@ -36,17 +36,24 @@ struct ReadingToolbar: View {
             ? String(title.prefix(Metrics.titleCharacterLimit)) + "…" : title
     }
 
+    // 20자로 자른 제목의 실제 글자 폭을 확보한다. 공간이 모자라면 도구를 더보기 메뉴로 접는다.
+    private var preferredTitleWidth: CGFloat {
+        let font = UIFont(name: "Pretendard-SemiBold", size: 16)
+            ?? UIFont.systemFont(ofSize: 16, weight: .semibold)
+        return max(80, ceil((displayedTitle as NSString).size(withAttributes: [.font: font]).width))
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ViewThatFits(in: .horizontal) {
                 // 실제로 배정된 너비에 도구가 모두 들어갈 때만 전체 버튼을 표시한다.
                 HStack(spacing: 24) {
-                    bookInfo(titleWidth: max(80, min(176, geometry.size.width - Metrics.toolsWidth - 122)))
+                    bookInfo(titleWidth: preferredTitleWidth)
                     Spacer(minLength: 0)
                     tools
                 }
                 HStack(spacing: 16) {
-                    bookInfo(titleWidth: max(0, min(176, geometry.size.width - 164)))
+                    bookInfo(titleWidth: max(0, min(preferredTitleWidth, geometry.size.width - 164)))
                     Spacer(minLength: 0)
                     toolsMenu
                 }
