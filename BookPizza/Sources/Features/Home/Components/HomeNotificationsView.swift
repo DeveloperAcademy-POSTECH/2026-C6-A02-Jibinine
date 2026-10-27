@@ -102,7 +102,7 @@ private struct HomeNotificationRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image("comments")
+            Image(data.iconName)
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
@@ -139,3 +139,34 @@ private struct HomeNotificationRow: View {
         .opacity(data.isRead ? 0.4 : 1)
     }
 }
+
+#if DEBUG
+#Preview("홈 알림 · 종류별 아이콘", traits: .sizeThatFitsLayout) {
+    @Previewable @State var isReadMenuPresented = false
+    @Previewable @State var notifications: [HomeNotificationDisplayData] = [
+        .init(id: "preview-comment", roomId: "preview-room", roomName: "함께 읽는 방",
+              bookTitle: Book.mock.title, page: 42, authorName: "니야",
+              comment: "저도 이 문장이 기억에 남았어요.", kind: .commentOnOwnDiscussion),
+        .init(id: "preview-member", roomId: "preview-room", roomName: "함께 읽는 방",
+              bookTitle: Book.mock.title, page: nil, authorName: "이브",
+              comment: "", kind: .roomJoined),
+        .init(id: "preview-discussion", roomId: "preview-room", roomName: "함께 읽는 방",
+              bookTitle: Book.mock.title, page: 56, authorName: "빈",
+              comment: "이 장면을 어떻게 읽으셨나요?", kind: .discussionCreated)
+    ]
+    let _ = RoomPreviewFonts.registerIfNeeded()
+
+    HomeNotificationsView(
+        notifications: notifications,
+        contentHeight: 0,
+        isReadMenuPresented: $isReadMenuPresented,
+        onMarkAllAsRead: {
+            for index in notifications.indices { notifications[index].isRead = true }
+        }
+    )
+    .frame(width: 600)
+    .padding(32)
+    .background(Color.surfaceCanvas)
+    .preferredColorScheme(.light)
+}
+#endif

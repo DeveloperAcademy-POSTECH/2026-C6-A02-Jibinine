@@ -38,6 +38,9 @@ struct RoomCardView: View {
                 .fill(RoomCardStyle.background)
                 .shadow(color: .shadowCard, radius: 10)
         }
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .onTapGesture { onOpenRoom(data.id) }
+        .accessibilityAction(named: Text("방 들어가기")) { onOpenRoom(data.id) }
     }
 
     @ViewBuilder
@@ -71,7 +74,7 @@ struct RoomCardView: View {
     private var statusIndicators: some View {
         HStack(spacing: 6) {
             // 알림 내용은 방 상세에서 확인한다. 종은 동작 없는 표시용 이미지다.
-            Image("bell")
+            Image(data.hasUnreadNotifications ? "bell" : "alarm-blank")
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()

@@ -19,6 +19,14 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
     var bookId: String? = nil
     var kind: HomeNotification.Kind = .commentOnOwnDiscussion
 
+    var iconName: String {
+        switch kind {
+        case .roomJoined: "new-member"
+        case .discussionCreated: "comment-plus"
+        case .commentOnOwnDiscussion, .commentOnParticipatedDiscussion: "comments"
+        }
+    }
+
     var message: String {
         switch kind {
         case .roomJoined: "님이 방에 들어왔어요"
