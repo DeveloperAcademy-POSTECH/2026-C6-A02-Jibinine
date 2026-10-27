@@ -6,6 +6,7 @@ struct ReadingDiscussionCardView: View {
     let discussion: Discussion
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
+    @State private var topOverscroll: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,6 +43,15 @@ struct ReadingDiscussionCardView: View {
             .environment(\.defaultMinListRowHeight, 0)
             .listRowSpacing(0)
             .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+            } action: { _, height in
+                topOverscroll = height
+            }
+            // 아래로 당겨 드러난 위쪽 빈 공간만 원글 배경과 맞춘다. 댓글 배경은 유지한다.
+            .background(alignment: .top) {
+                Color.surfaceCard.frame(height: topOverscroll)
+            }
             .background(Color.surfaceCanvas)
             commentComposer
         }
