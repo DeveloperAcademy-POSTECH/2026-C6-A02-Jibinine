@@ -166,6 +166,64 @@ final class FirestoreDiscussionService: ReadingDiscussionService {
         try await db.collection("discussions").document(discussion.id).delete()
     }
 
+    func deleteComment(_ comment: DiscussionComment, actorID: String) async throws {
+        try Self.requireUser(actorID)
+        let db = database
+        let parent = db.collection("discussions").document(comment.discussionId)
+        let reference = db.collection("discussionComments").document(comment.id)
+        _ = try await db.runTransaction { transaction, errorPointer in
+            do {
+                try Self.requireMember(transaction, database: db, roomID: comment.roomId, actorID: actorID)
+                let discussion = try Self.read(transaction, reference: parent, roomID: comment.roomId)
+                let snapshot = try transaction.getDocument(reference)
+                // 다른 기기에서 이미 삭제했다면 댓글 수를 또 줄이지 않는다.
+                guard snapshot.exists else { return nil }
+                let original = try snapshot.data(as: DiscussionComment.self)
+                guard original.id == comment.id, original.roomId == comment.roomId,
+                      original.discussionId == comment.discussionId else { throw ReadingDiscussionError.unavailable }
+                guard original.authorId == actorID else { throw ReadingDiscussionError.notOwner }
+                guard discussion.commentCount > 0 else { throw ReadingDiscussionError.invalidData }
+                transaction.deleteDocument(reference)
+                transaction.updateData(["commentCount": discussion.commentCount - 1], forDocument: parent)
+                return nil
+            } catch { errorPointer?.pointee = error as NSError; return nil }
+        }
+    }
+
+    func submitReport(_ report: DiscussionReport, actorID: String) async throws {
+        try Self.requireUser(actorID)
+        guard report.reporterId == actorID, report.isValid else { throw ReadingDiscussionError.invalidReport }
+        let db = database
+        let parent = db.collection("discussions").document(report.discussionId)
+        let reference = db.collection("reports").document(report.id)
+        var data = try Firestore.Encoder().encode(report)
+        data["createdAt"] = FieldValue.serverTimestamp()
+        _ = try await db.runTransaction { transaction, errorPointer in
+            do {
+                try Self.requireMember(transaction, database: db, roomID: report.roomId, actorID: actorID)
+                let discussion = try Self.read(transaction, reference: parent, roomID: report.roomId)
+                guard discussion.bookId == report.bookId else { throw ReadingDiscussionError.invalidReport }
+                switch report.targetKind {
+                case .discussion:
+                    guard report.targetId == discussion.id, report.targetAuthorId == discussion.authorId else {
+                        throw ReadingDiscussionError.invalidReport
+                    }
+                case .comment:
+                    let target = try transaction.getDocument(db.collection("discussionComments").document(report.targetId))
+                    guard target.exists else { throw ReadingDiscussionError.unavailable }
+                    let comment = try target.data(as: DiscussionComment.self)
+                    guard comment.id == report.targetId, comment.discussionId == report.discussionId,
+                          comment.roomId == report.roomId, comment.authorId == report.targetAuthorId else {
+                        throw ReadingDiscussionError.invalidReport
+                    }
+                }
+                // 신고 접수만 저장한다. 원문·댓글 수·알림 컬렉션은 변경하지 않는다.
+                transaction.setData(data, forDocument: reference)
+                return nil
+            } catch { errorPointer?.pointee = error as NSError; return nil }
+        }
+    }
+
     private func change(_ discussion: Discussion, actorID: String, allowsDeleting: Bool = false,
                         fields: @escaping (Discussion) throws -> [String: Any]) async throws {
         try Self.requireUser(actorID)

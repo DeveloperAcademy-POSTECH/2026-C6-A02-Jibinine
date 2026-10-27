@@ -6,6 +6,7 @@ const milliseconds = (value) => value?.toMillis?.() ?? (typeof value === "number
 const earlier = (left, right) => left?.seconds !== undefined && right?.seconds !== undefined
   ? left.seconds < right.seconds || (left.seconds === right.seconds && left.nanoseconds < right.nanoseconds)
   : milliseconds(left) < milliseconds(right);
+const notificationIdForComment = (id) => `discussion-comment-${createHash("sha256").update(id).digest("hex")}`;
 
 function createDiscussionCommentHandler({ db }) {
   return async function commentCreated(event) {
@@ -36,7 +37,7 @@ function createDiscussionCommentHandler({ db }) {
     recipients.delete(authorId); // 내 댓글에는 내 알림을 만들지 않는다.
     const bookId = discussion.get("bookId");
     const book = await db.collection("books").doc(bookId).get();
-    const notificationId = `discussion-comment-${createHash("sha256").update(commentId).digest("hex")}`;
+    const notificationId = notificationIdForComment(commentId);
 
     for (const userId of recipients) {
       if (!validId(userId)) continue;
@@ -77,4 +78,37 @@ function createDiscussionCommentHandler({ db }) {
   };
 }
 
-module.exports = { createDiscussionCommentHandler };
+function createDeletedDiscussionCommentHandler({ db }) {
+  return async function commentDeleted(event) {
+    const commentId = event.params?.commentId;
+    const comment = event.data?.data();
+    if (!validId(commentId) || !validId(comment?.discussionId) || !validId(comment?.roomId) ||
+        !validId(comment?.authorId) || !comment.createdAt) return;
+
+    // 방을 나간 사람의 기록은 기존 탈퇴 알림 정리 함수가 지운다.
+    // 같은 알림 ID를 직접 조회하므로 collection-group 인덱스나 앱의 타인 알림 접근 권한이 필요 없다.
+    const members = await db.collection("participants").where("roomId", "==", comment.roomId).get();
+    const recipients = [...new Set(members.docs.map((member) => member.get("userId")))].filter(validId);
+    for (let start = 0; start < recipients.length; start += 10) {
+      await Promise.all(recipients.slice(start, start + 10).map(async (userId) => {
+        const reference = db.collection("users").doc(userId).collection("notifications")
+          .doc(notificationIdForComment(commentId));
+        await db.runTransaction(async (tx) => {
+          const notification = await tx.get(reference);
+          const createdAt = notification.get("createdAt");
+          if (!notification.exists || notification.get("commentId") !== commentId ||
+              notification.get("discussionId") !== comment.discussionId ||
+              notification.get("roomId") !== comment.roomId ||
+              notification.get("authorId") !== comment.authorId ||
+              notification.get("recipientId") !== userId ||
+              !["commentOnOwnDiscussion", "commentOnParticipatedDiscussion"].includes(notification.get("kind")) ||
+              !createdAt || earlier(createdAt, comment.createdAt) || earlier(comment.createdAt, createdAt)) return;
+          // 늦게 도착한 삭제 이벤트가 같은 ID로 새로 만들어진 댓글의 알림을 지우지 않게 시각도 확인한다.
+          tx.delete(reference);
+        });
+      }));
+    }
+  };
+}
+
+module.exports = { createDiscussionCommentHandler, createDeletedDiscussionCommentHandler };
