@@ -4,6 +4,7 @@ import UIKit
 struct ReadingDiscussionCardView: View {
     @ObservedObject var model: ReadingDiscussionsViewModel
     let discussion: Discussion
+    var keyboardOverlap: CGFloat = 0
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
     @State private var topOverscroll: CGFloat = 0
@@ -12,6 +13,8 @@ struct ReadingDiscussionCardView: View {
     @FocusState private var isCommentFocused: Bool
     private enum ScrollTarget { static let latestComment = "discussion-comments-bottom" }
     private var isCommentBusy: Bool { model.isSendingComment || model.isDeletingComment }
+    // 외장 키보드의 작은 단축키 막대는 화면 키보드로 간주하지 않는다.
+    private var shouldFollowLatestComment: Bool { isCommentFocused && keyboardOverlap > 100 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,8 +26,8 @@ struct ReadingDiscussionCardView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
-        .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(Color.surfaceCard)
+        .clipped()
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
             Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
@@ -60,9 +63,9 @@ struct ReadingDiscussionCardView: View {
                         }
                         Color.clear.frame(height: 1).id(ScrollTarget.latestComment)
                     }
-                    // 댓글이 적어도 작성 중에는 최신 댓글과 입력창 사이에 빈 공간이 남지 않는다.
+                    // 실제 화면 키보드가 올라온 경우에만 최신 댓글을 입력창 바로 위에 맞춘다.
                     .frame(minHeight: viewport.size.height,
-                           alignment: isCommentFocused ? .bottom : .top)
+                           alignment: shouldFollowLatestComment ? .bottom : .top)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
@@ -74,15 +77,15 @@ struct ReadingDiscussionCardView: View {
                     Color.surfaceCard.frame(height: topOverscroll)
                 }
                 .background(Color.surfaceCanvas)
-                .onChange(of: isCommentFocused) { _, focused in
-                    if focused { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                .onChange(of: shouldFollowLatestComment) { _, followsLatest in
+                    if followsLatest { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
                 // 키보드 애니메이션·입력창 줄 수 변화로 줄어든 영역에서도 마지막 댓글을 유지한다.
                 .onChange(of: viewport.size) { _, _ in
-                    if isCommentFocused { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
                 .onChange(of: model.visibleComments.last?.id) { _, _ in
-                    if isCommentFocused { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
             }
         }

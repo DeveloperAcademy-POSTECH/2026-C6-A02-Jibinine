@@ -325,7 +325,8 @@ struct ReadingView: View {
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
                 if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
-                    ReadingDiscussionCardView(model: discussions, discussion: discussion)
+                    ReadingDiscussionCardView(model: discussions, discussion: discussion,
+                                              keyboardOverlap: discussionKeyboardOverlap)
                         .id(discussion.id)
                         .frame(width: min(450, max(geometry.size.width - 64, 0)),
                                // 위쪽 18pt·아래쪽 12pt 여백을 빼고 키보드 위 공간 안에 맞춘다.
