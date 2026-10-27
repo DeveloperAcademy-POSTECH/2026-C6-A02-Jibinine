@@ -28,9 +28,11 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         controller.onPageTurn = { [weak coordinator = context.coordinator] index in
             coordinator?.parent.currentPageIndex = index
         }
-        // 툴바 지우개 버튼과 같은 경로로 전환해, 작성 중인 내용 저장과 선택 표시도 함께 갱신한다.
+        // 두 번 두드릴 때마다 펜과 지우개를 전환한다. 다른 도구에서는 먼저 지우개로 전환한다.
+        // 툴바와 같은 경로로 처리해 작성 중인 내용 저장과 선택 표시도 함께 갱신한다.
         controller.onPencilDoubleTap = { [weak annotations] in
-            annotations?.setTool(.erase)
+            guard let annotations else { return }
+            annotations.setTool(annotations.tool == .erase ? .draw : .erase)
         }
         controller.setInteraction(pageTurningEnabled: !annotations.blocksPageTurning,
                                   zoomingEnabled: annotations.tool == .read && !annotations.blocksPageTurning)
