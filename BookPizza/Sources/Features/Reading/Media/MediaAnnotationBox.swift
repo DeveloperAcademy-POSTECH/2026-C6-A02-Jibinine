@@ -318,3 +318,93 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                           persist: ended)
     }
 }
+
+#if DEBUG
+private struct ImageAnnotationPreview: View {
+    @StateObject private var model: ReadingAnnotationsViewModel
+    private let store: ReadingPreviewStore
+    private let selected: Bool
+
+    init(color: ParticipantColor, selected: Bool = true) {
+        let participant = Participant(roomId: "image-preview-room", userId: "preview-user", color: color)
+        let store = ReadingPreviewStore(participant: participant)
+        let model = ReadingAnnotationsViewModel(
+            bookID: "image-preview-book", participant: participant, service: store, mediaService: store
+        )
+        model.observe(AnnotationScope(roomId: participant.roomId, bookId: model.bookID,
+                                      editionID: "preview-edition", pageKeys: ["preview-page"]))
+        self.store = store
+        self.selected = selected
+        _model = StateObject(wrappedValue: model)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("이미지 메모").font(.title2.bold())
+            Text("이미지 상자 어디든 드래그해 이동하고, 오른쪽 아래 버튼으로 크기를 조절할 수 있어요.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            ZStack(alignment: .topLeading) {
+                Text("함께 읽은 책에는 서로의 생각이 남습니다.\n\n마음에 드는 문장 곁에 사진을 남겨 보세요.\n\n한 줄의 기록이 다음 사람에게 새로운 이야기가 됩니다.")
+                    .font(.system(size: 20))
+                    .lineSpacing(14)
+                    .padding(24)
+                    .allowsHitTesting(false)
+                ImageAnnotationPreviewLayer(model: model)
+            }
+            .frame(height: 360)
+            .background(Color.surfaceCanvas)
+            HStack {
+                Button("선택") { model.select("preview-image") }
+                Button("선택 해제") { model.finishEditing() }
+            }
+            .buttonStyle(.bordered)
+            .tint(Color(model.color.annotationUIColor))
+            Spacer(minLength: 0)
+        }
+        .padding(32)
+        .background(Color.surfaceCanvas)
+        .preferredColorScheme(.light)
+        .task {
+            guard model.annotations.isEmpty,
+                  let data = UIImage(named: "book-4")?.jpegData(compressionQuality: 0.9) else { return }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("reading-\(UUID().uuidString).jpg")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let path = AnnotationAttachment.path(roomId: model.roomID, authorId: model.userID,
+                                                 annotationId: "preview-image", kind: .image)
+            do {
+                try data.write(to: url)
+                try await store.upload(AnnotationMediaFile(url: url, kind: .image), path: path)
+                let note = Annotation(
+                    id: "preview-image", roomId: model.roomID, bookId: model.bookID, authorId: model.userID,
+                    editionID: "preview-edition", pageKey: "preview-page", color: model.color, text: "",
+                    attachment: AnnotationAttachment(kind: .image, storagePath: path, duration: nil),
+                    x: 0.15, y: 0.22, width: 0.6, height: 0.6, fontSize: 18, createdAt: .now, updatedAt: .now
+                )
+                try await store.create(note, actorID: model.userID)
+                if selected { model.select(note.id) }
+            } catch {
+                assertionFailure("이미지 메모 프리뷰를 준비하지 못했어요: \(error)")
+            }
+        }
+    }
+}
+
+private struct ImageAnnotationPreviewLayer: UIViewRepresentable {
+    let model: ReadingAnnotationsViewModel
+
+    func makeUIView(context: Context) -> AnnotationOverlayView {
+        AnnotationOverlayView(model: model, pageKey: "preview-page")
+    }
+
+    func updateUIView(_ uiView: AnnotationOverlayView, context: Context) {}
+}
+
+#Preview("이미지 메모 · 선택 중") {
+    ImageAnnotationPreview(color: .color1)
+}
+
+#Preview("이미지 메모 · 선택 해제") {
+    ImageAnnotationPreview(color: .color2, selected: false)
+}
+#endif
