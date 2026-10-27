@@ -6,10 +6,15 @@ struct ReadingDiscussionCardView: View {
     let discussion: Discussion
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
+    @State private var topOverscroll: CGFloat = 0
+    @State private var commentToDelete: DiscussionComment?
+    @State private var reportTarget: DiscussionReport.Target?
+    private var isCommentBusy: Bool { model.isSendingComment || model.isDeletingComment }
 
     var body: some View {
         VStack(spacing: 0) {
             header
+                .fixedSize(horizontal: false, vertical: true)
             List {
                 originalPost
                     .listRowSeparator(.hidden)
@@ -26,6 +31,9 @@ struct ReadingDiscussionCardView: View {
                 ForEach(model.visibleComments) { comment in
                     VStack(alignment: .leading, spacing: 12) {
                         author(comment.authorId, isComment: true)
+                            .padding(.trailing, 44)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .overlay(alignment: .trailing) { commentMenu(comment) }
                         Text(comment.text).font(Font.Pretendard.body)
                             .foregroundStyle(Color.textPrimary).textSelection(.enabled)
                             .analyticsMask()
@@ -37,20 +45,44 @@ struct ReadingDiscussionCardView: View {
                 }
             }
             .listStyle(.plain)
+            .frame(minHeight: 0, maxHeight: .infinity)
             .scrollContentBackground(.hidden)
             .contentMargins(.all, 0, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 0)
             .listRowSpacing(0)
             .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+            } action: { _, height in
+                topOverscroll = height
+            }
+            // 아래로 당겨 드러난 위쪽 빈 공간만 원글 배경과 맞춘다. 댓글 배경은 유지한다.
+            .background(alignment: .top) {
+                Color.surfaceCard.frame(height: topOverscroll)
+            }
             .background(Color.surfaceCanvas)
             commentComposer
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
         }
         .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: Color.shadowCard, radius: 16, y: 4)
+        .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
             Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
             Button("취소", role: .cancel) {}
+        }
+        .confirmationDialog("댓글을 삭제할까요?", isPresented: Binding(
+            get: { commentToDelete != nil },
+            set: { if !$0 { commentToDelete = nil } }
+        ), titleVisibility: .visible, presenting: commentToDelete) { comment in
+            Button("삭제하기", role: .destructive) {
+                Task { _ = await model.deleteComment(comment) }
+            }
+            Button("취소", role: .cancel) {}
+        }
+        .sheet(item: $reportTarget) { target in
+            ReadingDiscussionReportView(model: model, target: target)
         }
     }
 
@@ -66,11 +98,35 @@ struct ReadingDiscussionCardView: View {
                     Button("글 수정하기") { model.beginEditing(expectedID: discussion.id) }
                     Button("삭제하기", role: .destructive) { confirmsDeletion = true }
                 } label: { ReadingDiscussionIcon("more", size: 24).frame(width: 44, height: 44) }
-                .disabled(model.isDeleting || model.isSaving).accessibilityLabel("내 대화 관리")
-            } else { Color.clear.frame(width: 44, height: 44) }
+                .disabled(model.isDeleting || model.isSaving || isCommentBusy).accessibilityLabel("내 대화 관리")
+            } else {
+                Menu {
+                    Button("신고하기", role: .destructive) {
+                        reportTarget = DiscussionReport.Target(discussion: discussion)
+                    }
+                } label: { ReadingDiscussionIcon("more", size: 24).frame(width: 44, height: 44) }
+                .disabled(model.isDeleting).accessibilityLabel("대화 신고")
+            }
         }
         .buttonStyle(.plain).foregroundStyle(Color.textPrimary)
         .padding(.horizontal, 10).padding(.top, 10)
+    }
+
+    private func commentMenu(_ comment: DiscussionComment) -> some View {
+        Menu {
+            if comment.authorId == model.userID {
+                Button("삭제하기", role: .destructive) { commentToDelete = comment }
+            } else {
+                Button("신고하기", role: .destructive) {
+                    reportTarget = DiscussionReport.Target(comment: comment, discussion: discussion)
+                }
+            }
+        } label: {
+            ReadingDiscussionIcon("more", size: 18).frame(width: 44, height: 44)
+                .foregroundStyle(Color.textSecondary)
+        }
+        .disabled(model.isDeleting || isCommentBusy)
+        .accessibilityLabel(comment.authorId == model.userID ? "내 댓글 관리" : "댓글 신고")
     }
 
     /// 원글은 기존 크기로, 댓글 작성자는 더 작은 캐릭터·닉네임으로 구분한다.
@@ -174,7 +230,7 @@ struct ReadingDiscussionCardView: View {
                 .padding(.horizontal, 20).padding(.vertical, 16)
                 .frame(minHeight: 52)
                 .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-                .disabled(model.isSendingComment || model.isDeleting)
+                .disabled(isCommentBusy || model.isDeleting)
                 .analyticsMask()
             Button {
                 let text = commentInput
@@ -183,16 +239,18 @@ struct ReadingDiscussionCardView: View {
                     if saved, commentInput == text { commentInput = "" }
                 }
             } label: {
-                if model.isSendingComment { ProgressView().tint(Color.iconOnAccent) }
+                if isCommentBusy { ProgressView().tint(Color.iconOnAccent) }
                 else { ReadingDiscussionIcon("arrow-up", size: 24).foregroundStyle(Color.iconOnAccent) }
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.circle).controlSize(.large)
             .tint(Color.actionPrimaryBackground)
             .frame(minWidth: 52, minHeight: 52)
             .disabled(commentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                      || model.isSendingComment || model.isDeleting || model.members[model.userID] == nil)
+                      || commentInput.count > 2000
+                      || isCommentBusy || model.isDeleting || model.members[model.userID] == nil)
             .accessibilityLabel("댓글 보내기")
-        }.padding(20).background(Color.surfaceCanvas)
+        }
+        .padding(20).background(Color.surfaceCanvas)
     }
 }
 
@@ -202,41 +260,51 @@ struct ReadingDiscussionKeyboardObserver: UIViewRepresentable {
     func makeUIView(context: Context) -> ObserverView { ObserverView(onChange: onChange) }
     func updateUIView(_ view: ObserverView, context: Context) { view.onChange = onChange }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: ObserverView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
     final class ObserverView: UIView {
         var onChange: (CGFloat) -> Void
-        private var keyboardFrame: CGRect = .null
+        private let keyboardSpace = KeyboardSpaceView()
         private var previousHeight: CGFloat = -1
 
         init(onChange: @escaping (CGFloat) -> Void) {
             self.onChange = onChange
             super.init(frame: .zero)
             isUserInteractionEnabled = false
-            NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)),
-                                                   name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
-            NotificationCenter.default.addObserver(self, selector: #selector(keyboardHidden),
-                                                   name: UIResponder.keyboardWillHideNotification, object: nil)
+            // 화면 방향·창 위치에 따른 알림 좌표 대신 실제 키보드 위쪽 경계를 사용한다.
+            keyboardLayoutGuide.usesBottomSafeArea = false
+            keyboardSpace.translatesAutoresizingMaskIntoConstraints = false
+            keyboardSpace.onHeightChange = { [weak self] height in self?.publishHeight(height) }
+            addSubview(keyboardSpace)
+            NSLayoutConstraint.activate([
+                keyboardSpace.topAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor),
+                keyboardSpace.bottomAnchor.constraint(equalTo: bottomAnchor),
+                keyboardSpace.leadingAnchor.constraint(equalTo: leadingAnchor),
+                keyboardSpace.trailingAnchor.constraint(equalTo: trailingAnchor),
+            ])
         }
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-        deinit { NotificationCenter.default.removeObserver(self) }
-        override func layoutSubviews() { super.layoutSubviews(); publishHeight() }
-        @objc private func keyboardChanged(_ notification: Notification) {
-            keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .null
-            publishHeight()
-        }
-        @objc private func keyboardHidden() { keyboardFrame = .null; publishHeight() }
-        private func publishHeight() {
-            guard let window else { return }
-            let height: CGFloat
-            if keyboardFrame.isNull { height = 0 }
-            else {
-                let inWindow = window.convert(keyboardFrame, from: window.screen.coordinateSpace)
-                let local = convert(inWindow, from: window)
-                height = local.maxY >= bounds.maxY - 1
-                    ? max(0, bounds.maxY - max(local.minY, bounds.minY)) : 0
-            }
-            guard height != previousHeight else { return }
+
+        private func publishHeight(_ height: CGFloat) {
+            guard abs(height - previousHeight) > 0.5 else { return }
             previousHeight = height
-            DispatchQueue.main.async { [weak self] in self?.onChange(height) }
+            // SwiftUI 레이아웃 도중 상태를 바꾸지 않도록 다음 메인 큐에서 전달한다.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.onChange(self.previousHeight)
+            }
+        }
+
+        private final class KeyboardSpaceView: UIView {
+            var onHeightChange: ((CGFloat) -> Void)?
+
+            override func layoutSubviews() {
+                super.layoutSubviews()
+                guard window != nil else { return }
+                onHeightChange?(bounds.height)
+            }
         }
     }
 }

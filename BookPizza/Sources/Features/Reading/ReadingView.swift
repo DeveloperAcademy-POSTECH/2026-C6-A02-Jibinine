@@ -311,13 +311,18 @@ struct ReadingView: View {
                 annotations.observe(scope)
                 discussions.observe(scope, pageNumbers: discussionPageNumbers(displaysTwoPages: displaysTwoPages))
             }
+            // 카드 높이를 계산하는 본문과 같은 영역에서 키보드 겹침을 측정한다.
+            .background {
+                ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
+            }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
                 if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion)
                         .id(discussion.id)
                         .frame(width: min(450, max(geometry.size.width - 64, 0)),
-                               height: max(160, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
+                               // 위쪽 18pt·아래쪽 12pt 여백을 빼고 키보드 위 공간 안에 맞춘다.
+                               height: max(0, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
                         .padding(.horizontal, 32).padding(.top, 18)
                 }
             }
@@ -336,9 +341,6 @@ struct ReadingView: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .background {
             ReadingWindowSizeObserver { windowSize = $0 }
-        }
-        .background {
-            ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
         }
     }
 

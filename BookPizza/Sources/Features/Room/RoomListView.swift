@@ -153,14 +153,13 @@ struct RoomListView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(Color.iconPrimary)
+                    .foregroundStyle(Color.iconAccent)
                     .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
 
                 TextField(
                     "책 제목 또는 방 이름 검색",
-                    text: $viewModel.searchText,
-                    prompt: Text("책 제목 또는 방 이름 검색").foregroundStyle(Color.textTertiary)
+                    text: $viewModel.searchText
                 )
                     .font(Font.Pretendard.body)
                     .frame(minWidth: 0)
