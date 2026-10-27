@@ -7,6 +7,7 @@ final class ReadingDiscussionPreviewStore: ReadingDiscussionService {
     private let participant: Participant
     private let values = CurrentValueSubject<[String: Discussion], Never>([:])
     private let comments = CurrentValueSubject<[String: DiscussionComment], Never>([:])
+    private var reports: [String: DiscussionReport] = [:]
 
     init(participant: Participant) { self.participant = participant }
 
@@ -81,6 +82,39 @@ final class ReadingDiscussionPreviewStore: ReadingDiscussionService {
         original.commentCount += 1
         original.lastCommentAt = comment.createdAt
         store(original)
+    }
+
+    func deleteComment(_ comment: DiscussionComment, actorID: String) async throws {
+        var parent = try original(comment.discussionId, actorID: actorID)
+        guard let current = comments.value[comment.id] else { return }
+        guard current.roomId == comment.roomId, current.discussionId == comment.discussionId else {
+            throw ReadingDiscussionError.unavailable
+        }
+        guard current.authorId == actorID else { throw ReadingDiscussionError.notOwner }
+        guard parent.commentCount > 0 else { throw ReadingDiscussionError.invalidData }
+        var updated = comments.value
+        updated[comment.id] = nil
+        comments.send(updated)
+        parent.commentCount -= 1
+        store(parent)
+    }
+
+    func submitReport(_ report: DiscussionReport, actorID: String) async throws {
+        let parent = try original(report.discussionId, actorID: actorID)
+        guard report.isValid, report.reporterId == actorID, report.roomId == parent.roomId,
+              report.bookId == parent.bookId else { throw ReadingDiscussionError.invalidReport }
+        switch report.targetKind {
+        case .discussion:
+            guard report.targetId == parent.id, report.targetAuthorId == parent.authorId else {
+                throw ReadingDiscussionError.invalidReport
+            }
+        case .comment:
+            guard let comment = comments.value[report.targetId], comment.discussionId == parent.id,
+                  comment.roomId == parent.roomId, comment.authorId == report.targetAuthorId else {
+                throw ReadingDiscussionError.invalidReport
+            }
+        }
+        reports[report.id] = report
     }
 
     private func original(_ id: String, actorID: String) throws -> Discussion {

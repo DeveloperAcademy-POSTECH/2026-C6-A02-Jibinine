@@ -7,7 +7,7 @@ struct ReadingDiscussionMember: Equatable {
 }
 
 enum ReadingDiscussionError: LocalizedError {
-    case loginRequired, notParticipant, notOwner, invalidData, unavailable, pollLocked
+    case loginRequired, notParticipant, notOwner, invalidData, unavailable, pollLocked, invalidReport
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +17,7 @@ enum ReadingDiscussionError: LocalizedError {
         case .invalidData: return "제목·내용과 투표 항목을 확인해 주세요."
         case .unavailable: return "삭제되었거나 열 수 없는 대화예요."
         case .pollLocked: return "투표가 시작되어 투표 항목을 변경할 수 없어요."
+        case .invalidReport: return "다른 사람의 글·댓글에 신고 사유를 1~1000자로 입력해 주세요."
         }
     }
 }
@@ -34,4 +35,6 @@ protocol ReadingDiscussionService: AnyObject {
     func delete(_ discussion: Discussion, actorID: String) async throws
     func vote(in discussion: Discussion, optionID: String, actorID: String) async throws
     func addComment(_ comment: DiscussionComment, actorID: String) async throws
+    func deleteComment(_ comment: DiscussionComment, actorID: String) async throws
+    func submitReport(_ report: DiscussionReport, actorID: String) async throws
 }
