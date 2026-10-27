@@ -57,7 +57,7 @@ struct ReadingDiscussionCardView: View {
         }
         .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: Color.shadowCard, radius: 16, y: 4)
+        .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
             Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
             Button("취소", role: .cancel) {}
