@@ -38,6 +38,9 @@ struct RoomCardView: View {
                 .fill(RoomCardStyle.background)
                 .shadow(color: .shadowCard, radius: 10)
         }
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .onTapGesture { onOpenRoom(data.id) }
+        .accessibilityAction(named: Text("방 들어가기")) { onOpenRoom(data.id) }
     }
 
     @ViewBuilder
