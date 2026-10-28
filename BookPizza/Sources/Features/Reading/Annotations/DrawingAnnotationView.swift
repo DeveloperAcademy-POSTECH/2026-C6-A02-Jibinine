@@ -23,6 +23,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private var previousEraseMode = false
     private var previousBounds = CGRect.zero
     private var toolColor: UIColor?
+    private var toolWidth: CGFloat?
     private var isUsingTool = false
     private var isApplyingDrawing = false
     private var isErasing = false
@@ -94,7 +95,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         return super.hitTest(point, with: event)
     }
 
-    /// 도구 선택과 참여자 색을 캔버스에 반영한다. 펜 굵기와 종류는 여기서 고정한다.
+    /// 도구 선택·참여자 색·펜 굵기를 캔버스에 반영한다.
     func render() {
         let enabled = model.tool == .draw
         let erasing = model.tool == .erase
@@ -110,9 +111,12 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         eraserCanvas.isUserInteractionEnabled = erasing
         eraserCanvas.isHidden = !erasing
         let color = model.color.annotationUIColor
-        if toolColor != color {
+        let width = CGFloat(model.penWidth)
+        // 진행 중인 획은 유지하고, 펜을 뗀 뒤 최신 색·굵기를 다음 획에 적용한다.
+        if !isUsingTool && (toolColor != color || toolWidth != width) {
+            canvas.tool = PKInkingTool(.monoline, color: color, width: width)
             toolColor = color
-            canvas.tool = PKInkingTool(.monoline, color: color, width: 2.5)
+            toolWidth = width
         }
         renderSavedDrawing()
     }
@@ -132,6 +136,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         }
         isUsingTool = false
         scheduleCommit()
+        render()
     }
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {

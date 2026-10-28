@@ -65,7 +65,8 @@ struct ReadingView: View {
         if ReadingPreviewStore.isRunning {
             let store = ReadingPreviewStore(participant: participant)
             return ReadingAnnotationsViewModel(bookID: bookID, participant: participant,
-                                               service: store, mediaService: store, discussions: discussions)
+                                               service: store, mediaService: store, discussions: discussions,
+                                               penSettings: ReadingPenSettings(defaults: nil))
         }
         // 시뮬레이터를 포함한 일반 앱 실행은 실제 Firebase 서비스를 사용한다.
         return ReadingAnnotationsViewModel(
