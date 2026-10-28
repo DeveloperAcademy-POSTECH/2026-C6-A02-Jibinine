@@ -14,6 +14,7 @@ struct HomeNotificationsView: View {
     @Binding var isReadMenuPresented: Bool
     let onMarkAllAsRead: () -> Void
     var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
+    @State private var notificationContentHeight: CGFloat = 0
 
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
@@ -65,22 +66,30 @@ struct HomeNotificationsView: View {
     }
 
     private var notificationList: some View {
-        LazyVStack(spacing: 0) {
-            ForEach(notifications) { notification in
-                Button { onOpenNotification(notification) } label: {
-                    HomeNotificationRow(data: notification)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(notifications) { notification in
+                    Button { onOpenNotification(notification) } label: {
+                        HomeNotificationRow(data: notification)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
 
-                if notification.id != notifications.last?.id {
-                    Divider()
-                        .overlay(Color.borderList)
-                        .padding(.bottom, 10)
+                    if notification.id != notifications.last?.id {
+                        Divider()
+                            .overlay(Color.borderList)
+                            .padding(.bottom, 10)
+                    }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                notificationContentHeight = height
+            }
         }
+        // 내용이 짧으면 높이를 줄이고, 레이아웃별 제한을 넘을 때만 안쪽에서 스크롤한다.
+        .frame(height: min(contentHeight, notificationContentHeight > 0 ? notificationContentHeight : contentHeight))
+        .scrollDisabled(notificationContentHeight <= contentHeight)
     }
 }
 
@@ -144,7 +153,7 @@ private struct HomeNotificationRow: View {
 
     HomeNotificationsView(
         notifications: notifications,
-        contentHeight: 0,
+        contentHeight: 250,
         isReadMenuPresented: $isReadMenuPresented,
         onMarkAllAsRead: {
             for index in notifications.indices { notifications[index].isRead = true }
