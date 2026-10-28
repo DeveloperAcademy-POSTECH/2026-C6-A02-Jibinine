@@ -107,7 +107,7 @@ struct ReadingView: View {
             }
         }
         .readingCompletion(
-            isRequested: $requestsCompletion, book: book, participant: participant,
+            isRequested: $requestsCompletion, book: book, participant: $participant,
             totalPageCount: pageCount, services: services, onFinished: { dismiss() }
         )
         // 다른 사람의 글이나 이미지는 편집 상자 대신 읽기 전용 상세 화면으로 연다.
@@ -172,7 +172,14 @@ struct ReadingView: View {
         }
         // 그 쪽의 대화와 참여자 정보를 받아온 뒤에 대화를 연다 (둘 다 실시간 구독이라 도착 순서가 정해져 있지 않음)
         .onChange(of: discussions.discussions) { _, _ in openPendingDiscussionIfReady() }
-        .onChange(of: discussions.members) { _, _ in openPendingDiscussionIfReady() }
+        .onChange(of: discussions.members) { _, members in
+            openPendingDiscussionIfReady()
+            // 다시 입장했을 때도 이 방의 내 완독 상태만 반영한다. 읽는 중인 쪽수는 유지한다.
+            if let me = members[participant.userId]?.participant,
+               me.roomId == participant.roomId, let finishedAt = me.finishedAt {
+                participant.finishedAt = finishedAt
+            }
+        }
         .onAppear {
             pageInput = String(displayedPage)
         }
@@ -199,21 +206,23 @@ struct ReadingView: View {
     }
 
     private var readerWithToolbar: some View {
-        readerCanvas
+        VStack(spacing: 0) {
+            readerToolbar
+                .padding(.vertical, 6)
+            // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
+            readerCanvas
+                .zIndex(1)
+        }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        // 도구 버튼은 상태 변경만 요청하고, 편집 마무리와 저장은 ViewModel에서 처리한다.
-        .toolbar { readerToolbar }
+        .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var readerToolbar: some ToolbarContent {
+    private var readerToolbar: some View {
         ReadingToolbar(
             title: book.title,
             totalPageCount: pageCount,
-            availableWidth: windowSize?.width ?? 834,
             isReady: epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
             isTextToolSelected: annotations.tool == .text,
@@ -275,13 +284,15 @@ struct ReadingView: View {
             VStack(spacing: 16) {
                 readerContent(displaysTwoPages: displaysTwoPages)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
+                    .zIndex(1)
                     // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
                     .simultaneousGesture(TapGesture().onEnded {
                         if isPageInputFocused { isPageInputFocused = false }
                     }, isEnabled: isPageInputFocused)
 
                 if pageCount > 0 {
-                    if isReflectionVisible(displaysTwoPages: displaysTwoPages) {
+                    if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
                         ReadingReflectionControls(onNext: {
                             isPageInputFocused = false
                             annotations.finishEditing()
@@ -314,7 +325,8 @@ struct ReadingView: View {
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
                 if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
-                    ReadingDiscussionCardView(model: discussions, discussion: discussion)
+                    ReadingDiscussionCardView(model: discussions, discussion: discussion,
+                                              keyboardOverlap: discussionKeyboardOverlap)
                         .id(discussion.id)
                         .frame(width: min(450, max(geometry.size.width - 64, 0)),
                                // 위쪽 18pt·아래쪽 12pt 여백을 빼고 키보드 위 공간 안에 맞춘다.

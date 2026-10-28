@@ -11,7 +11,7 @@ import SwiftUI
 struct ReadingCompletionModifier: ViewModifier {
     @Binding var isRequested: Bool
     let book: Book
-    let participant: Participant
+    @Binding var participant: Participant
     let totalPageCount: Int
     let services: AppServices
     /// 리뷰 완료·나중에 할게요로 닫으면 독서 화면도 닫고 원래 화면으로 돌아간다.
@@ -64,7 +64,10 @@ struct ReadingCompletionModifier: ViewModifier {
             book: book, participant: participant, totalPageCount: totalPageCount,
             bookService: services.book, roomService: services.room
         ) else { return }
-        if result.newlyFinished { AnalyticsTracker.send(.bookFinished) }
+        // 완독 상태를 읽기 화면에도 돌려줘 다음으로 버튼을 숨긴다. 다른 참여자의 상태는 바꾸지 않는다.
+        participant = result.participant
+        guard result.newlyFinished else { return }
+        AnalyticsTracker.send(.bookFinished)
         presentation = Presentation(
             viewModel: BookReviewViewModel(
                 roomId: participant.roomId, bookId: book.id, userId: participant.userId,
@@ -80,7 +83,7 @@ extension View {
     func readingCompletion(
         isRequested: Binding<Bool>,
         book: Book,
-        participant: Participant,
+        participant: Binding<Participant>,
         totalPageCount: Int,
         services: AppServices,
         onFinished: @escaping () -> Void
