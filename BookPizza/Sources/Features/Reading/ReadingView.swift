@@ -199,21 +199,23 @@ struct ReadingView: View {
     }
 
     private var readerWithToolbar: some View {
-        readerCanvas
+        VStack(spacing: 0) {
+            readerToolbar
+                .padding(.vertical, 6)
+            // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
+            readerCanvas
+                .zIndex(1)
+        }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        // 도구 버튼은 상태 변경만 요청하고, 편집 마무리와 저장은 ViewModel에서 처리한다.
-        .toolbar { readerToolbar }
+        .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var readerToolbar: some ToolbarContent {
+    private var readerToolbar: some View {
         ReadingToolbar(
             title: book.title,
             totalPageCount: pageCount,
-            availableWidth: windowSize?.width ?? 834,
             isReady: epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
             isTextToolSelected: annotations.tool == .text,
