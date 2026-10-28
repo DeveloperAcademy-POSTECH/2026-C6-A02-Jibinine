@@ -337,3 +337,30 @@ private final class EPUBCurlLeafController: UIViewController {
                                     width: halfWidth, height: height)
     }
 }
+
+#if DEBUG
+private struct ReadingIndexPageTurnPreview: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> EPUBPageCurlController {
+        let controller = EPUBPageCurlController(pageCount: 3, selectedPageIndex: 0, displaysTwoPages: false) { index in
+            UIHostingController(rootView: VStack(alignment: .leading, spacing: 20) {
+                Text("\(index + 1)쪽").font(.title2.bold())
+                Text("책장을 넘기면 인덱스도 페이지와 함께 움직입니다.")
+                Text("캐릭터를 누르면 멤버의 닉네임을 확인할 수 있어요.")
+                Spacer()
+            }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white))
+        }
+        controller.setMemberProgressMarkers([
+            0: [ReadingMemberProgressMarker(id: "tomato", character: .tomato, nickname: "토미")],
+            1: [ReadingMemberProgressMarker(id: "basil", character: .basil, nickname: "바즈")]
+        ])
+        return controller
+    }
+
+    func updateUIViewController(_ controller: EPUBPageCurlController, context: Context) {}
+}
+
+#Preview("멤버 진도 · 페이지 넘김") {
+    ReadingIndexPageTurnPreview()
+}
+#endif
