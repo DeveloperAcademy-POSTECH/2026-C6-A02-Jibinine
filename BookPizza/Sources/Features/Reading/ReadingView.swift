@@ -217,6 +217,39 @@ struct ReadingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
+        .overlay {
+            if let document = epubLoader.document {
+                let size = windowSize ?? .zero
+                let twoPages = size.width > size.height
+                let markers = memberProgressMarkers(document: document, displaysTwoPages: twoPages)
+                ReadingMemberProgressScreenOverlay(left: markers.left, right: markers.right)
+                    .ignoresSafeArea(.container, edges: [.bottom, .leading, .trailing])
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .allowsHitTesting(!isSavingProgress)
+            }
+        }
+    }
+
+    private func memberProgressMarkers(document: EPUBReadingDocument, displaysTwoPages: Bool)
+        -> (left: [ReadingMemberProgressMarker], right: [ReadingMemberProgressMarker]) {
+        let visible = document.pageSequence.visibleRange(containing: displayedPage, displaysTwoPages: displaysTwoPages)
+        var left: [ReadingMemberProgressMarker] = []
+        var right: [ReadingMemberProgressMarker] = []
+        for member in discussions.members.values.sorted(by: { $0.participant.userId < $1.participant.userId }) {
+            let participant = member.participant
+            guard participant.userId != annotations.userID, participant.currentPage > 0,
+                  visible.contains(participant.currentPage - 1),
+                  let character = RoomCardCharacter(participantColor: participant.color) else { continue }
+            let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+            let marker = ReadingMemberProgressMarker(id: participant.userId, character: character,
+                nickname: nickname.flatMap { $0.isEmpty ? nil : $0 } ?? "멤버")
+            if displaysTwoPages && (participant.currentPage - 1).isMultiple(of: 2) {
+                left.append(marker)
+            } else {
+                right.append(marker)
+            }
+        }
+        return (left, right)
     }
 
     private var readerToolbar: some View {
