@@ -65,35 +65,22 @@ struct HomeNotificationsView: View {
     }
 
     private var notificationList: some View {
-        List {
+        LazyVStack(spacing: 0) {
             ForEach(notifications) { notification in
                 Button { onOpenNotification(notification) } label: {
                     HomeNotificationRow(data: notification)
                         .contentShape(Rectangle())
                 }
-                    .buttonStyle(.plain)
-                    .listRowInsets(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden, edges: .top)
-                    .listRowSeparator(notification.id == notifications.last?.id ? .hidden : .visible, edges: .bottom)
-                    .listRowSeparatorTint(Color.borderList)
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in -8 }
-                    .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 8 }
+                .buttonStyle(.plain)
+                .padding(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
+
+                if notification.id != notifications.last?.id {
+                    Divider()
+                        .overlay(Color.borderList)
+                        .padding(.bottom, 10)
+                }
             }
         }
-        .listStyle(.plain)
-        .listRowSpacing(10)
-        .environment(\.defaultMinListRowHeight, 0)
-        .contentMargins(.all, 0, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        // 안쪽은 스크롤하지 않고, 모든 알림을 홈 전체의 스크롤로 표시한다.
-        .scrollDisabled(true)
-        .frame(height: max(contentHeight, listHeight))
-    }
-
-    private var listHeight: CGFloat {
-        // 본문 최소 63pt + 위아래 여백 32pt. 구분선 1pt와 행 간격 10pt는 마지막 행을 제외한다.
-        CGFloat(notifications.count) * 95 + CGFloat(max(notifications.count - 1, 0)) * 11
     }
 }
 
@@ -132,10 +119,9 @@ private struct HomeNotificationRow: View {
                         .frame(height: 14, alignment: .leading)
                 }
             }
-            // 두 줄인 방 입장 알림도 같은 행 높이를 사용해 List의 높이 계산을 유지한다.
-            .frame(maxWidth: .infinity, minHeight: 63, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        // 아이콘과 본문만 흐리게 하고, List가 그리는 구분선은 그대로 유지한다.
+        // 아이콘과 본문만 흐리게 하고, 구분선은 그대로 유지한다.
         .opacity(data.isRead ? 0.4 : 1)
     }
 }
