@@ -51,10 +51,10 @@ struct BookSearchControlsView: View {
                 .scaledToFit()
                 .foregroundStyle(.accent)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .buttonStyle(.plain)
         .frame(width: Layout.controlHeight, height: Layout.controlHeight)
+        .contentShape(Circle())
+        .platformGlassEffect(interactive: true, in: Circle())
         .accessibilityLabel("검색 취소")
     }
 
