@@ -15,17 +15,20 @@ struct ReadingMemberProgressScreenOverlay: UIViewRepresentable {
     }
 }
 
-final class ReadingMemberProgressScreenView: UIView {
+final class ReadingMemberProgressScreenView: UIView, UIPopoverPresentationControllerDelegate {
     private let leftCorner = ReadingMemberProgressCornerView()
     private let rightCorner = ReadingMemberProgressCornerView()
     private var leftMarkers: [ReadingMemberProgressMarker] = []
     private var rightMarkers: [ReadingMemberProgressMarker] = []
+    private weak var nicknamePopover: UIViewController?
+    private var selectedMemberID: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
         [leftCorner, rightCorner].forEach { corner in
             addSubview(corner)
+            corner.onSelect = { [weak self] marker, source in self?.showNickname(marker, source: source) }
         }
     }
 
@@ -33,6 +36,7 @@ final class ReadingMemberProgressScreenView: UIView {
 
     func setMarkers(left: [ReadingMemberProgressMarker], right: [ReadingMemberProgressMarker]) {
         guard leftMarkers != left || rightMarkers != right else { return }
+        dismissNickname()
         leftMarkers = left
         rightMarkers = right
         leftCorner.setMarkers(left, mirrored: true)
@@ -64,5 +68,72 @@ final class ReadingMemberProgressScreenView: UIView {
             if let hit = corner.hitTest(convert(point, to: corner), with: event) { return hit }
         }
         return nil
+    }
+
+    private func showNickname(_ marker: ReadingMemberProgressMarker, source: UIView) {
+        guard window != nil else { return }
+        if selectedMemberID == marker.id { dismissNickname(); return }
+        guard nicknamePopover == nil, let presenter = presentingController(),
+              presenter.presentedViewController == nil else { return }
+
+        let font = UIFont(name: "Pretendard-SemiBold", size: 14) ?? .systemFont(ofSize: 14, weight: .semibold)
+        let measurement = UILabel()
+        measurement.font = font
+        measurement.text = marker.nickname
+        measurement.numberOfLines = 2
+        let textSize = measurement.sizeThatFits(CGSize(width: 200, height: CGFloat.greatestFiniteMagnitude))
+        let content = Text(marker.nickname)
+            .font(.custom("Pretendard-SemiBold", size: 14))
+            .foregroundStyle(Color(uiColor: marker.character.participantColor.annotationUIColor))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 2)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .ignoresSafeArea()
+        let popover = UIHostingController(rootView: content)
+        popover.view.backgroundColor = .clear
+        popover.preferredContentSize = CGSize(width: max(80, min(textSize.width + 32, 232)),
+                                               height: max(44, textSize.height + 20))
+        popover.modalPresentationStyle = .popover
+        guard let presentation = popover.popoverPresentationController else { return }
+        presentation.sourceView = source
+        presentation.sourceRect = source.bounds
+        presentation.permittedArrowDirections = [.up, .down]
+        presentation.delegate = self
+        nicknamePopover = popover
+        selectedMemberID = marker.id
+        presenter.present(popover, animated: true)
+    }
+
+    private func presentingController() -> UIViewController? {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let controller = current as? UIViewController { return controller }
+            responder = current.next
+        }
+        return nil
+    }
+
+    private func dismissNickname() {
+        nicknamePopover?.dismiss(animated: false)
+        nicknamePopover = nil
+        selectedMemberID = nil
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { dismissNickname() }
+    }
+
+    func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle {
+        .none
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        guard presentationController.presentedViewController === nicknamePopover else { return }
+        nicknamePopover = nil
+        selectedMemberID = nil
     }
 }
