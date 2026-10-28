@@ -90,33 +90,3 @@ private struct ReadingMemberProgressIndexShape: Shape {
         return path
     }
 }
-
-#if DEBUG
-#Preview("멤버 진도 · 인덱스") {
-    ZStack {
-        Color.white.ignoresSafeArea()
-        VStack(alignment: .leading, spacing: 24) {
-            Text("읽는 중").font(.headline)
-            Text("함께 읽는 책에 서로의 진도가 표시됩니다.\n캐릭터를 눌러 닉네임을 확인해 보세요.")
-            Spacer()
-            Text("188 / 189").frame(maxWidth: .infinity).foregroundStyle(.secondary)
-        }
-        .padding(32)
-    }
-    .overlay(alignment: .topLeading) {
-        ReadingMemberProgressIndexView(
-            markers: [ReadingMemberProgressMarker(id: "basil", character: .basil, nickname: "바즈ㅇㄹㅇㄹㅇㄹㅇㄹㅇㅇㄹㅇ")],
-            side: .left
-        ).padding(.top, 80)
-    }
-    .overlay(alignment: .topTrailing) {
-        ReadingMemberProgressIndexView(
-            markers: [
-                ReadingMemberProgressMarker(id: "tomato", character: .tomato, nickname: "토미"),
-                ReadingMemberProgressMarker(id: "pineapple", character: .pineapple, nickname: "파인")
-            ],
-            side: .right
-        ).padding(.top, 80)
-    }
-}
-#endif
