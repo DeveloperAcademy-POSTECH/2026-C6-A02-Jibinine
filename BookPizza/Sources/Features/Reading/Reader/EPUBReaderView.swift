@@ -41,6 +41,23 @@ struct EPUBReaderView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: EPUBZoomReaderController, context: Context) {
         context.coordinator.parent = self
+        // 미리 만들어 둔 다음 페이지에도 인덱스가 붙어 있어야 넘기는 동안 함께 보인다.
+        var markers: [Int: [ReadingMemberProgressMarker]] = [:]
+        let members = annotations.discussions?.members.values.sorted {
+            $0.participant.userId < $1.participant.userId
+        } ?? []
+        for member in members {
+            let participant = member.participant
+            guard participant.userId != annotations.userID,
+                  participant.currentPage > 0, participant.currentPage <= document.pageCount,
+                  let character = RoomCardCharacter(participantColor: participant.color) else { continue }
+            let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+            markers[participant.currentPage - 1, default: []].append(
+                ReadingMemberProgressMarker(id: participant.userId, character: character,
+                                            nickname: nickname.flatMap { $0.isEmpty ? nil : $0 } ?? "멤버")
+            )
+        }
+        controller.setMemberProgressMarkers(markers)
         controller.setInteraction(pageTurningEnabled: !annotations.blocksPageTurning,
                                   zoomingEnabled: annotations.tool == .read && !annotations.blocksPageTurning)
         // 도구/메모/툴바만 갱신된 경우에는 같은 페이지를 다시 이동시키지 않는다.

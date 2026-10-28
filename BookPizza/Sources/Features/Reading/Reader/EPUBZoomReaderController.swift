@@ -24,6 +24,10 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         set { pageController.onPageTurn = newValue }
     }
 
+    func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
+        pageController.setMemberProgressMarkers(markers)
+    }
+
     init(pageCount: Int, selectedPageIndex: Int, displaysTwoPages: Bool,
          makePage: @escaping (Int) -> UIViewController) {
         pageController = EPUBPageCurlController(
