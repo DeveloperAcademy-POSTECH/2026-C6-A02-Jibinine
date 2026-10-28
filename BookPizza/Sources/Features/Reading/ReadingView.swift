@@ -21,6 +21,7 @@ struct ReadingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
     @State private var windowSize: CGSize?
+    @State private var isPenWidthPresented = false
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
     // 페이지 이동 즉시 갱신하고, 뒤로갈 때 전체 쪽수와 마지막 읽은 위치를 저장한다.
     @State private var participant: Participant
@@ -166,6 +167,7 @@ struct ReadingView: View {
         }
         .task(id: participant.roomId) { await loadRoomIfNeeded() }
         .onChange(of: epubLoader.document?.id) { _, _ in
+            isPenWidthPresented = false
             if pageCount > 0 {
                 // 열 대화가 있으면 그 대화의 쪽부터, 아니면 마지막으로 읽던 쪽부터
                 updateCurrentPage(pendingDiscussion?.page ?? participant.currentPage)
@@ -193,17 +195,31 @@ struct ReadingView: View {
         .onChange(of: isPageInputFocused) { _, _ in
             pageInput = String(displayedPage)
         }
+        .onChange(of: annotations.tool == .draw) { _, isDrawing in
+            if !isDrawing { isPenWidthPresented = false }
+        }
+        .onChange(of: annotations.areAnnotationsVisible) { _, isVisible in
+            if !isVisible { isPenWidthPresented = false }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             if isPageInputFocused { isPageInputFocused = false }
         }
         // 앱을 잠시 벗어나도 마지막 입력·펜 획을 놓치지 않도록 먼저 편집을 확정한다.
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { annotations.finishEditing(); annotations.stopAudio() }
+            if phase != .active {
+                isPenWidthPresented = false
+                annotations.finishEditing()
+                annotations.stopAudio()
+            }
         }
         .onChange(of: discussions.lastCreatedMarkerID) { _, id in
             if let id { annotations.removeDiscussionMarker(id) }
         }
-        .onDisappear { annotations.stopObserving(); discussions.stopObserving() }
+        .onDisappear {
+            isPenWidthPresented = false
+            annotations.stopObserving()
+            discussions.stopObserving()
+        }
     }
 
     private var readerWithToolbar: some View {
@@ -213,6 +229,10 @@ struct ReadingView: View {
             // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
             readerCanvas
                 .zIndex(1)
+        }
+        // 전체 독서 화면 안에 겹쳐야 툴바 아래에서도 슬라이더 터치를 받을 수 있고 본문 높이도 유지된다.
+        .overlayPreferenceValue(ReadingPenWidthAnchorKey.self) { anchor in
+            penWidthControl(at: anchor)
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -239,7 +259,12 @@ struct ReadingView: View {
             },
             onDraw: {
                 isPageInputFocused = false
-                annotations.setTool(.draw)
+                if annotations.tool == .draw {
+                    isPenWidthPresented.toggle()
+                } else {
+                    isPenWidthPresented = false
+                    annotations.setTool(.draw)
+                }
             },
             onErase: {
                 isPageInputFocused = false
@@ -266,6 +291,29 @@ struct ReadingView: View {
                 annotations.toggleAnnotationsVisibility()
             }
         )
+    }
+
+    @ViewBuilder
+    private func penWidthControl(at anchor: Anchor<CGRect>?) -> some View {
+        if isPenWidthPresented, annotations.tool == .draw, annotations.areAnnotationsVisible,
+           epubLoader.document != nil, !isSavingProgress, let anchor {
+            GeometryReader { geometry in
+                let horizontalInset: CGFloat = 16
+                let width = min(ReadingPenWidthControl.preferredWidth, max(geometry.size.width - horizontalInset * 2, 0))
+                let buttonFrame = geometry[anchor]
+                if width > 0 {
+                    ReadingPenWidthControl(
+                        width: Binding(get: { annotations.penWidth }, set: annotations.setPenWidth),
+                        color: Color(annotations.color.annotationUIColor)
+                    )
+                    .frame(width: width)
+                    .position(
+                        x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
+                        y: buttonFrame.maxY + 8 + ReadingPenWidthControl.height / 2
+                    )
+                }
+            }
+        }
     }
 
     /// 방을 전달받지 않은 기존 호출도 유지한다. 내 참여 정보의 roomId로 실제 방 이름을 조회한다.
@@ -639,6 +687,7 @@ struct ReadingView: View {
     /// 실패하면 리더에 머물러 현재 위치로 재시도할 수 있다.
     private func saveProgressAndDismiss() {
         guard !isSavingProgress else { return }
+        isPenWidthPresented = false
         isPageInputFocused = false
         annotations.finishEditing()
         annotations.stopAudio()

@@ -99,6 +99,7 @@ struct ReadingToolbar: View {
         HStack(spacing: Metrics.groupGap) {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
+                        .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
                     iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
                                 action: onErase)
                     iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
@@ -133,7 +134,8 @@ struct ReadingToolbar: View {
     private var toolsMenu: some View {
         Menu {
             Group {
-                menuButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
+                menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
+                           selected: isDrawToolSelected, action: onDraw)
                 menuButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected, action: onErase)
                 menuButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
                 menuButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
@@ -153,6 +155,8 @@ struct ReadingToolbar: View {
                 .font(.system(size: Metrics.icon, weight: .medium))
         }
         .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button))
+        // 좁은 창에서는 펜 대신 더보기 버튼 아래에 굵기 조절 패널을 배치한다.
+        .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
         .disabled(!isReady)
         .accessibilityLabel("읽기 도구 더보기")
     }
