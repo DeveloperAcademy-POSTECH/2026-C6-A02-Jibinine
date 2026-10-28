@@ -1,4 +1,7 @@
 import UIKit
+#if DEBUG
+import SwiftUI
+#endif
 
 struct ReadingMemberProgressMarker: Equatable {
     let id: String
@@ -6,6 +9,30 @@ struct ReadingMemberProgressMarker: Equatable {
     let nickname: String
 }
 
+#if DEBUG
+#Preview("접힌 모서리 · 캐릭터 크기") {
+    ZStack {
+        Color.white.ignoresSafeArea()
+        VStack(alignment: .leading, spacing: 24) {
+            Text("읽는 중")
+                .font(.headline)
+            Text("책을 함께 읽으며 서로의 생각을 나눕니다.\n마지막으로 읽은 쪽에는 멤버의 캐릭터가 표시됩니다.")
+                .font(.body)
+            Spacer()
+            Text("188 / 189")
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 24)
+        }
+        .padding(32)
+        ReadingMemberProgressScreenOverlay(
+            left: [],
+            right: [ReadingMemberProgressMarker(id: "preview", character: .tomato, nickname: "토미")]
+        )
+        .ignoresSafeArea()
+    }
+}
+#endif
 
 /// 페이지의 바깥쪽 아래 모서리에 붙는 멤버 진도 표시.
 final class ReadingMemberProgressCornerView: UIView {

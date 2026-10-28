@@ -137,3 +137,34 @@ final class ReadingMemberProgressScreenView: UIView, UIPopoverPresentationContro
         selectedMemberID = nil
     }
 }
+
+#if DEBUG
+#Preview("멤버 진도 · 닉네임 팝오버") {
+    ZStack {
+        Color.white.ignoresSafeArea()
+        VStack(alignment: .leading, spacing: 20) {
+            Text("읽는 중")
+                .font(.headline)
+            Text("캐릭터를 눌러 닉네임 팝오버를 확인해 보세요.")
+                .font(.body)
+            Text("함께 읽는 책에 서로의 진도가 표시됩니다.\n멤버가 마지막으로 읽은 쪽을 확인해 보세요.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text("188 / 189")
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 24)
+        }
+        .padding(32)
+        ReadingMemberProgressScreenOverlay(
+            left: [],
+            right: [
+                ReadingMemberProgressMarker(id: "preview-tomato", character: .tomato, nickname: "토미"),
+                ReadingMemberProgressMarker(id: "preview-basil", character: .basil, nickname: "바즈")
+            ]
+        )
+        .ignoresSafeArea()
+    }
+}
+#endif
