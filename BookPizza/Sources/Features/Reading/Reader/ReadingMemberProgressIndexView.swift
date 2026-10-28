@@ -56,9 +56,7 @@ private struct ReadingMemberProgressIndexItem: View {
                 .font(.custom("Pretendard-SemiBold", size: 14))
                 .foregroundStyle(Color(uiColor: marker.character.participantColor.annotationUIColor))
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(minWidth: 80, minHeight: 44)
+                .padding(.horizontal, 10)
                 .presentationCompactAdaptation(.popover)
         }
     }
