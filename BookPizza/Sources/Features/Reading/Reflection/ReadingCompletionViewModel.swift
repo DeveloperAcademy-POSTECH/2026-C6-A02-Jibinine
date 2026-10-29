@@ -6,6 +6,7 @@ import Foundation
 final class ReadingCompletionViewModel: ObservableObject {
     struct Completion {
         let participants: [Participant]
+        let participant: Participant
         let newlyFinished: Bool
     }
 
@@ -50,7 +51,10 @@ final class ReadingCompletionViewModel: ObservableObject {
                 try await roomService.finishReading(roomId: participant.roomId, userId: participant.userId)
             }
             // 진도·완독 저장이 모두 성공한 뒤에만 리뷰 화면을 열 수 있다.
-            return Completion(participants: members, newlyFinished: !me.isFinished)
+            var finishedParticipant = me
+            finishedParticipant.currentPage = totalPageCount
+            finishedParticipant.finishedAt = me.finishedAt ?? .now
+            return Completion(participants: members, participant: finishedParticipant, newlyFinished: !me.isFinished)
         } catch is CancellationError {
             return nil
         } catch let error as Book.EPUBPaginationError {

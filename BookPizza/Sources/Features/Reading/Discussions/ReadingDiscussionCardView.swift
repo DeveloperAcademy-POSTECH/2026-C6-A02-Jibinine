@@ -4,69 +4,30 @@ import UIKit
 struct ReadingDiscussionCardView: View {
     @ObservedObject var model: ReadingDiscussionsViewModel
     let discussion: Discussion
+    var keyboardOverlap: CGFloat = 0
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
     @State private var topOverscroll: CGFloat = 0
     @State private var commentToDelete: DiscussionComment?
     @State private var reportTarget: DiscussionReport.Target?
+    @FocusState private var isCommentFocused: Bool
+    private enum ScrollTarget { static let latestComment = "discussion-comments-bottom" }
     private var isCommentBusy: Bool { model.isSendingComment || model.isDeletingComment }
+    // 외장 키보드의 작은 단축키 막대는 화면 키보드로 간주하지 않는다.
+    private var shouldFollowLatestComment: Bool { isCommentFocused && keyboardOverlap > 100 }
 
     var body: some View {
         VStack(spacing: 0) {
             header
                 .fixedSize(horizontal: false, vertical: true)
-            List {
-                originalPost
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.surfaceCard)
-                    .listRowInsets(EdgeInsets())
-
-                Text("댓글 \(model.visibleComments.count)개")
-                    .font(Font.Pretendard.label)
-                    .foregroundStyle(Color.textTertiary)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 8, trailing: 20))
-                    .listRowBackground(Color.surfaceCanvas)
-
-                ForEach(model.visibleComments) { comment in
-                    VStack(alignment: .leading, spacing: 12) {
-                        author(comment.authorId, isComment: true)
-                            .padding(.trailing, 44)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .overlay(alignment: .trailing) { commentMenu(comment) }
-                        Text(comment.text).font(Font.Pretendard.body)
-                            .foregroundStyle(Color.textPrimary).textSelection(.enabled)
-                            .analyticsMask()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 20))
-                    .listRowBackground(Color.surfaceCanvas)
-                }
-            }
-            .listStyle(.plain)
-            .frame(minHeight: 0, maxHeight: .infinity)
-            .scrollContentBackground(.hidden)
-            .contentMargins(.all, 0, for: .scrollContent)
-            .environment(\.defaultMinListRowHeight, 0)
-            .listRowSpacing(0)
-            .scrollDismissesKeyboard(.interactively)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
-            } action: { _, height in
-                topOverscroll = height
-            }
-            // 아래로 당겨 드러난 위쪽 빈 공간만 원글 배경과 맞춘다. 댓글 배경은 유지한다.
-            .background(alignment: .top) {
-                Color.surfaceCard.frame(height: topOverscroll)
-            }
-            .background(Color.surfaceCanvas)
+            conversationScroll
+                .frame(minHeight: 0, maxHeight: .infinity)
             commentComposer
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
-        .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(Color.surfaceCard)
+        .clipped()
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
             Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
@@ -84,6 +45,65 @@ struct ReadingDiscussionCardView: View {
         .sheet(item: $reportTarget) { target in
             ReadingDiscussionReportView(model: model, target: target)
         }
+    }
+
+    private var conversationScroll: some View {
+        ScrollViewReader { proxy in
+            GeometryReader { viewport in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        originalPost.background(Color.surfaceCard)
+                        Text("댓글 \(model.visibleComments.count)개")
+                            .font(Font.Pretendard.label)
+                            .foregroundStyle(Color.textTertiary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 8)
+                        ForEach(model.visibleComments) { comment in
+                            commentRow(comment)
+                        }
+                        Color.clear.frame(height: 1).id(ScrollTarget.latestComment)
+                    }
+                    // 실제 화면 키보드가 올라온 경우에만 최신 댓글을 입력창 바로 위에 맞춘다.
+                    .frame(minHeight: viewport.size.height,
+                           alignment: shouldFollowLatestComment ? .bottom : .top)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+                } action: { _, height in
+                    topOverscroll = height
+                }
+                .background(alignment: .top) {
+                    Color.surfaceCard.frame(height: topOverscroll)
+                }
+                .background(Color.surfaceCanvas)
+                .onChange(of: shouldFollowLatestComment) { _, followsLatest in
+                    if followsLatest { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                }
+                // 키보드 애니메이션·입력창 줄 수 변화로 줄어든 영역에서도 마지막 댓글을 유지한다.
+                .onChange(of: viewport.size) { _, _ in
+                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                }
+                .onChange(of: model.visibleComments.last?.id) { _, _ in
+                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                }
+            }
+        }
+    }
+
+    private func commentRow(_ comment: DiscussionComment) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            author(comment.authorId, isComment: true)
+                .padding(.trailing, 44)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .trailing) { commentMenu(comment) }
+            Text(comment.text).font(Font.Pretendard.body)
+                .foregroundStyle(Color.textPrimary).textSelection(.enabled)
+                .analyticsMask()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20).padding(.vertical, 16)
+        .background(Color.surfaceCanvas)
     }
 
     private var header: some View {
@@ -225,6 +245,7 @@ struct ReadingDiscussionCardView: View {
     private var commentComposer: some View {
         HStack(alignment: .bottom, spacing: 12) {
             TextField("댓글 달기", text: $commentInput, axis: .vertical)
+                .focused($isCommentFocused)
                 .font(Font.Pretendard.body).foregroundStyle(Color.textPrimary)
                 .tint(Color.iconAccent).lineLimit(1...3)
                 .padding(.horizontal, 20).padding(.vertical, 16)

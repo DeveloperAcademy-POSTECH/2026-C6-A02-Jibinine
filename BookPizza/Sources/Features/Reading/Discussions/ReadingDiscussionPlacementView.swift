@@ -149,14 +149,14 @@ final class ReadingCreatedDiscussionMarkerView: UIButton {
     func place(at position: CGPoint, pageSize: CGSize, displayScale: CGFloat) {
         let scale = max(displayScale, 0.01)
         let size = CGSize(width: pageSize.width * scale, height: pageSize.height * scale)
-        let anchor = CGPoint(x: min(max(position.x * size.width, 22), max(size.width - 22, 22)),
-                             y: min(max(position.y * size.height, 22), max(size.height - 22, 22)))
+        let anchor = CGPoint(x: min(max(position.x * size.width, 33), max(size.width - 33, 33)),
+                             y: min(max(position.y * size.height, 33), max(size.height - 33, 33)))
         transform = .identity
-        bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
+        bounds = CGRect(x: 0, y: 0, width: 66, height: 66)
         center = CGPoint(x: anchor.x / scale, y: anchor.y / scale)
         transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
-        circle.frame = CGRect(x: 4, y: 18, width: 24, height: 24)
-        icon.frame = CGRect(x: 12, y: 12, width: 20, height: 20)
+        circle.frame = CGRect(x: 6, y: 27, width: 36, height: 36)
+        icon.frame = CGRect(x: 18, y: 18, width: 30, height: 30)
     }
 
     @objc private func openDiscussion() { onSelect() }
