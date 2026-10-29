@@ -199,17 +199,29 @@ struct ReadingView: View {
     }
 
     private var readerWithToolbar: some View {
-        VStack(spacing: 0) {
-            readerToolbar
-                .padding(.vertical, 6)
+        Group {
             // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
             readerCanvas
                 .zIndex(1)
+                .overlay(alignment: .top) {
+                    readerToolbar
+                        .padding(.leading, 72)
+                        .offset(y: -50)
+                }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: saveProgressAndDismiss) {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 18, weight: .semibold))
+                }
+                .accessibilityLabel("뒤로")
+            }
+        }
     }
 
     private var readerToolbar: some View {
@@ -224,7 +236,6 @@ struct ReadingView: View {
             isImageToolSelected: annotations.tool == .image,
             isAudioToolSelected: annotations.tool == .audio,
             isDiscussionToolSelected: annotations.tool == .discussion,
-            onBack: saveProgressAndDismiss,
             onText: {
                 isPageInputFocused = false
                 annotations.setTool(.text)
