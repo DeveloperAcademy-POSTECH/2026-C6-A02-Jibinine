@@ -51,6 +51,7 @@ struct RoomDiscussionListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         // 화면이 나타날 때마다 실행됨 → 읽기 화면에서 돌아오면 새 대화·댓글 수가 반영됨
         .task(id: reloadID) { await load() }
     }

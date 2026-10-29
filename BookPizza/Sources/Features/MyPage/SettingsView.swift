@@ -38,6 +38,7 @@ struct SettingsView: View {
         .analyticsScreen(.settings)
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas)
+        .minimalNavigationBackButtonTitle()
         .safeAreaInset(edge: .bottom) {
             accountButtons
         }

@@ -56,6 +56,7 @@ struct MyPageView: View {
             .analyticsScreen(.myPage)
             .background(Color.surfaceCanvas)
             .toolbar(.hidden, for: .navigationBar)
+            .minimalNavigationBackButtonTitle()
             .navigationDestination(for: Route.self) { route in
                 destination(for: route)
             }

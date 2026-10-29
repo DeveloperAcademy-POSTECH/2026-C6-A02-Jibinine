@@ -55,6 +55,7 @@ struct RoomListView: View {
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
         .toolbar(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         .onChange(of: isAddMenuPresented) { _, isPresented in
             if isPresented { isSearchFocused = false }
         }

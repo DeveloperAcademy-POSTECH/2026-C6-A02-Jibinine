@@ -82,6 +82,7 @@ struct HomeView: View {
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         .toolbar(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         .onTapGesture { isNotificationReadMenuPresented = false }
         .onDisappear { isNotificationReadMenuPresented = false }
     }
