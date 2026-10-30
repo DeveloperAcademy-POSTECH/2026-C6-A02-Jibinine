@@ -87,7 +87,6 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
-        .analyticsScreen(.home)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.

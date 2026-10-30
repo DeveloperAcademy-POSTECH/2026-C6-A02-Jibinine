@@ -99,7 +99,6 @@ struct ReadingDiscussionCardView: View {
                 .overlay(alignment: .trailing) { commentMenu(comment) }
             Text(comment.text).font(Font.Pretendard.body)
                 .foregroundStyle(Color.textPrimary).textSelection(.enabled)
-                .analyticsMask()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20).padding(.vertical, 16)
@@ -177,7 +176,6 @@ struct ReadingDiscussionCardView: View {
                 }
                 .foregroundStyle(Color.textPrimary)
                 .textSelection(.enabled)
-                .analyticsMask()
             }
             if !discussion.options.isEmpty { pollSection }
         }
@@ -212,7 +210,6 @@ struct ReadingDiscussionCardView: View {
                     .foregroundStyle(selected ? Color.iconAccent : Color.iconAccentMuted)
                 Text(option.text).font(Font.Pretendard.body)
                     .foregroundStyle(Color.textPrimary).multilineTextAlignment(.leading)
-                    .analyticsMask()
                 Spacer(minLength: 8)
                 if showsResults {
                     Text("\(discussion.voteCount(for: option.id))명 · \(discussion.percentage(for: option.id))%")
@@ -252,7 +249,6 @@ struct ReadingDiscussionCardView: View {
                 .frame(minHeight: 52)
                 .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
                 .disabled(isCommentBusy || model.isDeleting)
-                .analyticsMask()
             Button {
                 let text = commentInput
                 Task {

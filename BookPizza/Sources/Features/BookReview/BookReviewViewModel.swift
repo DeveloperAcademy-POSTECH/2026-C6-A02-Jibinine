@@ -110,7 +110,6 @@ final class BookReviewViewModel {
             )
             // TODO: 실제 Firebase 연결 시 여러 기기 사이의 중복 방지는 공용 Service에서도 보장해야 한다.
             try await reviewService.createReview(review)
-            AnalyticsTracker.send(.reviewSubmitted)
             // 저장이 끝난 뒤에는 조회 실패나 화면 취소로 성공을 되돌리지 않는다.
             completedReview = review
             return review

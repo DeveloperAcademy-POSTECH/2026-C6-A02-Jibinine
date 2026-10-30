@@ -18,7 +18,6 @@ struct ReadingDiscussionReportView: View {
                 Section {
                     TextField("신고 사유를 입력해 주세요 (1000자 이내)", text: $reason, axis: .vertical)
                         .lineLimit(5...10)
-                        .analyticsMask()
                 } header: {
                     Text(target.kind == .discussion ? "글 신고 사유" : "댓글 신고 사유")
                 }

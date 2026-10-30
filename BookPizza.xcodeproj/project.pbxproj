@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0C229EBB308CA0A500319F75 /* Clarity in Frameworks */ = {isa = PBXBuildFile; productRef = 0C229EBA308CA0A500319F75 /* Clarity */; };
 		0CC058D830736D1F00DABEE5 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 0CC058D730736D1F00DABEE5 /* FirebaseAuth */; };
 		0CC058DA30736D3100DABEE5 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 0CC058D930736D3100DABEE5 /* FirebaseFirestore */; };
 		29244FA4307B82D1002DD8F9 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 29244FA3307B82D1002DD8F9 /* GoogleService-Info.plist */; };
@@ -54,7 +53,6 @@
 				0CC058DA30736D3100DABEE5 /* FirebaseFirestore in Frameworks */,
 				BC2200010000000000000001 /* FirebaseStorage in Frameworks */,
 				BC8500010000000000000001 /* FirebaseMessaging in Frameworks */,
-				0C229EBB308CA0A500319F75 /* Clarity in Frameworks */,
 				BC1100010000000000000001 /* ReadiumShared in Frameworks */,
 				BC1100010000000000000002 /* ReadiumStreamer in Frameworks */,
 			);
@@ -115,7 +113,6 @@
 				BC8500010000000000000002 /* FirebaseMessaging */,
 				BC1100010000000000000003 /* ReadiumShared */,
 				BC1100010000000000000004 /* ReadiumStreamer */,
-				0C229EBA308CA0A500319F75 /* Clarity */,
 			);
 			productName = BookPizza;
 			productReference = 0CC05684306A579D00DABEE5 /* BookPizza.app */;
@@ -153,7 +150,6 @@
 			packageReferences = (
 				0CC058D530736AB300DABEE5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				BC1100010000000000000005 /* XCRemoteSwiftPackageReference "swift-toolkit" */,
-				0C229EB9308CA0A500319F75 /* XCRemoteSwiftPackageReference "clarity-apps" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 0CC05685306A579D00DABEE5 /* Products */;
@@ -435,14 +431,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		0C229EB9308CA0A500319F75 /* XCRemoteSwiftPackageReference "clarity-apps" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/microsoft/clarity-apps";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 4.1.2;
-			};
-		};
 		0CC058D530736AB300DABEE5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -462,11 +450,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		0C229EBA308CA0A500319F75 /* Clarity */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 0C229EB9308CA0A500319F75 /* XCRemoteSwiftPackageReference "clarity-apps" */;
-			productName = Clarity;
-		};
 		0CC058D730736D1F00DABEE5 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 0CC058D530736AB300DABEE5 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

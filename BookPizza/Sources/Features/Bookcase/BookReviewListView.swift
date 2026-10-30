@@ -23,7 +23,6 @@ struct BookReviewListView: View {
                 authorNickname: item.authorNickname
             )
         }
-        .analyticsScreen(.reviewList)
         .deferRoomJoinPushNavigation()
         .navigationBarBackButtonHidden(true)
         .toolbar {

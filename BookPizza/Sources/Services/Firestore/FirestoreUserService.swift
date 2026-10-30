@@ -22,8 +22,12 @@ nonisolated struct FirestoreUserService: UserService {
         try await users.fetchModels(AppUser.self, ids: ids)
     }
 
-    func createUser(_ user: AppUser) async throws {
-        try await users.document(user.id).saveModel(user)
+    func createUser(_ user: AppUser, termsVersion: String) async throws {
+        // 동의 기록은 앱에서 쓰지 않아 AppUser에 넣지 않고, 저장할 때만 덧붙인다
+        var data = try Firestore.Encoder().encode(user)
+        data["termsVersion"] = termsVersion
+        data["termsAgreedAt"] = FieldValue.serverTimestamp()
+        try await users.document(user.id).setData(data)
     }
 
     func updateNickname(userId: String, nickname: String) async throws {

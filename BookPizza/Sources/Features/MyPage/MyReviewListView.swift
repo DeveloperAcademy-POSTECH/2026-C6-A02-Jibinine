@@ -23,7 +23,6 @@ struct MyReviewListView: View {
         } rowContent: { item in
             MyReviewCardView(item: item, style: .full)
         }
-        .analyticsScreen(.myReviews)
     }
 }
 

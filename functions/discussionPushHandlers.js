@@ -1,6 +1,7 @@
 // Firebase 연결과 분리한 알림 로직. node --test로 실제 발송 없이 검증한다.
 const { createHash } = require("node:crypto");
 const { createPushSender } = require("./pushDelivery");
+const { expireAt } = require("./retention");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const validId = (value) => typeof value === "string" && value.length > 0 &&
@@ -107,6 +108,7 @@ function createPushHandlers({ db, auth, messaging, serverTimestamp, now = Date.n
         bookId: discussion.bookId, bookTitle: book.get("title") ?? "",
         discussionId, page: discussion.page ?? 1, preview: discussion.title,
         createdAt: discussion.createdAt ?? serverTimestamp(), isRead: false,
+        expireAt: expireAt("notifications", now()), // 30일 뒤 TTL로 자동 삭제
       });
       // 중복 실행으로 읽음 상태를 false로 되돌리지 않는다.
       return true;

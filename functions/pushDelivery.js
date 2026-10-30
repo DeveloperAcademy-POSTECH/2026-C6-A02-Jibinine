@@ -1,5 +1,6 @@
 // 알림 종류와 분리한 기기별 푸시 전송. 발송 이력과 재시도 상태를 공통으로 관리한다.
 const { createHash, randomUUID } = require("node:crypto");
+const { expireAt } = require("./retention");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 
@@ -16,6 +17,7 @@ function createPushSender({ db, messaging, serverTimestamp, now = Date.now }) {
       tx.set(delivery, {
         ...metadata, roomId, userId, status: "sending", attemptId,
         leaseUntil: now() + 5 * 60 * 1000, updatedAt: serverTimestamp(),
+        expireAt: expireAt("pushDeliveries", now()), // 보관 기간은 retention.js
       });
       return true;
     });

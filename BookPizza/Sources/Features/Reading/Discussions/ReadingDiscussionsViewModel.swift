@@ -146,7 +146,6 @@ final class ReadingDiscussionsViewModel: ObservableObject {
             if composer.isEditing { try await service.update(value, actorID: userID) }
             else {
                 try await service.create(value, actorID: userID)
-                AnalyticsTracker.send(.discussionCreated)
             }
             // 서버가 저장을 확인한 뒤에만 생성 전 위치 표시를 제거한다.
             lastCreatedMarkerID = composer.markerID
@@ -182,7 +181,6 @@ final class ReadingDiscussionsViewModel: ObservableObject {
         defer { isVoting = false }
         do {
             try await service.vote(in: value, optionID: optionID, actorID: userID)
-            AnalyticsTracker.send(.discussionVoted)
         } catch { report(error) }
     }
 
@@ -198,7 +196,6 @@ final class ReadingDiscussionsViewModel: ObservableObject {
                 id: UUID().uuidString, discussionId: discussionID, roomId: roomID,
                 authorId: userID, text: text, createdAt: .now
             ), actorID: userID)
-            AnalyticsTracker.send(.commentCreated)
             return true
         } catch { report(error); return false }
     }

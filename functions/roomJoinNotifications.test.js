@@ -129,6 +129,7 @@ test("입장 전부터 있던 같은 방 참여자에게만 알림과 요청한 
     id: path.split("/").at(-1), kind: "roomJoined", recipientId: "reader", authorId: "joiner",
     authorName: "잭키", roomId: "room", roomName: "지빈이네", bookId: "book", bookTitle: "광염 소나타",
     preview: "지빈이네", createdAt: timestamp(10), isRead: false,
+    expireAt: new Date(1000 + 30 * 24 * 60 * 60 * 1000),
   });
   assert.deepEqual(f.sent[0].data, {
     type: "roomJoined", notificationId: value.id, roomId: "room", bookId: "book", recipientId: "reader",

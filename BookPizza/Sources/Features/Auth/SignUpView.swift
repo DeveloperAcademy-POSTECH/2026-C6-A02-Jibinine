@@ -40,7 +40,6 @@ struct SignUpView: View {
                     .textContentType(.newPassword)
             }
         }
-        .analyticsScreen(.signUp)
         .alert(
             "회원가입 실패",
             isPresented: Binding(

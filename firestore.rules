@@ -55,7 +55,14 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create, update: if isOwner(userId) && request.resource.data.id == userId;
+      // 가입(프로필 생성) 때 약관 동의 기록을 서버 시각으로 남긴다. 동의 기록은 이후 바꿀 수 없다.
+      allow create: if isOwner(userId) && request.resource.data.id == userId
+        && request.resource.data.termsVersion is string
+        && request.resource.data.termsVersion.size() > 0
+        && request.resource.data.termsAgreedAt == request.time;
+      allow update: if isOwner(userId) && request.resource.data.id == userId
+        && request.resource.data.get('termsVersion', null) == resource.data.get('termsVersion', null)
+        && request.resource.data.get('termsAgreedAt', null) == resource.data.get('termsAgreedAt', null);
       allow delete: if isOwner(userId);
     }
 

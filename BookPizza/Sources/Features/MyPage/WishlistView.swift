@@ -29,7 +29,6 @@ struct WishlistView: View {
                 bookGrid
             }
         }
-        .analyticsScreen(.wishlist)
         .padding(.top, Layout.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)

@@ -54,7 +54,6 @@ struct ReadingDestinationView: View {
                 placeholder
             }
         }
-        .analyticsScreen(.reading)
         .deferRoomJoinPushNavigation()
         .task {
             guard content == nil else { return }

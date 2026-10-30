@@ -32,7 +32,6 @@ struct RoomToppingSelectionView: View {
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.topPadding)
         }
-        .analyticsScreen(.toppingSelection)
         .deferRoomJoinPushNavigation()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             completeButton

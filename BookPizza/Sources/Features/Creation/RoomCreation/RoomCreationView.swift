@@ -34,7 +34,6 @@ struct RoomCreationView: View {
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.topPadding)
         }
-        .analyticsScreen(.roomCreation)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             nextButton

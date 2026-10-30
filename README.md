@@ -59,7 +59,6 @@
 | 전자책 | Readium Swift Toolkit, EPUB |
 | 백엔드 | Firebase Authentication, Cloud Firestore, Cloud Storage, Cloud Functions |
 | 알림 | Firebase Cloud Messaging |
-| 분석 | Microsoft Clarity |
 | 의존성 관리 | Swift Package Manager |
 
 <br />
