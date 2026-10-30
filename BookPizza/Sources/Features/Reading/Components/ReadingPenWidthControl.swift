@@ -28,7 +28,7 @@ struct ReadingPenWidthControl: View {
         }
         .padding(.horizontal, 20)
         .frame(height: Self.height)
-        .glassEffect(.regular, in: .capsule)
+        .platformGlassEffect(in: Capsule())
     }
 }
 

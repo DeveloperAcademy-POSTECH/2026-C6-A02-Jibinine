@@ -37,6 +37,7 @@ struct SettingsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas)
+        .minimalNavigationBackButtonTitle()
         .safeAreaInset(edge: .bottom) {
             accountButtons
         }

@@ -44,11 +44,12 @@ struct RoomCreationView: View {
         .onDisappear(perform: viewModel.cancelPendingTasks)
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button(action: onBack) {
-                    Image(systemName: "chevron.left")
+                    Image("x")
+                        .renderingMode(.template)
                 }
-                .accessibilityLabel("뒤로")
+                .accessibilityLabel("닫기")
             }
         }
     }
