@@ -43,7 +43,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                     .frame(width: 24, height: 24)
 
                 Text(title)
-                    .font(Font.Pretendard.title2)
+                    .font(Font.Pretendard.headline)
                     .tracking(-0.36)
                     .foregroundStyle(titleColor)
 
