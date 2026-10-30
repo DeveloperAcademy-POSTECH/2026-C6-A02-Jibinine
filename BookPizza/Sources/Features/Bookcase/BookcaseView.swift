@@ -112,7 +112,6 @@ struct BookcaseView: View {
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
         }
-        .analyticsScreen(.bookcase)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }

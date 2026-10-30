@@ -5,7 +5,8 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const logger = require("firebase-functions/logger");
 const { createPushHandlers } = require("./discussionPushHandlers");
-const { createDiscussionCommentHandler } = require("./discussionCommentNotifications");
+const { createDiscussionCommentHandler, createDeletedDiscussionCommentHandler } = require("./discussionCommentNotifications");
+const { createRoomJoinHandler } = require("./roomJoinNotifications");
 
 const handlers = createPushHandlers({
   db: getFirestore(), auth: getAuth(), messaging: getMessaging(),
@@ -45,4 +46,17 @@ exports.removeDepartedRoomNotifications = onDocumentDeleted(
 exports.notifyDiscussionCommentCreated = onDocumentCreated(
   { document: "discussionComments/{commentId}", region: "asia-northeast3", retry: false },
   createDiscussionCommentHandler({ db: getFirestore() })
+);
+
+exports.removeDeletedCommentNotifications = onDocumentDeleted(
+  { document: "discussionComments/{commentId}", region: "asia-northeast3", retry: false },
+  createDeletedDiscussionCommentHandler({ db: getFirestore() })
+);
+
+// 같은 참여자 문서를 지웠다가 재입장한 경우도 새로운 입장 이벤트로 처리한다.
+exports.notifyRoomJoined = onDocumentCreated(
+  { document: "participants/{participantId}", region: "asia-northeast3", retry: true },
+  createRoomJoinHandler({
+    db: getFirestore(), messaging: getMessaging(), serverTimestamp: () => FieldValue.serverTimestamp(),
+  })
 );

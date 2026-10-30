@@ -35,9 +35,9 @@ struct SettingsView: View {
             .padding(.top, Layout.topPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .analyticsScreen(.settings)
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas)
+        .minimalNavigationBackButtonTitle()
         .safeAreaInset(edge: .bottom) {
             accountButtons
         }

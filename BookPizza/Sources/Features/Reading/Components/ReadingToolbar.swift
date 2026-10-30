@@ -1,10 +1,10 @@
 import SwiftUI
+import UIKit
 
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
-struct ReadingToolbar: ToolbarContent {
+struct ReadingToolbar: View {
     let title: String
     let totalPageCount: Int
-    let availableWidth: CGFloat
     let isReady: Bool
     let areAnnotationsVisible: Bool
     let isTextToolSelected: Bool
@@ -13,7 +13,6 @@ struct ReadingToolbar: ToolbarContent {
     let isImageToolSelected: Bool
     let isAudioToolSelected: Bool
     let isDiscussionToolSelected: Bool
-    let onBack: () -> Void
     let onText: () -> Void
     let onDraw: () -> Void
     let onErase: () -> Void
@@ -28,8 +27,7 @@ struct ReadingToolbar: ToolbarContent {
         static let icon: CGFloat = 24
         static let buttonGap: CGFloat = 4
         static let groupGap: CGFloat = 28
-        static let toolsWidth: CGFloat = 476
-        static let titleCharacterLimit = 10
+        static let titleCharacterLimit = 20
     }
 
     private var displayedTitle: String {
@@ -37,21 +35,36 @@ struct ReadingToolbar: ToolbarContent {
             ? String(title.prefix(Metrics.titleCharacterLimit)) + "…" : title
     }
 
-    // 한글 10자와 말줄임표가 들어갈 폭을 확보해 내비게이션 바가 제목을 먼저 줄이지 않게 한다.
-    private var titleWidth: CGFloat {
-        max(80, min(176, availableWidth - 64 - Metrics.toolsWidth - 24 - 66))
+    // 20자로 자른 제목의 실제 글자 폭을 확보한다. 공간이 모자라면 도구를 더보기 메뉴로 접는다.
+    private var preferredTitleWidth: CGFloat {
+        let font = UIFont(name: "Pretendard-SemiBold", size: 16)
+            ?? UIFont.systemFont(ofSize: 16, weight: .semibold)
+        return max(80, ceil((displayedTitle as NSString).size(withAttributes: [.font: font]).width))
     }
 
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            HStack(spacing: 16) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 20, weight: .medium))
+    var body: some View {
+        GeometryReader { geometry in
+            ViewThatFits(in: .horizontal) {
+                // 실제로 배정된 너비에 도구가 모두 들어갈 때만 전체 버튼을 표시한다.
+                HStack(spacing: 24) {
+                    bookInfo(titleWidth: preferredTitleWidth)
+                    Spacer(minLength: 0)
+                    tools
                 }
-                .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
-                .accessibilityLabel("뒤로")
+                HStack(spacing: 16) {
+                    bookInfo(titleWidth: max(0, min(preferredTitleWidth, geometry.size.width - 164)))
+                    Spacer(minLength: 0)
+                    toolsMenu
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .frame(height: Metrics.button)
+    }
 
+    private func bookInfo(titleWidth: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayedTitle)
                         .font(Font.Pretendard.headline)
@@ -71,14 +84,14 @@ struct ReadingToolbar: ToolbarContent {
                 .accessibilityElement(children: .combine)
             }
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.leading, 16)
         }
-        .sharedBackgroundVisibility(.hidden)
+    }
 
-        ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: Metrics.groupGap) {
+    private var tools: some View {
+        HStack(spacing: Metrics.groupGap) {
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
+                        .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
                     iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
                                 action: onErase)
                     iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
@@ -89,9 +102,7 @@ struct ReadingToolbar: ToolbarContent {
 
                 HStack(spacing: Metrics.buttonGap) {
                     iconButton("touch", label: "읽기 모드, 페이지 넘기기",
-                               selected: !isTextToolSelected && !isDrawToolSelected
-                                && !isEraseToolSelected && !isImageToolSelected && !isAudioToolSelected
-                                && !isDiscussionToolSelected,
+                               selected: isReadToolSelected,
                                action: onRead)
                     iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
                                action: onDiscussion)
@@ -105,9 +116,52 @@ struct ReadingToolbar: ToolbarContent {
             }
             .fixedSize(horizontal: true, vertical: false)
             .disabled(!isReady)
-            .padding(.trailing, 16)
+    }
+
+    private var isReadToolSelected: Bool {
+        !isTextToolSelected && !isDrawToolSelected && !isEraseToolSelected
+            && !isImageToolSelected && !isAudioToolSelected && !isDiscussionToolSelected
+    }
+
+    private var toolsMenu: some View {
+        Menu {
+            Group {
+                menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
+                           selected: isDrawToolSelected, action: onDraw)
+                menuButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected, action: onErase)
+                menuButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
+                menuButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
+                menuButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
+            }
+            .disabled(!areAnnotationsVisible)
+            Divider()
+            menuButton("touch", label: "페이지 넘기기", selected: isReadToolSelected, action: onRead)
+            menuButton("comment-plus", label: "대화의 장 추가", selected: isDiscussionToolSelected,
+                       action: onDiscussion)
+                .disabled(!areAnnotationsVisible)
+            menuButton(areAnnotationsVisible ? "eye-on" : "eye-off",
+                       label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+                       selected: false, action: onToggleAnnotations)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: Metrics.icon, weight: .medium))
         }
-        .sharedBackgroundVisibility(.hidden)
+        .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button))
+        // 좁은 창에서는 펜 대신 더보기 버튼 아래에 굵기 조절 패널을 배치한다.
+        .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
+        .disabled(!isReady)
+        .accessibilityLabel("읽기 도구 더보기")
+    }
+
+    private func menuButton(_ asset: String, label: String, selected: Bool,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                Text(selected ? "\(label) ✓" : label)
+            } icon: {
+                Image(asset).renderingMode(.template)
+            }
+        }
     }
 
     private func iconButton(_ asset: String, label: String, selected: Bool = false,
@@ -141,11 +195,16 @@ private struct ReadingToolbarButtonStyle: ButtonStyle {
                     .foregroundStyle(Color.iconOnAccent)
                     .frame(width: diameter, height: diameter)
                     .background(Color.iconAccent, in: Circle())
-            } else {
+            } else if #available(iOS 26.0, *) {
                 configuration.label
                     .foregroundStyle(iconColor)
                     .frame(width: diameter, height: diameter)
                     .glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Circle())
+            } else {
+                // iPadOS 18에서는 비선택 도구에 별도 배경을 두지 않는다.
+                configuration.label
+                    .foregroundStyle(iconColor)
+                    .frame(width: diameter, height: diameter)
             }
         }
         .contentShape(Circle())

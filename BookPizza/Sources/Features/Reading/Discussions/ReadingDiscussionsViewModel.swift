@@ -20,6 +20,8 @@ final class ReadingDiscussionsViewModel: ObservableObject {
     @Published private(set) var isSaving = false
     @Published private(set) var isVoting = false
     @Published private(set) var isSendingComment = false
+    @Published private(set) var isDeletingComment = false
+    @Published private(set) var isSubmittingReport = false
     @Published private(set) var isDeleting = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var failedDeletion: Discussion?
@@ -144,7 +146,6 @@ final class ReadingDiscussionsViewModel: ObservableObject {
             if composer.isEditing { try await service.update(value, actorID: userID) }
             else {
                 try await service.create(value, actorID: userID)
-                AnalyticsTracker.send(.discussionCreated)
             }
             // 서버가 저장을 확인한 뒤에만 생성 전 위치 표시를 제거한다.
             lastCreatedMarkerID = composer.markerID
@@ -180,14 +181,13 @@ final class ReadingDiscussionsViewModel: ObservableObject {
         defer { isVoting = false }
         do {
             try await service.vote(in: value, optionID: optionID, actorID: userID)
-            AnalyticsTracker.send(.discussionVoted)
         } catch { report(error) }
     }
 
     /// 작성 버튼을 연속 눌러도 동일 요청이 중복 전송되지 않는다. 실패하면 입력창은 유지한다.
     func sendComment(_ text: String, discussionID: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !isSendingComment, !isDeleting,
+        guard !text.isEmpty, text.count <= 2000, !isSendingComment, !isDeletingComment, !isDeleting,
               selectedID == discussionID, members[userID] != nil else { return false }
         isSendingComment = true
         defer { isSendingComment = false }
@@ -196,7 +196,6 @@ final class ReadingDiscussionsViewModel: ObservableObject {
                 id: UUID().uuidString, discussionId: discussionID, roomId: roomID,
                 authorId: userID, text: text, createdAt: .now
             ), actorID: userID)
-            AnalyticsTracker.send(.commentCreated)
             return true
         } catch { report(error); return false }
     }
@@ -204,6 +203,46 @@ final class ReadingDiscussionsViewModel: ObservableObject {
     func deleteSelected(expectedID: String? = nil) async {
         guard let value = selectedDiscussion, expectedID == nil || expectedID == value.id else { return }
         await delete(value)
+    }
+
+    func deleteComment(_ comment: DiscussionComment) async -> Bool {
+        guard canDeleteComment(comment) else { return false }
+        isDeletingComment = true
+        defer { isDeletingComment = false }
+        do {
+            try await service.deleteComment(comment, actorID: userID)
+            return true
+        } catch { report(error); return false }
+    }
+
+    private func canDeleteComment(_ comment: DiscussionComment) -> Bool {
+        !isSendingComment && !isDeletingComment && !isDeleting && members[userID] != nil
+            && comment.authorId == userID && comment.roomId == roomID
+            && comment.discussionId == selectedID
+            && visibleComments.contains(where: { $0.id == comment.id })
+    }
+
+    /// 신고 실패는 작성 시트에서 표시한다. 저장이 확인된 경우에만 접수 완료를 안내한다.
+    func submitReport(reason: String, target: DiscussionReport.Target) async throws {
+        let value = DiscussionReport(reporterId: userID, target: target, reason: reason)
+        guard !isSubmittingReport, !isDeleting, value.isValid,
+              members[userID] != nil, target.roomId == roomID, target.bookId == bookID,
+              let discussion = selectedDiscussion, discussion.id == target.discussionId else {
+            throw ReadingDiscussionError.invalidReport
+        }
+        switch target.kind {
+        case .discussion:
+            guard target.id == discussion.id, target.authorId == discussion.authorId else {
+                throw ReadingDiscussionError.unavailable
+            }
+        case .comment:
+            guard visibleComments.contains(where: {
+                $0.id == target.id && $0.authorId == target.authorId && $0.discussionId == discussion.id
+            }) else { throw ReadingDiscussionError.unavailable }
+        }
+        isSubmittingReport = true
+        defer { isSubmittingReport = false }
+        try await service.submitReport(value, actorID: userID)
     }
 
     func retryDeletion() async {

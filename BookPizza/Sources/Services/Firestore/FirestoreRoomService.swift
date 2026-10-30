@@ -29,11 +29,14 @@ nonisolated struct FirestoreRoomService: RoomService {
         let roomIds = myParticipants.map(\.roomId)
         return try await rooms
             .fetchModels(Room.self, ids: roomIds)
+            .filter(\.isVisibleInList)
             .sorted { $0.startDate > $1.startDate }
     }
 
     func fetchRoom(id: String) async throws -> Room {
-        try await rooms.document(id).fetchModel(Room.self)
+        let room = try await rooms.document(id).fetchModel(Room.self)
+        guard room.isVisibleInList else { throw ServiceError.notFound }
+        return room
     }
 
     func fetchRoom(code: String) async throws -> Room {
@@ -41,7 +44,7 @@ nonisolated struct FirestoreRoomService: RoomService {
             .whereField("code", isEqualTo: code.uppercased())
             .limit(to: 1)
             .fetchModels(Room.self)
-        guard let room = found.first else {
+        guard let room = found.first, room.isVisibleInList else {
             throw ServiceError.notFound
         }
         return room
@@ -61,7 +64,8 @@ nonisolated struct FirestoreRoomService: RoomService {
                 code: Room.makeCode(),
                 status: .reading,
                 startDate: .now,
-                endDate: nil
+                endDate: nil,
+                isVisible: true
             )
             if try await saveRoomReservingCode(room, host: host) {
                 return room

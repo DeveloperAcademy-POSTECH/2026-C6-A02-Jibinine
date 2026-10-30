@@ -1,5 +1,5 @@
 {
-  "originHash" : "e831df3566438e742595afa7e72301bdf64ca5ff85a01f2b44d62bab5e591b6e",
+  "originHash" : "72ff9e76087c33085430fbd11d2edabd04b1d35c0a634945bc6292c0e34e5687",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "97f7d74dd0e8f3d0fe5fc75cc8957aa73bdc948a",
         "version" : "11.3.2"
-      }
-    },
-    {
-      "identity" : "clarity-apps",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/microsoft/clarity-apps",
-      "state" : {
-        "revision" : "9cafe2f85279abd65d24c9346d96ecdc30bc8bb3",
-        "version" : "4.1.2"
       }
     },
     {

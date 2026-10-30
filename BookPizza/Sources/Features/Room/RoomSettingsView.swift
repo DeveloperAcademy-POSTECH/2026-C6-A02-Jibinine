@@ -11,7 +11,6 @@ import UIKit
 /// 방 이름·내 토핑·초대코드를 보여주는 방 설정 화면.
 struct RoomSettingsView: View {
     @State private var viewModel: RoomSettingsViewModel
-    @Environment(\.dismiss) private var dismiss
     @FocusState private var isRoomNameFocused: Bool
     @State private var isConfirmingLeave = false
     @State private var toppingSelection: ToppingSelection?
@@ -49,7 +48,7 @@ struct RoomSettingsView: View {
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .analyticsScreen(.roomSettings)
+        .deferRoomJoinPushNavigation()
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -125,25 +124,8 @@ struct RoomSettingsView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(Color.iconPrimary)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .buttonSizing(.flexible)
-                .frame(width: 50, height: 50)
-                .padding(.leading, 16)
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
     }
 
     private var roomNameSection: some View {

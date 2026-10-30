@@ -27,7 +27,6 @@ struct AccountDeletionView: View {
             PolicyDocumentBox(document: .accountDeletion)
                 .padding(.bottom, Layout.boxBottomPadding)
         }
-        .analyticsScreen(.accountDeletion)
         .padding(.horizontal, Layout.horizontalPadding)
         .padding(.top, Layout.topPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -60,7 +59,6 @@ struct AccountDeletionView: View {
         // 탈퇴 확인 + 비밀번호 입력 (이메일 계정)
         .alert("정말 탈퇴하시겠습니까?", isPresented: $viewModel.isAskingPassword) {
             SecureField("비밀번호", text: $viewModel.password)
-                .analyticsMask()
             Button("취소", role: .cancel) {
                 viewModel.password = ""
             }

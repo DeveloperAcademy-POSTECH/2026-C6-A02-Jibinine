@@ -14,6 +14,7 @@ struct HomeNotificationsView: View {
     @Binding var isReadMenuPresented: Bool
     let onMarkAllAsRead: () -> Void
     var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
+    @State private var notificationContentHeight: CGFloat = 0
 
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
@@ -65,35 +66,30 @@ struct HomeNotificationsView: View {
     }
 
     private var notificationList: some View {
-        List {
-            ForEach(notifications) { notification in
-                Button { onOpenNotification(notification) } label: {
-                    HomeNotificationRow(data: notification)
-                        .contentShape(Rectangle())
-                }
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(notifications) { notification in
+                    Button { onOpenNotification(notification) } label: {
+                        HomeNotificationRow(data: notification)
+                            .contentShape(Rectangle())
+                    }
                     .buttonStyle(.plain)
-                    .listRowInsets(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden, edges: .top)
-                    .listRowSeparator(notification.id == notifications.last?.id ? .hidden : .visible, edges: .bottom)
-                    .listRowSeparatorTint(Color.borderList)
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in -8 }
-                    .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 8 }
+                    .padding(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
+
+                    if notification.id != notifications.last?.id {
+                        Divider()
+                            .overlay(Color.borderList)
+                            .padding(.bottom, 10)
+                    }
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                notificationContentHeight = height
             }
         }
-        .listStyle(.plain)
-        .listRowSpacing(10)
-        .environment(\.defaultMinListRowHeight, 0)
-        .contentMargins(.all, 0, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        // 안쪽은 스크롤하지 않고, 모든 알림을 홈 전체의 스크롤로 표시한다.
-        .scrollDisabled(true)
-        .frame(height: max(contentHeight, listHeight))
-    }
-
-    private var listHeight: CGFloat {
-        // 본문 63pt + 위아래 여백 32pt. 구분선 1pt와 행 간격 10pt는 마지막 행을 제외한다.
-        CGFloat(notifications.count) * 95 + CGFloat(max(notifications.count - 1, 0)) * 11
+        // 내용이 짧으면 높이를 줄이고, 레이아웃별 제한을 넘을 때만 안쪽에서 스크롤한다.
+        .frame(height: min(contentHeight, notificationContentHeight > 0 ? notificationContentHeight : contentHeight))
+        .scrollDisabled(notificationContentHeight <= contentHeight)
     }
 }
 
@@ -102,7 +98,7 @@ private struct HomeNotificationRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image("comments")
+            Image(data.iconName)
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
@@ -117,22 +113,55 @@ private struct HomeNotificationRow: View {
                         .lineLimit(1)
                         .frame(height: 20, alignment: .leading)
 
-                    Text(data.comment)
+                    Text(data.bodyText)
                         .font(Font.Pretendard.bodySmall)
                         .foregroundStyle(Color.textSecondary)
                         .lineLimit(1)
                         .frame(height: 17, alignment: .leading)
                 }
 
-                Text("\(data.roomName) · \(data.bookTitle) · \(data.page)쪽")
-                    .font(Font.Pretendard.caption2)
-                    .foregroundStyle(Color.textTertiary)
-                    .lineLimit(1)
-                    .frame(height: 14, alignment: .leading)
+                if let contextText = data.contextText {
+                    Text(contextText)
+                        .font(Font.Pretendard.caption2)
+                        .foregroundStyle(Color.textTertiary)
+                        .lineLimit(1)
+                        .frame(height: 14, alignment: .leading)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        // 아이콘과 본문만 흐리게 하고, List가 그리는 구분선은 그대로 유지한다.
+        // 아이콘과 본문만 흐리게 하고, 구분선은 그대로 유지한다.
         .opacity(data.isRead ? 0.4 : 1)
     }
 }
+
+#if DEBUG
+#Preview("홈 알림 · 종류별 아이콘", traits: .sizeThatFitsLayout) {
+    @Previewable @State var isReadMenuPresented = false
+    @Previewable @State var notifications: [HomeNotificationDisplayData] = [
+        .init(id: "preview-comment", roomId: "preview-room", roomName: "함께 읽는 방",
+              bookTitle: Book.mock.title, page: 42, authorName: "니야",
+              comment: "저도 이 문장이 기억에 남았어요.", kind: .commentOnOwnDiscussion),
+        .init(id: "preview-member", roomId: "preview-room", roomName: "함께 읽는 방",
+              bookTitle: Book.mock.title, page: nil, authorName: "이브",
+              comment: "", kind: .roomJoined),
+        .init(id: "preview-discussion", roomId: "preview-room", roomName: "함께 읽는 방",
+              bookTitle: Book.mock.title, page: 56, authorName: "빈",
+              comment: "이 장면을 어떻게 읽으셨나요?", kind: .discussionCreated)
+    ]
+    let _ = RoomPreviewFonts.registerIfNeeded()
+
+    HomeNotificationsView(
+        notifications: notifications,
+        contentHeight: 250,
+        isReadMenuPresented: $isReadMenuPresented,
+        onMarkAllAsRead: {
+            for index in notifications.indices { notifications[index].isRead = true }
+        }
+    )
+    .frame(width: 600)
+    .padding(32)
+    .background(Color.surfaceCanvas)
+    .preferredColorScheme(.light)
+}
+#endif

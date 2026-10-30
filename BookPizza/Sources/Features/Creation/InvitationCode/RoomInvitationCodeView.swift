@@ -22,7 +22,6 @@ struct RoomInvitationCodeView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .analyticsScreen(.invitationCode)
         .padding(.horizontal, Layout.horizontalPadding)
         .padding(.top, Layout.topPadding)
         .padding(.bottom, Layout.bottomPadding)
@@ -34,7 +33,8 @@ struct RoomInvitationCodeView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark")
+                    Image("x")
+                        .renderingMode(.template)
                 }
                 .accessibilityLabel("닫기")
             }

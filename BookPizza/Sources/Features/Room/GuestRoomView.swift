@@ -23,7 +23,6 @@ struct GuestRoomView: View {
                 onJoinWithCode: showAuthenticationAlert
             )
         }
-        .analyticsScreen(.roomList)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("교환독서")
         .toolbar(.hidden, for: .navigationBar)

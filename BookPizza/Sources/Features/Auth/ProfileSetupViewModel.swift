@@ -17,6 +17,8 @@ final class ProfileSetupViewModel {
 
     /// 최대 글자 수 제한은 입력창(AuthTextField maxLength)에서 처리, 여기서는 버튼 조건으로 한 번 더 확인
     var nickname = ""
+    /// 필수 동의: 만 14세 이상 + 이용약관 · 개인정보 처리방침
+    var isTermsAgreed = false
 
     // MARK: - 상태
 
@@ -25,7 +27,8 @@ final class ProfileSetupViewModel {
 
     /// "회원가입 완료" 버튼 활성화 조건
     var canComplete: Bool {
-        !trimmedNickname.isEmpty && trimmedNickname.count <= Self.nicknameMaxLength && !isLoading
+        !trimmedNickname.isEmpty && trimmedNickname.count <= Self.nicknameMaxLength
+            && isTermsAgreed && !isLoading
     }
 
     private var trimmedNickname: String {
@@ -66,8 +69,7 @@ final class ProfileSetupViewModel {
             isNotificationEnabled: true
         )
         do {
-            try await userService.createUser(user)
-            AnalyticsTracker.send(.signupCompleted)
+            try await userService.createUser(user, termsVersion: PolicyInfo.effectiveDate)
             return true
         } catch {
             errorMessage = "프로필을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."

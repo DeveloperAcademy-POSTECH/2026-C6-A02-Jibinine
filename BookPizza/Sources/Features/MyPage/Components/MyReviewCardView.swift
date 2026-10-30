@@ -33,7 +33,6 @@ struct MyReviewCardView: View {
                     .lineSpacing(Layout.bodyLineSpacing)
                     .foregroundStyle(Color.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .analyticsMask()
             }
         }
         .padding(Layout.padding)

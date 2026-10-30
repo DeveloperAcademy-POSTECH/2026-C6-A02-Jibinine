@@ -19,6 +19,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
+    @Published private(set) var penWidth: Double
     @Published private(set) var areAnnotationsVisible = true
     @Published private(set) var errorMessage: String?
     @Published private(set) var inspectedAnnotation: Annotation?
@@ -46,6 +47,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     // service는 메모의 내용·위치, mediaService는 이미지·음성 파일을 담당한다.
     private let service: any AnnotationService
     private let mediaService: (any AnnotationMediaService)?
+    private let penSettings: ReadingPenSettings
     private let audioPlayback = AnnotationAudioPlayback()
     private var audioTask: Task<Void, Never>?
     private var audioRequestID = UUID()
@@ -74,7 +76,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     init(bookID: String, participant: Participant, service: any AnnotationService,
          mediaService: (any AnnotationMediaService)? = nil,
-         discussions: ReadingDiscussionsViewModel? = nil) {
+         discussions: ReadingDiscussionsViewModel? = nil,
+         penSettings: ReadingPenSettings = ReadingPenSettings()) {
         self.bookID = bookID
         roomID = participant.roomId
         userID = participant.userId
@@ -82,6 +85,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         self.service = service
         self.mediaService = mediaService
         self.discussions = discussions
+        self.penSettings = penSettings
+        penWidth = penSettings.loadWidth()
         discussionObservation = discussions?.objectWillChange.sink { [weak self] in
             self?.objectWillChange.send()
         }
@@ -155,6 +160,12 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                 self.errorMessage = "참여자 정보를 불러오지 못했어요."
             }
         }
+    }
+
+    func setPenWidth(_ width: Double) {
+        guard let width = ReadingPenSettings.validatedWidth(width), width != penWidth else { return }
+        penSettings.saveWidth(width)
+        penWidth = width
     }
 
     func setTool(_ value: Tool) {
@@ -539,7 +550,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                         try await service.update(value, actorID: userID)
                     } else {
                         try await service.create(value, actorID: userID)
-                        AnalyticsTracker.send(.memoCreated(value))
                         persisted.insert(id)
                         newDrafts.remove(id)
                     }

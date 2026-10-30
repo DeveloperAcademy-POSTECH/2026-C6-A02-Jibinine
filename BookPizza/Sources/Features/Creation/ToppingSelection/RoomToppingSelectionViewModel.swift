@@ -239,7 +239,6 @@ final class RoomToppingSelectionViewModel {
                 hostId: userID,
                 hostColor: color
             )
-            AnalyticsTracker.send(.roomCreated)
             return .roomCreated(room)
 
         case .join(let room):
@@ -248,7 +247,6 @@ final class RoomToppingSelectionViewModel {
                 userId: userID,
                 color: color
             )
-            AnalyticsTracker.send(.roomJoined)
             return .roomJoined(room, participant)
 
         case .edit(let roomID, _, _):

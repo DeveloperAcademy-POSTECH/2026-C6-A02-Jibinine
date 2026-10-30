@@ -6,10 +6,12 @@ import FirebaseCore
 import FirebaseMessaging
 import OSLog
 
-/// 로그인 계정과 이 기기의 푸시 수신 주소를 연결한다. 대화 생성/발송은 서버가 담당한다.
+/// 로그인 계정과 기기의 푸시 수신 주소를 연결한다. 알림 생성·발송은 서버가 담당한다.
 @MainActor
 final class DiscussionPushService: NSObject {
     static let shared = DiscussionPushService()
+
+    let roomJoinRouter = RoomJoinPushRouter()
 
     private let logger = Logger(subsystem: "com.jibin.BookPizza", category: "DiscussionPush")
     private let registrationKey = "discussionPushRegistration"
@@ -132,6 +134,7 @@ final class DiscussionPushService: NSObject {
     /// Auth의 로그아웃/탈퇴 전에 호출한다. ID 토큰이 유효할 때 서버의 연결부터 해제한다.
     /// 푸시 서버 오류가 기존 인증 동작을 막지는 않으며 FCM 쪽 등록 해제도 시도한다.
     func unregisterForCurrentAccount() async {
+        roomJoinRouter.clear()
         guard configured else { return }
         signingOutUserID = Auth.auth().currentUser?.uid
         desiredUser = nil
@@ -216,6 +219,24 @@ extension DiscussionPushService: MessagingDelegate, UNUserNotificationCenterDele
             guard let self, let installationID, self.desiredUser?.isNotificationEnabled == true else { return }
             self.installationID = installationID
             self.enqueueSync()
+        }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // 배너를 지우는 동작은 이동 요청으로 취급하지 않는다.
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let request = RoomJoinPushRequest(userInfo: response.notification.request.content.userInfo) else {
+            completionHandler()
+            return
+        }
+        Task { @MainActor [weak self] in
+            // 앱이 막 실행되어 로그인·메인 탭이 준비되지 않았어도 요청은 보관한다.
+            self?.roomJoinRouter.receive(request)
+            completionHandler()
         }
     }
 

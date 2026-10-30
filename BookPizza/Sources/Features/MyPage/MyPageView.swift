@@ -20,6 +20,8 @@ struct MyPageView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.selectTab) private var selectTab
     @State private var viewModel: MyPageViewModel
+    /// 마이페이지 안의 이동 경로. 화면과 같은 위치에서 관리해 iPadOS 18의 중복 push를 피한다.
+    @State private var path: [Route] = []
     private let isActive: Bool
     /// 위시리스트 책을 눌렀을 때 띄울 책 상세 (nil이면 닫힘)
     @State private var detailSelection: WishlistBookDetailSelection?
@@ -32,34 +34,38 @@ struct MyPageView: View {
     }
     
     var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                    TabScreenTitle("마이페이지")
-                    content
-                    Spacer(minLength: 0)
-                    MyPageFooterView()
+        NavigationStack(path: $path) {
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                        TabScreenTitle("마이페이지")
+                        content
+                        Spacer(minLength: 0)
+                        MyPageFooterView()
+                    }
+                    .tabScreenPadding()
+                    // 내용이 짧아도 하단 링크가 화면 맨 아래에 붙도록 최소 높이 = 화면 높이
+                    .frame(minHeight: geometry.size.height, alignment: .top)
                 }
-                .tabScreenPadding()
-                // 내용이 짧아도 하단 링크가 화면 맨 아래에 붙도록 최소 높이 = 화면 높이
-                .frame(minHeight: geometry.size.height, alignment: .top)
             }
+            .background(Color.surfaceCanvas)
+            .toolbar(.hidden, for: .navigationBar)
+            .minimalNavigationBackButtonTitle()
+            .navigationDestination(for: Route.self) { route in
+                destination(for: route)
+            }
+            // 화면에 들어올 때마다 새로 불러옴 (다른 탭에서 위시리스트가 바뀌었을 수 있음)
+            // 메인 탭 선택 여부가 바뀐 때 이전 작업은 취소되고 새 task가 시작됨
+            // 마이페이지 탭이 선택된 경우에만 서버의 최신 위시리스트와 프로필을 다시 불러옴
+            .task(id: isActive) {
+                guard isActive else { return }
+                await viewModel.load()
+            }
+            .myPageFeedbackToast(viewModel)
+            .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
         }
-        .analyticsScreen(.myPage)
-        .background(Color.surfaceCanvas)
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(for: Route.self) { route in
-            destination(for: route)
-        }
-        // 화면에 들어올 때마다 새로 불러옴 (다른 탭에서 위시리스트가 바뀌었을 수 있음)
-        // 메인 탭 선택 여부가 바뀐 때 이전 작업은 취소되고 새 task가 시작됨
-        // 마이페이지 탭이 선택된 경우에만 서버의 최신 위시리스트와 프로필을 다시 불러옴
-        .task(id: isActive) {
-            guard isActive else { return }
-            await viewModel.load()
-        }
-        .myPageFeedbackToast(viewModel)
-        .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
+        // 목적지별 modifier 대신 경로와 함께 제어해야 push/pop 전환과 탭바 복원이 동시에 끝난다.
+        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
     }
     
     // MARK: - 본문 (로딩 상태별)
@@ -236,17 +242,13 @@ private extension MyPageView {
 
 #Preview("데이터 있음") {
     let session = SessionStore(services: .mock)
-    NavigationStack {
-        MyPageView(viewModel: MyPageViewModel(userId: "user-1", services: session.services))
-    }
-    .environment(session)
+    MyPageView(viewModel: MyPageViewModel(userId: "user-1", services: session.services))
+        .environment(session)
 }
 
 #Preview("비어 있음") {
     // user-2: 위시리스트, 리뷰 모두 없음
     let session = SessionStore(services: .mock)
-    NavigationStack {
-        MyPageView(viewModel: MyPageViewModel(userId: "user-2", services: session.services))
-    }
-    .environment(session)
+    MyPageView(viewModel: MyPageViewModel(userId: "user-2", services: session.services))
+        .environment(session)
 }

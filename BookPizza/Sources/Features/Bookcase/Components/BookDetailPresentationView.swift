@@ -93,7 +93,7 @@ struct BookDetailPresentationView: View {
         GeometryReader { proxy in
             presentationContent(in: proxy.size)
         }
-        .analyticsScreen(.bookDetail)
+        .deferRoomJoinPushNavigation()
         .ignoresSafeArea()
         .accessibilityAction(.escape, onDismiss)
     }

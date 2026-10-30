@@ -18,19 +18,23 @@ struct RoomListView: View {
     private let onReadBook: (String) -> Void
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
+    /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
+    private let onRefresh: () async -> Void
 
     init(
         viewModel: RoomListViewModel,
         onOpenRoom: @escaping (String) -> Void,
         onReadBook: @escaping (String) -> Void,
         onCreateRoom: @escaping () -> Void = {},
-        onJoinWithCode: @escaping () -> Void = {}
+        onJoinWithCode: @escaping () -> Void = {},
+        onRefresh: @escaping () async -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenRoom = onOpenRoom
         self.onReadBook = onReadBook
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
+        self.onRefresh = onRefresh
     }
 
     /// 데이터 연결 전 빈 목록을 단독으로 표시할 때 사용한다.
@@ -51,10 +55,15 @@ struct RoomListView: View {
                 onJoinWithCode: onJoinWithCode
             )
         }
-        .analyticsScreen(.roomList)
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
-        .toolbar(.hidden, for: .navigationBar)
+        // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
+        // 투명한 바를 남겨 두면 탭 바가 그 줄에 들어가고, 당겨서 새로고침 스피너도 바 아래에 보인다.
+        // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         .onChange(of: isAddMenuPresented) { _, isPresented in
             if isPresented { isSearchFocused = false }
         }
@@ -110,6 +119,11 @@ struct RoomListView: View {
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
             .scrollDismissesKeyboard(.interactively)
+            .refreshable {
+                // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
+                // 별도 Task는 취소를 이어받지 않으므로 끝까지 불러오고, 그동안 스피너도 유지된다.
+                await Task { await onRefresh() }.value
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // 플러스 버튼 영역을 먼저 제외해야 안쪽 GeometryReader가 실제 남은 높이를 받는다.
@@ -138,7 +152,7 @@ struct RoomListView: View {
             .foregroundStyle(RoomListStyle.accent)
             .padding(.horizontal, 12)
             .frame(minHeight: 48)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .platformGlassEffect(interactive: true, in: .capsule)
         }
         .buttonStyle(.plain)
         .fixedSize(horizontal: true, vertical: false)
@@ -153,14 +167,13 @@ struct RoomListView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(Color.iconPrimary)
+                    .foregroundStyle(Color.iconAccent)
                     .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
 
                 TextField(
                     "책 제목 또는 방 이름 검색",
-                    text: $viewModel.searchText,
-                    prompt: Text("책 제목 또는 방 이름 검색").foregroundStyle(Color.textTertiary)
+                    text: $viewModel.searchText
                 )
                     .font(Font.Pretendard.body)
                     .frame(minWidth: 0)
@@ -174,7 +187,7 @@ struct RoomListView: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 48)
             .frame(maxWidth: .infinity)
-            .glassEffect(.regular, in: .capsule)
+            .platformGlassEffect(in: .capsule)
 
             if !viewModel.searchText.isEmpty {
                 Button {
@@ -188,7 +201,7 @@ struct RoomListView: View {
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
                 .accessibilityLabel("검색어 지우기")

@@ -36,7 +36,7 @@ struct BookReviewView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .analyticsScreen(.bookReview)
+        .deferRoomJoinPushNavigation()
         .padding(.horizontal, 32)
         .padding(.top, 12)
         .background(Color.surfaceCanvas.ignoresSafeArea())
@@ -113,7 +113,6 @@ struct BookReviewView: View {
         .frame(height: 40, alignment: .topLeading)
         .padding(20)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-        .analyticsMask()
     }
 
     private var actions: some View {

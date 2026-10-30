@@ -34,7 +34,6 @@ struct RoomDiscussionCardView: View {
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
                     .frame(height: 20, alignment: .leading)
-                    .analyticsMask()
 
                 ViewThatFits(in: .horizontal) {
                     HStack {

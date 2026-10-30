@@ -55,7 +55,14 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create, update: if isOwner(userId) && request.resource.data.id == userId;
+      // 가입(프로필 생성) 때 약관 동의 기록을 서버 시각으로 남긴다. 동의 기록은 이후 바꿀 수 없다.
+      allow create: if isOwner(userId) && request.resource.data.id == userId
+        && request.resource.data.termsVersion is string
+        && request.resource.data.termsVersion.size() > 0
+        && request.resource.data.termsAgreedAt == request.time;
+      allow update: if isOwner(userId) && request.resource.data.id == userId
+        && request.resource.data.get('termsVersion', null) == resource.data.get('termsVersion', null)
+        && request.resource.data.get('termsAgreedAt', null) == resource.data.get('termsAgreedAt', null);
       allow delete: if isOwner(userId);
     }
 
@@ -289,6 +296,53 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.authorId)
         || (isSignedIn()
           && get(discussionOf(resource.data.discussionId)).data.authorId == request.auth.uid);
+    }
+
+    // MARK: - reports: 다른 참여자의 글·댓글 신고 접수. 조회·처리는 운영자 콘솔에서만
+
+    match /reports/{reportId} {
+      function validCommentTarget(data) {
+        let comment = get(/databases/$(database)/documents/discussionComments/$(data.targetId));
+        return comment.data.id == data.targetId
+          && comment.data.discussionId == data.discussionId
+          && comment.data.roomId == data.roomId
+          && comment.data.authorId == data.targetAuthorId;
+      }
+
+      function validTarget(data) {
+        let discussion = get(/databases/$(database)/documents/discussions/$(data.discussionId));
+        return discussion.data.roomId == data.roomId
+          && discussion.data.bookId == data.bookId
+          && discussion.data.isDeleting == false
+          && ((data.targetKind == 'discussion'
+                && data.targetId == data.discussionId
+                && discussion.data.authorId == data.targetAuthorId)
+              || (data.targetKind == 'comment' && validCommentTarget(data)));
+      }
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll(['id', 'reporterId', 'targetKind', 'targetId',
+            'targetAuthorId', 'discussionId', 'roomId', 'bookId', 'reason', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['id', 'reporterId', 'targetKind', 'targetId',
+            'targetAuthorId', 'discussionId', 'roomId', 'bookId', 'reason', 'createdAt'])
+        && request.resource.data.id == reportId
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.targetKind in ['discussion', 'comment']
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() > 0 && request.resource.data.targetId.size() <= 256
+        && request.resource.data.targetAuthorId is string
+        && request.resource.data.targetAuthorId != request.auth.uid
+        && request.resource.data.discussionId is string
+        && request.resource.data.discussionId.size() > 0 && request.resource.data.discussionId.size() <= 256
+        && request.resource.data.roomId is string
+        && request.resource.data.roomId.size() > 0 && request.resource.data.roomId.size() <= 256
+        && request.resource.data.bookId is string
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 1000
+        && request.resource.data.createdAt == request.time
+        && isMemberOf(request.resource.data.roomId)
+        && validTarget(request.resource.data);
+      allow read, update, delete: if false;
     }
   }
 }

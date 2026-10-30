@@ -89,6 +89,9 @@ struct JoinRoomWithCodeModifier: ViewModifier {
                 )
                 .environment(\.services, services)
             }
+            .deferRoomJoinPushNavigation(
+                while: isPresented || viewModel.isChecking || viewModel.rejection != nil || roomToJoin != nil
+            )
     }
 
     /// 확인 중에는 화면을 살짝 덮고 다른 조작을 막음

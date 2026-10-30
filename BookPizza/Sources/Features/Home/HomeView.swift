@@ -17,6 +17,8 @@ struct HomeView: View {
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
     private let onOpenNotification: (HomeNotificationDisplayData) -> Void
+    /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
+    private let onRefresh: () async -> Void
 
     // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
     init(
@@ -26,6 +28,7 @@ struct HomeView: View {
         onOpenRoom: @escaping (String) -> Void = { _ in },
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {},
+        onRefresh: @escaping () async -> Void = {},
         onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -35,6 +38,7 @@ struct HomeView: View {
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
         self.onOpenNotification = onOpenNotification
+        self.onRefresh = onRefresh
     }
 
     /// Service 연결 전 앱에서는 목업 방을 노출하지 않고 빈 상태로 시작한다.
@@ -77,11 +81,21 @@ struct HomeView: View {
                 // 자식의 최소 너비가 아니라 현재 창을 기준으로 전체 스크롤 콘텐츠의 폭을 정한다.
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
+            .refreshable {
+                // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
+                // 별도 Task는 취소를 이어받지 않으므로 끝까지 불러오고, 그동안 스피너도 유지된다.
+                await Task { await onRefresh() }.value
+            }
         }
-        .analyticsScreen(.home)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
-        .toolbar(.hidden, for: .navigationBar)
+        // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
+        // 투명한 바를 남겨 두면 탭 바가 그 줄에 들어가고, 당겨서 새로고침 스피너도 바 아래에 보인다.
+        // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         .onTapGesture { isNotificationReadMenuPresented = false }
         .onDisappear { isNotificationReadMenuPresented = false }
     }

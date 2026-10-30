@@ -11,7 +11,7 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
     let roomId: String
     var roomName: String
     let bookTitle: String
-    let page: Int
+    let page: Int?
     let authorName: String
     let comment: String
     var isRead = false
@@ -19,12 +19,32 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
     var bookId: String? = nil
     var kind: HomeNotification.Kind = .commentOnOwnDiscussion
 
+    var iconName: String {
+        switch kind {
+        case .roomJoined: "new-member"
+        case .discussionCreated: "comment-plus"
+        case .commentOnOwnDiscussion, .commentOnParticipatedDiscussion: "comments"
+        }
+    }
+
     var message: String {
         switch kind {
+        case .roomJoined: "님이 방에 들어왔어요"
         case .discussionCreated: "님이 대화의 장을 열었어요"
         case .commentOnOwnDiscussion: "님이 내 대화의 장에 댓글을 달았어요."
         case .commentOnParticipatedDiscussion: "님이 내가 댓글을 남긴 대화의 장에 댓글을 달았어요."
         }
+    }
+
+    var bodyText: String {
+        kind == .roomJoined ? roomName : comment
+    }
+
+    var contextText: String? {
+        guard kind != .roomJoined else { return nil }
+        let context = "\(roomName) · \(bookTitle)"
+        guard let page else { return context }
+        return "\(context) · \(page)쪽"
     }
 }
 

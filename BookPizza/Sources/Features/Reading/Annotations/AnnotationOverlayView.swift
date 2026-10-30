@@ -112,8 +112,10 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                 mediaBoxes[value.id] = box
                 addSubview(box)
             }
-            box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
-                               width: value.width * bounds.width, height: value.height * bounds.height)
+            if !box.isResizing {
+                box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
+                                   width: value.width * bounds.width, height: value.height * bounds.height)
+            }
             box.configure(value, selected: model.selectedID == value.id)
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
@@ -189,6 +191,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private var value: Annotation?
     private var initialFrame = CGRect.zero
     private var focusRevision = 0
+    private var suppressContentFitting = false
     private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:)))
 
     init(model: ReadingAnnotationsViewModel, id: String) {
@@ -203,7 +206,6 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.delegate = self
         editor.accessibilityLabel = "페이지 텍스트 메모"
         addSubview(editor)
-        AnalyticsTracker.mask(editor) // 메모 내용은 UT 녹화에서 가림
 
         blurView.isUserInteractionEnabled = false
         blurView.clipsToBounds = true
@@ -362,14 +364,44 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     func textViewDidEndEditing(_ textView: UITextView) {
         placeholder.isHidden = !selected || !textView.text.isEmpty
         model.updateText(id: id, text: textView.text)
+        if !suppressContentFitting { fitBoxToContent() }
     }
 
     /// 마지막 한글 조합까지 확정하고, 실제 입력창의 포커스와 키보드를 내려놓는다.
-    private func commitAndResign() {
+    private func commitAndResign(fitContent: Bool = true) {
         focusRevision += 1
         editor.unmarkText()
         model.updateText(id: id, text: editor.text)
+        suppressContentFitting = true
         editor.resignFirstResponder()
+        suppressContentFitting = false
+        if fitContent { fitBoxToContent() }
+    }
+
+    /// 입력 완료 때만 글의 실제 크기를 측정하고, 기존 페이지 비율 좌표로 저장한다.
+    private func fitBoxToContent() {
+        guard selected, value?.authorId == model.userID,
+              !editor.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0,
+              let font = editor.font else { return }
+        let padding = editor.textContainerInset
+        let outerPadding: CGFloat = 24
+        let maximumTextWidth = max(1, bounds.width - outerPadding - padding.left - padding.right)
+        let textBounds = (editor.text as NSString).boundingRect(
+            with: CGSize(width: maximumTextWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: font], context: nil
+        )
+        let width = min(canvas.bounds.width, max(canvas.bounds.width * 0.2,
+            ceil(textBounds.width) + padding.left + padding.right + outerPadding))
+        let editorSize = editor.sizeThatFits(CGSize(width: width - outerPadding,
+                                                   height: .greatestFiniteMagnitude))
+        let height = min(canvas.bounds.height, max(canvas.bounds.height * 0.075,
+                                                   ceil(editorSize.height) + outerPadding))
+        guard abs(width - bounds.width) > 0.5 || abs(height - bounds.height) > 0.5 else { return }
+        model.updateFrame(id: id, x: frame.minX / canvas.bounds.width, y: frame.minY / canvas.bounds.height,
+                          width: width / canvas.bounds.width, height: height / canvas.bounds.height,
+                          persist: true)
     }
 
     /// 새 상자가 화면에 붙은 뒤 포커스를 준다. 이후 선택이 바뀌면 이전 요청은 무시한다.
@@ -400,7 +432,8 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private func transformBox(_ gesture: UIPanGestureRecognizer, resizing: Bool) {
         guard selected, let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
         if gesture.state == .began {
-            commitAndResign()
+            // 이동·수동 크기 조절을 시작할 때는 자동 맞춤으로 드래그 기준을 바꾸지 않는다.
+            commitAndResign(fitContent: false)
             initialFrame = frame
         }
         let delta = gesture.translation(in: canvas)

@@ -14,7 +14,6 @@ struct RoomDetailView: View {
     @State private var selectedReview: ReviewPresentation?
     @State private var showsMissingUserAlert = false
     @State private var showsSettings = false
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
 
     private let coverAssetName: String?
@@ -71,30 +70,13 @@ struct RoomDetailView: View {
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
         }
-        .analyticsScreen(.roomDetail)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(Color.iconPrimary)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .buttonSizing(.flexible)
-                .frame(width: 50, height: 50)
-                // 기본 툴바 여백에 더해 본문의 좌우 32pt 여백과 맞춘다.
-                .padding(.leading, 16)
-            }
-            .sharedBackgroundVisibility(.hidden)
-
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsSettings = true } label: {
                     Image("gear")
@@ -104,14 +86,8 @@ struct RoomDetailView: View {
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .buttonSizing(.flexible)
-                .frame(width: 50, height: 50)
-                .padding(.trailing, 16)
+                .accessibilityLabel("방 설정")
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .navigationDestination(isPresented: $showsSettings) {
             RoomSettingsView(

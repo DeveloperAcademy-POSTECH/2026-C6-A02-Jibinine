@@ -4,6 +4,7 @@
 //
 
 import UIKit
+import SwiftUI
 
 /// EPUB 페이지의 내용과 관계없이 한 장 또는 두 장의 종이를 넘기는 컨테이너.
 /// 문서나 한 화면의 쪽 수가 바뀌면 새 인스턴스로 교체한다.
@@ -22,6 +23,15 @@ final class EPUBPageCurlController: UIPageViewController,
     private var selectionRevision: UInt = 0
     private var gestureStartRevision: UInt?
     private var pagingEnabled = true
+    private var memberProgressMarkers: [Int: [ReadingMemberProgressMarker]] = [:]
+
+    func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
+        guard memberProgressMarkers != markers else { return }
+        memberProgressMarkers = markers
+        for (index, page) in pages {
+            page.setMemberProgressMarkers(markers[index] ?? [])
+        }
+    }
 
     init(
         pageCount: Int,
@@ -154,6 +164,7 @@ final class EPUBPageCurlController: UIPageViewController,
         let placement: ReadingPagePlacement = displaysTwoPages
             ? (index.isMultiple(of: 2) ? .trailing : .leading) : .centered
         let page = EPUBCurlLeafController(logicalIndex: index, content: content, placement: placement)
+        page.setMemberProgressMarkers(memberProgressMarkers[index] ?? [])
         pages[index] = page
         return page
     }
@@ -235,6 +246,22 @@ private final class EPUBCurlLeafController: UIViewController {
     private let content: UIViewController?
     private let placement: ReadingPagePlacement
     private let spineDivider = UIView()
+    private var memberMarkers: [ReadingMemberProgressMarker] = []
+    private var pageReady = true
+    // 한 쪽으로 볼 때도 왼쪽에 표시하고, 두 쪽에서는 각 페이지의 바깥쪽에 표시한다.
+    private var indexSide: ReadingMemberProgressIndexView.Side { placement == .leading ? .right : .left }
+    private lazy var indexHost = UIHostingController(
+        rootView: ReadingMemberProgressIndexView(markers: memberMarkers, side: indexSide)
+    )
+
+    func setMemberProgressMarkers(_ markers: [ReadingMemberProgressMarker]) {
+        guard memberMarkers != markers else { return }
+        memberMarkers = markers
+        guard isViewLoaded, content != nil else { return }
+        indexHost.rootView = ReadingMemberProgressIndexView(markers: markers, side: indexSide)
+        indexHost.view.isHidden = markers.isEmpty || !pageReady
+        view.setNeedsLayout()
+    }
 
     init(logicalIndex: Int, content: UIViewController?, placement: ReadingPagePlacement) {
         self.logicalIndex = logicalIndex
@@ -261,10 +288,13 @@ private final class EPUBCurlLeafController: UIViewController {
         guard let content else { return }
         (content as? ReadingPagePositioning)?.pagePlacement = placement
         if let loadingPage = content as? ReadingPageReadiness {
+            pageReady = loadingPage.isPageReady
             spineDivider.isHidden = placement == .centered || !loadingPage.isPageReady
             loadingPage.onPageReadinessChanged = { [weak self] ready in
                 guard let self else { return }
+                self.pageReady = ready
                 self.spineDivider.isHidden = self.placement == .centered || !ready
+                self.indexHost.view.isHidden = !ready || self.memberMarkers.isEmpty
             }
         }
 
@@ -278,13 +308,27 @@ private final class EPUBCurlLeafController: UIViewController {
             content.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         content.didMove(toParent: self)
+        addChild(indexHost)
+        indexHost.safeAreaRegions = []
+        indexHost.view.backgroundColor = .clear
+        indexHost.view.isHidden = memberMarkers.isEmpty || !pageReady
+        view.addSubview(indexHost.view)
+        indexHost.didMove(toParent: self)
         view.accessibilityLabel = "\(logicalIndex + 1)쪽"
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        guard placement != .centered else { return }
         let page = placement.frame(pageSize: EPUBLayoutProfile.shared.pageSize, in: view.bounds)
+        if content != nil {
+            let width = min(ReadingMemberProgressIndexView.itemWidth, view.bounds.width)
+            let height = CGFloat(memberMarkers.count) * ReadingMemberProgressIndexView.itemHeight
+                + CGFloat(max(memberMarkers.count - 1, 0)) * ReadingMemberProgressIndexView.itemSpacing
+            // 본문의 고정 비율 여백과 무관하게 각 종이의 화면 바깥쪽 끝에 붙인다.
+            let x = indexSide == .left ? view.bounds.minX : view.bounds.maxX - width
+            indexHost.view.frame = CGRect(x: x, y: page.minY + 48, width: width, height: height)
+        }
+        guard placement != .centered else { return }
         // 양쪽 종이에 선을 절반씩 그려, 펼쳤을 때는 기존 두께의 한 줄로 보인다.
         let halfWidth = 0.5 / max(traitCollection.displayScale, 1)
         let height = page.height * 0.8
@@ -293,3 +337,30 @@ private final class EPUBCurlLeafController: UIViewController {
                                     width: halfWidth, height: height)
     }
 }
+
+#if DEBUG
+private struct ReadingIndexPageTurnPreview: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> EPUBPageCurlController {
+        let controller = EPUBPageCurlController(pageCount: 3, selectedPageIndex: 0, displaysTwoPages: false) { index in
+            UIHostingController(rootView: VStack(alignment: .leading, spacing: 20) {
+                Text("\(index + 1)쪽").font(.title2.bold())
+                Text("책장을 넘기면 인덱스도 페이지와 함께 움직입니다.")
+                Text("캐릭터를 누르면 멤버의 닉네임을 확인할 수 있어요.")
+                Spacer()
+            }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white))
+        }
+        controller.setMemberProgressMarkers([
+            0: [ReadingMemberProgressMarker(id: "tomato", character: .tomato, nickname: "토미")],
+            1: [ReadingMemberProgressMarker(id: "basil", character: .basil, nickname: "바즈")]
+        ])
+        return controller
+    }
+
+    func updateUIViewController(_ controller: EPUBPageCurlController, context: Context) {}
+}
+
+#Preview("멤버 진도 · 페이지 넘김") {
+    ReadingIndexPageTurnPreview()
+}
+#endif

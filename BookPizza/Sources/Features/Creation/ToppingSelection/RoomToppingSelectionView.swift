@@ -32,7 +32,7 @@ struct RoomToppingSelectionView: View {
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.top, Layout.topPadding)
         }
-        .analyticsScreen(.toppingSelection)
+        .deferRoomJoinPushNavigation()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             completeButton
         }
@@ -47,9 +47,10 @@ struct RoomToppingSelectionView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark")
+                    Image("x")
+                        .renderingMode(.template)
                 }
                 .disabled(viewModel.submissionState == .submitting)
                 .accessibilityLabel("닫기")
