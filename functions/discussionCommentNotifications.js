@@ -1,5 +1,6 @@
 // 댓글 알림은 홈 알림함에만 저장한다. FCM/푸시 발송 코드는 사용하지 않는다.
 const { createHash } = require("node:crypto");
+const { expireAt } = require("./retention");
 const validId = (value) => typeof value === "string" && value.length > 0 &&
   value.length <= 1500 && !value.includes("/");
 const milliseconds = (value) => value?.toMillis?.() ?? (typeof value === "number" ? value : 0);
@@ -8,7 +9,7 @@ const earlier = (left, right) => left?.seconds !== undefined && right?.seconds !
   : milliseconds(left) < milliseconds(right);
 const notificationIdForComment = (id) => `discussion-comment-${createHash("sha256").update(id).digest("hex")}`;
 
-function createDiscussionCommentHandler({ db }) {
+function createDiscussionCommentHandler({ db, now = Date.now }) {
   return async function commentCreated(event) {
     const commentId = event.params?.commentId;
     const comment = event.data?.data();
@@ -72,6 +73,7 @@ function createDiscussionCommentHandler({ db }) {
           roomId, roomName: room.get("name") ?? "", bookId, bookTitle: book.get("title") ?? "",
           discussionId, commentId, page: currentDiscussion.get("page"), preview: comment.text,
           createdAt: comment.createdAt, isRead: false,
+          expireAt: expireAt("notifications", now()), // 30일 뒤 TTL로 자동 삭제
         });
       });
     }

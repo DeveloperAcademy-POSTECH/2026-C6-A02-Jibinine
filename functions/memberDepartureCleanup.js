@@ -19,11 +19,11 @@ function createMemberDepartureHandlers({ db, deleteField }) {
   /**
    * 방 나가기 (회원 탈퇴도 방마다 나가기를 거친다)
    * 1. 다른 사람 대화에 남은 내 투표
-   * 2. 이 방에서 내가 한 신고 · 나를 대상으로 한 신고
-   * 3. 다른 멤버 알림함에 남은 내 알림 (입장 알림 등)
-   * 4. 이 방의 내 알림 발송 이력 · 내 입장 알림의 발송 이력
-   * 5. 내가 방장이면 남은 멤버 중 가장 먼저 들어온 사람에게 넘김
+   * 2. 다른 멤버 알림함에 남은 내 알림 (입장 알림 등)
+   * 3. 이 방의 내 알림 발송 이력 · 내 입장 알림의 발송 이력
+   * 4. 내가 방장이면 남은 멤버 중 가장 먼저 들어온 사람에게 넘김
    * 내 콘텐츠(메모·대화·댓글)와 내 알림함은 앱의 leaveRoom과 기존 함수가 지운다.
+   * 신고는 운영자가 확인할 수 있도록 지우지 않고, 접수 후 30일이 지나면 TTL로 삭제된다. (retention.js)
    */
   async function participantDeleted(event) {
     const participant = event.data?.data();
@@ -50,13 +50,9 @@ function createMemberDepartureHandlers({ db, deleteField }) {
       }
     }
 
-    // 2. 신고
-    const reports = db.collection("reports").where("roomId", "==", roomId);
     const beforeLeaving = (document) => createdBefore(document.get("createdAt"), deletedAt);
-    await deleteMatching(reports.where("reporterId", "==", userId), beforeLeaving);
-    await deleteMatching(reports.where("targetAuthorId", "==", userId), beforeLeaving);
 
-    // 3. 다른 멤버 알림함의 내 알림 (내 대화·댓글 알림은 삭제 때 이미 정리되고, 입장 알림이 남는다)
+    // 2. 다른 멤버 알림함의 내 알림 (내 대화·댓글 알림은 삭제 때 이미 정리되고, 입장 알림이 남는다)
     const members = await db.collection("participants").where("roomId", "==", roomId).get();
     const others = [...new Set(members.docs.map((member) => member.get("userId")))]
       .filter((id) => validId(id) && id !== userId);
@@ -68,13 +64,13 @@ function createMemberDepartureHandlers({ db, deleteField }) {
       );
     }
 
-    // 4. 발송 이력
+    // 3. 발송 이력
     const deliveries = db.collection("pushDeliveries");
     const updatedBeforeLeaving = (document) => createdBefore(document.get("updatedAt"), deletedAt);
     await deleteMatching(deliveries.where("roomId", "==", roomId).where("userId", "==", userId), updatedBeforeLeaving);
     await deleteMatching(deliveries.where("participantId", "==", participantId), updatedBeforeLeaving);
 
-    // 5. 방장 넘기기
+    // 4. 방장 넘기기
     const roomRef = db.collection("rooms").doc(roomId);
     await db.runTransaction(async (tx) => {
       const [room, remaining] = await Promise.all([
@@ -95,7 +91,8 @@ function createMemberDepartureHandlers({ db, deleteField }) {
    * 회원 탈퇴 (users 문서 삭제). 방 나가기 단계에서 놓친 기록을 계정 단위로 한 번 더 지운다.
    * - 내 알림함: users 문서를 지워도 하위 notifications는 남기 때문
    * - 푸시 기기 정보: 앱의 해제 요청이 실패해도 남지 않게
-   * - 발송 이력 · 신고 (모든 방)
+   * - 발송 이력 (모든 방)
+   * 신고는 접수 후 30일 보관 뒤 TTL로 삭제된다.
    */
   async function userDeleted(event) {
     const userId = event.params?.userId;
@@ -106,8 +103,6 @@ function createMemberDepartureHandlers({ db, deleteField }) {
     await deleteMatching(db.collection("users").doc(userId).collection("notifications"));
     await deleteMatching(db.collection("pushDevices").where("userId", "==", userId));
     await deleteMatching(db.collection("pushDeliveries").where("userId", "==", userId));
-    await deleteMatching(db.collection("reports").where("reporterId", "==", userId));
-    await deleteMatching(db.collection("reports").where("targetAuthorId", "==", userId));
   }
 
   return { participantDeleted, userDeleted };

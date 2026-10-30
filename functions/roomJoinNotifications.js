@@ -1,6 +1,7 @@
 // 참여자 문서 생성만 처리한다. 방 상세 재진입·진도·토핑 변경에는 실행되지 않는다.
 const { createHash } = require("node:crypto");
 const { createPushSender } = require("./pushDelivery");
+const { expireAt } = require("./retention");
 
 const validId = (value) => typeof value === "string" && value.length > 0 &&
   value.length <= 1500 && !value.includes("/");
@@ -82,6 +83,7 @@ function createRoomJoinHandler({ db, messaging, serverTimestamp, now = Date.now 
           roomName: currentRoom.get("name"), bookId,
           bookTitle: typeof book.get("title") === "string" ? book.get("title") : "",
           preview: currentRoom.get("name"), createdAt, isRead: false,
+          expireAt: expireAt("notifications", now()), // 30일 뒤 TTL로 자동 삭제
         };
         tx.set(notificationRef, value);
         return value;

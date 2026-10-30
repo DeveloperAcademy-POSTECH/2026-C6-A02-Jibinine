@@ -83,18 +83,14 @@ test("방을 나가면 다른 사람 대화에 남은 내 투표만 지운다", 
   assert.deepEqual(f.get("discussions/other").votes, { me: "a" }, "다른 방 투표는 그대로");
 });
 
-test("방을 나가면 이 방에서 내가 한 신고와 나를 대상으로 한 신고를 지운다", async () => {
+test("방을 나가도 신고는 지우지 않는다 (접수 후 30일 보관 뒤 TTL 삭제)", async () => {
   const f = fixture();
   f.addMember("room", "me"); f.addMember("room", "you");
   f.put("reports/r1", { roomId: "room", reporterId: "me", targetAuthorId: "you", createdAt: at(1) });
   f.put("reports/r2", { roomId: "room", reporterId: "you", targetAuthorId: "me", createdAt: at(1) });
-  f.put("reports/r3", { roomId: "room", reporterId: "you", targetAuthorId: "third", createdAt: at(1) });
-  f.put("reports/r4", { roomId: "other", reporterId: "me", targetAuthorId: "you", createdAt: at(1) });
   await f.leave("room", "me");
-  assert.equal(f.has("reports/r1"), false);
-  assert.equal(f.has("reports/r2"), false);
-  assert.equal(f.has("reports/r3"), true);
-  assert.equal(f.has("reports/r4"), true);
+  assert.equal(f.has("reports/r1"), true);
+  assert.equal(f.has("reports/r2"), true);
 });
 
 test("방을 나가면 다른 멤버 알림함의 내 입장 알림을 지운다", async () => {
@@ -107,14 +103,12 @@ test("방을 나가면 다른 멤버 알림함의 내 입장 알림을 지운다
   assert.equal(f.has("users/you/notifications/keep"), true);
 });
 
-test("나간 뒤에 만들어진 알림·신고는 지우지 않는다 (늦게 도착한 이벤트)", async () => {
+test("나간 뒤에 만들어진 알림은 지우지 않는다 (늦게 도착한 이벤트)", async () => {
   const f = fixture();
   f.addMember("room", "me"); f.addMember("room", "you");
   f.put("users/you/notifications/new", { kind: "roomJoined", roomId: "room", authorId: "me", createdAt: at(20_000) });
-  f.put("reports/new", { roomId: "room", reporterId: "me", targetAuthorId: "you", createdAt: at(20_000) });
   await f.leave("room", "me", 10_000);
   assert.equal(f.has("users/you/notifications/new"), true);
-  assert.equal(f.has("reports/new"), true);
 });
 
 test("방을 나가면 이 방의 내 발송 이력과 내 입장 알림의 발송 이력을 지운다", async () => {
@@ -158,7 +152,7 @@ test("다시 들어와 있으면 투표와 방장은 건드리지 않는다", as
   assert.equal(f.get("rooms/room").hostId, "me");
 });
 
-test("탈퇴하면 내 알림함 · 푸시 기기 · 발송 이력 · 신고를 모두 지운다", async () => {
+test("탈퇴하면 내 알림함 · 푸시 기기 · 발송 이력을 지우고 신고는 남긴다", async () => {
   const f = fixture();
   f.put("users/me/notifications/n1", { roomId: "room" });
   f.put("pushDevices/d1", { userId: "me" });
@@ -172,8 +166,8 @@ test("탈퇴하면 내 알림함 · 푸시 기기 · 발송 이력 · 신고를 
   assert.equal(f.has("pushDevices/d1"), false);
   assert.equal(f.has("pushDevices/d2"), true);
   assert.equal(f.has("pushDeliveries/p1"), false);
-  assert.equal(f.has("reports/r1"), false);
-  assert.equal(f.has("reports/r2"), false);
+  assert.equal(f.has("reports/r1"), true);
+  assert.equal(f.has("reports/r2"), true);
   assert.equal(f.has("reports/r3"), true);
 });
 
