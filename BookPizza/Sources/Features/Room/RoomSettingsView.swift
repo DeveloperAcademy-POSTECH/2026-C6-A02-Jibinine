@@ -49,7 +49,6 @@ struct RoomSettingsView: View {
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .analyticsScreen(.roomSettings)
         .deferRoomJoinPushNavigation()
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas.ignoresSafeArea())

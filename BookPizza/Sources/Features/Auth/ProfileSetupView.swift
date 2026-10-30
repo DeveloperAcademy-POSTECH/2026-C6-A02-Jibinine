@@ -37,7 +37,6 @@ struct ProfileSetupView: View {
                 .textContentType(.name)
             }
         }
-        .analyticsScreen(.profileSetup)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 // 뒤로가기 = 로그아웃 후 로그인 화면으로

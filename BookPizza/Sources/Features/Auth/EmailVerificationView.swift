@@ -30,7 +30,6 @@ struct EmailVerificationView: View {
                 .frame(maxWidth: .infinity)
             Spacer(minLength: 24)
         }
-        .analyticsScreen(.emailVerification)
         .padding(.horizontal, 32)
         .padding(.top, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

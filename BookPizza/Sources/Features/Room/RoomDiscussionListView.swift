@@ -46,7 +46,6 @@ struct RoomDiscussionListView: View {
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .analyticsScreen(.discussionList)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)

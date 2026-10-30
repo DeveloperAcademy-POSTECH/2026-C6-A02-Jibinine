@@ -67,7 +67,6 @@ struct ReadingCompletionModifier: ViewModifier {
         // 완독 상태를 읽기 화면에도 돌려줘 다음으로 버튼을 숨긴다. 다른 참여자의 상태는 바꾸지 않는다.
         participant = result.participant
         guard result.newlyFinished else { return }
-        AnalyticsTracker.send(.bookFinished)
         presentation = Presentation(
             viewModel: BookReviewViewModel(
                 roomId: participant.roomId, bookId: book.id, userId: participant.userId,

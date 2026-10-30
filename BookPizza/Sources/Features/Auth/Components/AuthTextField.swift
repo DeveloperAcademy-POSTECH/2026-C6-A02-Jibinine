@@ -47,7 +47,6 @@ struct AuthTextField: View {
         .padding(.horizontal, 16)
         .frame(height: 52)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-        .analyticsMask() // 이메일 · 비밀번호 · 닉네임은 UT 녹화에서 가림
         // ViewModel(didSet)에서 바로 자르면 값이 "이전과 같아져서" 입력창이 다시 그려지지 않고 넘친 글자가 화면에 남는다.
         // 그래서 넘친 값이 먼저 들어온 다음(값 변화), 여기서 한 번 더 바꿔서 입력창이 잘린 값으로 다시 그려지게 한다.
         .onChange(of: text) { _, newValue in

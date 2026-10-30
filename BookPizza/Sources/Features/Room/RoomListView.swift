@@ -55,7 +55,6 @@ struct RoomListView: View {
                 onJoinWithCode: onJoinWithCode
             )
         }
-        .analyticsScreen(.roomList)
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.

@@ -13,8 +13,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         FirebaseApp.configure()
         DiscussionPushService.shared.configure()
-        // UT 행동 분석 (Release 빌드에서만 수집)
-        AnalyticsTracker.start()
         
         return true
     }

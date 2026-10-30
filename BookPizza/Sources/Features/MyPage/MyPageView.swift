@@ -50,7 +50,6 @@ struct MyPageView: View {
                 .frame(minHeight: geometry.size.height, alignment: .top)
             }
         }
-        .analyticsScreen(.myPage)
         .background(Color.surfaceCanvas)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Route.self) { route in
