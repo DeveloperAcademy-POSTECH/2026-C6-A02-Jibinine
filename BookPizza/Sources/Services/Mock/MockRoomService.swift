@@ -25,18 +25,21 @@ actor MockRoomService: RoomService {
             .map(\.roomId)
         return roomIds
             .compactMap { rooms[$0] }
+            .filter(\.isVisibleInList)
             .sorted { $0.startDate > $1.startDate }
     }
 
     func fetchRoom(id: String) async throws -> Room {
-        guard let room = rooms[id] else {
+        guard let room = rooms[id], room.isVisibleInList else {
             throw ServiceError.notFound
         }
         return room
     }
 
     func fetchRoom(code: String) async throws -> Room {
-        guard let room = rooms.values.first(where: { $0.code == code.uppercased() }) else {
+        guard let room = rooms.values.first(where: {
+            $0.code == code.uppercased() && $0.isVisibleInList
+        }) else {
             throw ServiceError.notFound
         }
         return room
