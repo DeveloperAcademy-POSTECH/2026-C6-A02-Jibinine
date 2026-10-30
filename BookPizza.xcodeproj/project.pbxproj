@@ -11,6 +11,7 @@
 		0CC058D830736D1F00DABEE5 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 0CC058D730736D1F00DABEE5 /* FirebaseAuth */; };
 		0CC058DA30736D3100DABEE5 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 0CC058D930736D3100DABEE5 /* FirebaseFirestore */; };
 		29244FA4307B82D1002DD8F9 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 29244FA3307B82D1002DD8F9 /* GoogleService-Info.plist */; };
+		40FA1B7530943D6900065138 /* RETO.icon in Resources */ = {isa = PBXBuildFile; fileRef = 40FA1B7430943D6900065138 /* RETO.icon */; };
 		BC1100010000000000000001 /* ReadiumShared in Frameworks */ = {isa = PBXBuildFile; productRef = BC1100010000000000000003 /* ReadiumShared */; };
 		BC1100010000000000000002 /* ReadiumStreamer in Frameworks */ = {isa = PBXBuildFile; productRef = BC1100010000000000000004 /* ReadiumStreamer */; };
 		BC2200010000000000000001 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = BC2200010000000000000002 /* FirebaseStorage */; };
@@ -20,6 +21,7 @@
 /* Begin PBXFileReference section */
 		0CC05684306A579D00DABEE5 /* BookPizza.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookPizza.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		29244FA3307B82D1002DD8F9 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		40FA1B7430943D6900065138 /* RETO.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = RETO.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -67,6 +69,7 @@
 				29244FA3307B82D1002DD8F9 /* GoogleService-Info.plist */,
 				0CC05686306A579D00DABEE5 /* BookPizza */,
 				0CC058D630736D1F00DABEE5 /* Frameworks */,
+				40FA1B7430943D6900065138 /* RETO.icon */,
 				0CC05685306A579D00DABEE5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -168,6 +171,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				29244FA4307B82D1002DD8F9 /* GoogleService-Info.plist in Resources */,
+				40FA1B7530943D6900065138 /* RETO.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -308,7 +312,7 @@
 		0CC05690306A57A200DABEE5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = RETO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BookPizza/BookPizza.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -359,7 +363,7 @@
 		0CC05691306A57A200DABEE5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = RETO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = BookPizza/BookPizza.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
