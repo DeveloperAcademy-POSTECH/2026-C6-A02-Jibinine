@@ -2,6 +2,9 @@
 const { createHash, randomUUID } = require("node:crypto");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
+// 발송 이력 보관 기간. Firestore TTL 정책(pushDeliveries · expireAt)이 이 시각이 지나면 자동 삭제한다.
+// 이벤트 재시도(최대 7일) 동안 중복 발송을 막을 수 있으면 충분하다.
+const DELIVERY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 function createPushSender({ db, messaging, serverTimestamp, now = Date.now }) {
   return async function sendOnce({
@@ -16,6 +19,7 @@ function createPushSender({ db, messaging, serverTimestamp, now = Date.now }) {
       tx.set(delivery, {
         ...metadata, roomId, userId, status: "sending", attemptId,
         leaseUntil: now() + 5 * 60 * 1000, updatedAt: serverTimestamp(),
+        expireAt: new Date(now() + DELIVERY_RETENTION_MS),
       });
       return true;
     });

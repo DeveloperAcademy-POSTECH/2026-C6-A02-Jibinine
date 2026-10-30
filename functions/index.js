@@ -5,19 +5,39 @@
 const { onDocumentDeleted } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const { initializeApp } = require("firebase-admin/app");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
+const { createMemberDepartureHandlers } = require("./memberDepartureCleanup");
 
 initializeApp();
 
 // 대화·댓글·방 입장 알림 함수를 같은 Firebase 코드베이스에서 제공한다.
 Object.assign(exports, require("./discussionNotifications"));
 
+const departure = createMemberDepartureHandlers({
+  db: getFirestore(), deleteField: () => FieldValue.delete(),
+});
+
+/**
+ * 방 나가기·회원 탈퇴 후 남는 기록 정리 (투표 · 신고 · 다른 멤버 알림함의 내 알림 · 발송 이력 · 방장)
+ * 자세한 내용은 memberDepartureCleanup.js
+ */
+exports.cleanUpDepartedMember = onDocumentDeleted(
+  { document: "participants/{participantId}", region: "asia-northeast3", retry: false },
+  departure.participantDeleted
+);
+
+/** 회원 탈퇴(users 문서 삭제) 후 내 알림함 · 푸시 기기 정보 · 발송 이력 · 신고 정리 */
+exports.cleanUpDeletedUser = onDocumentDeleted(
+  { document: "users/{userId}", region: "asia-northeast3", retry: false },
+  departure.userDeleted
+);
+
 /**
  * 빈 방 정리
  *
  * 참여 정보(participants)가 지워질 때마다 실행된다. (방 나가기, 회원 탈퇴)
- * 그 방에 남은 참여자가 없으면 방과 초대코드, 남아 있는 메모·대화·댓글·첨부 파일을 모두 지운다.
+ * 그 방에 남은 참여자가 없으면 방과 초대코드, 남아 있는 메모·대화·댓글·신고·발송 이력·첨부 파일을 모두 지운다.
  *
  * - 앱의 leaveRoom이 나가는 사람의 콘텐츠를 먼저 지우기 때문에, 보통은 방·초대코드만 남아 있다.
  *   그래도 예전 데이터나 중간에 실패한 경우를 위해 남은 콘텐츠까지 한 번 더 지운다.
@@ -47,6 +67,10 @@ exports.cleanUpEmptyRoom = onDocumentDeleted(
     await deleteQuery(db.collection("discussionComments").where("roomId", "==", roomId));
     await deleteQuery(db.collection("discussions").where("roomId", "==", roomId));
     await deleteQuery(db.collection("annotations").where("roomId", "==", roomId));
+
+    // 신고 · 알림 발송 이력도 이 방 것은 남기지 않는다
+    await deleteQuery(db.collection("reports").where("roomId", "==", roomId));
+    await deleteQuery(db.collection("pushDeliveries").where("roomId", "==", roomId));
 
     // 3. 이 방의 사진·음성 파일 (annotation-media/{roomId}/...)
     await getStorage().bucket().deleteFiles({ prefix: `annotation-media/${roomId}/` });
