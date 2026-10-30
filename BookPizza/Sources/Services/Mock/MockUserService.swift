@@ -26,7 +26,7 @@ actor MockUserService: UserService {
         ids.compactMap { users[$0] }
     }
 
-    func createUser(_ user: AppUser) async throws {
+    func createUser(_ user: AppUser, termsVersion: String) async throws {
         users[user.id] = user
     }
 

@@ -36,6 +36,8 @@ struct ProfileSetupView: View {
                 )
                 .textContentType(.name)
             }
+
+            TermsAgreementView(isAgreed: $viewModel.isTermsAgreed)
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {

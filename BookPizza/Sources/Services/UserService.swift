@@ -15,7 +15,9 @@ nonisolated protocol UserService: Sendable {
     func fetchUsers(ids: [String]) async throws -> [AppUser]
 
     /// 회원가입 마지막 단계 (프로필 설정)
-    func createUser(_ user: AppUser) async throws
+    /// - termsVersion: 동의한 약관·개인정보 처리방침의 시행일 (PolicyInfo.effectiveDate)
+    /// - 동의 시각은 기기 시각이 아니라 서버 시각으로 함께 저장한다 (보안 규칙에서 확인)
+    func createUser(_ user: AppUser, termsVersion: String) async throws
 
     /// 마이페이지 설정 > 닉네임 수정
     func updateNickname(userId: String, nickname: String) async throws
