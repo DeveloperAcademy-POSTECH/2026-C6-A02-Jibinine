@@ -96,6 +96,7 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .minimalNavigationBackButtonTitle()
         .onTapGesture { isNotificationReadMenuPresented = false }
         .onDisappear { isNotificationReadMenuPresented = false }
     }

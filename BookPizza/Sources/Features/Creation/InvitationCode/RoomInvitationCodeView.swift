@@ -34,7 +34,8 @@ struct RoomInvitationCodeView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark")
+                    Image("x")
+                        .renderingMode(.template)
                 }
                 .accessibilityLabel("닫기")
             }

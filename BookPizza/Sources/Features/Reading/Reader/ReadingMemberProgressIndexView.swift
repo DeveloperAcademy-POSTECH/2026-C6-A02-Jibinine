@@ -43,8 +43,8 @@ private struct ReadingMemberProgressIndexItem: View {
                 .frame(width: ReadingMemberProgressIndexView.itemWidth,
                        height: ReadingMemberProgressIndexView.itemHeight,
                        alignment: side == .right ? .trailing : .leading)
-                .glassEffect(
-                    .regular.tint(Color(uiColor: marker.character.participantColor.annotationBackgroundUIColor)).interactive(),
+                .readingProgressIndexBackground(
+                    Color(uiColor: marker.character.participantColor.annotationBackgroundUIColor),
                     in: ReadingMemberProgressIndexShape(side: side)
                 )
                 .contentShape(Rectangle())
@@ -58,6 +58,18 @@ private struct ReadingMemberProgressIndexItem: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)
                 .presentationCompactAdaptation(.popover)
+        }
+    }
+}
+
+private extension View {
+    /// iOS 26에서는 Liquid Glass를, iOS 18에서는 같은 색의 반투명 배경을 사용한다.
+    @ViewBuilder
+    func readingProgressIndexBackground<S: Shape>(_ tint: Color, in shape: S) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular.tint(tint).interactive(), in: shape)
+        } else {
+            background(tint.opacity(0.2), in: shape)
         }
     }
 }

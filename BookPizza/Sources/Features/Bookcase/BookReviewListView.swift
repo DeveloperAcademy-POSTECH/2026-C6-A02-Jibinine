@@ -27,13 +27,14 @@ struct BookReviewListView: View {
         .deferRoomJoinPushNavigation()
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button {
                     dismiss()
                 } label: {
-                    Image(systemName: "chevron.left")
+                    Image("x")
+                        .renderingMode(.template)
                 }
-                .accessibilityLabel("이전 화면으로 돌아가기")
+                .accessibilityLabel("닫기")
             }
         }
     }

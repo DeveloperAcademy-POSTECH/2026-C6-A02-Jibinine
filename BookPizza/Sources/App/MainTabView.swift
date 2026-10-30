@@ -13,8 +13,6 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var roomJoinPushRouter = DiscussionPushService.shared.roomJoinRouter
     @State private var selectedTab: AppTab = .home
-    @State private var bookcasePath = NavigationPath()
-    @State private var myPagePath = NavigationPath()
     /// 교환독서 탭 밖에서 열기를 요청한 방
     @State private var requestedRoomID: Room.ID?
 
@@ -50,7 +48,9 @@ struct MainTabView: View {
             }
 
             Tab(value: AppTab.bookcase) {
-                NavigationStack(path: $bookcasePath) {
+                // iPadOS 18의 TabView 안에서 외부 path를 바인딩하면 한 번의 탭이 두 번 push될 수 있다.
+                // 이 탭은 프로그래밍 방식 경로 제어가 필요하지 않아 시스템이 경로를 관리하게 둔다.
+                NavigationStack {
                     if let currentUser = session.currentUser {
                         BookcaseView(
                             userID: currentUser.id,
@@ -61,26 +61,22 @@ struct MainTabView: View {
                         ProgressView()
                     }
                 }
-                .toolbar(bookcasePath.isEmpty ? .visible : .hidden, for: .tabBar)
             } label: {
                 tabLabel(.bookcase)
             }
 
             Tab(value: AppTab.myPage) {
-                NavigationStack(path: $myPagePath) {
-                    if let currentUser = session.currentUser {
-                        MyPageView(
-                            viewModel: MyPageViewModel(
-                                userId: currentUser.id,
-                                services: session.services
-                            ),
-                            isActive: selectedTab == .myPage
-                        )
-                    } else {
-                        ProgressView()
-                    }
+                if let currentUser = session.currentUser {
+                    MyPageView(
+                        viewModel: MyPageViewModel(
+                            userId: currentUser.id,
+                            services: session.services
+                        ),
+                        isActive: selectedTab == .myPage
+                    )
+                } else {
+                    ProgressView()
                 }
-                .toolbar(myPagePath.isEmpty ? .visible : .hidden, for: .tabBar)
             } label: {
                 tabLabel(.myPage)
             }

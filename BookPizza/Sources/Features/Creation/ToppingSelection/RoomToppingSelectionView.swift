@@ -48,9 +48,10 @@ struct RoomToppingSelectionView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark")
+                    Image("x")
+                        .renderingMode(.template)
                 }
                 .disabled(viewModel.submissionState == .submitting)
                 .accessibilityLabel("닫기")

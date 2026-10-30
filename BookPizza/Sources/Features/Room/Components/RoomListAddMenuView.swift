@@ -65,10 +65,9 @@ struct RoomListAddMenuView: View {
                 .padding(10)
                 .accessibilityHidden(true)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.borderedProminent)
         .buttonBorderShape(.circle)
         .tint(Color.actionPrimaryBackground)
-        .buttonSizing(.flexible)
         .frame(width: 64, height: 64)
         .accessibilityLabel(isPresented ? "방 만들기·참여 메뉴 닫기" : "방 만들기·참여 메뉴 열기")
         .accessibilityValue(isPresented ? "펼쳐짐" : "접힘")

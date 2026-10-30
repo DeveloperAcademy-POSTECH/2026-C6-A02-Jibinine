@@ -13,7 +13,6 @@ struct ReadingToolbar: View {
     let isImageToolSelected: Bool
     let isAudioToolSelected: Bool
     let isDiscussionToolSelected: Bool
-    let onBack: () -> Void
     let onText: () -> Void
     let onDraw: () -> Void
     let onErase: () -> Void
@@ -66,13 +65,6 @@ struct ReadingToolbar: View {
     private func bookInfo(titleWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 16) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 20, weight: .medium))
-                }
-                .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
-                .accessibilityLabel("뒤로")
-
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayedTitle)
                         .font(Font.Pretendard.headline)
@@ -203,11 +195,16 @@ private struct ReadingToolbarButtonStyle: ButtonStyle {
                     .foregroundStyle(Color.iconOnAccent)
                     .frame(width: diameter, height: diameter)
                     .background(Color.iconAccent, in: Circle())
-            } else {
+            } else if #available(iOS 26.0, *) {
                 configuration.label
                     .foregroundStyle(iconColor)
                     .frame(width: diameter, height: diameter)
                     .glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Circle())
+            } else {
+                // iPadOS 18에서는 비선택 도구에 별도 배경을 두지 않는다.
+                configuration.label
+                    .foregroundStyle(iconColor)
+                    .frame(width: diameter, height: diameter)
             }
         }
         .contentShape(Circle())
