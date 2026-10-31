@@ -32,6 +32,47 @@ struct BookReviewSectionView: View {
     }
 }
 
+/// Guest 상세에서 리뷰 대신 로그인 필요 상태를 표시하는 영역
+struct GuestBookReviewSectionView: View {
+    let onRequestAuthentication: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+            Button(action: onRequestAuthentication) {
+                HStack(spacing: Layout.titleSpacing) {
+                    Text("리뷰")
+                        .font(Font.Pretendard.title2)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: Layout.chevronSize, weight: .semibold))
+                }
+                .foregroundStyle(Color.textPrimary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("로그인 후 전체 리뷰 보기")
+
+            Text("로그인 후 이용할 수 있어요.")
+                .font(Font.Pretendard.caption)
+                .foregroundStyle(Color.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: Layout.messageHeight)
+                .background(
+                    Color.surfaceCard,
+                    in: .rect(cornerRadius: Layout.cardCornerRadius)
+                )
+        }
+    }
+}
+
+private extension GuestBookReviewSectionView {
+    enum Layout {
+        static let sectionSpacing: CGFloat = 12
+        static let titleSpacing: CGFloat = 8
+        static let chevronSize: CGFloat = 14
+        static let messageHeight: CGFloat = 80
+        static let cardCornerRadius: CGFloat = 16
+    }
+}
+
 private extension BookReviewSectionView {
     /// 리뷰 조회 상태별 콘텐츠
     @ViewBuilder
@@ -109,4 +150,10 @@ private extension BookReviewSectionView {
     )
     .padding(32)
     .background(Color.surfaceCanvas)
+}
+
+#Preview("Guest") {
+    GuestBookReviewSectionView(onRequestAuthentication: {})
+        .padding(32)
+        .background(Color.surfaceCanvas)
 }

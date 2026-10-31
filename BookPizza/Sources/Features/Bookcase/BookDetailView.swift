@@ -52,16 +52,22 @@ struct BookDetailView: View {
 
                 BookDescriptionView(summary: viewModel.book.summary)
 
-                BookReviewSectionView(
-                    reviewItems: viewModel.reviewItems,
-                    loadState: viewModel.loadState,
-                    onRetry: {
-                        await viewModel.retryLoading()
-                    },
-                    onShowAllReviews: {
-                        onShowAllReviews(viewModel.reviewItems)
+                if viewModel.isGuest {
+                    GuestBookReviewSectionView {
+                        onShowAllReviews([])
                     }
-                )
+                } else {
+                    BookReviewSectionView(
+                        reviewItems: viewModel.reviewItems,
+                        loadState: viewModel.loadState,
+                        onRetry: {
+                            await viewModel.retryLoading()
+                        },
+                        onShowAllReviews: {
+                            onShowAllReviews(viewModel.reviewItems)
+                        }
+                    )
+                }
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.vertical, Layout.verticalPadding)
@@ -70,6 +76,7 @@ struct BookDetailView: View {
         .navigationTitle("책 상세보기")
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            guard !viewModel.isGuest else { return }
             await viewModel.loadIfNeeded()
         }
     }
@@ -90,7 +97,6 @@ private extension BookDetailView {
     let previewBook = Book.mocks[1]
     let viewModel = BookDetailViewModel(
         book: previewBook,
-        userID: AppUser.mock.id,
         reviewService: services.review,
         userService: services.user,
         completedReadingCount: 500

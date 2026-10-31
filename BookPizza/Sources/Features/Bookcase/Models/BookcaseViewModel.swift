@@ -60,9 +60,9 @@ final class BookcaseViewModel {
 
     // MARK: - 의존성 및 내부 상태
 
-    private let userID: AppUser.ID
+    private let userID: AppUser.ID?
     private let bookService: any BookService
-    private let userService: any UserService
+    private let userService: (any UserService)?
     @ObservationIgnored private var allBooks: [Book] = []
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var searchRevision = 0
@@ -75,6 +75,13 @@ final class BookcaseViewModel {
         self.userID = userID
         self.bookService = bookService
         self.userService = userService
+    }
+
+    /// Guest 책장은 사용자 데이터를 조회하지 않고 공개 책 목록만 구성합니다.
+    init(bookService: any BookService) {
+        userID = nil
+        self.bookService = bookService
+        userService = nil
     }
 
     // MARK: - 초기 조회
@@ -92,6 +99,11 @@ final class BookcaseViewModel {
 
     /// 다른 탭에서 변경된 위시리스트만 책 목록 재로딩 없이 동기화
     func refreshWishlist() async {
+        guard let userID, let userService else {
+            await loadIfNeeded()
+            return
+        }
+
         guard loadState == .loaded else {
             await loadIfNeeded()
             return
@@ -166,6 +178,7 @@ final class BookcaseViewModel {
 
     /// 낙관적 갱신과 실패 시 롤백을 포함하는 위시리스트 변경
     func toggleWishlist(for book: Book) async {
+        guard let userID, let userService else { return }
         guard !updatingWishlistBookIDs.contains(book.id) else { return }
 
         let wasWishlisted = wishlistBookIDs.contains(book.id)
@@ -205,20 +218,27 @@ final class BookcaseViewModel {
 
     // MARK: - 내부 데이터 처리
 
-    /// 책 목록과 사용자 정보를 동시에 조회하는 초기 데이터 구성
+    /// 인증 사용자는 책·사용자 정보를 동시에 조회하고 Guest는 공개 책 목록만 조회합니다.
     private func load() async {
         cancelScheduledSearch()
         searchState = .idle
         loadState = .loading
 
         do {
-            async let books = bookService.fetchBooks()
-            async let user = userService.fetchUser(id: userID)
-            let (fetchedBooks, fetchedUser) = try await (books, user)
+            if let userID, let userService {
+                async let booksRequest = bookService.fetchBooks()
+                async let userRequest = userService.fetchUser(id: userID)
+                let (fetchedBooks, fetchedUser) = try await (booksRequest, userRequest)
 
-            allBooks = fetchedBooks
-            self.books = fetchedBooks
-            wishlistBookIDs = Set(fetchedUser.wishlistBookIds)
+                allBooks = fetchedBooks
+                books = fetchedBooks
+                wishlistBookIDs = Set(fetchedUser.wishlistBookIds)
+            } else {
+                let fetchedBooks = try await bookService.fetchBooks()
+                allBooks = fetchedBooks
+                books = fetchedBooks
+                wishlistBookIDs = []
+            }
             loadState = .loaded
 
             // 로딩 중 입력된 현재 검색 조건의 즉시 반영

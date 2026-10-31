@@ -23,8 +23,10 @@ struct BookcaseView: View {
     @State private var pendingRoomCreationBook: Book?
     /// 방 생성 전체 화면이 닫힌 뒤 교환독서 탭에서 열 방
     @State private var createdRoomIDToOpen: Room.ID?
+    /// Guest가 로그인이 필요한 기능을 선택했을 때 표시하는 공통 안내
+    @State private var showsAuthenticationAlert = false
 
-    private let userID: AppUser.ID
+    private let userID: AppUser.ID?
     private let services: AppServices
     private let coverAssetNames: [Book.ID: String]
     private let isActive: Bool
@@ -49,10 +51,25 @@ struct BookcaseView: View {
         )
     }
 
+    /// Guest 책장: 공개 책 목록·검색·상세만 사용하고 사용자 데이터는 조회하지 않습니다.
+    init(
+        services: AppServices,
+        coverAssetNames: [Book.ID: String] = [:],
+        isActive: Bool = true
+    ) {
+        self.init(
+            viewModel: BookcaseViewModel(bookService: services.book),
+            userID: nil,
+            services: services,
+            coverAssetNames: coverAssetNames,
+            isActive: isActive
+        )
+    }
+
     /// 인증 연결 이후 실제 사용자 ViewModel 주입 경계
     init(
         viewModel: BookcaseViewModel,
-        userID: AppUser.ID,
+        userID: AppUser.ID?,
         services: AppServices,
         coverAssetNames: [Book.ID: String] = [:],
         isActive: Bool = true
@@ -111,11 +128,13 @@ struct BookcaseView: View {
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
         }
+        .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
         .fullScreenCover(
             isPresented: isBookDetailPresented,
             onDismiss: presentPendingDetailDestinationIfNeeded
         ) {
             bookDetailPresentation
+                .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
                 .overlay(alignment: .bottom) {
                     feedbackOverlay
                 }
@@ -134,17 +153,19 @@ struct BookcaseView: View {
             item: $roomCreationBook,
             onDismiss: openCreatedRoomIfNeeded
         ) { book in
-            RoomCreationFlowView(
-                userID: userID,
-                services: services,
-                initialBook: book,
-                bookSelectionPolicy: .locked,
-                onDismiss: dismissRoomCreation,
-                onEnterRoom: { room in
-                    createdRoomIDToOpen = room.id
-                    dismissRoomCreation()
-                }
-            )
+            if let userID {
+                RoomCreationFlowView(
+                    userID: userID,
+                    services: services,
+                    initialBook: book,
+                    bookSelectionPolicy: .locked,
+                    onDismiss: dismissRoomCreation,
+                    onEnterRoom: { room in
+                        createdRoomIDToOpen = room.id
+                        dismissRoomCreation()
+                    }
+                )
+            }
         }
     }
 }
@@ -250,9 +271,7 @@ private extension BookcaseView {
                         }
                     },
                     onToggleWishlist: {
-                        Task {
-                            await viewModel.toggleWishlist(for: book)
-                        }
+                        toggleWishlist(for: book)
                     }
                 )
             }
@@ -311,24 +330,42 @@ private extension BookcaseView {
                     viewModel.isUpdatingWishlist(pageBook)
                 },
                 onToggleWishlist: { pageBook in
-                    Task {
-                        await viewModel.toggleWishlist(for: pageBook)
-                    }
+                    toggleWishlist(for: pageBook)
                 },
                 onStartExchangeReading: { pageBook in
-                    prepareRoomCreation(for: pageBook)
+                    if userID == nil {
+                        showsAuthenticationAlert = true
+                    } else {
+                        prepareRoomCreation(for: pageBook)
+                    }
                 },
                 onShowAllReviews: { pageBook, reviewItems in
-                    prepareReviewListPresentation(
-                        for: pageBook,
-                        reviewItems: reviewItems
-                    )
+                    if userID == nil {
+                        showsAuthenticationAlert = true
+                    } else {
+                        prepareReviewListPresentation(
+                            for: pageBook,
+                            reviewItems: reviewItems
+                        )
+                    }
                 },
                 onVisibleBookChange: { bookID in
                     selectedBookID = bookID
                 },
                 onDismiss: clearSelection
             )
+        }
+    }
+
+    /// 인증 상태에 따라 위시리스트 변경 또는 로그인 안내를 수행합니다.
+    func toggleWishlist(for book: Book) {
+        guard userID != nil else {
+            showsAuthenticationAlert = true
+            return
+        }
+
+        Task {
+            await viewModel.toggleWishlist(for: book)
         }
     }
 

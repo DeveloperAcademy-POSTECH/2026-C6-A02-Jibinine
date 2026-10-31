@@ -15,6 +15,8 @@ struct MainTabView: View {
     @State private var selectedTab: AppTab = .home
     /// 교환독서 탭 밖에서 열기를 요청한 방
     @State private var requestedRoomID: Room.ID?
+    /// Guest 화면에서 요청한 로그인 시작 화면의 표시 여부
+    @State private var showsAuthentication = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -26,7 +28,9 @@ struct MainTabView: View {
                         services: session.services
                     )
                 } else {
-                    ProgressView()
+                    NavigationStack {
+                        GuestHomeView(bookService: session.services.book)
+                    }
                 }
             } label: {
                 tabLabel(.home)
@@ -41,7 +45,9 @@ struct MainTabView: View {
                         requestedRoomID: $requestedRoomID
                     )
                 } else {
-                    ProgressView()
+                    NavigationStack {
+                        GuestRoomView()
+                    }
                 }
             } label: {
                 tabLabel(.exchange)
@@ -58,7 +64,10 @@ struct MainTabView: View {
                             isActive: selectedTab == .bookcase
                         )
                     } else {
-                        ProgressView()
+                        BookcaseView(
+                            services: session.services,
+                            isActive: selectedTab == .bookcase
+                        )
                     }
                 }
             } label: {
@@ -75,7 +84,9 @@ struct MainTabView: View {
                         isActive: selectedTab == .myPage
                     )
                 } else {
-                    ProgressView()
+                    NavigationStack {
+                        GuestMyPageView()
+                    }
                 }
             } label: {
                 tabLabel(.myPage)
@@ -88,6 +99,26 @@ struct MainTabView: View {
         .environment(\.openRoom, OpenRoomAction { roomID in
             openRoom(roomID)
         })
+        .environment(\.requestAuthentication, RequestAuthenticationAction {
+            showsAuthentication = true
+        })
+        .fullScreenCover(isPresented: $showsAuthentication) {
+            NavigationStack {
+                LoginView(
+                    viewModel: LoginViewModel(authService: session.services.auth)
+                )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            showsAuthentication = false
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("로그인 닫기")
+                    }
+                }
+            }
+        }
         // 로그인 완료 후 메인 탭이 생기거나, 작성·읽기 화면을 닫았을 때도 대기 요청을 처리한다.
         .task(id: scenePhase == .active && !roomJoinPushRouter.isDeferred ? roomJoinPushRouter.pendingRequest?.id : nil) {
             guard scenePhase == .active, !roomJoinPushRouter.isDeferred,
