@@ -13,6 +13,7 @@ struct ReadingToolbar: View {
     let isImageToolSelected: Bool
     let isAudioToolSelected: Bool
     let isDiscussionToolSelected: Bool
+    let onBack: () -> Void
     let onText: () -> Void
     let onDraw: () -> Void
     let onErase: () -> Void
@@ -65,6 +66,13 @@ struct ReadingToolbar: View {
     private func bookInfo(titleWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 16) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 20, weight: .medium))
+                }
+                .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
+                .accessibilityLabel("뒤로")
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayedTitle)
                         .font(Font.Pretendard.headline)
