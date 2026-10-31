@@ -273,7 +273,8 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         if editor.isUserInteractionEnabled != editable { editor.isUserInteractionEnabled = editable }
         if editor.textColor != color { editor.textColor = color }
         editor.tintColor = color
-        let font = UIFont.systemFont(ofSize: value.fontSize)
+        let font = UIFont(name: "GriunMyoeunHeullim-Regular", size: value.fontSize)
+            ?? UIFont.systemFont(ofSize: value.fontSize)
         if editor.font != font { editor.font = font }
         // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
         if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
