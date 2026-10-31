@@ -25,9 +25,11 @@ struct ReadingToolbar: View {
 
     private enum Metrics {
         static let button: CGFloat = 50
+        static let toolButton: CGFloat = 36
         static let icon: CGFloat = 24
-        static let buttonGap: CGFloat = 4
-        static let groupGap: CGFloat = 28
+        static let toolIcon: CGFloat = 20
+        static let buttonGap: CGFloat = 10
+        static let groupGap: CGFloat = 20
         static let titleCharacterLimit = 20
     }
 
@@ -99,23 +101,28 @@ struct ReadingToolbar: View {
         HStack(spacing: Metrics.groupGap) {
             HStack(spacing: Metrics.buttonGap) {
                 Group {
-                    iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
+                    iconButton("draw", label: "펜 필기", selected: isDrawToolSelected,
+                               usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
                         .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
                     iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
-                                action: onErase)
-                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
-                    iconButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
-                    iconButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
+                               usesCompactSize: true, usesIndividualGlass: false, action: onErase)
+                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
+                               usesCompactSize: true, usesIndividualGlass: false, action: onText)
+                    iconButton("image", label: "사진 메모", selected: isImageToolSelected,
+                               usesCompactSize: true, usesIndividualGlass: false, action: onImage)
+                    iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
+                               usesCompactSize: true, usesIndividualGlass: false, action: onAudio)
                 }
                 .disabled(!areAnnotationsVisible)
 
                 iconButton("touch", label: "읽기 모드, 페이지 넘기기",
                            selected: isReadToolSelected,
-                           action: onRead)
+                           usesCompactSize: true, usesIndividualGlass: false, action: onRead)
                 iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
-                           action: onDiscussion)
+                           usesCompactSize: true, usesIndividualGlass: false, action: onDiscussion)
                     .disabled(!areAnnotationsVisible)
             }
+            .modifier(ReadingToolbarGroupStyle())
 
             iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
                        label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
@@ -174,16 +181,25 @@ struct ReadingToolbar: View {
 
     private func iconButton(_ asset: String, label: String, selected: Bool = false,
                             systemImage: Bool = false,
+                            usesCompactSize: Bool = false,
+                            usesIndividualGlass: Bool = true,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             (systemImage ? Image(systemName: asset) : Image(asset))
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(width: Metrics.icon, height: Metrics.icon)
+                .frame(
+                    width: usesCompactSize ? Metrics.toolIcon : Metrics.icon,
+                    height: usesCompactSize ? Metrics.toolIcon : Metrics.icon
+                )
                 .accessibilityHidden(true)
         }
-        .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, isSelected: selected))
+        .buttonStyle(ReadingToolbarButtonStyle(
+            diameter: usesCompactSize ? Metrics.toolButton : Metrics.button,
+            isSelected: selected,
+            usesGlassBackground: usesIndividualGlass
+        ))
         .accessibilityLabel(label)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -193,6 +209,7 @@ struct ReadingToolbar: View {
 private struct ReadingToolbarButtonStyle: ButtonStyle {
     let diameter: CGFloat
     var isSelected = false
+    var usesGlassBackground = true
     var iconColor: Color = .iconAccent
     @Environment(\.isEnabled) private var isEnabled
 
@@ -203,7 +220,7 @@ private struct ReadingToolbarButtonStyle: ButtonStyle {
                     .foregroundStyle(Color.iconOnAccent)
                     .frame(width: diameter, height: diameter)
                     .background(Color.iconAccent, in: Circle())
-            } else if #available(iOS 26.0, *) {
+            } else if #available(iOS 26.0, *), usesGlassBackground {
                 configuration.label
                     .foregroundStyle(iconColor)
                     .frame(width: diameter, height: diameter)
@@ -217,5 +234,20 @@ private struct ReadingToolbarButtonStyle: ButtonStyle {
         }
         .contentShape(Circle())
         .opacity(isEnabled ? 1 : 0.4)
+    }
+}
+
+/// iPadOS 26 이상에서는 7개 읽기 도구를 하나의 Glass 캡슐로 묶는다.
+private struct ReadingToolbarGroupStyle: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .padding(.horizontal, 6)
+                .padding(.vertical, 7)
+                .glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            content
+        }
     }
 }
