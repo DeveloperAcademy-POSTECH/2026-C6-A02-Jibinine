@@ -29,6 +29,7 @@ final class BookcaseViewModel {
     struct Feedback: Identifiable, Equatable {
         enum Kind: Equatable {
             case wishlistAdded
+            case wishlistRemoved
             case wishlistUpdateFailed
         }
 
@@ -174,8 +175,6 @@ final class BookcaseViewModel {
             wishlistBookIDs.remove(book.id)
         } else {
             wishlistBookIDs.insert(book.id)
-            // Firebase 응답을 기다리지 않고 사용자 동작 직후 추가 결과를 안내
-            feedback = Feedback(kind: .wishlistAdded)
         }
 
         defer { updatingWishlistBookIDs.remove(book.id) }
@@ -183,8 +182,10 @@ final class BookcaseViewModel {
         do {
             if wasWishlisted {
                 try await userService.removeFromWishlist(userId: userID, bookId: book.id)
+                feedback = Feedback(kind: .wishlistRemoved)
             } else {
                 try await userService.addToWishlist(userId: userID, bookId: book.id)
+                feedback = Feedback(kind: .wishlistAdded)
             }
         } catch {
             if wasWishlisted {
