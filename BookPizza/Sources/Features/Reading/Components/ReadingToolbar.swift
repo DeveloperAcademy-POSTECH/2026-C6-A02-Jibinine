@@ -97,7 +97,8 @@ struct ReadingToolbar: View {
 
     private var tools: some View {
         HStack(spacing: Metrics.groupGap) {
-                HStack(spacing: Metrics.buttonGap) {
+            HStack(spacing: Metrics.buttonGap) {
+                Group {
                     iconButton("draw", label: "펜 필기", selected: isDrawToolSelected, action: onDraw)
                         .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
                     iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
@@ -108,22 +109,21 @@ struct ReadingToolbar: View {
                 }
                 .disabled(!areAnnotationsVisible)
 
-                HStack(spacing: Metrics.buttonGap) {
-                    iconButton("touch", label: "읽기 모드, 페이지 넘기기",
-                               selected: isReadToolSelected,
-                               action: onRead)
-                    iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
-                               action: onDiscussion)
-                        .disabled(!areAnnotationsVisible)
-                }
-
-                iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                           label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
-                           selected: areAnnotationsVisible, action: onToggleAnnotations)
-                    .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
+                iconButton("touch", label: "읽기 모드, 페이지 넘기기",
+                           selected: isReadToolSelected,
+                           action: onRead)
+                iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
+                           action: onDiscussion)
+                    .disabled(!areAnnotationsVisible)
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .disabled(!isReady)
+
+            iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
+                       label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+                       selected: areAnnotationsVisible, action: onToggleAnnotations)
+                .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .disabled(!isReady)
     }
 
     private var isReadToolSelected: Bool {
