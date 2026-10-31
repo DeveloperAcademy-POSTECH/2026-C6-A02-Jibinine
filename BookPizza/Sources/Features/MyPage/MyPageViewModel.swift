@@ -155,6 +155,7 @@ final class MyPageViewModel {
 
         do {
             try await userService.removeFromWishlist(userId: userId, bookId: book.id)
+            feedback = Feedback(message: "위시리스트에서 삭제되었어요.")
         } catch {
             wishlistBooks.insert(book, at: min(index, wishlistBooks.count))
             feedback = Feedback(message: "위시리스트를 변경하지 못했어요.")

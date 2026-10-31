@@ -68,6 +68,7 @@ final class RoomBookDetailViewModel {
         do {
             if wasWishlisted {
                 try await userService.removeFromWishlist(userId: userID, bookId: book.id)
+                feedback = Feedback(message: "위시리스트에서 삭제되었어요.")
             } else {
                 try await userService.addToWishlist(userId: userID, bookId: book.id)
                 feedback = Feedback(message: "위시리스트에 추가되었어요.")
