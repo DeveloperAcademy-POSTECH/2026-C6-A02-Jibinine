@@ -2,16 +2,19 @@ import SwiftUI
 
 /// 실제 방 상세 컴포넌트를 쓰고, 화면 바깥 조작부에서 내 진도만 바꾸는 프리뷰.
 private struct RoomReadingProgressPreview: View {
+    private let finishedOtherMemberCount: Int
     @State private var percent: Double
     @State private var personallyFinished: Bool
     @State private var roomFinished: Bool
     @State private var viewModel: RoomDetailViewModel
     @State private var services: AppServices
 
-    init(percent: Double = 10, personallyFinished: Bool = false, roomFinished: Bool = false) {
+    init(percent: Double = 10, personallyFinished: Bool = false, roomFinished: Bool = false,
+         finishedOtherMemberCount: Int = 0) {
+        self.finishedOtherMemberCount = finishedOtherMemberCount
         RoomPreviewFonts.registerIfNeeded()
         let detail = Self.detail(percent: percent, personallyFinished: personallyFinished,
-                                 roomFinished: roomFinished)
+                                 roomFinished: roomFinished, finishedOtherMemberCount: finishedOtherMemberCount)
         assert(detail.pageCount > 0, "진도별 프리뷰에는 전체 쪽수가 필요합니다.")
         let model = RoomDetailViewModel(detail: detail)
         if !personallyFinished, !roomFinished {
@@ -62,13 +65,13 @@ private struct RoomReadingProgressPreview: View {
 
     private func update() {
         let detail = Self.detail(percent: percent, personallyFinished: personallyFinished,
-                                 roomFinished: roomFinished)
+                                 roomFinished: roomFinished, finishedOtherMemberCount: finishedOtherMemberCount)
         viewModel.updateDetail(detail)
         services = RoomListPreviewData.makeServices(for: detail)
     }
 
     private static func detail(percent: Double, personallyFinished: Bool,
-                               roomFinished: Bool) -> RoomDetailDisplayData {
+                               roomFinished: Bool, finishedOtherMemberCount: Int) -> RoomDetailDisplayData {
         var detail = RoomDetailPreviewData.detail(for: roomFinished ? .allFinished :
                                                     personallyFinished ? .personallyFinished : .reading)
         if !roomFinished, !personallyFinished,
@@ -80,6 +83,18 @@ private struct RoomReadingProgressPreview: View {
                 currentPage: Int((Double(detail.pageCount) * percent / 100).rounded()),
                 finishedAt: nil
             )
+        }
+        if !roomFinished {
+            let others = Set(detail.members.filter { $0.id != detail.myMemberId }
+                .prefix(max(0, finishedOtherMemberCount)).map(\.id))
+            detail.members = detail.members.map { member in
+                guard others.contains(member.id) else { return member }
+                return RoomDetailDisplayData.Member(
+                    id: member.id, userId: member.userId, nickname: member.nickname,
+                    character: member.character, currentPage: detail.pageCount,
+                    finishedAt: detail.startDate.addingTimeInterval(86_400)
+                )
+            }
         }
         return detail
     }
@@ -115,4 +130,8 @@ private struct RoomReadingProgressPreview: View {
 
 #Preview("방 상세 · 도우 회전 · 가로", traits: .landscapeRight) {
     RoomReadingProgressPreview(percent: 10)
+}
+
+#Preview("방 상세 · 3명 완독 · 토핑과 모자", traits: .portrait) {
+    RoomReadingProgressPreview(percent: 100, personallyFinished: true, finishedOtherMemberCount: 2)
 }
