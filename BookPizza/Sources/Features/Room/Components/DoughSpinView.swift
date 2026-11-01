@@ -62,28 +62,15 @@ struct DoughSpinView: View {
     var isPlaying = true
     var playbackRate = 1.0
     private let timing = DoughSpinTiming(durations: DoughSpinSettings.segmentDurations)
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var startedAt = Date()
-    @State private var heldPhase = 0.0
-
-    private var runs: Bool { isPlaying && !reduceMotion && scenePhase == .active }
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !runs)) { context in
-            DoughSpinComposition(phase: phase(at: context.date))
-        }
-        .onChange(of: runs) { _, running in
-            if running { startedAt = Date() }
-            else { heldPhase = phase(at: Date(), advancing: true) }
+        let rate = playbackRate.isFinite && playbackRate > 0 ? playbackRate : 1
+        return RoomIllustrationTimeline(cycleDuration: timing.cycleDuration / rate,
+                                 minimumInterval: 1 / 60, isPlaying: isPlaying) { time, stopped in
+            DoughSpinComposition(phase: stopped ? 0 : timing.phase(at: time * rate))
         }
         .accessibilityLabel("손 위에서 회전하는 피자 도우")
     }
 
-    private func phase(at date: Date, advancing: Bool? = nil) -> Double {
-        let elapsed = (advancing ?? runs) ? max(0, date.timeIntervalSince(startedAt)) : 0
-        return timing.advance(from: heldPhase, by: elapsed * playbackRate)
-    }
 }
 
 /// 손을 고정된 뒷면 레이어에 두고 도우만 앞에서 변형한다.

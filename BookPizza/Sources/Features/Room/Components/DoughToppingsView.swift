@@ -3,17 +3,10 @@ import SwiftUI
 /// 치즈 도우 위에 방 멤버의 토핑이 내려앉았다가 다시 떠오르는 반복 장면.
 struct DoughToppingsView: View {
     let toppings: [RoomCardCharacter]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var startedAt = Date()
-    @State private var heldTime = 0.0
-
-    private var runs: Bool { !reduceMotion && scenePhase == .active }
     private var pieces: [PizzaToppingPiece] { PizzaToppingPiece.make(for: toppings) }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !runs)) { context in
-            let time = heldTime + (runs ? max(0, context.date.timeIntervalSince(startedAt)) : 0)
+        RoomIllustrationTimeline(cycleDuration: ToppingLandingPose.cycleDuration) { time, stopped in
             GeometryReader { geometry in
                 let scale = min(geometry.size.width / 280, geometry.size.height / 230) * 1.1
                 ZStack(alignment: .topLeading) {
@@ -23,7 +16,7 @@ struct DoughToppingsView: View {
                         .position(x: 139.5, y: 161)
                     ForEach(Array(pieces.enumerated()), id: \.element.id) { index, piece in
                         let pose = ToppingLandingPose(time: time, index: index,
-                                                      landingY: piece.landing.y, reduceMotion: reduceMotion)
+                                                      landingY: piece.landing.y, reduceMotion: stopped)
                         topping(piece)
                             .scaleEffect(x: pose.scaleX, y: pose.scaleY)
                             .position(x: piece.landing.x, y: piece.landing.y + pose.offsetY)
@@ -41,10 +34,6 @@ struct DoughToppingsView: View {
                 .position(x: geometry.size.width / 2 + 140 * (1 - scale),
                           y: geometry.size.height / 2 + 115 * (1 - scale))
             }
-        }
-        .onChange(of: runs) { _, running in
-            if running { startedAt = Date() }
-            else { heldTime += max(0, Date().timeIntervalSince(startedAt)) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("치즈 도우 위에 토핑을 올리는 중")

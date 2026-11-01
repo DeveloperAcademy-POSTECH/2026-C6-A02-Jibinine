@@ -2,21 +2,9 @@ import SwiftUI
 
 /// 내 진도 21~40%: 숟가락의 이동 경로를 마스크로 써서 원본 소스가 지나간 자리에만 나타난다.
 struct DoughSauceView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var startedAt = Date()
-    @State private var heldTime = 0.0
-
-    private var runs: Bool { !reduceMotion && scenePhase == .active }
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !runs)) { context in
-            let time = heldTime + (runs ? max(0, context.date.timeIntervalSince(startedAt)) : 0)
-            SauceSpreadingScene(time: time, reduceMotion: reduceMotion)
-        }
-        .onChange(of: runs) { _, running in
-            if running { startedAt = Date() }
-            else { heldTime += max(0, Date().timeIntervalSince(startedAt)) }
+        RoomIllustrationTimeline(cycleDuration: SauceSpreadingPose.cycleDuration) { time, stopped in
+            SauceSpreadingScene(time: time, reduceMotion: stopped)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("숟가락으로 도우에 소스를 바르는 중")

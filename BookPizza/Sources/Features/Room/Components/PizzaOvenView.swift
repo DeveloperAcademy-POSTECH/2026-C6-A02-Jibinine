@@ -2,18 +2,11 @@ import SwiftUI
 
 /// 내 진도 61~80%: 화덕 불의 3단계 반복과 말풍선 피자의 눈 깜빡임.
 struct PizzaOvenView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var startedAt = Date()
-    @State private var heldTime = 0.0
     private let contentScale: CGFloat = 1.1
 
-    private var runs: Bool { !reduceMotion && scenePhase == .active }
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !runs)) { context in
-            let time = heldTime + (runs ? max(0, context.date.timeIntervalSince(startedAt)) : 0)
-            let pose = PizzaOvenPose(time: time, reduceMotion: reduceMotion)
+        RoomIllustrationTimeline(cycleDuration: 0.96) { time, stopped in
+            let pose = PizzaOvenPose(time: time, reduceMotion: stopped)
             GeometryReader { geometry in
                 let scale = min(geometry.size.width / 320, geometry.size.height / 290) * contentScale
                 ZStack(alignment: .topLeading) {
@@ -45,10 +38,6 @@ struct PizzaOvenView: View {
                 .position(x: geometry.size.width / 2 + 160 * (1 - scale),
                           y: geometry.size.height / 2 + 145 * (1 - scale))
             }
-        }
-        .onChange(of: runs) { _, running in
-            if running { startedAt = Date() }
-            else { heldTime += max(0, Date().timeIntervalSince(startedAt)) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("화덕에서 피자를 굽는 중")

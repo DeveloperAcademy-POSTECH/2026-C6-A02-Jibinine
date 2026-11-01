@@ -2,18 +2,11 @@ import SwiftUI
 
 /// 화덕 다음 제작 단계: 따뜻한 피자 위의 김과 가끔 눈을 깜빡이는 표정.
 struct BakedPizzaView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var startedAt = Date()
-    @State private var heldTime = 0.0
     private let contentScale: CGFloat = 1.1
 
-    private var runs: Bool { !reduceMotion && scenePhase == .active }
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !runs)) { context in
-            let time = heldTime + (runs ? max(0, context.date.timeIntervalSince(startedAt)) : 0)
-            let pose = BakedPizzaPose(time: time, reduceMotion: reduceMotion)
+        RoomIllustrationTimeline(cycleDuration: PizzaSteamView.cycleDuration) { time, stopped in
+            let pose = BakedPizzaPose(time: time, reduceMotion: stopped)
             GeometryReader { geometry in
                 let scale = min(geometry.size.width / 280, geometry.size.height / 280) * contentScale
                 ZStack(alignment: .topLeading) {
@@ -28,7 +21,7 @@ struct BakedPizzaView: View {
                     .frame(width: 251, height: 140)
                     .position(x: 140, y: 200)
 
-                    PizzaSteamView(time: time, reduceMotion: reduceMotion)
+                    PizzaSteamView(time: time, reduceMotion: stopped)
                         .frame(width: 280, height: 280)
                 }
                 .frame(width: 280, height: 280, alignment: .topLeading)
@@ -36,10 +29,6 @@ struct BakedPizzaView: View {
                 .position(x: geometry.size.width / 2 + 140 * (1 - scale),
                           y: geometry.size.height / 2 + 140 * (1 - scale))
             }
-        }
-        .onChange(of: runs) { _, running in
-            if running { startedAt = Date() }
-            else { heldTime += max(0, Date().timeIntervalSince(startedAt)) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("갓 구운 피자에서 김이 나는 중")

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 단일 SVG의 세 덩어리를 나눠, 크기 변화와 상승·소멸을 시간차로 반복한다.
 struct PizzaSteamView: View {
+    static let cycleDuration: TimeInterval = 3.6
     let time: TimeInterval
     let reduceMotion: Bool
 
@@ -39,7 +40,7 @@ struct PizzaSteamView: View {
 }
 
 private struct PizzaSteamPose {
-    static let duration = 3.6
+    static let duration = PizzaSteamView.cycleDuration
     let scale: Double
     let opacity: Double
     let rise: Double
