@@ -41,22 +41,11 @@ final class SessionStore {
         return nil
     }
 
-    /// 앱 시작 시 한 번 호출. "로그인 유지"를 체크하지 않고 로그인했다면 로그아웃 후 상태를 확인한다.
+    /// 앱 시작 시 한 번 호출. 로그인은 항상 유지되므로, 기기에 남아 있는 로그인 상태를 그대로 확인한다.
+    /// - 로그아웃은 설정 화면의 "로그아웃"(signOut)으로만 한다.
     func start() async {
-        if !Self.keepSignedIn, await services.auth.currentUser != nil {
-            try? await services.auth.signOut()
-        }
         await refresh()
     }
-
-    /// 로그인 화면의 "로그인 유지" 체크 여부 (기기에 저장)
-    /// - 저장된 값이 없으면 true로 취급 (프리뷰·기존 로그인 사용자는 로그인 유지)
-    static var keepSignedIn: Bool {
-        get { UserDefaults.standard.object(forKey: keepSignedInKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: keepSignedInKey) }
-    }
-
-    private static let keepSignedInKey = "keepSignedIn"
 
     /// 현재 계정 상태를 확인해서 state를 갱신한다.
     func refresh() async {
