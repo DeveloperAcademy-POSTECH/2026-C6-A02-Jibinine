@@ -21,7 +21,13 @@ nonisolated protocol RoomService: Sendable {
     func fetchRoom(code: String) async throws -> Room
 
     /// 방 만들기: 방 생성 + 방장을 첫 참여자로 등록 (status는 reading으로 시작)
-    func createRoom(name: String, bookId: String, hostId: String, hostColor: ParticipantColor) async throws -> Room
+    func createRoom(
+        name: String,
+        bookId: String,
+        hostId: String,
+        hostColor: ParticipantColor,
+        mode: RoomMode
+    ) async throws -> Room
 
     /// 방 설정 > 방 이름 수정
     func updateRoomName(roomId: String, name: String) async throws

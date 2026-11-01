@@ -15,7 +15,7 @@ final class RoomToppingSelectionViewModel {
     /// 방 생성·초대 입장·토핑 재선택의 서비스 동작 구분
     enum Mode {
         /// 방 이름과 책을 기반으로 호스트 방 생성
-        case create(roomName: String, bookID: Book.ID)
+        case create(roomName: String, bookID: Book.ID, roomMode: RoomMode)
         /// 초대 코드로 조회한 방의 참여자 등록
         case join(room: Room)
         /// 기존 참여자의 토핑 변경
@@ -102,7 +102,7 @@ final class RoomToppingSelectionViewModel {
     /// 진입 유형과 관계없이 화면 제목에 사용할 방 이름
     var roomName: String {
         switch mode {
-        case .create(let roomName, _): roomName
+        case .create(let roomName, _, _): roomName
         case .join(let room): room.name
         case .edit(_, let roomName, _): roomName
         }
@@ -232,12 +232,13 @@ final class RoomToppingSelectionViewModel {
     /// 진입 유형별 RoomService 메서드 선택과 결과 변환
     private func performSubmission(color: ParticipantColor) async throws -> Completion {
         switch mode {
-        case .create(let roomName, let bookID):
+        case .create(let roomName, let bookID, let roomMode):
             let room = try await roomService.createRoom(
                 name: roomName,
                 bookId: bookID,
                 hostId: userID,
-                hostColor: color
+                hostColor: color,
+                mode: roomMode
             )
             return .roomCreated(room)
 

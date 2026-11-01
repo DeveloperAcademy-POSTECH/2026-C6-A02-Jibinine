@@ -45,7 +45,13 @@ actor MockRoomService: RoomService {
         return room
     }
 
-    func createRoom(name: String, bookId: String, hostId: String, hostColor: ParticipantColor) async throws -> Room {
+    func createRoom(
+        name: String,
+        bookId: String,
+        hostId: String,
+        hostColor: ParticipantColor,
+        mode: RoomMode
+    ) async throws -> Room {
         let room = Room(
             id: UUID().uuidString,
             name: name,
@@ -54,6 +60,7 @@ actor MockRoomService: RoomService {
             code: makeUniqueCode(),
             status: .reading,
             startDate: .now,
+            mode: mode,
             endDate: nil
         )
         rooms[room.id] = room

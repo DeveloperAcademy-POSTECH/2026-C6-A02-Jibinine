@@ -50,7 +50,13 @@ nonisolated struct FirestoreRoomService: RoomService {
         return room
     }
 
-    func createRoom(name: String, bookId: String, hostId: String, hostColor: ParticipantColor) async throws -> Room {
+    func createRoom(
+        name: String,
+        bookId: String,
+        hostId: String,
+        hostColor: ParticipantColor,
+        mode: RoomMode
+    ) async throws -> Room {
         let roomId = rooms.document().documentID // Firestore가 자동으로 id 생성
         let host = Participant(roomId: roomId, userId: hostId, color: hostColor)
 
@@ -64,6 +70,7 @@ nonisolated struct FirestoreRoomService: RoomService {
                 code: Room.makeCode(),
                 status: .reading,
                 startDate: .now,
+                mode: mode,
                 endDate: nil,
                 isVisible: true
             )
