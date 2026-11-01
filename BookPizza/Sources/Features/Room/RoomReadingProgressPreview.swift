@@ -50,7 +50,9 @@ private struct RoomReadingProgressPreview: View {
                     Toggle("전체 완독", isOn: $roomFinished)
                 }
                 .font(.caption)
-                if !roomFinished, viewModel.readingIllustrationStage != .spinningDough {
+                if !roomFinished,
+                   viewModel.readingIllustrationStage != .spinningDough,
+                   viewModel.readingIllustrationStage != .sauce {
                     Text("후속 단계 애니메이션 추가 전 · 기존 화덕 표시")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
@@ -93,7 +95,7 @@ private struct RoomReadingProgressPreview: View {
     RoomReadingProgressPreview(percent: 10)
 }
 
-#Preview("방 상세 · 내 진도 30% · 소스 예정", traits: .portrait) {
+#Preview("방 상세 · 내 진도 30% · 소스 바르기", traits: .portrait) {
     RoomReadingProgressPreview(percent: 30)
 }
 
