@@ -110,20 +110,11 @@ struct RoomDetailHeaderView: View {
     @ViewBuilder
     private var pizzaIllustration: some View {
         if isRoomFinished {
-            ZStack(alignment: .topLeading) {
-                // plate 에셋에는 손잡이까지 포함된다. Figma 원형 영역 밖의 손잡이도 보존한다.
-                Image("plate")
-                    .renderingMode(.original)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 144.97, height: 146.73)
-                    .offset(x: -18.61)
-
-                RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
-                    .frame(width: 104, height: 104)
-                    .offset(x: 12.8, y: 9.53)
-            }
-            .frame(width: 130, height: 123.07, alignment: .topLeading)
+            RoomFinishedPizzaBoxView(roomId: data.id, toppings: data.members.compactMap(\.character))
+                .id(data.id)
+                .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+        } else if data.members.contains(where: { $0.id == data.myMemberId && $0.finishedAt != nil }) {
+            platedPizza
         } else {
             switch readingIllustrationStage {
             case .spinningDough:
@@ -138,9 +129,9 @@ struct RoomDetailHeaderView: View {
                 DoughToppingsView(toppings: data.members.compactMap(\.character))
                     .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
             case .baked:
-                // 개인 마지막 단계는 구운 피자, 방 전체 완독은 위의 접시 피자로 구분한다.
-                RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
-                    .frame(width: 130, height: illustrationHeight)
+                // 완독 처리 전 마지막 제작 단계는 구운 피자로 표시한다.
+                BakedPizzaView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
             case .baking:
                 PizzaOvenView()
                     .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
@@ -152,6 +143,23 @@ struct RoomDetailHeaderView: View {
                     .frame(width: illustrationWidth, height: illustrationHeight)
             }
         }
+    }
+
+    private var platedPizza: some View {
+        ZStack(alignment: .topLeading) {
+            // plate 에셋에는 손잡이까지 포함된다. Figma 원형 영역 밖의 손잡이도 보존한다.
+            Image("plate")
+                .renderingMode(.original)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 144.97, height: 146.73)
+                .offset(x: -18.61)
+
+            RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
+                .frame(width: 104, height: 104)
+                .offset(x: 12.8, y: 9.53)
+        }
+        .frame(width: 130, height: 123.07, alignment: .topLeading)
     }
 
     private var roomAndBookInformation: some View {

@@ -38,7 +38,7 @@ private struct RoomReadingProgressPreview: View {
                 )
             }
             VStack(spacing: 8) {
-                Text(roomFinished ? "방 전체 완독 · 완성 피자" :
+                Text(roomFinished ? "방 전체 완독 · 피자박스" :
                      "내 진도 \(Int(((viewModel.myProgress ?? 0) * 100).rounded()))% · \(viewModel.readingIllustrationStage?.title ?? "정보 없음")")
                     .font(.caption)
                 Slider(value: $percent, in: 0...100, step: 1)
@@ -105,11 +105,11 @@ private struct RoomReadingProgressPreview: View {
     RoomReadingProgressPreview(percent: 90)
 }
 
-#Preview("방 상세 · 나만 완독 · 구운 피자", traits: .portrait) {
+#Preview("방 상세 · 나만 완독 · 접시 피자", traits: .portrait) {
     RoomReadingProgressPreview(percent: 100, personallyFinished: true)
 }
 
-#Preview("방 상세 · 전체 완독 · 완성 피자", traits: .portrait) {
+#Preview("방 상세 · 전체 완독 · 피자박스", traits: .portrait) {
     RoomReadingProgressPreview(percent: 100, roomFinished: true)
 }
 
