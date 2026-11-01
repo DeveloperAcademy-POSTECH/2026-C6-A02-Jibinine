@@ -143,7 +143,7 @@ private struct DoughMorphFrame: View {
 }
 
 private struct DoughContour: Shape {
-    let points: [[Double]]
+    let points: [CGPoint]
     let canvasSize: Double
 
     func path(in rect: CGRect) -> Path {
@@ -152,8 +152,8 @@ private struct DoughContour: Shape {
         let scale = min(rect.width, rect.height) / canvasSize
         let origin = CGPoint(x: rect.midX - canvasSize * scale / 2,
                              y: rect.midY - canvasSize * scale / 2)
-        func position(_ p: [Double]) -> CGPoint {
-            CGPoint(x: origin.x + p[0] * scale, y: origin.y + p[1] * scale)
+        func position(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: origin.x + p.x * scale, y: origin.y + p.y * scale)
         }
         var path = Path()
         path.move(to: position(first))
@@ -194,11 +194,11 @@ private struct DoughMorphData: Decodable {
                      blue: Double(hex & 255) / 255, opacity: 1)
     }
 
-    func points(at phase: Double, layer: Int, interpolates: Bool) -> [[Double]] {
+    func points(at phase: Double, layer: Int, interpolates: Bool) -> [CGPoint] {
         let wrapped = phase.isFinite ? (phase.truncatingRemainder(dividingBy: 8) + 8)
             .truncatingRemainder(dividingBy: 8) : 0
         let index = Int(wrapped)
-        guard interpolates else { return frames[index][layer] }
+        guard interpolates else { return frames[index][layer].map { CGPoint(x: $0[0], y: $0[1]) } }
         let t = wrapped - Double(index)
         let neighbors = segments[index][layer]
         let timing = DoughSpinTiming(durations: DoughSpinSettings.segmentDurations)
@@ -206,12 +206,13 @@ private struct DoughMorphData: Decodable {
         let duration = timing.durations[index]
         let nextDuration = timing.durations[(index + 1) % 8]
         return neighbors[1].indices.map { point in
-            (0..<2).map { axis in
+            func coordinate(_ axis: Int) -> Double {
                 interpolate(neighbors[0][point][axis], neighbors[1][point][axis],
                             neighbors[2][point][axis], neighbors[3][point][axis], t: t,
                             previousDuration: previousDuration, duration: duration,
                             nextDuration: nextDuration)
             }
+            return CGPoint(x: coordinate(0), y: coordinate(1))
         }
     }
 

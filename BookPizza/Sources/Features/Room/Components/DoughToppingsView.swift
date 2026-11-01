@@ -6,7 +6,8 @@ struct DoughToppingsView: View {
     private var pieces: [PizzaToppingPiece] { PizzaToppingPiece.make(for: toppings) }
 
     var body: some View {
-        RoomIllustrationTimeline(cycleDuration: ToppingLandingPose.cycleDuration) { time, stopped in
+        let preparedPieces = Array(pieces.enumerated())
+        return RoomIllustrationTimeline(cycleDuration: ToppingLandingPose.cycleDuration) { time, stopped in
             GeometryReader { geometry in
                 let scale = min(geometry.size.width / 280, geometry.size.height / 230) * 1.1
                 ZStack(alignment: .topLeading) {
@@ -14,7 +15,7 @@ struct DoughToppingsView: View {
                         .resizable().scaledToFit()
                         .frame(width: 217, height: 122)
                         .position(x: 139.5, y: 161)
-                    ForEach(Array(pieces.enumerated()), id: \.element.id) { index, piece in
+                    ForEach(preparedPieces, id: \.element.id) { index, piece in
                         let pose = ToppingLandingPose(time: time, index: index,
                                                       landingY: piece.landing.y, reduceMotion: stopped)
                         topping(piece)
