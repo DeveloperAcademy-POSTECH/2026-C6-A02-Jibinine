@@ -73,7 +73,7 @@ final class RoomDetailViewModel {
 
     /// 내가 완독했어도 방 전체가 완독하기 전에는 마지막 제작 단계를 유지한다.
     var readingIllustrationStage: RoomReadingIllustrationStage? {
-        isMyReadingFinished ? .baking : RoomReadingIllustrationStage(progress: myProgress)
+        isMyReadingFinished ? .baked : RoomReadingIllustrationStage(progress: myProgress)
     }
 
     /// 같은 책을 읽는 참여자들의 개인 진도율 평균. 정보가 없으면 0%로 단정하지 않는다.

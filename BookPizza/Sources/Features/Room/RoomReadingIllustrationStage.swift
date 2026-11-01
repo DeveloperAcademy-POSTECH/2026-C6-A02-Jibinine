@@ -5,18 +5,18 @@ import Foundation
 nonisolated enum RoomReadingIllustrationStage: Int, CaseIterable {
     case spinningDough
     case sauce
-    case halfToppings
-    case allToppings
+    case toppings
     case baking
+    case baked
 
     init?(progress: Double?) {
         guard let progress, progress.isFinite else { return nil }
         switch min(max(progress, 0), 1) {
         case ...0.2: self = .spinningDough
         case ...0.4: self = .sauce
-        case ...0.6: self = .halfToppings
-        case ...0.8: self = .allToppings
-        default: self = .baking
+        case ...0.6: self = .toppings
+        case ...0.8: self = .baking
+        default: self = .baked
         }
     }
 
@@ -24,9 +24,9 @@ nonisolated enum RoomReadingIllustrationStage: Int, CaseIterable {
         switch self {
         case .spinningDough: "도우 회전"
         case .sauce: "소스 바르기"
-        case .halfToppings: "전체 멤버 토핑 절반 올리기"
-        case .allToppings: "전체 멤버 토핑 모두 올리기"
+        case .toppings: "전체 멤버 토핑 올리기"
         case .baking: "화덕에 굽기"
+        case .baked: "화덕에서 나온 피자"
         }
     }
 }

@@ -134,9 +134,17 @@ struct RoomDetailHeaderView: View {
             case .sauce:
                 DoughSauceView()
                     .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
-            case .halfToppings, .allToppings, .baking, nil:
-                // 후속 단계 에셋이 추가되면 여기서 구분한다. 현재는 기존 화덕을 유지한다.
-                // 토핑 단계는 내 캐릭터만이 아니라 data.members 전체의 토핑을 사용한다.
+            case .toppings:
+                DoughToppingsView(toppings: data.members.compactMap(\.character))
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case .baked:
+                // 개인 마지막 단계는 구운 피자, 방 전체 완독은 위의 접시 피자로 구분한다.
+                RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
+                    .frame(width: 130, height: illustrationHeight)
+            case .baking:
+                PizzaOvenView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case nil:
                 Image("firepot-pizza")
                     .renderingMode(.original)
                     .resizable()
