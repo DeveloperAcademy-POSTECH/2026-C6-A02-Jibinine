@@ -101,6 +101,8 @@ private struct RoomParticipantButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(member.finishedAt != nil ? "\(member.nickname), 완독" : member.nickname)
+        .accessibilityHint("독서 진도 보기")
         .popover(isPresented: $isProgressPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             RoomParticipantProgressView(roomId: roomId, member: member, progress: progress)
                 .presentationBackground(Color.surfaceEmphasized)
@@ -124,6 +126,20 @@ private struct RoomParticipantButton: View {
             }
         }
         .frame(width: 44, height: 44)
+        .overlay(alignment: .top) {
+            if member.finishedAt != nil {
+                Image("chef")
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 27, height: 27 * 45 / 58)
+                    .offset(x: 4, y: -11)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        // 모든 참여자의 캐릭터와 이름을 같은 높이로 정렬하고 모자 공간을 확보한다.
+        .padding(.top, 20)
     }
 }
 

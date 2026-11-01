@@ -22,7 +22,9 @@ enum RoomDetailPreviewData {
     static let reading: RoomDetailDisplayData = {
         let room = Room.mockReading
         let book = Book.mock
-        // book-1은 240쪽: 전체 25%, 내 진도 40%, 세 번째 참여자 45%.
+        // EPUB 쪽수가 아직 없는 목업 책은 프리뷰에서만 240쪽으로 설정한다.
+        // 전체 25%, 내 진도 40%, 세 번째 참여자 45% 예시를 유지한다.
+        let pageCount = book.progressPageCount > 0 ? book.progressPageCount : 240
         let currentPages = [96, 48, 108, 24, 36, 48]
         let members = zip(AppUser.mocks, RoomCardCharacter.allCases).enumerated().map { index, entry in
             let (user, character) = entry
@@ -47,7 +49,7 @@ enum RoomDetailPreviewData {
             bookAuthor: book.author,
             bookSubtitle: book.bibliographicSubtitle,
             coverImageURL: book.coverImageURL.flatMap(URL.init(string:)),
-            pageCount: book.progressPageCount,
+            pageCount: pageCount,
             members: members,
             myMemberId: Participant.makeId(roomId: room.id, userId: AppUser.mock.id),
             reviews: [],

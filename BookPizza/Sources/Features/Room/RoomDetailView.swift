@@ -52,6 +52,7 @@ struct RoomDetailView: View {
                 VStack(alignment: .leading, spacing: 32) {
                     RoomDetailHeaderView(
                         data: viewModel.detail,
+                        readingIllustrationStage: viewModel.readingIllustrationStage,
                         availableWidth: contentWidth,
                         readingPeriodText: viewModel.readingPeriodText,
                         readButtonTitle: viewModel.readButtonTitle,
