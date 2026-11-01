@@ -64,6 +64,7 @@ private struct SauceSpreadingScene: View {
                         .resizable().scaledToFit()
                     Image("pizza-sauce-eye-pupils")
                         .resizable().scaledToFit()
+                        .offset(x: pose.pupilOffset)
                         .mask {
                             Image("pizza-sauce-eye-whites")
                                 .resizable().scaledToFit()
@@ -86,9 +87,12 @@ private struct SauceSpreadingPose {
     static let strokeDuration = 3.6
     static let holdDuration = 0.5
     static let cycleDuration = 2 * (strokeDuration + holdDuration)
+    private static let centerPupilOffset: CGFloat = 5.5
+    private static let rightPupilOffset: CGFloat = 9.5
     let progress: Double
     let spoonOpacity: Double
     let spoon: CGPoint
+    let pupilOffset: CGFloat
 
     init(time: TimeInterval, reduceMotion: Bool) {
         let elapsed = time.isFinite ? max(0, time) : 0
@@ -107,7 +111,14 @@ private struct SauceSpreadingPose {
         let onSauce = SauceSpreadRoute.point(progress: progress)
         spoon = CGPoint(x: onSauce.x + 31, y: onSauce.y + 45)
         spoonOpacity = reduceMotion ? 0 : 1
-
+        // 원본의 왼쪽 끝 시선을 기본으로, 가끔 정면 또는 오른쪽 끝을 번갈아 본다.
+        // 흰자는 고정하고, 시선 이동 후에는 항상 왼쪽 끝으로 돌아온다.
+        let gazeTime = elapsed.truncatingRemainder(dividingBy: 11.5)
+        let looksRight = floor(elapsed / 11.5).truncatingRemainder(dividingBy: 2) == 1
+        let target = looksRight ? Self.rightPupilOffset : Self.centerPupilOffset
+        let lookAway = Self.ease((gazeTime - 3) / 0.35)
+        let lookBack = Self.ease((gazeTime - 4.1) / 0.45)
+        pupilOffset = reduceMotion ? 0 : target * (lookAway - lookBack)
     }
 
     private static func ease(_ value: Double) -> Double {
