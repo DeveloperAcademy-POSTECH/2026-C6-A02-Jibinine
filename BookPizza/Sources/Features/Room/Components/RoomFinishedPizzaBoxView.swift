@@ -1,53 +1,69 @@
 import SwiftUI
 
-/// 전원 완독 보상. 박스를 누르면 방 멤버의 토핑이 올라간 완성 피자가 나타난다.
+/// 전원 완독 보상. 상단 경첩을 중심으로 뚜껑이 열리고 방 멤버의 피자가 드러난다.
 struct RoomFinishedPizzaBoxView: View {
     let roomId: String
     let toppings: [RoomCardCharacter]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOpen = false
+    private let contentScale: CGFloat = 1.35
 
     var body: some View {
         Button {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85)) {
-                isOpen.toggle()
-            }
+            isOpen.toggle()
         } label: {
-            ZStack {
-                // 전용 박스 에셋 수령 전 임시 외형. 개폐 상태와 피자 합성은 그대로 재사용한다.
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.selectionChipBackgroundDefault)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(Color.iconAccent, lineWidth: 2)
-                    }
+            GeometryReader { geometry in
+                let scale = min(geometry.size.width / 246, geometry.size.height / 304) * contentScale
+                ZStack(alignment: .topLeading) {
+                    Image("pizza-box-bottom")
+                        .resizable().scaledToFit()
+                        .frame(width: 246, height: 245)
+                        .position(x: 123, y: 167.5)
 
-                RoomPizzaView(roomId: roomId, toppings: toppings, progress: 1)
-                    .frame(width: 92, height: 92)
-                    .opacity(isOpen ? 1 : 0)
+                    RoomPizzaView(roomId: roomId, toppings: toppings, progress: 1)
+                        .frame(width: 190, height: 190)
+                        .position(x: 123, y: 167.5)
 
-                lid
-                    .rotation3DEffect(.degrees(isOpen ? -115 : 0), axis: (x: 1, y: 0, z: 0),
-                                      anchor: .top, perspective: 0.4)
+                    PizzaBoxLid(angle: isOpen ? -100 : 0)
+                        .animation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9),
+                                   value: isOpen)
+                        .position(x: 123, y: 173)
+                }
+                .frame(width: 246, height: 304, alignment: .topLeading)
+                .scaleEffect(scale, anchor: .topLeading)
+                .position(x: geometry.size.width / 2 + 123 * (1 - scale),
+                          y: geometry.size.height / 2 + 152 * (1 - scale))
             }
-            .frame(width: 120, height: 110)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PizzaBoxButtonStyle())
         .accessibilityLabel(isOpen ? "완성된 피자, 피자박스 닫기" : "전원 완독, 피자박스 열기")
+        .accessibilityHint(isOpen ? "두 번 탭하면 뚜껑을 닫습니다" : "두 번 탭하면 완성된 피자를 보여줍니다")
+    }
+}
+
+/// 목표 상태가 아닌 현재 회전 각도로 판별해, 안쪽 면이 보일 때만 에셋을 바꾼다.
+private struct PizzaBoxLid: View, Animatable {
+    var angle: Double
+
+    var animatableData: Double {
+        get { angle }
+        set { angle = newValue }
     }
 
-    private var lid: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .fill(Color.surfaceEmphasized)
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(Color.iconAccent, lineWidth: 2)
-            }
-            .overlay {
-                Text("PIZZA")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.textAccent)
-            }
+    var body: some View {
+        Image(angle <= -90 ? "pizza-box-top-none" : "pizza-box-top")
+            .resizable().scaledToFit()
+            .contentTransition(.identity)
+            .frame(width: 246, height: 256)
+            .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0),
+                              anchor: .top, perspective: 0.18)
+    }
+}
+
+/// 누르는 동안에도 박스의 투명도를 바꾸지 않는다.
+private struct PizzaBoxButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }
