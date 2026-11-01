@@ -12,7 +12,7 @@ import Observation
 enum SessionState: Equatable {
     /// 앱 시작 직후, 로그인 상태 확인 중
     case loading
-    /// 로그아웃 상태 → 로그인 화면
+    /// 로그아웃 상태 → Guest용 메인 탭
     case signedOut
     /// 이메일 가입은 했지만 인증 메일 링크를 아직 안 누름 → 이메일 인증 화면
     case needsEmailVerification(AuthUser)

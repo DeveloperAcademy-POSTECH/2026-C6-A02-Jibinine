@@ -1,0 +1,171 @@
+//
+//  GuestHomeView.swift
+//  BookPizza
+//
+
+import SwiftUI
+
+/// 로그인 전 홈 화면입니다. 사용자 데이터 없이 공개 책 목록만 조회합니다.
+struct GuestHomeView: View {
+    @Environment(\.requestAuthentication) private var requestAuthentication
+    @Environment(\.selectTab) private var selectTab
+    @State private var viewModel: GuestHomeViewModel
+
+    private let coverAssetNames: [Book.ID: String]
+
+    init(
+        bookService: any BookService,
+        coverAssetNames: [Book.ID: String] = [:]
+    ) {
+        _viewModel = State(initialValue: GuestHomeViewModel(bookService: bookService))
+        self.coverAssetNames = coverAssetNames
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                    TabScreenTitle("홈")
+                    introductionCard
+                    bookRecommendationCard
+                }
+                .tabScreenPadding()
+                .frame(width: geometry.size.width, alignment: .topLeading)
+            }
+        }
+        .background(Color.surfaceCanvas.ignoresSafeArea())
+        .navigationTitle("홈")
+        .toolbar(.hidden, for: .navigationBar)
+        .task {
+            await viewModel.loadIfNeeded()
+        }
+    }
+}
+
+private extension GuestHomeView {
+    var introductionCard: some View {
+        VStack(spacing: Layout.cardContentSpacing) {
+            VStack(spacing: Layout.introductionSpacing) {
+                Image("making-pizza")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Layout.introductionImageWidth)
+
+                VStack(spacing: Layout.messageSpacing) {
+                    Text("함께 읽으면 피자 한 판 완성!")
+                        .font(Font.Pretendard.title2)
+                        .foregroundStyle(Color.textAccent)
+
+                    Text("같은 책을 읽으며 서로의 생각을 나눠요.\n모두가 끝까지 읽으면, 우리만의 피자 한 판이 완성돼요.")
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+
+            Button("로그인하고 함께 읽기") {
+                requestAuthentication()
+            }
+            .buttonStyle(.primary)
+        }
+        .padding(Layout.cardPadding)
+        .frame(maxWidth: .infinity)
+        .background(cardBackground)
+    }
+
+    var bookRecommendationCard: some View {
+        HomeSectionCard(
+            title: "어떤 책을 함께 읽어볼까요?",
+            iconName: "book",
+            iconColor: .iconSecondary,
+            titleColor: .iconSecondary
+        ) {
+            Button {
+                selectTab(.bookcase)
+            } label: {
+                HStack(spacing: Layout.accessorySpacing) {
+                    Text("책 전체보기")
+                    Image(systemName: "chevron.right")
+                        .frame(width: Layout.accessoryIconSize, height: Layout.accessoryIconSize)
+                }
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+            }
+            .buttonStyle(.plain)
+        } content: {
+            bookContent
+        }
+    }
+
+    @ViewBuilder
+    var bookContent: some View {
+        switch viewModel.loadState {
+        case .idle, .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .frame(height: Layout.bookContentHeight)
+
+        case .failed:
+            VStack(spacing: 12) {
+                Text("책 목록을 불러오지 못했어요.")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                Button("다시 시도") {
+                    Task { await viewModel.retryLoading() }
+                }
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textAccent)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: Layout.bookContentHeight)
+
+        case .loaded:
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: Layout.bookSpacing) {
+                    ForEach(viewModel.books) { book in
+                        BookCardView(
+                            book: book,
+                            coverAssetName: coverAssetNames[book.id],
+                            presentation: .homeRecommendation,
+                            onSelect: { selectTab(.bookcase) }
+                        )
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .frame(height: Layout.bookContentHeight)
+        }
+    }
+
+    var cardBackground: some View {
+        RoundedRectangle(cornerRadius: Layout.cardCornerRadius)
+            .fill(Color.surfaceEmphasized)
+            .shadow(color: Color.shadowCard, radius: Layout.cardShadowRadius)
+    }
+
+    enum Layout {
+        static let sectionSpacing: CGFloat = 32
+        static let cardContentSpacing: CGFloat = 32
+        static let introductionSpacing: CGFloat = 30
+        static let messageSpacing: CGFloat = 8
+        static let cardPadding: CGFloat = 20
+        static let cardCornerRadius: CGFloat = 16
+        static let cardShadowRadius: CGFloat = 10
+        static let introductionImageWidth: CGFloat = 130
+        static let accessorySpacing: CGFloat = 4
+        static let accessoryIconSize: CGFloat = 24
+        static let bookSpacing: CGFloat = 32
+        static let bookContentHeight: CGFloat = 201
+    }
+}
+
+#Preview("Guest Home") {
+    let services = AppServices.makeMock(isSignedIn: false)
+
+    NavigationStack {
+        GuestHomeView(
+            bookService: services.book,
+            coverAssetNames: Book.mockCoverAssetNames
+        )
+    }
+}

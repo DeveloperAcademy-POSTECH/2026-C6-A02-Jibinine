@@ -9,7 +9,7 @@ import SwiftUI
 struct BookDetailPresentationView: View {
     let books: [Book]
     let initialBookID: Book.ID
-    let userID: AppUser.ID
+    let userID: AppUser.ID?
     let services: AppServices
     let coverAssetNames: [Book.ID: String]
     let isWishlisted: (Book) -> Bool
@@ -30,7 +30,7 @@ struct BookDetailPresentationView: View {
     init(
         books: [Book],
         initialBookID: Book.ID,
-        userID: AppUser.ID,
+        userID: AppUser.ID?,
         services: AppServices,
         coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
@@ -60,7 +60,7 @@ struct BookDetailPresentationView: View {
     init(
         books: [Book],
         initialBookID: Book.ID,
-        userID: AppUser.ID,
+        userID: AppUser.ID?,
         services: AppServices,
         coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
@@ -217,13 +217,7 @@ private extension BookDetailPresentationView {
             modalHeader
 
             BookDetailView(
-                viewModel: BookDetailViewModel(
-                    book: book,
-                    userID: userID,
-                    reviewService: services.review,
-                    userService: services.user,
-                    completedReadingCount: nil
-                ),
+                viewModel: detailViewModel(for: book),
                 coverAssetName: coverAssetNames[book.id],
                 isWishlisted: isWishlisted(book),
                 isWishlistUpdating: isWishlistUpdating(book),
@@ -255,6 +249,20 @@ private extension BookDetailPresentationView {
         .animation(
             .easeInOut(duration: Layout.pageStateAnimationDuration),
             value: isActive
+        )
+    }
+
+    /// 인증 여부에 따라 실제 리뷰 서비스 또는 책 정보 전용 Guest ViewModel을 구성합니다.
+    func detailViewModel(for book: Book) -> BookDetailViewModel {
+        guard userID != nil else {
+            return BookDetailViewModel(book: book)
+        }
+
+        return BookDetailViewModel(
+            book: book,
+            reviewService: services.review,
+            userService: services.user,
+            completedReadingCount: nil
         )
     }
 

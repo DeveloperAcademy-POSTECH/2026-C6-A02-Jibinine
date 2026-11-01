@@ -11,6 +11,8 @@ struct BookCardView: View {
     enum Presentation: Equatable {
         case bookcase
         case roomSelection
+        /// 로그인 전 홈의 공개 책 추천 목록
+        case homeRecommendation
         /// 마이페이지 위시리스트 (책장과 같은 크기 + 하트, 선택 배경 없음)
         case wishlist
     }
@@ -158,6 +160,7 @@ private extension BookCardView.Presentation {
         switch self {
         case .bookcase, .wishlist: BookCardView.preferredWidth
         case .roomSelection: 112
+        case .homeRecommendation: 88
         }
     }
 
@@ -165,6 +168,7 @@ private extension BookCardView.Presentation {
         switch self {
         case .bookcase: 278
         case .roomSelection: 221
+        case .homeRecommendation: 201
         // 책장 카드(278)에서 선택 배경용 위 여백(contentTopInset 10)을 뺀 높이
         case .wishlist: 268
         }
@@ -173,25 +177,28 @@ private extension BookCardView.Presentation {
     var coverWidth: CGFloat {
         switch self {
         case .bookcase, .wishlist: 120
-        case .roomSelection: 88
+        case .roomSelection, .homeRecommendation: 88
         }
     }
 
     var coverHeight: CGFloat {
         switch self {
         case .bookcase, .wishlist: 218
-        case .roomSelection: 160
+        case .roomSelection, .homeRecommendation: 160
         }
     }
 
     /// 하트(위시리스트) 버튼 노출 여부 (방 선택에서는 숨김)
     var showsWishlistButton: Bool {
-        self != .roomSelection
+        self != .roomSelection && self != .homeRecommendation
     }
 
     /// 선택 배경과 표지 사이 위쪽 여백 (선택 배경이 없는 위시리스트는 0)
     var contentTopInset: CGFloat {
-        self == .wishlist ? 0 : 10
+        switch self {
+        case .wishlist, .homeRecommendation: 0
+        case .bookcase, .roomSelection: 10
+        }
     }
 
     /// 카드 안에서 표지 좌우 여백 = 하트를 표지 오른쪽 끝에 맞추기 위한 값
@@ -203,6 +210,7 @@ private extension BookCardView.Presentation {
         switch self {
         case .bookcase, .wishlist: "책 상세 보기"
         case .roomSelection: "교환독서 책 선택"
+        case .homeRecommendation: "책장으로 이동"
         }
     }
 }
