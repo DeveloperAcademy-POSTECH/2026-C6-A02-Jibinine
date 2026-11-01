@@ -25,6 +25,13 @@ struct RoomDetailHeaderView: View {
     private var showsWideContent: Bool { availableWidth >= 600 }
     private var buttonsWidth: CGFloat { availableWidth - (showsWideContent ? 147 : 0) }
     private var showsInlineButtons: Bool { buttonsWidth >= 340 }
+    private var showsSpinningDough: Bool {
+        !isRoomFinished && readingIllustrationStage == .spinningDough
+    }
+    private let illustrationWidth: CGFloat = 183.26
+    private let illustrationHeight: CGFloat = 130
+    private let illustrationContentScale: CGFloat = 1.2
+    private let handButtonOverlap: CGFloat = 4
 
     var body: some View {
         Group {
@@ -87,7 +94,17 @@ struct RoomDetailHeaderView: View {
                 reviewButton
             }
         }
-
+        .background(alignment: .topTrailing) {
+            if showsSpinningDough {
+                // 배치 영역은 유지하고 그림만 아래쪽 기준으로 확대한다.
+                // 버튼을 앞에 그려 손목 끝이 버튼 뒤로 들어가게 한다.
+                DoughSpinView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+                    .scaleEffect(illustrationContentScale, anchor: .bottom)
+                    .offset(y: -illustrationHeight + handButtonOverlap)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     @ViewBuilder
@@ -110,8 +127,10 @@ struct RoomDetailHeaderView: View {
         } else {
             switch readingIllustrationStage {
             case .spinningDough:
-                DoughSpinView()
-                    .frame(width: 183.26, height: 130)
+                // 화덕과 같은 공간을 확보하고, 실제 그림은 버튼 기준 overlay에 배치한다.
+                Color.clear
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+                    .accessibilityHidden(true)
             case .sauce, .halfToppings, .allToppings, .baking, nil:
                 // 후속 단계 에셋이 추가되면 여기서 구분한다. 현재는 기존 화덕을 유지한다.
                 // 토핑 단계는 내 캐릭터만이 아니라 data.members 전체의 토핑을 사용한다.
@@ -119,7 +138,7 @@ struct RoomDetailHeaderView: View {
                     .renderingMode(.original)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 183.26, height: 130)
+                    .frame(width: illustrationWidth, height: illustrationHeight)
             }
         }
     }
