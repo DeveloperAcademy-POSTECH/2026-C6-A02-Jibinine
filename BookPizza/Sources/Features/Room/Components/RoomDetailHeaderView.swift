@@ -10,6 +10,7 @@ import SwiftUI
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
     let data: RoomDetailDisplayData
+    let readingIllustrationStage: RoomReadingIllustrationStage?
     let availableWidth: CGFloat
     let readingPeriodText: String
     let readButtonTitle: String
@@ -86,6 +87,7 @@ struct RoomDetailHeaderView: View {
                 reviewButton
             }
         }
+
     }
 
     @ViewBuilder
@@ -106,11 +108,19 @@ struct RoomDetailHeaderView: View {
             }
             .frame(width: 130, height: 123.07, alignment: .topLeading)
         } else {
-            Image("firepot-pizza")
-                .renderingMode(.original)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 183.26, height: 130)
+            switch readingIllustrationStage {
+            case .spinningDough:
+                DoughSpinView()
+                    .frame(width: 183.26, height: 130)
+            case .sauce, .halfToppings, .allToppings, .baking, nil:
+                // 후속 단계 에셋이 추가되면 여기서 구분한다. 현재는 기존 화덕을 유지한다.
+                // 토핑 단계는 내 캐릭터만이 아니라 data.members 전체의 토핑을 사용한다.
+                Image("firepot-pizza")
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 183.26, height: 130)
+            }
         }
     }
 
