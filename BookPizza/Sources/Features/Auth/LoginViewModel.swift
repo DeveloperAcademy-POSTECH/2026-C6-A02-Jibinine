@@ -15,7 +15,6 @@ final class LoginViewModel {
 
     var email = ""
     var password = ""
-    var keepSignedIn = false
 
     // MARK: - 상태
 
@@ -50,7 +49,6 @@ final class LoginViewModel {
 
         do {
             _ = try await authService.signIn(email: trimmedEmail, password: password)
-            SessionStore.keepSignedIn = keepSignedIn
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -68,7 +66,6 @@ final class LoginViewModel {
         do {
             let credential = try await appleSignIn.signIn()
             _ = try await authService.signInWithApple(idToken: credential.idToken, nonce: credential.nonce)
-            SessionStore.keepSignedIn = keepSignedIn
             return true
         } catch AppleSignInCoordinator.SignInError.canceled {
             return false // 사용자가 창을 닫은 경우: 알럿 없이 조용히 종료

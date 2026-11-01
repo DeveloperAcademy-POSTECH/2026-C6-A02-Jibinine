@@ -61,11 +61,11 @@ struct LoginView: View {
         }
     }
 
-    // MARK: - 입력창 + 로그인 유지
+    // MARK: - 입력창
 
     private var inputSection: some View {
         @Bindable var viewModel = viewModel
-        return VStack(alignment: .trailing, spacing: 12) {
+        return VStack(spacing: 12) {
             AuthTextField(placeholder: "이메일 주소", text: $viewModel.email)
                 .keyboardType(.emailAddress)
                 .textContentType(.username)
@@ -73,20 +73,6 @@ struct LoginView: View {
             AuthTextField(placeholder: "비밀번호", text: $viewModel.password, isSecure: true)
                 .textContentType(.password)
                 .onSubmit { Task { await signIn() } }
-
-            Button {
-                viewModel.keepSignedIn.toggle()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(viewModel.keepSignedIn ? "check-square" : "square")
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: 20, height: 20)
-                    Text("로그인 유지")
-                        .font(Font.Pretendard.caption)
-                }
-                .foregroundStyle(viewModel.keepSignedIn ? Color.textAccent : Color.textSecondary)
-            }
         }
     }
 
