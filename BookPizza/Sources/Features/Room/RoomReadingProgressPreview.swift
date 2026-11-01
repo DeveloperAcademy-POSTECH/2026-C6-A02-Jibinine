@@ -50,12 +50,6 @@ private struct RoomReadingProgressPreview: View {
                     Toggle("전체 완독", isOn: $roomFinished)
                 }
                 .font(.caption)
-                if !roomFinished,
-                   viewModel.readingIllustrationStage != .spinningDough,
-                   viewModel.readingIllustrationStage != .sauce {
-                    Text("후속 단계 애니메이션 추가 전 · 기존 화덕 표시")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
             }
             .padding(12)
             .background(.regularMaterial)
@@ -99,19 +93,19 @@ private struct RoomReadingProgressPreview: View {
     RoomReadingProgressPreview(percent: 30)
 }
 
-#Preview("방 상세 · 내 진도 50% · 토핑 절반 예정", traits: .portrait) {
+#Preview("방 상세 · 내 진도 50% · 토핑 올리기", traits: .portrait) {
     RoomReadingProgressPreview(percent: 50)
 }
 
-#Preview("방 상세 · 내 진도 70% · 토핑 전체 예정", traits: .portrait) {
+#Preview("방 상세 · 내 진도 70% · 화덕", traits: .portrait) {
     RoomReadingProgressPreview(percent: 70)
 }
 
-#Preview("방 상세 · 내 진도 90% · 화덕", traits: .portrait) {
+#Preview("방 상세 · 내 진도 90% · 구운 피자", traits: .portrait) {
     RoomReadingProgressPreview(percent: 90)
 }
 
-#Preview("방 상세 · 나만 완독 · 화덕", traits: .portrait) {
+#Preview("방 상세 · 나만 완독 · 구운 피자", traits: .portrait) {
     RoomReadingProgressPreview(percent: 100, personallyFinished: true)
 }
 
