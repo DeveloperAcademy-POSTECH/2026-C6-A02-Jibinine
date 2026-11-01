@@ -68,8 +68,6 @@ final class SignUpViewModel {
             _ = try await authService.signUp(email: trimmedEmail, password: password)
             // 메일 발송이 실패해도 가입은 된 상태 → 인증 화면에서 다시 보낼 수 있으므로 무시
             try? await authService.sendEmailVerification()
-            // 가입 직후에는 로그인 유지 (인증 메일을 확인하러 앱을 나갔다 와도 로그아웃되지 않게)
-            SessionStore.keepSignedIn = true
             return true
         } catch {
             errorMessage = error.localizedDescription

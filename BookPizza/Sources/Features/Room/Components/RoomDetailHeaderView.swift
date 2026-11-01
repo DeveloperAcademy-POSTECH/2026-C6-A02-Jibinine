@@ -10,6 +10,7 @@ import SwiftUI
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
     let data: RoomDetailDisplayData
+    let readingIllustrationStage: RoomReadingIllustrationStage?
     let availableWidth: CGFloat
     let readingPeriodText: String
     let readButtonTitle: String
@@ -24,6 +25,13 @@ struct RoomDetailHeaderView: View {
     private var showsWideContent: Bool { availableWidth >= 600 }
     private var buttonsWidth: CGFloat { availableWidth - (showsWideContent ? 147 : 0) }
     private var showsInlineButtons: Bool { buttonsWidth >= 340 }
+    private var showsSpinningDough: Bool {
+        !isRoomFinished && readingIllustrationStage == .spinningDough
+    }
+    private let illustrationWidth: CGFloat = 183.26
+    private let illustrationHeight: CGFloat = 130
+    private let illustrationContentScale: CGFloat = 1.2
+    private let handButtonOverlap: CGFloat = 4
 
     var body: some View {
         Group {
@@ -86,32 +94,75 @@ struct RoomDetailHeaderView: View {
                 reviewButton
             }
         }
+        .background(alignment: .topTrailing) {
+            if showsSpinningDough {
+                // 배치 영역은 유지하고 그림만 아래쪽 기준으로 확대한다.
+                // 버튼을 앞에 그려 손목 끝이 버튼 뒤로 들어가게 한다.
+                DoughSpinView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+                    .scaleEffect(illustrationContentScale, anchor: .bottom)
+                    .offset(y: -illustrationHeight + handButtonOverlap)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     @ViewBuilder
     private var pizzaIllustration: some View {
         if isRoomFinished {
-            ZStack(alignment: .topLeading) {
-                // plate 에셋에는 손잡이까지 포함된다. Figma 원형 영역 밖의 손잡이도 보존한다.
-                Image("plate")
+            RoomFinishedPizzaBoxView(roomId: data.id, toppings: data.members.compactMap(\.character))
+                .id(data.id)
+                .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+        } else if data.members.contains(where: { $0.id == data.myMemberId && $0.finishedAt != nil }) {
+            platedPizza
+        } else {
+            switch readingIllustrationStage {
+            case .spinningDough:
+                // 화덕과 같은 공간을 확보하고, 실제 그림은 버튼 기준 overlay에 배치한다.
+                Color.clear
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+                    .accessibilityHidden(true)
+            case .sauce:
+                DoughSauceView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case .toppings:
+                DoughToppingsView(toppings: data.members.compactMap(\.character))
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case .baked:
+                // 완독 처리 전 마지막 제작 단계는 구운 피자로 표시한다.
+                BakedPizzaView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case .baking:
+                PizzaOvenView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case nil:
+                Image("firepot-pizza")
                     .renderingMode(.original)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 144.97, height: 146.73)
-                    .offset(x: -18.61)
-
-                RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
-                    .frame(width: 104, height: 104)
-                    .offset(x: 12.8, y: 9.53)
+                    .frame(width: illustrationWidth, height: illustrationHeight)
             }
-            .frame(width: 130, height: 123.07, alignment: .topLeading)
-        } else {
-            Image("firepot-pizza")
+        }
+    }
+
+    private var platedPizza: some View {
+        ZStack(alignment: .topLeading) {
+            // plate 에셋에는 손잡이까지 포함된다. Figma 원형 영역 밖의 손잡이도 보존한다.
+            Image("plate")
                 .renderingMode(.original)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 183.26, height: 130)
+                .frame(width: 144.97, height: 146.73)
+                .offset(x: -18.61)
+
+            // 참여자 모자와 같은 완독 기준으로, 완독자의 토핑만 접시에 올린다.
+            RoomPizzaView(roomId: data.id,
+                          toppings: data.members.filter { $0.finishedAt != nil }.compactMap(\.character),
+                          progress: 1)
+                .frame(width: 104, height: 104)
+                .offset(x: 12.8, y: 9.53)
         }
+        .frame(width: 130, height: 123.07, alignment: .topLeading)
     }
 
     private var roomAndBookInformation: some View {
