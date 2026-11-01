@@ -155,7 +155,10 @@ struct RoomDetailHeaderView: View {
                 .frame(width: 144.97, height: 146.73)
                 .offset(x: -18.61)
 
-            RoomPizzaView(roomId: data.id, toppings: data.members.compactMap(\.character), progress: 1)
+            // 참여자 모자와 같은 완독 기준으로, 완독자의 토핑만 접시에 올린다.
+            RoomPizzaView(roomId: data.id,
+                          toppings: data.members.filter { $0.finishedAt != nil }.compactMap(\.character),
+                          progress: 1)
                 .frame(width: 104, height: 104)
                 .offset(x: 12.8, y: 9.53)
         }
