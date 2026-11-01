@@ -131,7 +131,10 @@ struct RoomDetailHeaderView: View {
                 Color.clear
                     .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
                     .accessibilityHidden(true)
-            case .sauce, .halfToppings, .allToppings, .baking, nil:
+            case .sauce:
+                DoughSauceView()
+                    .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
+            case .halfToppings, .allToppings, .baking, nil:
                 // 후속 단계 에셋이 추가되면 여기서 구분한다. 현재는 기존 화덕을 유지한다.
                 // 토핑 단계는 내 캐릭터만이 아니라 data.members 전체의 토핑을 사용한다.
                 Image("firepot-pizza")
