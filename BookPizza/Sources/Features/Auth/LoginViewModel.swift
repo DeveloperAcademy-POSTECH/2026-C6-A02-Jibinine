@@ -15,7 +15,6 @@ final class LoginViewModel {
 
     var email = ""
     var password = ""
-    var keepSignedIn = false
 
     // MARK: - 상태
 
