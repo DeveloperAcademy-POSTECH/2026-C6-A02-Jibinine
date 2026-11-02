@@ -429,8 +429,8 @@ struct ReadingView: View {
             if isSavingProgress { ProgressView() }
         }
         .overlay(alignment: .top) {
-            if annotations.showsDiscussionPlacementHint {
-                ReadingDiscussionHintView().padding(.top, 9)
+            if let message = annotations.placementHintMessage {
+                ReadingPlacementHintView(message: message).padding(.top, 9)
             }
         }
         // 본문과 메모는 고정된 같은 캔버스. 키보드는 그 위를 덮고 책을 축소/이동시키지 않는다.

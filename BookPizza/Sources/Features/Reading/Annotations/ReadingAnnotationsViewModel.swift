@@ -30,7 +30,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var loadingAudioID: String?
     @Published private(set) var discussionMarkers: [DiscussionMarker] = []
     @Published private(set) var selectedDiscussionMarkerID: UUID?
-    @Published private(set) var showsDiscussionPlacementHint = false
+    @Published private(set) var placementHintMessage: String?
 
     let roomID: String
     let bookID: String
@@ -72,7 +72,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var workers: [String: Task<Void, Never>] = [:]
     private var editorCommit: (() -> Void)?
     private var drawingCommits: [ObjectIdentifier: () -> Void] = [:]
-    private var discussionHintTask: Task<Void, Never>?
+    private var placementHintTask: Task<Void, Never>?
     private var discussionObservation: AnyCancellable?
 
     init(bookID: String, participant: Participant, service: any AnnotationService,
@@ -133,7 +133,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func stopObserving() {
         finishEditing()
         stopAudio()
-        hideDiscussionPlacementHint()
+        hidePlacementHint()
         discardDiscussionPlacement()
         attachmentPlacement = nil
         subscription = nil
@@ -184,18 +184,23 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func setTool(_ value: Tool) {
         guard areAnnotationsVisible || value == .read else { return }
         finishEditing()
-        hideDiscussionPlacementHint()
+        hidePlacementHint()
         if value != .discussion { discardDiscussionPlacement() }
         discussions?.close()
         if value == .audio { stopAudio() }
         tool = value
-        if value == .discussion {
-            showsDiscussionPlacementHint = true
-            discussionHintTask = Task { @MainActor [weak self] in
+        switch value {
+        case .discussion: placementHintMessage = "원하는 곳을 터치하여 대화의 장을 만드세요."
+        case .image: placementHintMessage = "원하는 곳을 터치하여 사진을 첨부하세요."
+        case .audio: placementHintMessage = "원하는 곳을 터치하여 음성 녹음을 하세요."
+        default: break
+        }
+        if placementHintMessage != nil {
+            placementHintTask = Task { @MainActor [weak self] in
                 do { try await Task.sleep(for: .seconds(3)) } catch { return }
                 guard !Task.isCancelled else { return }
-                self?.showsDiscussionPlacementHint = false
-                self?.discussionHintTask = nil
+                self?.placementHintMessage = nil
+                self?.placementHintTask = nil
             }
         }
     }
@@ -206,7 +211,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
               let marker = discussionMarkers.first(where: { $0.id == id }),
               scope?.pageKeys.contains(marker.pageKey) == true else { return }
         finishEditing()
-        hideDiscussionPlacementHint()
+        hidePlacementHint()
         tool = .discussion
         selectedDiscussionMarkerID = id
         discussions?.close()
@@ -233,16 +238,16 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func selectDiscussion(_ id: String) {
         guard areAnnotationsVisible, !usesDrawingCanvas else { return }
         finishEditing()
-        hideDiscussionPlacementHint()
+        hidePlacementHint()
         discardDiscussionPlacement()
         tool = .read
         discussions?.select(id)
     }
 
-    private func hideDiscussionPlacementHint() {
-        discussionHintTask?.cancel()
-        discussionHintTask = nil
-        showsDiscussionPlacementHint = false
+    private func hidePlacementHint() {
+        placementHintTask?.cancel()
+        placementHintTask = nil
+        placementHintMessage = nil
     }
 
     /// 보기만 켜고 끈다. 메모를 삭제하거나 다른 참여자의 표시 상태를 바꾸지는 않는다.
@@ -251,7 +256,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         stopAudio()
         attachmentPlacement = nil
         inspectedAnnotation = nil
-        hideDiscussionPlacementHint()
+        hidePlacementHint()
         discardDiscussionPlacement()
         discussions?.close()
         tool = .read
@@ -265,7 +270,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         case .text: create(pageKey: pageKey, x: x, y: y)
         case .discussion:
             guard scope?.pageKeys.contains(pageKey) == true, x.isFinite, y.isFinite else { return }
-            hideDiscussionPlacementHint()
+            hidePlacementHint()
             discussions?.close()
             let marker = DiscussionMarker(pageKey: pageKey,
                                           x: min(max(x, 0), 1), y: min(max(y, 0), 1))
@@ -275,6 +280,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             finishEditing()
             stopAudio()
             guard attachmentPlacement == nil, let scope, scope.pageKeys.contains(pageKey) else { return }
+            hidePlacementHint()
             attachmentPlacement = AnnotationPlacement(
                 scope: scope, pageKey: pageKey, x: min(max(x, 0), 0.65), y: min(max(y, 0), 0.85),
                 kind: tool == .image ? .image : .audio

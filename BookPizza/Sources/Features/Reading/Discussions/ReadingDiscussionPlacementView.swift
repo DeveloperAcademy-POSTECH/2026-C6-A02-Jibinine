@@ -1,8 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// 코멘트 도구를 선택했을 때 3초 동안 본문 위에 표시하는 안내.
-struct ReadingDiscussionHintView: View {
+/// 대화·사진·음성 도구를 선택했을 때 3초 동안 본문 위에 표시하는 안내.
+struct ReadingPlacementHintView: View {
+    let message: String
+
     var body: some View {
         HStack(spacing: 10) {
             Image("touch")
@@ -12,7 +14,7 @@ struct ReadingDiscussionHintView: View {
                 .frame(width: 24, height: 24)
                 .foregroundStyle(Color.iconOnAccent)
                 .accessibilityHidden(true)
-            Text("원하는 곳을 터치하여 대화의 장을 만드세요.")
+            Text(message)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(.white)
                 .fixedSize()
