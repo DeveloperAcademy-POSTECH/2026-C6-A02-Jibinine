@@ -22,6 +22,7 @@ struct ReadingView: View {
     @Environment(\.services) private var services
     @State private var windowSize: CGSize?
     @State private var isPenWidthPresented = false
+    @State private var isTextSizePresented = false
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
     // 페이지 이동 즉시 갱신하고, 뒤로갈 때 전체 쪽수와 마지막 읽은 위치를 저장한다.
     @State private var participant: Participant
@@ -198,8 +199,11 @@ struct ReadingView: View {
         .onChange(of: annotations.tool == .draw) { _, isDrawing in
             if !isDrawing { isPenWidthPresented = false }
         }
+        .onChange(of: annotations.tool == .text) { _, isText in
+            if !isText { isTextSizePresented = false }
+        }
         .onChange(of: annotations.areAnnotationsVisible) { _, isVisible in
-            if !isVisible { isPenWidthPresented = false }
+            if !isVisible { isPenWidthPresented = false; isTextSizePresented = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             if isPageInputFocused { isPageInputFocused = false }
@@ -208,6 +212,7 @@ struct ReadingView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 isPenWidthPresented = false
+                isTextSizePresented = false
                 annotations.finishEditing()
                 annotations.stopAudio()
             }
@@ -217,6 +222,7 @@ struct ReadingView: View {
         }
         .onDisappear {
             isPenWidthPresented = false
+            isTextSizePresented = false
             annotations.stopObserving()
             discussions.stopObserving()
         }
@@ -233,6 +239,9 @@ struct ReadingView: View {
         // 전체 독서 화면 안에 겹쳐야 툴바 아래에서도 슬라이더 터치를 받을 수 있고 본문 높이도 유지된다.
         .overlayPreferenceValue(ReadingPenWidthAnchorKey.self) { anchor in
             penWidthControl(at: anchor)
+        }
+        .overlayPreferenceValue(ReadingTextSizeAnchorKey.self) { anchor in
+            textSizeControl(at: anchor)
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -255,10 +264,17 @@ struct ReadingView: View {
             onBack: saveProgressAndDismiss,
             onText: {
                 isPageInputFocused = false
-                annotations.setTool(.text)
+                isPenWidthPresented = false
+                if annotations.tool == .text {
+                    isTextSizePresented.toggle()
+                } else {
+                    isTextSizePresented = false
+                    annotations.setTool(.text)
+                }
             },
             onDraw: {
                 isPageInputFocused = false
+                isTextSizePresented = false
                 if annotations.tool == .draw {
                     isPenWidthPresented.toggle()
                 } else {
@@ -310,6 +326,29 @@ struct ReadingView: View {
                     .position(
                         x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
                         y: buttonFrame.maxY + 8 + ReadingPenWidthControl.height / 2
+                    )
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func textSizeControl(at anchor: Anchor<CGRect>?) -> some View {
+        if isTextSizePresented, annotations.tool == .text, annotations.areAnnotationsVisible,
+           epubLoader.document != nil, !isSavingProgress, let anchor {
+            GeometryReader { geometry in
+                let horizontalInset: CGFloat = 16
+                let width = min(ReadingTextSizeControl.preferredWidth, max(geometry.size.width - horizontalInset * 2, 0))
+                let buttonFrame = geometry[anchor]
+                if width > 0 {
+                    ReadingTextSizeControl(
+                        size: Binding(get: { annotations.textFontSize }, set: annotations.setTextFontSize),
+                        color: Color(annotations.color.annotationUIColor)
+                    )
+                    .frame(width: width)
+                    .position(
+                        x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
+                        y: buttonFrame.maxY + 8 + ReadingTextSizeControl.height / 2
                     )
                 }
             }
@@ -390,8 +429,8 @@ struct ReadingView: View {
             if isSavingProgress { ProgressView() }
         }
         .overlay(alignment: .top) {
-            if annotations.showsDiscussionPlacementHint {
-                ReadingDiscussionHintView().padding(.top, 9)
+            if let message = annotations.placementHintMessage {
+                ReadingPlacementHintView(message: message).padding(.top, 9)
             }
         }
         // 본문과 메모는 고정된 같은 캔버스. 키보드는 그 위를 덮고 책을 축소/이동시키지 않는다.
