@@ -17,7 +17,7 @@ nonisolated struct Participant: Identifiable, Codable, Hashable {
     let userId: String
     /// 방 안에서 내 색 (같은 방 안에서 중복 불가)
     var color: ParticipantColor
-    /// 어디까지 읽었는지 (책갈피 저장 시 갱신)
+    /// 마지막으로 읽은 페이지. 완독 후에도 다시 읽던 위치로 갱신한다.
     var currentPage: Int
     let joinedAt: Date
     /// 완독 처리 시각 (완독 직후 화면에서 "완료" 또는 "다음에 할게요"를 누른 시점, 미완독이면 nil)
@@ -41,8 +41,9 @@ nonisolated extension Participant {
         "\(roomId)_\(userId)"
     }
 
-    /// 진도율 (0.0 ~ 1.0)
+    /// 완독 후에는 다시 읽는 위치나 전체 쪽수가 달라져도 진도율 100%를 유지한다.
     func progress(pageCount: Int) -> Double {
+        if isFinished { return 1.0 }
         guard pageCount > 0 else { return 0 }
         return min(Double(currentPage) / Double(pageCount), 1.0)
     }

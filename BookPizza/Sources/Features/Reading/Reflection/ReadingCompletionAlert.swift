@@ -9,7 +9,7 @@ struct ReadingCompletionAlertPresenter: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> AnchorController { AnchorController() }
 
     func updateUIViewController(_ controller: AnchorController, context: Context) {
-        controller.onMore = { isPresented = false }
+        controller.onCancel = { isPresented = false }
         controller.onConfirm = {
             isPresented = false
             onConfirm()
@@ -22,7 +22,7 @@ struct ReadingCompletionAlertPresenter: UIViewControllerRepresentable {
     }
 
     final class AnchorController: UIViewController {
-        var onMore: (() -> Void)?
+        var onCancel: (() -> Void)?
         var onConfirm: (() -> Void)?
         private var wantsPresentation = false
         private var isClosing = false
@@ -48,7 +48,7 @@ struct ReadingCompletionAlertPresenter: UIViewControllerRepresentable {
         private func presentIfNeeded() {
             guard wantsPresentation, !isClosing, alert == nil, viewIfLoaded?.window != nil else { return }
             let controller = UIHostingController(rootView: ReadingCompletionAlert(
-                onMore: { [weak self] in self?.close(confirm: false) },
+                onCancel: { [weak self] in self?.close(confirm: false) },
                 onConfirm: { [weak self] in self?.close(confirm: true) }
             ))
             controller.view.backgroundColor = .clear
@@ -68,13 +68,13 @@ struct ReadingCompletionAlertPresenter: UIViewControllerRepresentable {
                 self.isClosing = false
                 self.wantsPresentation = false
                 if confirm { self.onConfirm?() }
-                else { self.onMore?() }
+                else { self.onCancel?() }
             }
         }
 
         func stop() {
             wantsPresentation = false
-            onMore = nil
+            onCancel = nil
             onConfirm = nil
             alert?.dismiss(animated: false)
             alert = nil
@@ -83,7 +83,7 @@ struct ReadingCompletionAlertPresenter: UIViewControllerRepresentable {
 }
 
 private struct ReadingCompletionAlert: View {
-    let onMore: () -> Void
+    let onCancel: () -> Void
     let onConfirm: () -> Void
 
     var body: some View {
@@ -100,7 +100,7 @@ private struct ReadingCompletionAlert: View {
                 .padding(.horizontal, 8)
 
                 HStack(spacing: 16) {
-                    Button("더 작성하기", action: onMore)
+                    Button("취소", role: .cancel, action: onCancel)
                         .foregroundStyle(Color.primary)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(Color(uiColor: .secondarySystemFill), in: Capsule())
@@ -121,7 +121,7 @@ private struct ReadingCompletionAlert: View {
                     .strokeBorder(Color.white.opacity(0.4), lineWidth: 1)
             }
             .padding(24)
-            .accessibilityAction(.escape, onMore)
+            .accessibilityAction(.escape, onCancel)
         }
     }
 }
