@@ -21,6 +21,9 @@ struct BookcaseView: View {
     @State private var roomCreationBook: Book?
     /// 상세 시트가 닫히는 동안 보관하는 방 생성 대상 책
     @State private var pendingRoomCreationBook: Book?
+    /// 상세 시트가 닫힌 뒤 미리보기로 전달할 책
+    @State private var pendingPreviewBook: Book?
+    @State private var previewBook: Book?
     /// 방 생성 전체 화면이 닫힌 뒤 교환독서 탭에서 열 방
     @State private var createdRoomIDToOpen: Room.ID?
     /// Guest가 로그인이 필요한 기능을 선택했을 때 표시하는 공통 안내
@@ -148,6 +151,19 @@ struct BookcaseView: View {
             NavigationStack {
                 BookReviewListView(reviewItems: presentation.reviewItems)
             }
+        }
+        .fullScreenCover(
+            item: $previewBook,
+            onDismiss: presentPendingDetailDestinationIfNeeded
+        ) { book in
+            BookPreviewView(
+                book: book,
+                documentService: services.bookDocument,
+                onStartExchangeReading: userID == nil ? nil : {
+                    pendingRoomCreationBook = book
+                    previewBook = nil
+                }
+            )
         }
         .fullScreenCover(
             item: $roomCreationBook,
@@ -339,6 +355,7 @@ private extension BookcaseView {
                         prepareRoomCreation(for: pageBook)
                     }
                 },
+                onPreviewBook: prepareBookPreview,
                 onShowAllReviews: { pageBook, reviewItems in
                     if userID == nil {
                         showsAuthenticationAlert = true
@@ -390,6 +407,12 @@ private extension BookcaseView {
 
     /// 상세 시트 종료가 완료된 뒤 대기 중인 다음 화면 표시
     func presentPendingDetailDestinationIfNeeded() {
+        if let pendingPreviewBook {
+            self.pendingPreviewBook = nil
+            previewBook = pendingPreviewBook
+            return
+        }
+
         if let pendingReviewListPresentation {
             self.pendingReviewListPresentation = nil
             reviewListPresentation = pendingReviewListPresentation
@@ -405,6 +428,12 @@ private extension BookcaseView {
     /// 선택한 책을 보관한 뒤 상세 시트 닫기 시작
     func prepareRoomCreation(for book: Book) {
         pendingRoomCreationBook = book
+        clearSelection()
+    }
+
+    /// 선택한 책을 보관하고 상세 시트를 닫은 뒤 미리보기를 연다.
+    func prepareBookPreview(for book: Book) {
+        pendingPreviewBook = book
         clearSelection()
     }
 

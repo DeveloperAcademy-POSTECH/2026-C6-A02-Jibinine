@@ -18,6 +18,10 @@ struct RoomBookDetailView: View {
     @State private var createdRoomIDToOpen: Room.ID?
     /// "리뷰 전체보기"
     @State private var reviewListItems: ReviewListItems?
+    /// 진도율과 필기를 남기지 않는 EPUB 미리보기
+    @State private var previewBook: Book?
+    /// 미리보기를 닫은 뒤 방 만들기로 전달할 책
+    @State private var pendingRoomCreationAfterPreview: Book?
 
     private struct ReviewListItems: Identifiable {
         let id = UUID()
@@ -50,6 +54,7 @@ struct RoomBookDetailView: View {
                         Task { await viewModel.toggleWishlist() }
                     },
                     onStartExchangeReading: { roomCreationBook = $0 },
+                    onPreviewBook: { previewBook = $0 },
                     onShowAllReviews: { _, items in reviewListItems = ReviewListItems(items: items) },
                     onVisibleBookChange: { _ in },
                     onDismiss: { dismiss() }
@@ -89,6 +94,19 @@ struct RoomBookDetailView: View {
                 BookReviewListView(reviewItems: list.items)
             }
         }
+        .fullScreenCover(
+            item: $previewBook,
+            onDismiss: presentRoomCreationAfterPreviewIfNeeded
+        ) { book in
+            BookPreviewView(
+                book: book,
+                documentService: services.bookDocument,
+                onStartExchangeReading: {
+                    pendingRoomCreationAfterPreview = book
+                    previewBook = nil
+                }
+            )
+        }
         .task { await viewModel.loadIfNeeded() }
         .task(id: viewModel.feedback?.id) {
             guard let feedback = viewModel.feedback else { return }
@@ -106,6 +124,13 @@ struct RoomBookDetailView: View {
         guard let createdRoomIDToOpen else { return }
         self.createdRoomIDToOpen = nil
         openRoom(createdRoomIDToOpen)
+    }
+
+    /// 미리보기 전체 화면이 닫힌 뒤 동일한 책을 고정한 방 만들기를 연다.
+    private func presentRoomCreationAfterPreviewIfNeeded() {
+        guard let pendingRoomCreationAfterPreview else { return }
+        self.pendingRoomCreationAfterPreview = nil
+        roomCreationBook = pendingRoomCreationAfterPreview
     }
 
     private var loadingContent: some View {

@@ -16,6 +16,7 @@ struct BookDetailPresentationView: View {
     let isWishlistUpdating: (Book) -> Bool
     let onToggleWishlist: (Book) -> Void
     let onStartExchangeReading: (Book) -> Void
+    let onPreviewBook: (Book) -> Void
     let onShowAllReviews: (Book, [BookDetailViewModel.ReviewItem]) -> Void
     let onVisibleBookChange: (Book.ID) -> Void
     let onDismiss: () -> Void
@@ -37,6 +38,7 @@ struct BookDetailPresentationView: View {
         isWishlistUpdating: @escaping (Book) -> Bool,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
+        onPreviewBook: @escaping (Book) -> Void,
         onShowAllReviews: @escaping (Book, [BookDetailViewModel.ReviewItem]) -> Void,
         onVisibleBookChange: @escaping (Book.ID) -> Void,
         onDismiss: @escaping () -> Void
@@ -50,6 +52,7 @@ struct BookDetailPresentationView: View {
         self.isWishlistUpdating = isWishlistUpdating
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
+        self.onPreviewBook = onPreviewBook
         self.onShowAllReviews = onShowAllReviews
         self.onVisibleBookChange = onVisibleBookChange
         self.onDismiss = onDismiss
@@ -67,6 +70,7 @@ struct BookDetailPresentationView: View {
         isWishlistUpdating: @escaping (Book) -> Bool,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
+        onPreviewBook: @escaping (Book) -> Void,
         onShowAllReviews: @escaping (Book) -> Void,
         onVisibleBookChange: @escaping (Book.ID) -> Void,
         onDismiss: @escaping () -> Void
@@ -81,6 +85,7 @@ struct BookDetailPresentationView: View {
             isWishlistUpdating: isWishlistUpdating,
             onToggleWishlist: onToggleWishlist,
             onStartExchangeReading: onStartExchangeReading,
+            onPreviewBook: onPreviewBook,
             onShowAllReviews: { book, _ in
                 onShowAllReviews(book)
             },
@@ -227,6 +232,9 @@ private extension BookDetailPresentationView {
                 onStartExchangeReading: {
                     onStartExchangeReading(book)
                 },
+                onPreviewBook: {
+                    onPreviewBook(book)
+                },
                 onShowAllReviews: { reviewItems in
                     onShowAllReviews(book, reviewItems)
                 }
@@ -357,6 +365,7 @@ private extension BookDetailPresentationView {
         isWishlistUpdating: { _ in false },
         onToggleWishlist: { _ in },
         onStartExchangeReading: { _ in },
+        onPreviewBook: { _ in },
         onShowAllReviews: { _ in },
         onVisibleBookChange: { _ in },
         onDismiss: {}
