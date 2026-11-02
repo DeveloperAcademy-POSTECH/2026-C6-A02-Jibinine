@@ -677,7 +677,7 @@ struct ReadingView: View {
     }
 
     /// 손으로 넘기기·화살표·숫자 입력 모두 내 참여 정보의 같은 쪽수를 갱신한다.
-    /// 가장 멀리 읽은 쪽수가 아니라 현재 위치이므로, 앞쪽으로 돌아가면 진도도 그 쪽으로 바뀐다.
+    /// 가장 멀리 읽은 쪽수가 아닌 현재 위치를 저장한다. 완독자의 진도율은 finishedAt으로 100%를 유지한다.
     private func updateCurrentPage(_ page: Int) {
         guard pageCount > 0, !isSavingProgress else { return }
         participant.currentPage = min(max(page, 1), pageCount)

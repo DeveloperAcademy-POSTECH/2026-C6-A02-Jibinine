@@ -84,6 +84,8 @@ final class RoomDetailViewModel {
     }
 
     func progress(for member: RoomDetailDisplayData.Member) -> Double? {
+        // currentPage는 다시 읽던 위치로 바뀔 수 있으므로, 저장된 완독 상태를 우선한다.
+        if member.finishedAt != nil { return 1 }
         guard detail.pageCount > 0 else { return nil }
         let value = Double(member.currentPage) / Double(detail.pageCount)
         return min(max(value, 0), 1)
