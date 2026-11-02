@@ -15,11 +15,18 @@ struct SignUpConsentView: View {
     @State private var viewModel: SignUpConsentViewModel
     /// 시트로 열어 둔 문서 (nil이면 닫힘)
     @State private var presentedDocument: ConsentDocument?
+    /// "동의하고 계속" 버튼 자리에 로딩 표시 (Apple 인증이 진행 중일 때)
+    private let isLoading: Bool
     /// "동의하고 계속"을 눌렀을 때 (다음 단계로 이동은 부르는 쪽에서 정한다)
     private let onContinue: () -> Void
 
-    init(viewModel: SignUpConsentViewModel = SignUpConsentViewModel(), onContinue: @escaping () -> Void) {
+    init(
+        viewModel: SignUpConsentViewModel = SignUpConsentViewModel(),
+        isLoading: Bool = false,
+        onContinue: @escaping () -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.isLoading = isLoading
         self.onContinue = onContinue
     }
 
@@ -30,6 +37,7 @@ struct SignUpConsentView: View {
             title: "\(PolicyInfo.appName) 시작하기",
             buttonTitle: "동의하고 계속",
             isButtonEnabled: viewModel.canContinue,
+            isLoading: isLoading,
             action: onContinue
         ) {
             VStack(alignment: .leading, spacing: ConsentLayout.allToItemsSpacing) {
