@@ -57,12 +57,19 @@ struct HomeView: View {
                     if let room = viewModel.selectedRoom {
                         HomeReadingRoomCard(
                             data: room,
-                            rooms: viewModel.rooms,
+                            rooms: viewModel.readingRooms,
                             availableWidth: contentWidth,
                             coverAssetName: coverAssetNameForRoom(room.id),
                             onSelectRoom: { viewModel.selectRoom(id: $0) },
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
+                        )
+                        readingSupplementarySections(availableWidth: contentWidth)
+                    } else if !viewModel.completedRooms.isEmpty {
+                        HomeReadingEmptyCard(
+                            availableWidth: contentWidth,
+                            onCreateRoom: onCreateRoom,
+                            onJoinWithCode: onJoinWithCode
                         )
                         readingSupplementarySections(availableWidth: contentWidth)
                     } else {
