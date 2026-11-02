@@ -116,7 +116,10 @@ struct HomeView: View {
 
         return layout {
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
-                HomeCompletedPizzasView(rooms: viewModel.completedRooms)
+                HomeCompletedPizzasView(
+                    rooms: viewModel.completedRooms,
+                    onOpenRoom: onOpenRoom
+                )
             }
             .frame(maxWidth: showsColumns ? 330 : .infinity)
 
