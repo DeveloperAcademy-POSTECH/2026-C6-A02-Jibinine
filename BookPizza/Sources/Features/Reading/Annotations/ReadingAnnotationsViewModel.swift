@@ -20,6 +20,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
     @Published private(set) var penWidth: Double
+    @Published private(set) var textFontSize: Double = 18
     @Published private(set) var areAnnotationsVisible = true
     @Published private(set) var errorMessage: String?
     @Published private(set) var inspectedAnnotation: Annotation?
@@ -166,6 +167,18 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         guard let width = ReadingPenSettings.validatedWidth(width), width != penWidth else { return }
         penSettings.saveWidth(width)
         penWidth = width
+    }
+
+    /// 선택한 내 텍스트만 수정하고, 이후 새 메모에도 같은 글자 크기를 사용한다.
+    func setTextFontSize(_ size: Double) {
+        guard areAnnotationsVisible, tool == .text, size.isFinite else { return }
+        let range = Annotation.textFontSizeRange
+        let size = min(max(size.rounded(), range.lowerBound), range.upperBound)
+        textFontSize = size
+        guard let id = selectedID, var value = editable(id), value.isText,
+              value.fontSize != size else { return }
+        value.fontSize = size
+        changed(value, debounce: true)
     }
 
     func setTool(_ value: Tool) {
@@ -354,7 +367,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             id: UUID().uuidString, roomId: roomID, bookId: bookID, authorId: userID,
             editionID: scope.editionID, pageKey: pageKey, color: color, text: "",
             x: min(max(x, 0), 0.6), y: min(max(y, 0), 0.85), width: 0.4, height: 0.15,
-            fontSize: 18, createdAt: .now, updatedAt: .now
+            fontSize: textFontSize, createdAt: .now, updatedAt: .now
         )
         drafts[value.id] = value
         newDrafts.insert(value.id)
@@ -368,6 +381,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         if selectedID != id { finishEditing() }
         drafts[id] = annotation(id)
         selectedID = id
+        if let selected = annotation(id), selected.isText { textFontSize = selected.fontSize }
         refresh()
     }
 

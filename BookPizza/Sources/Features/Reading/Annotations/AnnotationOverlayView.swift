@@ -208,6 +208,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         addSubview(editor)
 
         blurView.isUserInteractionEnabled = false
+        blurView.alpha = 0.9
         blurView.clipsToBounds = true
         blurView.isHidden = true
         insertSubview(blurView, at: 0)

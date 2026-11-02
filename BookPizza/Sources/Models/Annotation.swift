@@ -13,6 +13,7 @@ nonisolated struct AnnotationAttachment: Codable, Hashable, Sendable {
 }
 
 nonisolated struct Annotation: Identifiable, Codable, Hashable {
+    static let textFontSizeRange = 12.0...36.0
     let id: String
     let roomId: String
     let bookId: String
@@ -59,6 +60,6 @@ nonisolated struct Annotation: Identifiable, Codable, Hashable {
             && contentIsValid && numbers.allSatisfy(\.isFinite)
             && x >= 0 && y >= 0 && width >= 0.2 && height >= 0.075
             && x + width <= 1.000001 && y + height <= 1.000001
-            && (12...36).contains(fontSize)
+            && Self.textFontSizeRange.contains(fontSize)
     }
 }

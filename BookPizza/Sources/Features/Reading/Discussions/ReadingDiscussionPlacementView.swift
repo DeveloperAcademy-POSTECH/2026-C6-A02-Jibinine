@@ -142,7 +142,7 @@ final class ReadingCreatedDiscussionMarkerView: UIButton {
         isSelected = selected
         circle.isHidden = !selected
         circle.tintColor = color
-        icon.tintColor = selected ? color : UIColor(Color.iconSecondary)
+        icon.tintColor = color
         accessibilityValue = selected ? "선택됨" : ""
     }
 
