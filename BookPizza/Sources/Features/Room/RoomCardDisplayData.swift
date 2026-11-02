@@ -21,10 +21,10 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     /// 이 방에서 현재 사용자가 읽지 않은 알림이 있는지 여부. 방의 진행 상태와 무관하다.
     // TODO: 알림 데이터 연결 시 사용자별 미확인 알림 여부를 전달하고, 모두 읽으면 false로 갱신한다.
     let hasUnreadNotifications: Bool
-    /// 참여자들의 개인 진도율(마지막 읽은 페이지 / 총 페이지) 평균. 0...1 범위.
+    /// 참여자들의 개인 진도율 평균. 완독자는 다시 읽던 위치와 관계없이 1로 계산한다.
     // TODO: Service 연결 시 참여자 진도율의 평균을 계산해 전달한다.
     let overallProgress: Double?
-    /// 내 마지막 읽은 페이지 / 총 페이지. 0...1 범위.
+    /// 내 진도율. 완독 전에는 마지막 읽은 페이지 / 총 페이지, 완독 후에는 1을 유지한다.
     let myProgress: Double?
     /// 호출하는 쪽에서 마지막 읽은 페이지에 따라 버튼 문구를 전달한다.
     // TODO: 읽는 중 화면 연결 시 진도 계산에 쓰는 마지막 읽은 페이지로 이어 읽는다.

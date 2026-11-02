@@ -108,6 +108,7 @@ struct ReadingToolbar: View {
                                usesCompactSize: true, usesIndividualGlass: false, action: onErase)
                     iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
                                usesCompactSize: true, usesIndividualGlass: false, action: onText)
+                        .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
                     iconButton("image", label: "사진 메모", selected: isImageToolSelected,
                                usesCompactSize: true, usesIndividualGlass: false, action: onImage)
                     iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
@@ -144,7 +145,8 @@ struct ReadingToolbar: View {
                 menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
                            selected: isDrawToolSelected, action: onDraw)
                 menuButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected, action: onErase)
-                menuButton("text", label: "텍스트 메모", selected: isTextToolSelected, action: onText)
+                menuButton("text", label: isTextToolSelected ? "글자 크기 조절" : "텍스트 메모",
+                           selected: isTextToolSelected, action: onText)
                 menuButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
                 menuButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
             }
@@ -164,6 +166,7 @@ struct ReadingToolbar: View {
         .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button))
         // 좁은 창에서는 펜 대신 더보기 버튼 아래에 굵기 조절 패널을 배치한다.
         .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
+        .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
         .disabled(!isReady)
         .accessibilityLabel("읽기 도구 더보기")
     }
