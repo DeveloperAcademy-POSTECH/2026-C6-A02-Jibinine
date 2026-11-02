@@ -234,22 +234,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     @objc private func playAudio() { model.toggleAudio(id) }
     @objc private func deleteNote() {
         guard value?.authorId == model.userID else { return }
-        guard value?.attachment?.kind == .audio else { model.delete(id); return }
-        var responder: UIResponder? = self
-        while let current = responder {
-            if let controller = current as? UIViewController {
-                guard controller.presentedViewController == nil, window != nil else { return }
-                let alert = UIAlertController(title: "음성 메모를 삭제하시겠습니까?", message: nil, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "취소", style: .cancel))
-                alert.addAction(UIAlertAction(title: "삭제", style: .destructive) { [weak self] _ in
-                    guard let self else { return }
-                    self.model.delete(self.id)
-                })
-                controller.present(alert, animated: true)
-                return
-            }
-            responder = current.next
-        }
+        model.delete(id)
     }
     @objc private func longPressed(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, value?.authorId == model.userID else { return }
