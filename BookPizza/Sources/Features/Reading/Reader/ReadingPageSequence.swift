@@ -1,15 +1,35 @@
 import Foundation
 
+/// 하나의 EPUB 문서로 일반 독서와 미리보기의 제공 범위를 구분한다.
+nonisolated enum EPUBReaderMode {
+    case reading
+    case preview
+}
+
 /// EPUB 본문 뒤에 소감 한 쪽을 더하고, 본문과 같은 홀수·짝수 펼침 규칙을 적용한다.
 nonisolated struct ReadingPageSequence {
+    static let previewPageLimit = 5
+
+    let mode: EPUBReaderMode
     let contentPageCount: Int
 
-    var totalPageCount: Int { contentPageCount > 0 ? contentPageCount + 1 : 0 }
+    init(contentPageCount: Int, mode: EPUBReaderMode = .reading) {
+        self.mode = mode
+        self.contentPageCount = switch mode {
+        case .reading: contentPageCount
+        case .preview: min(contentPageCount, Self.previewPageLimit)
+        }
+    }
+
+    var totalPageCount: Int {
+        guard contentPageCount > 0 else { return 0 }
+        return mode == .reading ? contentPageCount + 1 : contentPageCount
+    }
 
     var reflectionPageIndex: Int { contentPageCount }
 
     func isReflection(at index: Int) -> Bool {
-        contentPageCount > 0 && index == reflectionPageIndex
+        mode == .reading && contentPageCount > 0 && index == reflectionPageIndex
     }
 
     /// 가로의 마지막 펼침에는 본문과 소감이 함께 표시될 수도 있다.

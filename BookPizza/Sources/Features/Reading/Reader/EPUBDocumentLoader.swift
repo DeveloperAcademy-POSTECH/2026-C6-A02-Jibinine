@@ -49,7 +49,7 @@ final class EPUBReadingDocument: Identifiable {
     let server: EPUBResourceServer
     private let fileAccess: EPUBFileAccess
 
-    var pageSequence: ReadingPageSequence { ReadingPageSequence(contentPageCount: pages.count) }
+    var pageSequence: ReadingPageSequence { pageSequence(for: .reading) }
     var pageCount: Int { pageSequence.totalPageCount }
     // 필기는 같은 EPUB 원본/페이지 분할 설정에서만 공유한다.
     var editionID: String {
@@ -68,6 +68,10 @@ final class EPUBReadingDocument: Identifiable {
         self.fileAccess = fileAccess
     }
 
+    func pageSequence(for mode: EPUBReaderMode) -> ReadingPageSequence {
+        ReadingPageSequence(contentPageCount: pages.count, mode: mode)
+    }
+
     /// 단순 쪽수 대신 판본·본문 파일·분할 위치로 메모가 붙을 페이지를 식별한다.
     func annotationPageKey(at index: Int) -> String {
         if pageSequence.isReflection(at: index) {
@@ -78,19 +82,25 @@ final class EPUBReadingDocument: Identifiable {
         return AnnotationScope.pageKey(editionID: editionID, href: page.href, column: page.columnIndex)
     }
 
-    func pageController(at index: Int, annotations: ReadingAnnotationsViewModel) -> UIViewController {
-        if pageSequence.isReflection(at: index) {
+    func pageController(
+        at index: Int,
+        mode: EPUBReaderMode,
+        annotations: ReadingAnnotationsViewModel?
+    ) -> UIViewController {
+        let sequence = pageSequence(for: mode)
+        if sequence.isReflection(at: index), let annotations {
             return ReadingReflectionPageController(layout: layout, annotations: annotations,
                                                    pageKey: annotationPageKey(at: index))
         }
         let page = pages[index]
         let link = server.publication.readingOrder[page.spineIndex]
-        let controller = EPUBHTMLPageController(
+        return EPUBHTMLPageController(
             server: server, layout: layout, page: (link, page.columnIndex),
-            annotations: annotations, annotationPageKey: annotationPageKey(at: index)
+            annotations: mode == .reading ? annotations : nil,
+            annotationPageKey: mode == .reading ? annotationPageKey(at: index) : nil
         )
-        return controller
     }
+
 }
 
 /// Readium으로 EPUB을 열고, 고정된 기준 크기로 본문을 나눠 전체 페이지 목록을 만든다.
