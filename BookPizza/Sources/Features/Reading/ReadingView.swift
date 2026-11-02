@@ -50,31 +50,33 @@ struct ReadingView: View {
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
         _participant = State(initialValue: participant)
-        _room = State(initialValue: room.flatMap {
+        let readingRoom = room.flatMap {
             $0.id == participant.roomId && $0.bookId == book.id ? $0 : nil
-        })
+        }
+        _room = State(initialValue: readingRoom)
         let discussionService: any ReadingDiscussionService = ReadingPreviewStore.isRunning
             ? ReadingDiscussionPreviewStore(participant: participant) : FirestoreDiscussionService()
         let discussions = ReadingDiscussionsViewModel(bookID: book.id, participant: participant, service: discussionService)
         _discussions = StateObject(wrappedValue: discussions)
         _annotations = StateObject(wrappedValue: Self.makeAnnotations(bookID: book.id, participant: participant,
-                                                                     discussions: discussions))
+                                                                     discussions: discussions, roomMode: readingRoom?.mode))
     }
 
     private static func makeAnnotations(bookID: String, participant: Participant,
-                                        discussions: ReadingDiscussionsViewModel) -> ReadingAnnotationsViewModel {
+                                        discussions: ReadingDiscussionsViewModel, roomMode: RoomMode?) -> ReadingAnnotationsViewModel {
         // 빌드 설정이 아니라 실행 환경으로 구분한다. Xcode 프리뷰에서만 임시 저장소를 쓴다.
         if ReadingPreviewStore.isRunning {
             let store = ReadingPreviewStore(participant: participant)
             return ReadingAnnotationsViewModel(bookID: bookID, participant: participant,
                                                service: store, mediaService: store, discussions: discussions,
-                                               penSettings: ReadingPenSettings(defaults: nil))
+                                               penSettings: ReadingPenSettings(defaults: nil), roomMode: roomMode ?? .basic)
         }
         // 시뮬레이터를 포함한 일반 앱 실행은 실제 Firebase 서비스를 사용한다.
         return ReadingAnnotationsViewModel(
             bookID: bookID, participant: participant,
             service: FirestoreAnnotationService(),
-            mediaService: FirebaseAnnotationMediaService(userID: participant.userId), discussions: discussions
+            mediaService: FirebaseAnnotationMediaService(userID: participant.userId), discussions: discussions,
+            roomMode: roomMode
         )
     }
 
@@ -252,8 +254,9 @@ struct ReadingView: View {
     private var readerToolbar: some View {
         ReadingToolbar(
             title: book.title,
+            roomMode: annotations.roomMode,
             totalPageCount: pageCount,
-            isReady: epubLoader.document != nil && !isSavingProgress,
+            isReady: annotations.roomMode != nil && epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
             isTextToolSelected: annotations.tool == .text,
             isDrawToolSelected: annotations.tool == .draw,
@@ -357,10 +360,15 @@ struct ReadingView: View {
 
     /// 방을 전달받지 않은 기존 호출도 유지한다. 내 참여 정보의 roomId로 실제 방 이름을 조회한다.
     private func loadRoomIfNeeded() async {
-        guard room == nil, !ReadingPreviewStore.isRunning else { return }
+        if let room {
+            annotations.setRoomMode(room.mode)
+            return
+        }
+        guard !ReadingPreviewStore.isRunning else { return }
         guard let value = try? await services.room.fetchRoom(id: participant.roomId),
               !Task.isCancelled, value.id == participant.roomId, value.bookId == book.id else { return }
         room = value
+        annotations.setRoomMode(value.mode)
     }
 
     private var readerCanvas: some View {

@@ -4,6 +4,7 @@ import UIKit
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: View {
     let title: String
+    var roomMode: RoomMode? = .basic
     let totalPageCount: Int
     let isReady: Bool
     let areAnnotationsVisible: Bool
@@ -101,18 +102,24 @@ struct ReadingToolbar: View {
         HStack(spacing: Metrics.groupGap) {
             HStack(spacing: Metrics.buttonGap) {
                 Group {
-                    iconButton("draw", label: "펜 필기", selected: isDrawToolSelected,
-                               usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
-                        .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
-                    iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
-                               usesCompactSize: true, usesIndividualGlass: false, action: onErase)
-                    iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
-                               usesCompactSize: true, usesIndividualGlass: false, action: onText)
-                        .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
-                    iconButton("image", label: "사진 메모", selected: isImageToolSelected,
-                               usesCompactSize: true, usesIndividualGlass: false, action: onImage)
-                    iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
-                               usesCompactSize: true, usesIndividualGlass: false, action: onAudio)
+                    if roomMode == .basic {
+                        iconButton("draw", label: "펜 필기", selected: isDrawToolSelected,
+                                   usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
+                            .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
+                        iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
+                                   usesCompactSize: true, usesIndividualGlass: false, action: onErase)
+                        iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
+                                   usesCompactSize: true, usesIndividualGlass: false, action: onText)
+                            .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
+                    }
+                    if roomMode == .basic || roomMode == .image {
+                        iconButton("image", label: "사진 메모", selected: isImageToolSelected,
+                                   usesCompactSize: true, usesIndividualGlass: false, action: onImage)
+                    }
+                    if roomMode == .basic || roomMode == .voice {
+                        iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
+                                   usesCompactSize: true, usesIndividualGlass: false, action: onAudio)
+                    }
                 }
                 .disabled(!areAnnotationsVisible)
 
@@ -142,13 +149,19 @@ struct ReadingToolbar: View {
     private var toolsMenu: some View {
         Menu {
             Group {
-                menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
-                           selected: isDrawToolSelected, action: onDraw)
-                menuButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected, action: onErase)
-                menuButton("text", label: isTextToolSelected ? "글자 크기 조절" : "텍스트 메모",
-                           selected: isTextToolSelected, action: onText)
-                menuButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
-                menuButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
+                if roomMode == .basic {
+                    menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
+                               selected: isDrawToolSelected, action: onDraw)
+                    menuButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected, action: onErase)
+                    menuButton("text", label: isTextToolSelected ? "글자 크기 조절" : "텍스트 메모",
+                               selected: isTextToolSelected, action: onText)
+                }
+                if roomMode == .basic || roomMode == .image {
+                    menuButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
+                }
+                if roomMode == .basic || roomMode == .voice {
+                    menuButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
+                }
             }
             .disabled(!areAnnotationsVisible)
             Divider()

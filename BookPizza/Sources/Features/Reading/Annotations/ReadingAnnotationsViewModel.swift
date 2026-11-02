@@ -19,6 +19,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
+    @Published private(set) var roomMode: RoomMode?
     @Published private(set) var penWidth: Double
     @Published private(set) var textFontSize: Double = 18
     @Published private(set) var areAnnotationsVisible = true
@@ -78,8 +79,9 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     init(bookID: String, participant: Participant, service: any AnnotationService,
          mediaService: (any AnnotationMediaService)? = nil,
          discussions: ReadingDiscussionsViewModel? = nil,
-         penSettings: ReadingPenSettings = ReadingPenSettings()) {
+         penSettings: ReadingPenSettings = ReadingPenSettings(), roomMode: RoomMode? = .basic) {
         self.bookID = bookID
+        self.roomMode = roomMode
         roomID = participant.roomId
         userID = participant.userId
         initialColor = participant.color
@@ -163,6 +165,28 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         }
     }
 
+    func canUseTool(_ value: Tool) -> Bool {
+        switch value {
+        case .read: true
+        case .discussion: roomMode != nil
+        case .text, .draw, .erase: roomMode == .basic
+        case .image: roomMode == .basic || roomMode == .image
+        case .audio: roomMode == .basic || roomMode == .voice
+        }
+    }
+
+    func setRoomMode(_ mode: RoomMode) {
+        guard roomMode != mode else { return }
+        // 이전 모드의 입력을 먼저 마무리한 뒤, 허용되지 않는 도구와 첨부 초안을 닫는다.
+        finishEditing()
+        roomMode = mode
+        if !canUseTool(tool) {
+            setTool(.read)
+            attachmentPlacement = nil
+            stopAudio()
+        }
+    }
+
     func setPenWidth(_ width: Double) {
         guard let width = ReadingPenSettings.validatedWidth(width), width != penWidth else { return }
         penSettings.saveWidth(width)
@@ -171,7 +195,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     /// 선택한 내 텍스트만 수정하고, 이후 새 메모에도 같은 글자 크기를 사용한다.
     func setTextFontSize(_ size: Double) {
-        guard areAnnotationsVisible, tool == .text, size.isFinite else { return }
+        guard canUseTool(.text), areAnnotationsVisible, tool == .text, size.isFinite else { return }
         let range = Annotation.textFontSizeRange
         let size = min(max(size.rounded(), range.lowerBound), range.upperBound)
         textFontSize = size
@@ -182,7 +206,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func setTool(_ value: Tool) {
-        guard areAnnotationsVisible || value == .read else { return }
+        guard canUseTool(value), areAnnotationsVisible || value == .read else { return }
         finishEditing()
         hidePlacementHint()
         if value != .discussion { discardDiscussionPlacement() }
@@ -191,7 +215,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         tool = value
         switch value {
         case .discussion: placementHintMessage = "원하는 곳을 터치하여 대화의 장을 만드세요."
-        case .image: placementHintMessage = "원하는 곳을 터치하여 사진을 첨부하세요."
+        case .image: placementHintMessage = "원하는 곳을 터치하여 이미지를 첨부하세요."
         case .audio: placementHintMessage = "원하는 곳을 터치하여 음성 녹음을 하세요."
         default: break
         }
@@ -294,7 +318,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     /// 파일 업로드 후, 파일 경로·페이지·위치를 담은 메모 저장을 요청한다.
     /// true는 업로드 후 메모 저장을 예약했다는 뜻이며, 메모 서버 저장 실패는 별도로 표시된다.
     func saveAttachment(_ file: AnnotationMediaFile, at placement: AnnotationPlacement) async -> Bool {
-        guard let mediaService, file.kind == placement.kind,
+        guard canUseTool(file.kind == .image ? .image : .audio), let mediaService, file.kind == placement.kind,
               placement.scope.roomId == roomID, placement.scope.bookId == bookID,
               placement.scope.pageKeys.contains(placement.pageKey),
               annotation(placement.id) == nil, !uploads.contains(placement.id) else { return false }
@@ -368,7 +392,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func create(pageKey: String, x: Double, y: Double) {
         finishEditing()
-        guard areAnnotationsVisible, tool == .text, let scope, scope.pageKeys.contains(pageKey) else { return }
+        guard canUseTool(.text), areAnnotationsVisible, tool == .text, let scope, scope.pageKeys.contains(pageKey) else { return }
         let value = Annotation(
             id: UUID().uuidString, roomId: roomID, bookId: bookID, authorId: userID,
             editionID: scope.editionID, pageKey: pageKey, color: color, text: "",
@@ -384,6 +408,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func select(_ id: String) {
         guard areAnnotationsVisible, let value = annotation(id), !value.isDrawing,
               value.authorId == userID, !deleted.contains(id) else { return }
+        let requiredTool: Tool = value.isText ? .text : (value.attachment?.kind == .image ? .image : .audio)
+        guard canUseTool(requiredTool) else { inspect(id); return }
         if selectedID != id { finishEditing() }
         drafts[id] = annotation(id)
         selectedID = id
@@ -417,6 +443,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     /// 펜 한 획의 데이터와 고유 ID를 받는다. 캔버스 전체가 아닌 획 단위로 저장한다.
     @discardableResult
     func saveStroke(id: String, pageKey: String, data: Data) -> Bool {
+        guard canUseTool(.draw) else { return false }
         guard !data.isEmpty, data.count <= 512 * 1024 else {
             errorMessage = "필기를 저장하지 못했어요."
             return false
