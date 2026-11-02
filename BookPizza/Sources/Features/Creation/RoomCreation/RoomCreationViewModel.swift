@@ -42,6 +42,7 @@ final class RoomCreationViewModel {
     private(set) var searchState: SearchState = .idle
 
     private(set) var roomName = ""
+    private(set) var selectedRoomMode: RoomMode
     let bookSelectionPolicy: BookSelectionPolicy
     var selectionMode: BookSelectionMode = .wishlist
     private(set) var searchText = ""
@@ -68,6 +69,7 @@ final class RoomCreationViewModel {
         bookService: any BookService,
         userService: any UserService,
         roomName: String = "",
+        selectedRoomMode: RoomMode = .basic,
         selectedBook: Book? = nil,
         bookSelectionPolicy: BookSelectionPolicy = .editable,
         selectionMode: BookSelectionMode = .wishlist
@@ -76,6 +78,7 @@ final class RoomCreationViewModel {
         self.bookService = bookService
         self.userService = userService
         self.roomName = String(roomName.prefix(Self.maximumRoomNameLength))
+        self.selectedRoomMode = selectedRoomMode
         self.selectedBook = selectedBook
         self.bookSelectionPolicy = bookSelectionPolicy
         self.selectionMode = bookSelectionPolicy == .locked ? .wishlist : selectionMode
@@ -86,6 +89,7 @@ final class RoomCreationViewModel {
         userID: AppUser.ID,
         services: AppServices,
         roomName: String = "",
+        selectedRoomMode: RoomMode = .basic,
         selectedBook: Book? = nil,
         bookSelectionPolicy: BookSelectionPolicy = .editable,
         selectionMode: BookSelectionMode = .wishlist
@@ -95,6 +99,7 @@ final class RoomCreationViewModel {
             bookService: services.book,
             userService: services.user,
             roomName: roomName,
+            selectedRoomMode: selectedRoomMode,
             selectedBook: selectedBook,
             bookSelectionPolicy: bookSelectionPolicy,
             selectionMode: selectionMode
@@ -104,6 +109,11 @@ final class RoomCreationViewModel {
     /// 최대 글자 수를 적용한 방 이름 갱신
     func updateRoomName(_ name: String) {
         roomName = String(name.prefix(Self.maximumRoomNameLength))
+    }
+
+    /// 방 생성 시 사용할 교환독서 기능 모드 선택
+    func selectRoomMode(_ mode: RoomMode) {
+        selectedRoomMode = mode
     }
 
     /// 로그인 사용자의 위시리스트와 앱 전체 책 목록을 함께 조회

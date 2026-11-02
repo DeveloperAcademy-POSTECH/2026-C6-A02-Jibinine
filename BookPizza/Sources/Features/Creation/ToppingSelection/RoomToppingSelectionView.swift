@@ -178,7 +178,11 @@ private extension RoomToppingSelectionView {
     NavigationStack {
         RoomToppingSelectionView(
             viewModel: RoomToppingSelectionViewModel(
-                mode: .create(roomName: "지빈이네", bookID: Book.mock.id),
+            mode: .create(
+                roomName: "지빈이네",
+                bookID: Book.mock.id,
+                roomMode: .basic
+            ),
                 userID: AppUser.mock.id,
                 services: .mock
             ),

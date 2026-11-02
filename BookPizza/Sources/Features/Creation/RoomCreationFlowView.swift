@@ -58,16 +58,17 @@ struct RoomCreationFlowView: View {
 
 private extension RoomCreationFlowView {
     enum Route: Hashable {
-        case toppingSelection(roomName: String, bookID: Book.ID)
+        case toppingSelection(roomName: String, bookID: Book.ID, roomMode: RoomMode)
         case invitationCode(Room)
     }
 
     /// 방 입력 결과 기반 토핑 선택 이동
-    func proceedToToppingSelection(roomName: String, book: Book) {
+    func proceedToToppingSelection(roomName: String, book: Book, roomMode: RoomMode) {
         path.append(
             .toppingSelection(
                 roomName: roomName,
-                bookID: book.id
+                bookID: book.id,
+                roomMode: roomMode
             )
         )
     }
@@ -76,10 +77,14 @@ private extension RoomCreationFlowView {
     @ViewBuilder
     func destination(for route: Route) -> some View {
         switch route {
-        case .toppingSelection(let roomName, let bookID):
+        case .toppingSelection(let roomName, let bookID, let roomMode):
             RoomToppingSelectionView(
                 viewModel: RoomToppingSelectionViewModel(
-                    mode: .create(roomName: roomName, bookID: bookID),
+                    mode: .create(
+                        roomName: roomName,
+                        bookID: bookID,
+                        roomMode: roomMode
+                    ),
                     userID: userID,
                     services: services
                 ),

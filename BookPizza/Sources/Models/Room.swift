@@ -7,6 +7,29 @@
 
 import Foundation
 
+/// 방 생성 시 선택하는 교환독서 기능 모드
+nonisolated enum RoomMode: String, Codable, CaseIterable, Hashable, Sendable {
+    case basic
+    case voice
+    case image
+
+    var title: String {
+        switch self {
+        case .basic: "기본"
+        case .voice: "음성모드"
+        case .image: "이미지모드"
+        }
+    }
+
+    var guideDescription: String {
+        switch self {
+        case .basic: "텍스트, 필기를 포함한 모든 기능을 사용할 수 있어요."
+        case .voice: "오직 음성메모만 사용할 수 있어요."
+        case .image: "오직 이미지, 사진만 첨부할 수 있어요."
+        }
+    }
+}
+
 /// 교환독서 방
 nonisolated struct Room: Identifiable, Codable, Hashable {
     /// 최대 인원 (고정)
@@ -23,6 +46,8 @@ nonisolated struct Room: Identifiable, Codable, Hashable {
     var status: RoomStatus
     /// 방 생성일 = 교환독서 시작일
     let startDate: Date
+    /// 방 생성 시 선택한 교환독서 기능 모드
+    let mode: RoomMode
     /// 전원 완독한 날짜 (완독 전에는 nil)
     var endDate: Date?
     /// 목록 노출 여부. 기존 문서에는 필드가 없으므로 nil도 노출로 처리한다.
@@ -36,6 +61,7 @@ nonisolated struct Room: Identifiable, Codable, Hashable {
         code: String,
         status: RoomStatus,
         startDate: Date,
+        mode: RoomMode = .basic,
         endDate: Date?,
         isVisible: Bool? = nil
     ) {
@@ -46,8 +72,51 @@ nonisolated struct Room: Identifiable, Codable, Hashable {
         self.code = code
         self.status = status
         self.startDate = startDate
+        self.mode = mode
         self.endDate = endDate
         self.isVisible = isVisible
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case bookId
+        case hostId
+        case code
+        case status
+        case startDate
+        case mode
+        case endDate
+        case isVisible
+    }
+
+    /// mode 필드가 없던 기존 Firestore 방은 기본 모드로 호환한다.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        bookId = try container.decode(String.self, forKey: .bookId)
+        hostId = try container.decode(String.self, forKey: .hostId)
+        code = try container.decode(String.self, forKey: .code)
+        status = try container.decode(RoomStatus.self, forKey: .status)
+        startDate = try container.decode(Date.self, forKey: .startDate)
+        mode = try container.decodeIfPresent(RoomMode.self, forKey: .mode) ?? .basic
+        endDate = try container.decodeIfPresent(Date.self, forKey: .endDate)
+        isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(bookId, forKey: .bookId)
+        try container.encode(hostId, forKey: .hostId)
+        try container.encode(code, forKey: .code)
+        try container.encode(status, forKey: .status)
+        try container.encode(startDate, forKey: .startDate)
+        try container.encode(mode, forKey: .mode)
+        try container.encodeIfPresent(endDate, forKey: .endDate)
+        try container.encodeIfPresent(isVisible, forKey: .isVisible)
     }
 
     // 참여자는 저장하지 않음 → Participant에서 roomId로 조회
