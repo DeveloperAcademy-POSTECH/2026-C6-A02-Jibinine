@@ -498,6 +498,17 @@ struct ReadingView: View {
             .background {
                 ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
             }
+            .overlay(alignment: .topTrailing) {
+                if epubLoader.document != nil {
+                    ReadingHistoryControls(
+                        canUndo: annotations.canUndo && !isSavingProgress,
+                        canRedo: annotations.canRedo && !isSavingProgress,
+                        onUndo: { performHistoryAction(undoing: true) },
+                        onRedo: { performHistoryAction(undoing: false) }
+                    )
+                    .padding(.top, 6).padding(.trailing, 16)
+                }
+            }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
                 if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
@@ -762,6 +773,15 @@ struct ReadingView: View {
         return target
     }
 
+    private func performHistoryAction(undoing: Bool) {
+        isPenWidthPresented = false
+        isTextSizePresented = false
+        selectedActiveReaderID = nil
+        isPageInputFocused = false
+        if undoing { annotations.undo() }
+        else { annotations.redo() }
+    }
+
     private func movePage(by direction: Int, displaysTwoPages: Bool) {
         guard let page = adjacentPage(
             by: direction,
@@ -807,7 +827,9 @@ struct ReadingView: View {
     /// 가장 멀리 읽은 쪽수가 아닌 현재 위치를 저장한다. 완독자의 진도율은 finishedAt으로 100%를 유지한다.
     private func updateCurrentPage(_ page: Int) {
         guard pageCount > 0, !isSavingProgress else { return }
-        participant.currentPage = min(max(page, 1), pageCount)
+        let target = min(max(page, 1), pageCount)
+        if target != participant.currentPage { annotations.resetHistoryForPageChange() }
+        participant.currentPage = target
     }
 
     /// 실제 EPUB 전체 쪽수와 마지막 쪽수가 모두 저장된 뒤 화면을 닫는다.
