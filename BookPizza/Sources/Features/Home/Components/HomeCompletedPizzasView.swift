@@ -29,7 +29,8 @@ struct HomeCompletedPizzasView: View {
         } else {
             // 330pt 카드에서는 3열이고, 카드가 넓어지면 피자 크기를 유지하며 열 수만 늘린다.
             // 개수 제한이나 내부 스크롤을 두지 않아 홈을 스크롤하면 모든 완독 방을 볼 수 있다.
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 20)], spacing: 24) {
+            // 긴 이름으로 행 높이가 늘어나도 같은 행의 피자는 위쪽에 맞춘다.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 20, alignment: .top)], spacing: 24) {
                 ForEach(rooms) { room in
                     Button {
                         onOpenRoom(room.id)
@@ -50,8 +51,9 @@ struct HomeCompletedPizzasView: View {
                                     .font(Font.Pretendard.caption3)
                                     .foregroundStyle(Color.textSecondary)
                             }
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                            .lineLimit(nil)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity)
                         }
                         .frame(maxWidth: .infinity)
