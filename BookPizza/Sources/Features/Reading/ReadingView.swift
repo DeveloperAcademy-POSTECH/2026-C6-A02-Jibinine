@@ -252,6 +252,7 @@ struct ReadingView: View {
     private var readerToolbar: some View {
         ReadingToolbar(
             title: book.title,
+            currentPageLabel: pageLabel(displaysTwoPages: windowSize.map { $0.width > $0.height } ?? false),
             totalPageCount: pageCount,
             isReady: epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
