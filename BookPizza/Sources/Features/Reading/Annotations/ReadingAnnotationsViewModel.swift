@@ -197,7 +197,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         }
         if placementHintMessage != nil {
             placementHintTask = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 guard !Task.isCancelled else { return }
                 self?.placementHintMessage = nil
                 self?.placementHintTask = nil
