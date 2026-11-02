@@ -5,6 +5,7 @@ import UIKit
 struct ReadingToolbar: View {
     let title: String
     var roomMode: RoomMode? = .basic
+    let currentPageLabel: String
     let totalPageCount: Int
     let isReady: Bool
     let areAnnotationsVisible: Bool
@@ -42,11 +43,20 @@ struct ReadingToolbar: View {
             ? String(title.prefix(Metrics.titleCharacterLimit)) + "…" : title
     }
 
-    // 20자로 자른 제목의 실제 글자 폭을 확보한다. 공간이 모자라면 도구를 더보기 메뉴로 접는다.
+    private var pageProgressText: String {
+        "\(currentPageLabel) / \(totalPageCount)쪽"
+    }
+
+    // 제목과 페이지 표시 중 더 긴 쪽의 폭을 확보한다. 공간이 모자라면 도구를 더보기 메뉴로 접는다.
     private var preferredTitleWidth: CGFloat {
         let font = UIFont(name: "Pretendard-SemiBold", size: 16)
             ?? UIFont.systemFont(ofSize: 16, weight: .semibold)
-        return max(80, ceil((displayedTitle as NSString).size(withAttributes: [.font: font]).width))
+        let titleWidth = (displayedTitle as NSString).size(withAttributes: [.font: font]).width
+        let captionFont = UIFont(name: "Pretendard-Regular", size: 14)
+            ?? UIFont.systemFont(ofSize: 14)
+        let pageWidth = totalPageCount > 0
+            ? (pageProgressText as NSString).size(withAttributes: [.font: captionFont]).width : 0
+        return max(80, ceil(max(titleWidth, pageWidth)))
     }
 
     var body: some View {
@@ -102,7 +112,7 @@ struct ReadingToolbar: View {
                         .foregroundStyle(Color.textPrimary)
                         .accessibilityLabel(title)
                     if totalPageCount > 0 {
-                        Text("\(totalPageCount)쪽")
+                        Text(pageProgressText)
                             .font(Font.Pretendard.caption)
                             .foregroundStyle(Color.textSecondary)
                             .fixedSize(horizontal: true, vertical: false)
