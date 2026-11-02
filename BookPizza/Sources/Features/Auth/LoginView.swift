@@ -118,8 +118,9 @@ struct LoginView: View {
 
     private var linkButtons: some View {
         HStack(spacing: 40) {
+            // 가입 안내·동의 → 이메일·비밀번호 입력 → 이메일 인증 → 닉네임
             NavigationLink("회원가입") {
-                SignUpView(viewModel: SignUpViewModel(authService: session.services.auth))
+                EmailSignUpConsentStep(authService: session.services.auth)
             }
             NavigationLink("비밀번호 찾기") {
                 PasswordResetView(viewModel: PasswordResetViewModel(authService: session.services.auth))
@@ -140,6 +141,26 @@ struct LoginView: View {
     private func signInWithApple() async {
         if await viewModel.signInWithApple() {
             await session.refresh() // 첫 로그인 → 프로필 설정, 기존 사용자 → 메인 탭
+        }
+    }
+}
+
+// MARK: - 이메일 가입 첫 단계
+
+/// 이메일 회원가입의 첫 단계: 가입 안내·동의 화면 → "동의하고 계속" → 이메일·비밀번호 입력
+/// - 동의 화면은 Apple 로그인에서도 쓰기 때문에, 다음 단계로 넘어가는 처리는 여기서 따로 붙인다
+private struct EmailSignUpConsentStep: View {
+    let authService: any AuthService
+    /// 동의 후 이메일·비밀번호 입력 화면으로 이동
+    @State private var showsSignUpForm = false
+
+    var body: some View {
+        SignUpConsentView {
+            SignUpConsentStore.recordAgreement()
+            showsSignUpForm = true
+        }
+        .navigationDestination(isPresented: $showsSignUpForm) {
+            SignUpView(viewModel: SignUpViewModel(authService: authService))
         }
     }
 }
