@@ -23,6 +23,9 @@ struct ReadingToolbar: View {
     let onRead: () -> Void
     let onDiscussion: () -> Void
     let onToggleAnnotations: () -> Void
+    var activeReaders: [ReadingActiveReader] = []
+    var selectedActiveReaderID: String? = nil
+    var onSelectActiveReader: (String) -> Void = { _ in }
 
     private enum Metrics {
         static let button: CGFloat = 50
@@ -53,17 +56,34 @@ struct ReadingToolbar: View {
                 HStack(spacing: 24) {
                     bookInfo(titleWidth: preferredTitleWidth)
                     Spacer(minLength: 0)
-                    tools
+                    HStack(spacing: 20) {
+                        if !activeReaders.isEmpty { activeReadersView }
+                        tools
+                    }
                 }
                 HStack(spacing: 16) {
-                    bookInfo(titleWidth: max(0, min(preferredTitleWidth, geometry.size.width - 164)))
+                    bookInfo(titleWidth: max(0, min(preferredTitleWidth, geometry.size.width - 164
+                        - min(ReadingActiveReadersView.width(for: activeReaders.count), max(42, geometry.size.width - 196))
+                        - (activeReaders.isEmpty ? 0 : 16))))
                     Spacer(minLength: 0)
+                    if !activeReaders.isEmpty {
+                        // 아주 좁은 창에서도 도구 메뉴를 밀어내지 않고 모든 참여자를 확인할 수 있다.
+                        ScrollView(.horizontal) { activeReadersView }
+                            .scrollIndicators(.hidden)
+                            .frame(width: min(ReadingActiveReadersView.width(for: activeReaders.count),
+                                              max(42, geometry.size.width - 196)), height: 42)
+                    }
                     toolsMenu
                 }
             }
             .padding(.horizontal, 16)
         }
         .frame(height: Metrics.button)
+    }
+
+    private var activeReadersView: some View {
+        ReadingActiveReadersView(readers: activeReaders, selectedID: selectedActiveReaderID,
+                                 onSelect: onSelectActiveReader)
     }
 
     private func bookInfo(titleWidth: CGFloat) -> some View {
