@@ -17,8 +17,11 @@ final class ProfileSetupViewModel {
 
     /// 최대 글자 수 제한은 입력창(AuthTextField maxLength)에서 처리, 여기서는 버튼 조건으로 한 번 더 확인
     var nickname = ""
-    /// 필수 동의: 만 14세 이상 + 이용약관 · 개인정보 처리방침
-    var isTermsAgreed = false
+
+    /// 가입 안내·동의를 이 기기에서 마쳤는지
+    /// - 보통은 가입 첫 단계(이메일) 또는 Apple 로그인 전에 이미 동의한 상태
+    /// - 앱을 다시 설치했거나 다른 기기에서 인증을 마친 경우 false → 닉네임 전에 동의 화면을 다시 보여준다
+    private(set) var hasAgreedToTerms = SignUpConsentStore.hasAgreedToCurrentVersion
 
     // MARK: - 상태
 
@@ -28,7 +31,7 @@ final class ProfileSetupViewModel {
     /// "회원가입 완료" 버튼 활성화 조건
     var canComplete: Bool {
         !trimmedNickname.isEmpty && trimmedNickname.count <= Self.nicknameMaxLength
-            && isTermsAgreed && !isLoading
+            && hasAgreedToTerms && !isLoading
     }
 
     private var trimmedNickname: String {
@@ -45,6 +48,12 @@ final class ProfileSetupViewModel {
     }
 
     // MARK: - 액션
+
+    /// 닉네임 전에 다시 띄운 동의 화면에서 "동의하고 계속"을 눌렀을 때
+    func agreeToTerms() {
+        SignUpConsentStore.recordAgreement()
+        hasAgreedToTerms = true
+    }
 
     /// AppUser를 Firestore에 저장. 성공하면 true (화면에서 session.refresh() 호출 → 메인 탭으로)
     func complete() async -> Bool {

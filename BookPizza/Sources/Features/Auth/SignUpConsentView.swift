@@ -1,0 +1,208 @@
+//
+//  SignUpConsentView.swift
+//  BookPizza
+//
+//  Created by kosoobin on 11/2/26.
+//
+
+import SwiftUI
+
+/// 가입 안내·동의 화면 (회원가입 첫 단계, Apple 로그인 전)
+/// - 필수 동의: 만 14세 이상, 서비스 이용약관, 회원가입을 위한 개인정보 수집·이용
+/// - ">" 를 누르면 해당 문서를 시트로 보여준다
+/// - 피그마: 로그인 및 회원가입 > 약관동의 (회원가입 / iPad Portrait / Default)
+struct SignUpConsentView: View {
+    @State private var viewModel: SignUpConsentViewModel
+    /// 시트로 열어 둔 문서 (nil이면 닫힘)
+    @State private var presentedDocument: ConsentDocument?
+    /// "동의하고 계속" 버튼 자리에 로딩 표시 (Apple 인증이 진행 중일 때)
+    private let isLoading: Bool
+    /// "동의하고 계속"을 눌렀을 때 (다음 단계로 이동은 부르는 쪽에서 정한다)
+    private let onContinue: () -> Void
+
+    init(
+        viewModel: SignUpConsentViewModel = SignUpConsentViewModel(),
+        isLoading: Bool = false,
+        onContinue: @escaping () -> Void
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.isLoading = isLoading
+        self.onContinue = onContinue
+    }
+
+    var body: some View {
+        @Bindable var viewModel = viewModel
+
+        AuthFormScaffold(
+            title: "\(PolicyInfo.appName) 시작하기",
+            buttonTitle: "동의하고 계속",
+            isButtonEnabled: viewModel.canContinue,
+            isLoading: isLoading,
+            action: onContinue
+        ) {
+            VStack(alignment: .leading, spacing: ConsentLayout.allToItemsSpacing) {
+                ConsentCheckRow(
+                    title: "전체 동의하기",
+                    isChecked: $viewModel.isAllAgreed,
+                    isEmphasized: true
+                )
+
+                VStack(alignment: .leading, spacing: ConsentLayout.itemSpacing) {
+                    ConsentCheckRow(
+                        title: "(필수) 만 14세 이상입니다.",
+                        isChecked: $viewModel.isAgeConfirmed
+                    )
+                    ConsentCheckRow(
+                        title: "(필수) 서비스 이용약관에 동의합니다.",
+                        isChecked: $viewModel.isTermsAgreed,
+                        onOpenDocument: { presentedDocument = .terms }
+                    )
+                    ConsentCheckRow(
+                        title: "(필수) 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다.",
+                        isChecked: $viewModel.isPersonalInfoAgreed,
+                        onOpenDocument: { presentedDocument = .personalInfo }
+                    )
+                }
+            }
+
+            privacyPolicyRow
+        }
+        .sheet(item: $presentedDocument) { document in
+            PolicyDocumentSheet(title: document.title, document: document.content)
+        }
+    }
+
+    // MARK: - 개인정보 처리방침 안내
+
+    private var privacyPolicyRow: some View {
+        Button {
+            presentedDocument = .privacy
+        } label: {
+            HStack(spacing: ConsentLayout.chevronSpacing) {
+                Text("개인정보를 처리하는 자세한 내용은 \(Text("개인정보처리방침").font(Font.Pretendard.headline))에서 확인할 수 있어요.")
+                    .font(Font.Pretendard.body)
+                    .lineSpacing(ConsentLayout.bodyLineSpacing)
+                    .foregroundStyle(Color.textTertiary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                ConsentChevron()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("개인정보 처리방침을 엽니다")
+    }
+}
+
+// MARK: - 체크 항목 한 줄
+
+/// 체크박스 + 문구 (+ 문서 보기 ">")
+/// - 체크박스와 문구 어디를 눌러도 체크, ">"는 문서 시트를 연다
+private struct ConsentCheckRow: View {
+    let title: String
+    @Binding var isChecked: Bool
+    /// "전체 동의하기"처럼 굵고 진한 글씨
+    var isEmphasized = false
+    /// 있으면 오른쪽에 ">" 버튼을 보여준다
+    var onOpenDocument: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: ConsentLayout.chevronSpacing) {
+            Button {
+                isChecked.toggle()
+            } label: {
+                HStack(alignment: .top, spacing: ConsentLayout.checkboxSpacing) {
+                    Image(isChecked ? "check-square" : "square")
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: ConsentLayout.iconSize, height: ConsentLayout.iconSize)
+                        .foregroundStyle(Color.iconAccent)
+                    Text(title)
+                        .font(isEmphasized ? Font.Pretendard.headline : Font.Pretendard.body)
+                        .lineSpacing(isEmphasized ? 0 : ConsentLayout.bodyLineSpacing)
+                        .foregroundStyle(isEmphasized ? Color.textPrimary : Color.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, ConsentLayout.textTopInset)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle()) // 글자 사이 빈 곳을 눌러도 체크되게
+            }
+            .buttonStyle(.plain)
+            // VoiceOver: "선택됨"을 함께 읽어 체크 상태를 알려준다
+            .accessibilityAddTraits(isChecked ? .isSelected : [])
+
+            if let onOpenDocument {
+                Button(action: onOpenDocument) {
+                    ConsentChevron()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("전문 보기")
+            }
+        }
+    }
+}
+
+/// 문서 보기 ">" (24pt)
+private struct ConsentChevron: View {
+    var body: some View {
+        Image("chevron-right")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: ConsentLayout.iconSize, height: ConsentLayout.iconSize)
+            .foregroundStyle(Color.iconSecondary)
+    }
+}
+
+// MARK: - 문서 종류
+
+private enum ConsentDocument: String, Identifiable {
+    case terms
+    case personalInfo
+    case privacy
+
+    var id: String { rawValue }
+
+    /// 시트 위쪽 바 제목
+    var title: String {
+        switch self {
+        case .terms: "서비스 이용약관"
+        case .personalInfo: "회원가입을 위한 개인정보 수집·이용 동의"
+        case .privacy: "개인정보 처리방침"
+        }
+    }
+
+    var content: PolicyDocument {
+        switch self {
+        case .terms: .termsOfService
+        case .personalInfo: .signUpPersonalInfoConsent
+        case .privacy: .privacyPolicy
+        }
+    }
+}
+
+// MARK: - 치수 (피그마 기준)
+
+private enum ConsentLayout {
+    /// 전체 동의하기 → 필수 항목들
+    static let allToItemsSpacing: CGFloat = 20
+    /// 필수 항목 사이
+    static let itemSpacing: CGFloat = 12
+    /// 체크박스 ↔ 문구
+    static let checkboxSpacing: CGFloat = 8
+    /// 문구 ↔ ">"
+    static let chevronSpacing: CGFloat = 8
+    static let iconSize: CGFloat = 24
+    /// Body 줄 높이 20pt (폰트 16pt + 4)
+    static let bodyLineSpacing: CGFloat = 4
+    /// 24pt 아이콘과 첫 줄 글자의 세로 가운데를 맞추는 여백 ((24 - 20) / 2)
+    static let textTopInset: CGFloat = 2
+}
+
+#Preview {
+    NavigationStack {
+        SignUpConsentView(onContinue: {})
+    }
+}
