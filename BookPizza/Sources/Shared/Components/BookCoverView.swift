@@ -8,6 +8,13 @@ import UIKit
 
 /// Preview Asset, 원격 이미지, 메타데이터 기반 기본 표지를 같은 규칙으로 표시합니다.
 struct BookCoverView: View {
+    /// 책장 기준 가로:세로 비율. 모든 화면의 표지는 이 값으로 높이를 계산한다.
+    static let aspectRatio: CGFloat = 120 / 218
+
+    static func height(forWidth width: CGFloat) -> CGFloat {
+        width / aspectRatio
+    }
+
     private let bookID: Book.ID
     private let title: String
     private let author: String
@@ -55,6 +62,7 @@ struct BookCoverView: View {
                 coverImage(Image(coverAssetName))
             }
         }
+        .aspectRatio(Self.aspectRatio, contentMode: .fit)
         .clipShape(.rect(cornerRadius: cornerRadius))
         .contentShape(.rect(cornerRadius: cornerRadius))
         .accessibilityElement(children: .ignore)
@@ -327,7 +335,7 @@ private extension BookCoverView {
     HStack(alignment: .top, spacing: 24) {
         ForEach(Book.mocks.prefix(4)) { book in
             BookCoverView(book: book)
-                .frame(width: 120, height: 218)
+                .frame(width: 120, height: BookCoverView.height(forWidth: 120))
         }
     }
 }

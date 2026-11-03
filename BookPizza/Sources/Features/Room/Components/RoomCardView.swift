@@ -175,7 +175,7 @@ struct RoomCardView: View {
             author: data.bookAuthor,
             coverImageURL: data.coverImageURL
         )
-        .frame(width: 127, height: 186)
+        .frame(width: 127, height: BookCoverView.height(forWidth: 127))
         .clipped()
         .accessibilityHidden(true)
     }
