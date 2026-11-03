@@ -119,8 +119,8 @@ struct HomeNotificationsView: View {
                 notificationContentHeight = height
             }
         }
-        // 내용이 짧으면 높이를 줄이고, 레이아웃별 제한을 넘을 때만 안쪽에서 스크롤한다.
-        .frame(height: min(contentHeight, notificationContentHeight > 0 ? notificationContentHeight : contentHeight))
+        // 알림 개수와 관계없이 레이아웃별 높이를 유지하고, 내용이 넘칠 때만 안쪽에서 스크롤한다.
+        .frame(height: contentHeight)
         .scrollDisabled(notificationContentHeight <= contentHeight)
     }
 }
