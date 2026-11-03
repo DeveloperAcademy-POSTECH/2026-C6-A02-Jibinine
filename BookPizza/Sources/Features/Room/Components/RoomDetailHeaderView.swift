@@ -223,7 +223,7 @@ struct RoomDetailHeaderView: View {
             coverImageURL: data.coverImageURL,
             coverAssetName: coverAssetName
         )
-        .frame(width: 127, height: 186.44)
+        .frame(width: 127, height: BookCoverView.height(forWidth: 127))
         .clipped()
     }
 

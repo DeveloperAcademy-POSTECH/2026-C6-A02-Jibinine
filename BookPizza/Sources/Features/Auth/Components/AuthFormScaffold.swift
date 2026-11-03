@@ -22,12 +22,12 @@ struct AuthFormScaffold<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 20) {
                     if let headerImage {
                         Image(headerImage)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 88, height: 80, alignment: .leading)
+                            .frame(width: 50, height: 50, alignment: .leading)
                     }
                     Text(title)
                         .font(Font.Pretendard.display)

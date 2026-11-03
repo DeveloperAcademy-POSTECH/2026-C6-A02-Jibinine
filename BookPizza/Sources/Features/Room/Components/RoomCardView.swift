@@ -17,6 +17,7 @@ struct RoomCardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var contentWidth: CGFloat { max(0, availableWidth - 40) }
+    private let bookCoverWidth: CGFloat = 100
     private var showsHorizontalContent: Bool {
         !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
     }
@@ -175,7 +176,7 @@ struct RoomCardView: View {
             author: data.bookAuthor,
             coverImageURL: data.coverImageURL
         )
-        .frame(width: 127, height: 186)
+        .frame(width: bookCoverWidth, height: BookCoverView.height(forWidth: bookCoverWidth))
         .clipped()
         .accessibilityHidden(true)
     }
@@ -215,8 +216,8 @@ struct RoomCardView: View {
     }
 
     private var actionButtons: some View {
-        // 가로 배치에서는 표지 127pt와 간격 20pt를 제외한 너비가 버튼에 배정된다.
-        let buttonsWidth = contentWidth - (showsHorizontalContent ? 147 : 0)
+        // 가로 배치에서는 표지와 간격 20pt를 제외한 너비가 버튼에 배정된다.
+        let buttonsWidth = contentWidth - (showsHorizontalContent ? bookCoverWidth + 20 : 0)
         let layout = buttonsWidth >= 312 && !dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(HStackLayout(spacing: 12))
             : AnyLayout(VStackLayout(spacing: 12))

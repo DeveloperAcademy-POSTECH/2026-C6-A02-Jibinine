@@ -46,10 +46,13 @@ private extension GuestHomeView {
     var introductionCard: some View {
         VStack(spacing: Layout.cardContentSpacing) {
             VStack(spacing: Layout.introductionSpacing) {
-                Image("making-pizza")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Layout.introductionImageWidth)
+                ReviewCompletionPizzaView(
+                    toppings: RoomCardCharacter.allCases,
+                    backgroundColor: .surfaceEmphasized
+                )
+                .frame(width: Layout.introductionImageWidth,
+                       height: Layout.introductionImageWidth * 370 / 280)
+                .padding(.top, 20)
 
                 VStack(spacing: Layout.messageSpacing) {
                     Text("함께 읽으면 피자 한 판 완성!")

@@ -21,10 +21,17 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Image("dough")
+                
+                Image("reto-illust-logo")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 64, height: 80)
+                    .frame(width: 70, height: 70)
+                    .padding(.bottom, 12)
+                
+                Image("reto-typo-logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 120)
                     .padding(.bottom, 40)
 
                 inputSection

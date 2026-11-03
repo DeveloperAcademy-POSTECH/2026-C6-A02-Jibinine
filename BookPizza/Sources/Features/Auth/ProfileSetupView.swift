@@ -59,7 +59,7 @@ struct ProfileSetupView: View {
 
         return AuthFormScaffold(
             title: "환영합니다!",
-            headerImage: "pizza-happy",
+            headerImage: "reto-illust-logo",
             buttonTitle: "회원가입 완료",
             isButtonEnabled: viewModel.canComplete,
             isLoading: viewModel.isLoading
@@ -86,10 +86,14 @@ struct ProfileSetupView: View {
     }
 }
 
-#Preview {
+#Preview("회원가입 · 닉네임 입력") {
     let services = AppServices.makeMock(isSignedIn: true)
     NavigationStack {
-        ProfileSetupView(viewModel: ProfileSetupViewModel(userId: "new-user", userService: services.user))
+        ProfileSetupView(viewModel: ProfileSetupViewModel(
+            userId: "new-user",
+            userService: services.user,
+            hasAgreedToTerms: true
+        ))
     }
     .environment(SessionStore(services: services))
 }
