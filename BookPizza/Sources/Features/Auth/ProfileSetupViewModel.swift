@@ -42,9 +42,12 @@ final class ProfileSetupViewModel {
     private let userService: any UserService
 
     /// - Parameter userId: 로그인한 계정의 uid (AppUser.id로 사용)
-    init(userId: String, userService: any UserService) {
+    init(userId: String, userService: any UserService, hasAgreedToTerms: Bool? = nil) {
         self.userId = userId
         self.userService = userService
+        if let hasAgreedToTerms {
+            self.hasAgreedToTerms = hasAgreedToTerms
+        }
     }
 
     // MARK: - 액션
