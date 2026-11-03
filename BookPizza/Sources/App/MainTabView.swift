@@ -96,6 +96,12 @@ struct MainTabView: View {
                 tabLabel(.myPage)
             }
         }
+        .onAppear {
+            PerformanceSignpost.loadingEvent("MainTabAppeared", detail: "selected=\(selectedTab.title)")
+        }
+        .onChange(of: selectedTab) { _, tab in
+            PerformanceSignpost.loadingEvent("TabSelected", detail: "selected=\(tab.title)")
+        }
         // 홈·교환독서 탭이 @Environment(NotificationInbox.self)로 같은 알림함을 쓴다
         .environment(notificationInbox)
         // 로그인 동안 알림함을 한 번만 구독한다 (탭을 옮겨도 끊기지 않음)

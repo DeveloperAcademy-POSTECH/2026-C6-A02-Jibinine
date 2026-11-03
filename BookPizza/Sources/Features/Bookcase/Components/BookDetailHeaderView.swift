@@ -223,7 +223,7 @@ private extension BookDetailHeaderView {
 private extension BookDetailHeaderView {
     enum Layout {
         static let coverWidth: CGFloat = 127
-        static let coverHeight: CGFloat = 231
+        static let coverHeight = BookCoverView.height(forWidth: coverWidth)
         static let coverCornerRadius: CGFloat = 8
         static let contentSpacing: CGFloat = 20
         static let minimumInformationSpacing: CGFloat = 16

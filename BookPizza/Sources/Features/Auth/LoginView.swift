@@ -11,6 +11,8 @@ import SwiftUI
 struct LoginView: View {
     @Environment(SessionStore.self) private var session
     @State private var viewModel: LoginViewModel
+    /// Apple 로그인 전 가입 안내·동의 화면 (이 기기에서 아직 동의하지 않았을 때만)
+    @State private var showsAppleConsent = false
 
     init(viewModel: LoginViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -19,10 +21,17 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Image("dough")
+                
+                Image("reto-illust-logo")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 64, height: 80)
+                    .frame(width: 70, height: 70)
+                    .padding(.bottom, 12)
+                
+                Image("reto-typo-logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 120)
                     .padding(.bottom, 40)
 
                 inputSection
@@ -48,10 +57,14 @@ struct LoginView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Color.surfaceCanvas)
+        .navigationDestination(isPresented: $showsAppleConsent) {
+            AppleSignUpConsentStep(viewModel: viewModel, signIn: signInWithApple)
+        }
         .alert(
             "로그인 실패",
             isPresented: Binding(
-                get: { viewModel.errorMessage != nil },
+                // 동의 화면이 떠 있으면 그 화면의 알럿이 대신 보여준다 (두 곳에서 동시에 띄우지 않게)
+                get: { viewModel.errorMessage != nil && !showsAppleConsent },
                 set: { if !$0 { viewModel.errorMessage = nil } }
             )
         ) {
@@ -98,7 +111,12 @@ struct LoginView: View {
 
     private var appleButton: some View {
         Button {
-            Task { await signInWithApple() }
+            // Apple 인증 중에 새 계정이 만들어질 수 있으므로, 동의 기록이 없으면 동의 화면부터 거친다
+            if SignUpConsentStore.hasAgreedToCurrentVersion {
+                Task { await signInWithApple() }
+            } else {
+                showsAppleConsent = true
+            }
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "apple.logo")
@@ -118,8 +136,9 @@ struct LoginView: View {
 
     private var linkButtons: some View {
         HStack(spacing: 40) {
+            // 가입 안내·동의 → 이메일·비밀번호 입력 → 이메일 인증 → 닉네임
             NavigationLink("회원가입") {
-                SignUpView(viewModel: SignUpViewModel(authService: session.services.auth))
+                EmailSignUpConsentStep(authService: session.services.auth)
             }
             NavigationLink("비밀번호 찾기") {
                 PasswordResetView(viewModel: PasswordResetViewModel(authService: session.services.auth))
@@ -132,14 +151,71 @@ struct LoginView: View {
     // MARK: - Private
 
     private func signIn() async {
-        if await viewModel.signIn() {
-            await session.refresh()
+        await PerformanceSignpost.$loadingContext.withValue("email-login request=\(UUID().uuidString)") {
+            await PerformanceSignpost.measureLoading("EmailLoginFlow") {
+                if await viewModel.signIn() {
+                    await session.refresh()
+                }
+            }
         }
     }
 
     private func signInWithApple() async {
-        if await viewModel.signInWithApple() {
-            await session.refresh() // 첫 로그인 → 프로필 설정, 기존 사용자 → 메인 탭
+        await PerformanceSignpost.$loadingContext.withValue("apple-login request=\(UUID().uuidString)") {
+            await PerformanceSignpost.measureLoading("AppleLoginFlow") {
+                if await viewModel.signInWithApple() {
+                    await session.refresh() // 첫 로그인 → 프로필 설정, 기존 사용자 → 메인 탭
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 이메일 가입 첫 단계
+
+/// 이메일 회원가입의 첫 단계: 가입 안내·동의 화면 → "동의하고 계속" → 이메일·비밀번호 입력
+/// - 동의 화면은 Apple 로그인에서도 쓰기 때문에, 다음 단계로 넘어가는 처리는 여기서 따로 붙인다
+private struct EmailSignUpConsentStep: View {
+    let authService: any AuthService
+    /// 동의 후 이메일·비밀번호 입력 화면으로 이동
+    @State private var showsSignUpForm = false
+
+    var body: some View {
+        SignUpConsentView {
+            SignUpConsentStore.recordAgreement()
+            showsSignUpForm = true
+        }
+        .navigationDestination(isPresented: $showsSignUpForm) {
+            SignUpView(viewModel: SignUpViewModel(authService: authService))
+        }
+    }
+}
+
+// MARK: - Apple 로그인 전 동의 단계
+
+/// Apple 로그인 전 가입 안내·동의 화면 → "동의하고 계속" → Apple 인증
+/// - 이 기기에서 처음 한 번만 보인다 (이후에는 SignUpConsentStore 기록으로 건너뜀)
+/// - Apple 창을 닫아도 이 화면에 그대로 남아서 다시 시도할 수 있다
+private struct AppleSignUpConsentStep: View {
+    let viewModel: LoginViewModel
+    /// Apple 인증 + 로그인 상태 갱신 (LoginView.signInWithApple)
+    let signIn: () async -> Void
+
+    var body: some View {
+        SignUpConsentView(isLoading: viewModel.isLoading) {
+            SignUpConsentStore.recordAgreement()
+            Task { await signIn() }
+        }
+        .alert(
+            "로그인 실패",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { if !$0 { viewModel.errorMessage = nil } }
+            )
+        ) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage ?? "")
         }
     }
 }

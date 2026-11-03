@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "reto-typo-logo.pdf",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

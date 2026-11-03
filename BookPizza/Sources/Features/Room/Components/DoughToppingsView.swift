@@ -52,7 +52,7 @@ struct DoughToppingsView: View {
     }
 }
 
-private struct PizzaToppingPiece: Identifiable {
+struct PizzaToppingPiece: Identifiable {
     let id: String
     let asset: String
     let sourceSize: CGSize
@@ -73,41 +73,53 @@ private struct PizzaToppingPiece: Identifiable {
                                                     y: 100 + origin.y + crop.midY)))
             }
         }
-        add(.tomato, size: CGSize(width: 160, height: 75), origin: CGPoint(x: 42, y: 12), rects: [
-            CGRect(x: 50.6, y: -0.4, width: 37.61, height: 24.67),
-            CGRect(x: 122.6, y: 17.61, width: 37.66, height: 24.71),
-            CGRect(x: -0.4, y: 31.6, width: 37.75, height: 24.74),
-            CGRect(x: 62.44, y: 51.07, width: 37.82, height: 24.23),
+        add(.tomato, size: CGSize(width: 161, height: 90), origin: CGPoint(x: 28, y: 2.5), rects: [
+            CGRect(x: 59.405, y: -0.4, width: 37.835, height: 21.607),
+            CGRect(x: -0.4, y: 22.909, width: 37.835, height: 21.607),
+            CGRect(x: 123.022, y: 22.967, width: 37.835, height: 21.607),
+            CGRect(x: 19.571, y: 63.642, width: 37.835, height: 21.602),
+            CGRect(x: 100.179, y: 68.468, width: 37.835, height: 21.607),
         ])
-        add(.basil, size: CGSize(width: 121, height: 54), origin: CGPoint(x: 40, y: 9), rects: [
-            CGRect(x: 91.11, y: -0.4, width: 30.04, height: 17.09),
-            CGRect(x: -0.4, y: 12.23, width: 30.3, height: 16.82),
-            CGRect(x: 47.51, y: 36.61, width: 29.85, height: 17.53),
+        add(.mushroom, size: CGSize(width: 132, height: 70), origin: CGPoint(x: 42.5, y: 12.5), rects: [
+            CGRect(x: 21.626, y: -0.396, width: 33.861, height: 17.341),
+            CGRect(x: 83.12, y: 4.699, width: 30.88, height: 20.128),
+            CGRect(x: -0.4, y: 30.332, width: 32.713, height: 17.65),
+            CGRect(x: 100.522, y: 32.293, width: 31.319, height: 17.715),
+            CGRect(x: 43.935, y: 50.476, width: 31.258, height: 19.291),
         ])
-        add(.shrimp, size: CGSize(width: 150, height: 65), origin: CGPoint(x: 25, y: 19), rects: [
-            CGRect(x: 57.7, y: -0.4, width: 27.9, height: 19.65),
-            CGRect(x: -0.4, y: 13.27, width: 27.9, height: 19.65),
-            CGRect(x: 121.7, y: 31.6, width: 27.9, height: 19.65),
-            CGRect(x: 52.61, y: 45.62, width: 27.9, height: 19.65),
+        add(.shrimp, size: CGSize(width: 141, height: 76), origin: CGPoint(x: 38, y: 9.5), rects: [
+            CGRect(x: 89.893, y: -0.4, width: 27.758, height: 15.813),
+            CGRect(x: 18.362, y: 2.208, width: 28.21, height: 15.896),
+            CGRect(x: 112.202, y: 30.725, width: 28.971, height: 16.475),
+            CGRect(x: -0.4, y: 37.953, width: 28.516, height: 16.133),
+            CGRect(x: 56.619, y: 58.993, width: 28.841, height: 16.7),
         ])
-        add(.olive, size: CGSize(width: 104, height: 67), origin: CGPoint(x: 60, y: 10), rects: [
-            CGRect(x: 17.51, y: -0.4, width: 12.5, height: 10.4),
-            CGRect(x: 90.88, y: 19.6, width: 13.1, height: 9.95),
-            CGRect(x: 64.42, y: 32.72, width: 12.29, height: 9.81),
-            CGRect(x: -0.4, y: 58.08, width: 11.85, height: 9.31),
+        add(.pineapple, size: CGSize(width: 147, height: 78), origin: CGPoint(x: 35, y: 8.5), rects: [
+            CGRect(x: 52.507, y: -0.399, width: 28.919, height: 16.923),
+            CGRect(x: 115.989, y: 14.917, width: 31.288, height: 17.379),
+            CGRect(x: -0.4, y: 32.245, width: 30.645, height: 17.652),
+            CGRect(x: 105.4, y: 51.592, width: 30.776, height: 17.308),
+            CGRect(x: 45.024, y: 60.955, width: 29.121, height: 16.948),
         ])
-        // 새 원근 에셋이 없는 두 종류도 방 구성에서 빠지지 않도록 기존 그림을 사용한다.
-        for character in [RoomCardCharacter.mushroom, .pineapple] where selected.contains(character) {
-            pieces.append(Self(id: character.rawValue, asset: character.pizzaAssetName,
-                               sourceSize: CGSize(width: 217, height: 122),
-                               crop: CGRect(x: 0, y: 0, width: 217, height: 122),
-                               landing: CGPoint(x: 139.5, y: 161)))
-        }
+        add(.basil, size: CGSize(width: 104, height: 56), origin: CGPoint(x: 56.5, y: 19.5), rects: [
+            CGRect(x: 34.657, y: -0.4, width: 29.264, height: 18.059),
+            CGRect(x: 74.946, y: 6.807, width: 28.687, height: 19.52),
+            CGRect(x: -0.4, y: 16.337, width: 34.537, height: 14.39),
+            CGRect(x: 17.232, y: 34.482, width: 29.123, height: 18.937),
+            CGRect(x: 62.683, y: 36.247, width: 26.533, height: 19.171),
+        ])
+        add(.olive, size: CGSize(width: 70, height: 40), origin: CGPoint(x: 73.5, y: 27.5), rects: [
+            CGRect(x: 11.462, y: 0.539, width: 16.65, height: 9.796),
+            CGRect(x: 42.564, y: 0.988, width: 16.645, height: 9.797),
+            CGRect(x: 51.567, y: 15.844, width: 16.65, height: 9.799),
+            CGRect(x: 1.642, y: 17.642, width: 16.646, height: 9.799),
+            CGRect(x: 27.014, y: 29.346, width: 16.645, height: 9.799),
+        ])
         return pieces
     }
 }
 
-private struct ToppingLandingPose {
+struct ToppingLandingPose {
     static let cycleDuration = 5.8
     let offsetY: CGFloat
     let scaleX: CGFloat
@@ -119,7 +131,7 @@ private struct ToppingLandingPose {
             return
         }
         let t = (time.isFinite ? max(0, time) : 0).truncatingRemainder(dividingBy: Self.cycleDuration)
-        let delay = Double(index % 17) * 0.025
+        let delay = Double(index % 30) * 0.018
         let dropStart = 0.6 + delay
         let landedAt = dropStart + 0.65
         let liftStart = 3.2 + delay

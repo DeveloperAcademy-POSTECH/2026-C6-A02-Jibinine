@@ -182,10 +182,7 @@ private extension BookCardView.Presentation {
     }
 
     var coverHeight: CGFloat {
-        switch self {
-        case .bookcase, .wishlist: 218
-        case .roomSelection, .homeRecommendation: 160
-        }
+        BookCoverView.height(forWidth: coverWidth)
     }
 
     /// 하트(위시리스트) 버튼 노출 여부 (방 선택에서는 숨김)
