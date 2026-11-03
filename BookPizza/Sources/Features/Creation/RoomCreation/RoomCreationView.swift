@@ -68,10 +68,12 @@ struct RoomCreationView: View {
             HStack(alignment: .top, spacing: Layout.fieldSpacing) {
                 roomNameSection
                     .frame(maxWidth: .infinity)
+
                 roomModeSection
                     .frame(maxWidth: .infinity)
             }
             .zIndex(isModeGuidePresented ? 1 : 0)
+
             RoomCreationBookPickerView(
                 viewModel: viewModel,
                 coverAssetNames: coverAssetNames
@@ -94,19 +96,26 @@ struct RoomCreationView: View {
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: Layout.modeInfoIconSize, height: Layout.modeInfoIconSize)
+                        .frame(
+                            width: Layout.modeInfoIconSize,
+                            height: Layout.modeInfoIconSize
+                        )
                         .foregroundStyle(Color.iconSecondary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("교환독서 모드 안내")
-                .overlay(alignment: .leading) {
+                .overlay(alignment: .top) {
                     if isModeGuidePresented {
                         RoomModeGuideView()
-                            .offset(
-                                x: Layout.modeGuideHorizontalOffset,
-                                y: Layout.modeGuideVerticalOffset
+                            .offset(y: Layout.modeGuideVerticalOffset)
+                            .transition(
+                                .opacity.combined(
+                                    with: .scale(
+                                        scale: 0.98,
+                                        anchor: .top
+                                    )
+                                )
                             )
-                            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .leading)))
                             .zIndex(1)
                     }
                 }
@@ -126,11 +135,17 @@ struct RoomCreationView: View {
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: Layout.modeChevronSize, height: Layout.modeChevronSize)
+                        .frame(
+                            width: Layout.modeChevronSize,
+                            height: Layout.modeChevronSize
+                        )
                         .foregroundStyle(Color.iconSecondary)
                 }
                 .padding(.horizontal, Layout.controlHorizontalPadding)
-                .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: Layout.controlHeight
+                )
                 .background(
                     Color.surfaceInput,
                     in: .rect(cornerRadius: Layout.controlCornerRadius)
@@ -148,7 +163,10 @@ struct RoomCreationView: View {
                     }
                 } label: {
                     Color.clear
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(
+                            maxWidth: .infinity,
+                            maxHeight: .infinity
+                        )
                         .contentShape(.rect)
                 }
                 .menuStyle(.button)
@@ -156,7 +174,10 @@ struct RoomCreationView: View {
                 .accessibilityLabel("교환독서 모드")
                 .accessibilityValue(viewModel.selectedRoomMode.title)
             }
-            .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: Layout.controlHeight
+            )
         }
     }
 
@@ -174,8 +195,14 @@ struct RoomCreationView: View {
             .font(Font.Pretendard.body)
             .foregroundStyle(Color.textPrimary)
             .padding(.horizontal, Layout.controlHorizontalPadding)
-            .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
-            .background(Color.surfaceInput, in: .rect(cornerRadius: Layout.controlCornerRadius))
+            .frame(
+                maxWidth: .infinity,
+                minHeight: Layout.controlHeight
+            )
+            .background(
+                Color.surfaceInput,
+                in: .rect(cornerRadius: Layout.controlCornerRadius)
+            )
             .accessibilityLabel("방 이름")
         }
     }
@@ -183,7 +210,12 @@ struct RoomCreationView: View {
     private var nextButton: some View {
         Button("다음") {
             guard let book = viewModel.selectedBook else { return }
-            onProceed(viewModel.trimmedRoomName, book, viewModel.selectedRoomMode)
+
+            onProceed(
+                viewModel.trimmedRoomName,
+                book,
+                viewModel.selectedRoomMode
+            )
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canProceed)
@@ -200,6 +232,8 @@ struct RoomCreationView: View {
     }
 }
 
+// MARK: - Room Creation Layout
+
 private extension RoomCreationView {
     enum Layout {
         static let horizontalPadding: CGFloat = 32
@@ -215,82 +249,161 @@ private extension RoomCreationView {
         static let controlCornerRadius: CGFloat = 16
         static let modeInfoIconSize: CGFloat = 20
         static let modeChevronSize: CGFloat = 24
-        static let modeGuideHorizontalOffset: CGFloat = 28
-        static let modeGuideVerticalOffset: CGFloat = 0
+        static let modeGuideVerticalOffset: CGFloat = modeInfoIconSize + 4
         static let bottomButtonPadding: CGFloat = 12
     }
 }
 
+// MARK: - Room Mode Guide
+
 private struct RoomModeGuideView: View {
     var body: some View {
-        HStack(spacing: 0) {
-            ModeGuideArrow()
-                .fill(Color.surfaceCanvas)
-                .frame(width: Layout.arrowWidth, height: Layout.arrowHeight)
+        VStack(alignment: .leading, spacing: Layout.contentSpacing) {
+            HStack(spacing: Layout.titleSpacing) {
+                Image("question-mark")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(
+                        width: Layout.titleIconSize,
+                        height: Layout.titleIconSize
+                    )
 
-            VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-                HStack(spacing: Layout.titleSpacing) {
-                    Image("question-mark")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Layout.titleIconSize, height: Layout.titleIconSize)
+                Text("교환독서 모드 안내")
+                    .font(Font.Pretendard.headline)
+            }
+            .foregroundStyle(Color.textAccent)
 
-                    Text("교환독서 모드 안내")
-                        .font(Font.Pretendard.headline)
-                }
-                .foregroundStyle(Color.textAccent)
+            VStack(alignment: .leading, spacing: Layout.guideSpacing) {
+                ForEach(RoomMode.allCases, id: \.self) { mode in
+                    HStack(
+                        alignment: .firstTextBaseline,
+                        spacing: Layout.guideTextSpacing
+                    ) {
+                        Text(mode.title)
+                            .font(Font.Pretendard.headline)
+                            .foregroundStyle(Color.textPrimary)
+                            .fixedSize(
+                                horizontal: true,
+                                vertical: false
+                            )
 
-                VStack(alignment: .leading, spacing: Layout.guideSpacing) {
-                    ForEach(RoomMode.allCases, id: \.self) { mode in
-                        HStack(alignment: .firstTextBaseline, spacing: Layout.guideTextSpacing) {
-                            Text(mode.title)
-                                .font(Font.Pretendard.headline)
-                                .foregroundStyle(Color.textPrimary)
-                                .fixedSize(horizontal: true, vertical: false)
-
-                            Text(mode.guideDescription)
-                                .font(Font.Pretendard.bodySmall)
-                                .foregroundStyle(Color.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .layoutPriority(1)
-                        }
+                        Text(mode.guideDescription)
+                            .font(Font.Pretendard.bodySmall)
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .layoutPriority(1)
                     }
                 }
             }
-            .padding(Layout.padding)
-            .frame(width: Layout.width, height: Layout.height, alignment: .leading)
-            .background(
-                Color.surfaceCanvas,
-                in: .rect(cornerRadius: Layout.cornerRadius)
-            )
         }
-        .fixedSize()
-        .shadow(color: Color.black.opacity(0.12), radius: 12, y: 4)
+        // 카드 내부 콘텐츠 영역
+        .frame(
+            width: Layout.width - Layout.padding * 2,
+            height: Layout.height - Layout.padding * 2,
+            alignment: .center
+        )
+        // 카드 내부 16pt 패딩
+        .padding(Layout.padding)
+        // 직사각형 카드 크기 고정
+        .frame(
+            width: Layout.width,
+            height: Layout.height
+        )
+        // 화살표 영역 별도 확보
+        .padding(.top, Layout.arrowHeight)
+        // 카드와 화살표를 하나의 Shape으로 렌더링
+        .background {
+            ModeGuideBackground(
+                cornerRadius: Layout.cornerRadius,
+                arrowWidth: Layout.arrowWidth,
+                arrowHeight: Layout.arrowHeight,
+                arrowCornerRadius: Layout.arrowCornerRadius
+            )
+            .fill(Color.surfaceEmphasized)
+        }
+        .shadow(
+            color: Color.black.opacity(0.12),
+            radius: 12,
+            y: 4
+        )
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct ModeGuideArrow: Shape {
+// MARK: - Room Mode Guide Background
+
+private struct ModeGuideBackground: Shape {
+    let cornerRadius: CGFloat
+    let arrowWidth: CGFloat
+    let arrowHeight: CGFloat
+    let arrowCornerRadius: CGFloat
+
     func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.closeSubpath()
-        }
+        let cardRect = CGRect(
+            x: rect.minX,
+            y: rect.minY + arrowHeight,
+            width: rect.width,
+            height: rect.height - arrowHeight
+        )
+
+        var path = Path(
+            roundedRect: cardRect,
+            cornerRadius: cornerRadius
+        )
+
+        let centerX = rect.midX
+
+        let top = CGPoint(
+            x: centerX,
+            y: rect.minY
+        )
+
+        let left = CGPoint(
+            x: centerX - arrowWidth / 2,
+            y: cardRect.minY
+        )
+
+        let right = CGPoint(
+            x: centerX + arrowWidth / 2,
+            y: cardRect.minY
+        )
+
+        // 화살표 상단 꼭짓점에 3pt 곡률 적용
+        path.move(to: left)
+
+        path.addArc(
+            tangent1End: top,
+            tangent2End: right,
+            radius: arrowCornerRadius
+        )
+
+        path.addLine(to: right)
+        path.closeSubpath()
+
+        return path
     }
 }
 
+// MARK: - Room Mode Guide Layout
+
 private extension RoomModeGuideView {
     enum Layout {
+        // 직사각형 카드 크기
         static let width: CGFloat = 356
         static let height: CGFloat = 145
+
+        // 카드 내부 여백 및 모서리
         static let padding: CGFloat = 16
         static let cornerRadius: CGFloat = 16
-        static let arrowWidth: CGFloat = 12
-        static let arrowHeight: CGFloat = 24
+
+        // 화살표 크기 및 모서리 반경
+        static let arrowWidth: CGFloat = 18
+        static let arrowHeight: CGFloat = 16
+        static let arrowCornerRadius: CGFloat = 3
+
+        // 콘텐츠 간격
         static let contentSpacing: CGFloat = 16
         static let titleSpacing: CGFloat = 8
         static let titleIconSize: CGFloat = 20
@@ -299,10 +412,15 @@ private extension RoomModeGuideView {
     }
 }
 
+// MARK: - Previews
+
 #Preview("Default") {
     NavigationStack {
         RoomCreationView(
-            viewModel: RoomCreationViewModel(userID: AppUser.mock.id, services: .mock),
+            viewModel: RoomCreationViewModel(
+                userID: AppUser.mock.id,
+                services: .mock
+            ),
             coverAssetNames: Book.mockCoverAssetNames,
             onProceed: { _, _, _ in }
         )
