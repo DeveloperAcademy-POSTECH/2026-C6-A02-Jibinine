@@ -19,6 +19,7 @@ final class HomeViewModel {
     private var bookIdsByRoom: [String: String] = [:]
     var notificationErrorMessage: String?
     private(set) var isOpeningNotification = false
+    private(set) var isDeletingNotifications = false
     @ObservationIgnored private var notificationService: (any HomeNotificationService)?
     @ObservationIgnored private var notificationUserId: String?
 
@@ -151,6 +152,30 @@ final class HomeViewModel {
         Task {
             do { try await service.markRead(userId: userId, ids: ids) }
             catch { notificationErrorMessage = "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }
+        }
+    }
+
+    /// 삭제 시작 시점의 목록만 제거한다. 새 알림과 다른 사용자의 알림은 건드리지 않는다.
+    func deleteAllNotifications() async {
+        guard !isDeletingNotifications, !notifications.isEmpty else { return }
+        let ids = Set(notifications.map(\.id))
+        guard let service = notificationService, let userId = notificationUserId else {
+            // Service가 없는 프리뷰에서도 같은 삭제 동작을 확인할 수 있다.
+            notifications.removeAll { ids.contains($0.id) }
+            return
+        }
+
+        isDeletingNotifications = true
+        defer { isDeletingNotifications = false }
+        do {
+            try Task.checkCancellation()
+            try await service.deleteNotifications(userId: userId, ids: Array(ids))
+            guard notificationUserId == userId else { return }
+            notifications.removeAll { ids.contains($0.id) }
+        } catch {
+            guard notificationUserId == userId, !Task.isCancelled, !(error is CancellationError) else { return }
+            // 서버 구독이 실제 삭제·실패 결과를 반영한다. 전체 목록을 복원하면 새 알림이 사라질 수 있다.
+            notificationErrorMessage = "알림을 지우지 못했어요. 잠시 후 다시 시도해 주세요."
         }
     }
 

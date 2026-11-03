@@ -11,6 +11,7 @@ nonisolated enum HomeNotificationDestination: Equatable, Sendable {
 protocol HomeNotificationService {
     func observe(userId: String) -> AsyncThrowingStream<[HomeNotification], Error>
     func markRead(userId: String, ids: [String]) async throws
+    func deleteNotifications(userId: String, ids: [String]) async throws
     func destination(userId: String, notification: HomeNotificationDisplayData) async throws -> HomeNotificationDestination
 }
 
@@ -80,6 +81,22 @@ final class FirestoreHomeNotificationService: HomeNotificationService, RoomJoinP
                 }
                 return nil
             }
+        }
+    }
+
+    /// 삭제를 요청할 때 받은 ID만 지워, 처리 중 새로 도착한 알림은 유지한다.
+    func deleteNotifications(userId: String, ids: [String]) async throws {
+        try requireUser(userId)
+        let uniqueIDs = Array(Set(ids))
+        for start in stride(from: 0, to: uniqueIDs.count, by: 400) {
+            try Task.checkCancellation()
+            // 여러 batch를 처리하는 중 계정이 바뀌면 다음 삭제를 진행하지 않는다.
+            try requireUser(userId)
+            let batch = db.batch()
+            for id in uniqueIDs[start..<min(start + 400, uniqueIDs.count)] {
+                batch.deleteDocument(collection(userId).document(id))
+            }
+            try await batch.commit()
         }
     }
 

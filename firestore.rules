@@ -100,11 +100,12 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // MARK: - notifications: 서버만 생성·삭제, 수신자 본인만 조회·읽음 처리
+    // MARK: - notifications: 서버만 생성, 수신자 본인만 조회·읽음 처리·삭제
 
     match /users/{userId}/notifications/{notificationId} {
       allow read: if isOwner(userId);
-      allow create, delete: if false;
+      allow create: if false;
+      allow delete: if isOwner(userId);
       allow update: if isOwner(userId)
         && onlyChanges(['isRead'])
         && request.resource.data.isRead == true;
