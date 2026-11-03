@@ -19,9 +19,10 @@ final class HomeViewModel {
     private var bookIdsByRoom: [String: String] = [:]
     var notificationErrorMessage: String?
     private(set) var isOpeningNotification = false
-    private(set) var isDeletingNotifications = false
     @ObservationIgnored private var notificationService: (any HomeNotificationService)?
     @ObservationIgnored private var notificationUserId: String?
+    @ObservationIgnored private let notificationVisibility: HomeNotificationVisibilityStore
+    @ObservationIgnored private var hiddenNotificationIDs: Set<String> = []
 
     /// 전체 방은 피자·알림에 유지하고, 상단에서 선택할 방만 진행 중인 방으로 제한한다.
     var readingRooms: [RoomCardDisplayData] {
@@ -41,12 +42,14 @@ final class HomeViewModel {
     // TODO: 데이터 연동 시 로그인 사용자의 마지막 독서 시각을 저장·조회하는 방식에 맞춰 정렬한 목록을 전달한다.
     init(
         roomsByRecentReading: [RoomCardDisplayData]? = nil,
-        notifications: [HomeNotificationDisplayData] = []
+        notifications: [HomeNotificationDisplayData] = [],
+        notificationVisibility: HomeNotificationVisibilityStore = .init()
     ) {
         // nil은 미조회, 명시적인 빈 배열은 조회가 끝난 빈 목록으로 취급한다.
         rooms = (roomsByRecentReading ?? []).filter { $0.status == .reading || $0.status == .finished }
         loadState = ListLoadState(hasLoadedContent: roomsByRecentReading != nil)
         self.notifications = notifications
+        self.notificationVisibility = notificationVisibility
         selectedRoomId = rooms.first(where: { $0.status == .reading })?.id
     }
 
@@ -138,7 +141,7 @@ final class HomeViewModel {
 
     /// 알림은 선택한 방과 무관한 전체 목록을 전달한다.
     func updateNotifications(_ notifications: [HomeNotificationDisplayData]) {
-        self.notifications = notifications
+        self.notifications = notifications.filter { !hiddenNotificationIDs.contains($0.id) }
     }
 
     /// 현재 홈에 전달된 전체 방의 알림을 읽음 처리한다. 이후 추가된 알림에는 적용하지 않는다.
@@ -155,41 +158,38 @@ final class HomeViewModel {
         }
     }
 
-    /// 삭제 시작 시점의 목록만 제거한다. 새 알림과 다른 사용자의 알림은 건드리지 않는다.
-    func deleteAllNotifications() async {
-        guard !isDeletingNotifications, !notifications.isEmpty else { return }
+    /// 현재 알림을 이 기기의 홈에서만 지운다. 나중에 도착하는 다른 ID의 알림은 그대로 표시한다.
+    func clearAllNotifications() {
         let ids = Set(notifications.map(\.id))
-        guard let service = notificationService, let userId = notificationUserId else {
-            // Service가 없는 프리뷰에서도 같은 삭제 동작을 확인할 수 있다.
-            notifications.removeAll { ids.contains($0.id) }
-            return
+        guard !ids.isEmpty else { return }
+        hiddenNotificationIDs.formUnion(ids)
+        if let userId = notificationUserId {
+            notificationVisibility.hide(ids: ids, userId: userId)
         }
-
-        isDeletingNotifications = true
-        defer { isDeletingNotifications = false }
-        do {
-            try Task.checkCancellation()
-            try await service.deleteNotifications(userId: userId, ids: Array(ids))
-            guard notificationUserId == userId else { return }
-            notifications.removeAll { ids.contains($0.id) }
-        } catch {
-            guard notificationUserId == userId, !Task.isCancelled, !(error is CancellationError) else { return }
-            // 서버 구독이 실제 삭제·실패 결과를 반영한다. 전체 목록을 복원하면 새 알림이 사라질 수 있다.
-            notificationErrorMessage = "알림을 지우지 못했어요. 잠시 후 다시 시도해 주세요."
-        }
+        // 계정에 연결하지 않은 프리뷰는 메모리에서만 숨기고 기기 설정을 변경하지 않는다.
+        notifications.removeAll()
     }
 
     /// 화면의 task가 취소되면 스트림도 종료되어 Firestore listener가 해제된다.
     func observeNotifications(userId: String, service: any HomeNotificationService) async {
+        if notificationUserId != userId {
+            if notificationUserId != nil { notifications = [] }
+            hiddenNotificationIDs = notificationVisibility.hiddenIDs(userId: userId)
+        } else {
+            hiddenNotificationIDs.formUnion(notificationVisibility.hiddenIDs(userId: userId))
+        }
         notificationService = service
         notificationUserId = userId
+        updateNotifications(notifications)
         do {
             for try await values in service.observe(userId: userId) {
                 try Task.checkCancellation()
-                notifications = values.map { HomeNotificationDisplayData(notification: $0) }
+                guard notificationUserId == userId else { return }
+                // 실시간 구독·탭 재진입에도 이미 지운 알림이 다시 나타나지 않게 같은 필터를 적용한다.
+                updateNotifications(values.map { HomeNotificationDisplayData(notification: $0) })
             }
         } catch {
-            if !Task.isCancelled {
+            if notificationUserId == userId, !Task.isCancelled {
                 notificationErrorMessage = "알림을 불러오지 못했어요. 홈에 다시 들어와 주세요."
             }
         }

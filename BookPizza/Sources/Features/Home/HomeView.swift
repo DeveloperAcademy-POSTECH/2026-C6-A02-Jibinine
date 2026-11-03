@@ -10,7 +10,7 @@ import SwiftUI
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
-    @State private var isNotificationReadMenuPresented = false
+    @State private var isNotificationMenuPresented = false
     private let coverAssetNameForRoom: (String) -> String?
     private let onReadBook: (String) -> Void
     private let onOpenRoom: (String) -> Void
@@ -81,8 +81,9 @@ struct HomeView: View {
                         HomeEmptyStateView(
                             availableWidth: contentWidth,
                             notifications: viewModel.notifications,
-                            isReadMenuPresented: $isNotificationReadMenuPresented,
+                            isNotificationMenuPresented: $isNotificationMenuPresented,
                             onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
+                            onClearAll: viewModel.clearAllNotifications,
                             onOpenNotification: onOpenNotification,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
@@ -108,8 +109,8 @@ struct HomeView: View {
         .toolbar(removing: .title)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
-        .onTapGesture { isNotificationReadMenuPresented = false }
-        .onDisappear { isNotificationReadMenuPresented = false }
+        .onTapGesture { isNotificationMenuPresented = false }
+        .onDisappear { isNotificationMenuPresented = false }
     }
 
     private func readingSupplementarySections(availableWidth: CGFloat) -> some View {
@@ -131,8 +132,9 @@ struct HomeView: View {
             HomeNotificationsView(
                 notifications: viewModel.notifications,
                 contentHeight: 413,
-                isReadMenuPresented: $isNotificationReadMenuPresented,
+                isMenuPresented: $isNotificationMenuPresented,
                 onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
+                onClearAll: viewModel.clearAllNotifications,
                 onOpenNotification: onOpenNotification
             )
         }

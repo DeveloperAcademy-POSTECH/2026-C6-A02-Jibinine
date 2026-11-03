@@ -11,16 +11,18 @@ import SwiftUI
 struct HomeNotificationsView: View {
     let notifications: [HomeNotificationDisplayData]
     let contentHeight: CGFloat
-    @Binding var isReadMenuPresented: Bool
+    @Binding var isMenuPresented: Bool
     let onMarkAllAsRead: () -> Void
+    let onClearAll: () -> Void
     var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
     @State private var notificationContentHeight: CGFloat = 0
+    @State private var isConfirmingDelete = false
 
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
             if !notifications.isEmpty {
                 Button {
-                    isReadMenuPresented.toggle()
+                    isMenuPresented.toggle()
                 } label: {
                     Image("more")
                         .renderingMode(.template)
@@ -43,26 +45,56 @@ struct HomeNotificationsView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if isReadMenuPresented, !notifications.isEmpty {
-                Button {
-                    isReadMenuPresented = false
-                    onMarkAllAsRead()
-                } label: {
-                    Text("모두 읽기")
-                        .font(Font.Pretendard.headline)
-                        .foregroundStyle(Color.textPrimary)
-                        .frame(width: 120, height: 52)
-                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+            if isMenuPresented, !notifications.isEmpty {
+                VStack(spacing: 0) {
+                    Button {
+                        isMenuPresented = false
+                        onMarkAllAsRead()
+                    } label: {
+                        Text("모두 읽기")
+                            .font(Font.Pretendard.headline)
+                            .foregroundStyle(Color.textPrimary)
+                            .frame(width: 120, height: 52)
+                    }
+
+                    Divider()
+                        .overlay(Color.borderList)
+
+                    Button(role: .destructive) {
+                        isMenuPresented = false
+                        isConfirmingDelete = true
+                    } label: {
+                        Text("모두 지우기")
+                            .font(Font.Pretendard.headline)
+                            .foregroundStyle(Color.textError)
+                            .frame(width: 120, height: 52)
+                    }
                 }
+                .frame(width: 120)
+                .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
                 .buttonStyle(.plain)
                 .padding(.top, 46)
                 .padding(.trailing, 20)
             }
         }
-        .onChange(of: notifications.isEmpty) { _, isEmpty in
-            if isEmpty { isReadMenuPresented = false }
+        .alert("알림을 모두 지울까요?", isPresented: $isConfirmingDelete) {
+            Button("취소", role: .cancel) {}
+            Button("지우기", role: .destructive) {
+                onClearAll()
+            }
+        } message: {
+            Text("이 기기의 홈 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요.")
         }
-        .onDisappear { isReadMenuPresented = false }
+        .onChange(of: notifications.isEmpty) { _, isEmpty in
+            if isEmpty {
+                isMenuPresented = false
+                isConfirmingDelete = false
+            }
+        }
+        .onDisappear {
+            isMenuPresented = false
+            isConfirmingDelete = false
+        }
     }
 
     private var notificationList: some View {
@@ -137,7 +169,7 @@ private struct HomeNotificationRow: View {
 
 #if DEBUG
 #Preview("홈 알림 · 종류별 아이콘", traits: .sizeThatFitsLayout) {
-    @Previewable @State var isReadMenuPresented = false
+    @Previewable @State var isMenuPresented = false
     @Previewable @State var notifications: [HomeNotificationDisplayData] = [
         .init(id: "preview-comment", roomId: "preview-room", roomName: "함께 읽는 방",
               bookTitle: Book.mock.title, page: 42, authorName: "니야",
@@ -154,10 +186,11 @@ private struct HomeNotificationRow: View {
     HomeNotificationsView(
         notifications: notifications,
         contentHeight: 250,
-        isReadMenuPresented: $isReadMenuPresented,
+        isMenuPresented: $isMenuPresented,
         onMarkAllAsRead: {
             for index in notifications.indices { notifications[index].isRead = true }
-        }
+        },
+        onClearAll: { notifications.removeAll() }
     )
     .frame(width: 600)
     .padding(32)
