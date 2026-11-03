@@ -144,14 +144,22 @@ struct LoginView: View {
     // MARK: - Private
 
     private func signIn() async {
-        if await viewModel.signIn() {
-            await session.refresh()
+        await PerformanceSignpost.$loadingContext.withValue("email-login request=\(UUID().uuidString)") {
+            await PerformanceSignpost.measureLoading("EmailLoginFlow") {
+                if await viewModel.signIn() {
+                    await session.refresh()
+                }
+            }
         }
     }
 
     private func signInWithApple() async {
-        if await viewModel.signInWithApple() {
-            await session.refresh() // 첫 로그인 → 프로필 설정, 기존 사용자 → 메인 탭
+        await PerformanceSignpost.$loadingContext.withValue("apple-login request=\(UUID().uuidString)") {
+            await PerformanceSignpost.measureLoading("AppleLoginFlow") {
+                if await viewModel.signInWithApple() {
+                    await session.refresh() // 첫 로그인 → 프로필 설정, 기존 사용자 → 메인 탭
+                }
+            }
         }
     }
 }

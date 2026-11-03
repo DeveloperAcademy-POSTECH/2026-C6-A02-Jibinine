@@ -59,7 +59,16 @@ struct MyPageView: View {
             // 마이페이지 탭이 선택된 경우에만 서버의 최신 위시리스트와 프로필을 다시 불러옴
             .task(id: isActive) {
                 guard isActive else { return }
-                await viewModel.load()
+                let phase = viewModel.loadState == .loaded ? "refresh" : "initial"
+                await PerformanceSignpost.$loadingContext.withValue("mypage request=\(UUID().uuidString) phase=\(phase)") {
+                    await PerformanceSignpost.measureLoading("MyPageLoad") {
+                        await viewModel.load()
+                    }
+                    PerformanceSignpost.loadingEvent("MyPageLoadState", detail: "state=\(viewModel.loadState)")
+                }
+            }
+            .onAppear {
+                PerformanceSignpost.loadingEvent("MyPageRootAppeared", detail: "active=\(isActive) state=\(viewModel.loadState)")
             }
             .myPageFeedbackToast(viewModel)
             .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)

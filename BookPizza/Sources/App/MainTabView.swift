@@ -92,6 +92,12 @@ struct MainTabView: View {
                 tabLabel(.myPage)
             }
         }
+        .onAppear {
+            PerformanceSignpost.loadingEvent("MainTabAppeared", detail: "selected=\(selectedTab.title)")
+        }
+        .onChange(of: selectedTab) { _, tab in
+            PerformanceSignpost.loadingEvent("TabSelected", detail: "selected=\(tab.title)")
+        }
         // 하위 화면에서 @Environment(\.selectTab)으로 탭을 바꿀 수 있게 내려줌
         .environment(\.selectTab, SelectTabAction { tab in
             selectedTab = tab

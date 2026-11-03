@@ -118,7 +118,16 @@ struct BookcaseView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
-            await viewModel.refreshWishlist()
+            let phase = viewModel.loadState == .loaded ? "refresh" : "initial"
+            await PerformanceSignpost.$loadingContext.withValue("bookcase request=\(UUID().uuidString) phase=\(phase)") {
+                await PerformanceSignpost.measureLoading("BookcaseRefresh") {
+                    await viewModel.refreshWishlist()
+                }
+                PerformanceSignpost.loadingEvent("BookcaseLoadState", detail: "state=\(viewModel.loadState)")
+            }
+        }
+        .onAppear {
+            PerformanceSignpost.loadingEvent("BookcaseRootAppeared", detail: "active=\(isActive) state=\(viewModel.loadState)")
         }
         .background(Color.surfaceCanvas)
         .overlay(alignment: .bottom) {

@@ -19,24 +19,34 @@ nonisolated struct RoomDetailLoader: Sendable {
 
     /// 방 상세 (방 ID만 알 때) — 방 상세 화면 진입처럼 방 정보가 아직 없을 때 사용
     func loadDetail(roomId: String) async throws -> RoomDetailDisplayData {
-        let room = try await roomService.fetchRoom(id: roomId)
+        let room = try await PerformanceSignpost.measureLoading("RoomFetch") {
+            try await roomService.fetchRoom(id: roomId)
+        }
         guard room.id == roomId else { throw ServiceError.notFound }
         return try await loadDetail(room: room)
     }
 
     /// 방 상세 (이미 받은 방으로) — 목록 로딩에서는 fetchRooms로 받은 방을 그대로 넘겨 같은 방을 다시 조회하지 않는다
     func loadDetail(room: Room) async throws -> RoomDetailDisplayData {
-        let roomId = room.id
-        // Instruments: 방 하나의 상세 로딩 구간 (방마다 따로 보이도록 id 부여)
-        let signposter = PerformanceSignpost.signposter
-        let signpostID = signposter.makeSignpostID()
-        let signpostState = signposter.beginInterval("loadDetail", id: signpostID, "room \(roomId, privacy: .public)")
-        defer { signposter.endInterval("loadDetail", signpostState) }
+        try await PerformanceSignpost.measureLoading("RoomDetailLoad") {
+            try await assembleDetail(room: room)
+        }
+    }
 
-        async let bookResult = bookService.fetchBook(id: room.bookId)
-        async let membersResult = roomService.fetchParticipants(roomId: roomId)
-        async let reviewsResult = reviewService.fetchReviews(bookId: room.bookId)
-        async let discussionsResult = roomService.fetchDiscussions(roomId: roomId)
+    private func assembleDetail(room: Room) async throws -> RoomDetailDisplayData {
+        let roomId = room.id
+        async let bookResult = PerformanceSignpost.measureLoading("RoomBookFetch") {
+            try await bookService.fetchBook(id: room.bookId)
+        }
+        async let membersResult = PerformanceSignpost.measureLoading("RoomParticipantsFetch") {
+            try await roomService.fetchParticipants(roomId: roomId)
+        }
+        async let reviewsResult = PerformanceSignpost.measureLoading("RoomReviewsFetch") {
+            try await reviewService.fetchReviews(bookId: room.bookId)
+        }
+        async let discussionsResult = PerformanceSignpost.measureLoading("RoomDiscussionsFetch") {
+            try await roomService.fetchDiscussions(roomId: roomId)
+        }
         let (book, members, reviews) = try await (bookResult, membersResult, reviewsResult)
         // 대화 미리보기는 부가 정보라서 실패해도 방 상세는 보여준다
         let discussions: [Discussion]
@@ -54,7 +64,9 @@ nonisolated struct RoomDetailLoader: Sendable {
         guard let me = participants.first(where: { $0.userId == userId }) else {
             throw ServiceError.notFound
         }
-        let users = try await userService.fetchUsers(ids: participants.map(\.userId))
+        let users = try await PerformanceSignpost.measureLoading("RoomUsersFetch") {
+            try await userService.fetchUsers(ids: participants.map(\.userId))
+        }
         let usersById = Dictionary(uniqueKeysWithValues: users.map { ($0.id, $0) })
         try Task.checkCancellation()
 
@@ -128,29 +140,22 @@ nonisolated struct RoomDetailLoader: Sendable {
     /// - 방마다 상세를 동시에 불러온다 (전체 시간 ≈ 목록 조회 + 가장 느린 방 하나)
     /// - 방 하나를 불러오지 못해도(책 문서 없음 등) 나머지 방은 보여준다.
     func loadRooms() async throws -> [RoomDetailDisplayData] {
-        // Instruments: 방 목록 전체 로딩 구간 / DEBUG 콘솔: 걸린 시간
-        let signposter = PerformanceSignpost.signposter
-        let signpostState = signposter.beginInterval("loadRooms")
-        defer { signposter.endInterval("loadRooms", signpostState) }
-        #if DEBUG
-        let startedAt = ContinuousClock.now
-        #endif
-
-        let fetchRoomsState = signposter.beginInterval("fetchRooms")
-        let rooms = try await roomService.fetchRooms(userId: userId)
-        signposter.endInterval("fetchRooms", fetchRoomsState)
-
-        let details = try await loadDetails(of: rooms)
-        #if DEBUG
-        print("[RoomDetailLoader] 방 \(details.count)/\(rooms.count)개 로딩: \(ContinuousClock.now - startedAt)")
-        #endif
-        return details
+        try await PerformanceSignpost.measureLoading("RoomListLoad") {
+            let rooms = try await PerformanceSignpost.measureLoading("RoomListFetch") {
+                try await roomService.fetchRooms(userId: userId)
+            }
+            return try await loadDetails(of: rooms)
+        }
     }
 
     /// 생성 완료 화면을 X로 닫아도 새 방을 홈에 반영한다. 기존 방의 최근 독서 순서는 바꾸지 않는다.
     func loadNewRooms(excluding roomIds: Set<String>) async throws -> [RoomDetailDisplayData] {
-        let rooms = try await roomService.fetchRooms(userId: userId)
-        return try await loadDetails(of: rooms.filter { !roomIds.contains($0.id) })
+        try await PerformanceSignpost.measureLoading("RoomListImport") {
+            let rooms = try await PerformanceSignpost.measureLoading("RoomListFetch") {
+                try await roomService.fetchRooms(userId: userId)
+            }
+            return try await loadDetails(of: rooms.filter { !roomIds.contains($0.id) })
+        }
     }
 
     /// 여러 방의 상세를 동시에 불러와 원래 순서대로 돌려준다

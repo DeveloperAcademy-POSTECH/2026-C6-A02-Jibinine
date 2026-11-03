@@ -108,6 +108,9 @@ struct HomeNavigationView: View {
                     }
                 }
             )
+            .onAppear {
+                PerformanceSignpost.loadingEvent("HomeRootAppeared", detail: "loadingEnded=\(hasLoadedRooms) rooms=\(viewModel.rooms.count)")
+            }
             .overlay {
                 if !hasLoadedRooms {
                     ProgressView()
@@ -175,8 +178,16 @@ struct HomeNavigationView: View {
         // 처음 한 번, 그리고 reloadRequestID가 바뀌었을 때만 내 방 전체를 다시 불러온다
         // (.task는 탭이 다시 보일 때도 재실행되므로 이미 처리한 요청이면 건너뛴다)
         .task(id: reloadRequestID) {
-            guard loadedReloadRequestID != reloadRequestID else { return }
+            guard loadedReloadRequestID != reloadRequestID else {
+                PerformanceSignpost.loadingEvent("HomeReloadSkipped", detail: "request=\(reloadRequestID.uuidString)")
+                return
+            }
             await loadRooms(requestID: reloadRequestID)
+        }
+        .onChange(of: hasLoadedRooms) { _, loaded in
+            if loaded {
+                PerformanceSignpost.loadingEvent("HomeInitialLoadingEnded", detail: "rooms=\(viewModel.rooms.count)")
+            }
         }
         .task(id: userId) {
             if let notificationService {
@@ -194,7 +205,9 @@ struct HomeNavigationView: View {
         .task(id: refreshRequestID) {
             guard let requestID = refreshRequestID, importedRefreshRequestID != requestID else { return }
             do {
-                try await viewModel.importNewRooms(using: loader)
+                try await PerformanceSignpost.$loadingContext.withValue("home-import request=\(requestID.uuidString)") {
+                    try await viewModel.importNewRooms(using: loader)
+                }
                 importedRefreshRequestID = requestID
             } catch {
                 if !Task.isCancelled { showsRefreshError = true }
@@ -215,7 +228,11 @@ struct HomeNavigationView: View {
 
     private func loadRooms(requestID: UUID) async {
         do {
-            try await viewModel.reloadRooms(using: loader)
+            try await PerformanceSignpost.$loadingContext.withValue("home request=\(requestID.uuidString) hasSuccessfulLoad=\(loadedReloadRequestID != nil)") {
+                try await PerformanceSignpost.measureLoading("HomeRoomsReload") {
+                    try await viewModel.reloadRooms(using: loader)
+                }
+            }
             loadedReloadRequestID = requestID
         } catch is CancellationError {
             // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다

@@ -49,7 +49,16 @@ final class SessionStore {
 
     /// 현재 계정 상태를 확인해서 state를 갱신한다.
     func refresh() async {
-        guard let authUser = await services.auth.currentUser else {
+        await PerformanceSignpost.measureLoading("SessionRefresh") {
+            await refreshState()
+        }
+    }
+
+    private func refreshState() async {
+        let authUser = await PerformanceSignpost.measureLoading("SessionAuthLookup") {
+            await services.auth.currentUser
+        }
+        guard let authUser else {
             state = .signedOut
             return
         }
@@ -59,7 +68,9 @@ final class SessionStore {
             return
         }
         do {
-            let user = try await services.user.fetchUser(id: authUser.uid)
+            let user = try await PerformanceSignpost.measureLoading("SessionProfileFetch") {
+                try await services.user.fetchUser(id: authUser.uid)
+            }
             state = .signedIn(user)
         } catch ServiceError.notFound {
             state = .needsProfile(authUser)

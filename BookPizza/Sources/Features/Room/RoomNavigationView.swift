@@ -90,6 +90,9 @@ struct RoomNavigationView: View {
                 onJoinWithCode: { showsJoinWithCode = true },
                 onRefresh: refreshRooms
             )
+            .onAppear {
+                PerformanceSignpost.loadingEvent("RoomListRootAppeared", detail: "loadingEnded=\(hasLoadedRooms) rooms=\(listViewModel.cards.count) service=\(loadsFromService)")
+            }
             .overlay {
                 if loadsFromService && !hasLoadedRooms {
                     ProgressView()
@@ -151,8 +154,16 @@ struct RoomNavigationView: View {
         // 기존의 .task(id:)는 뷰가 다시 나타날 때마다 처음부터 다시 실행 했었음
         // 그래서 탭을 옮겼다가 돌아오면 id는 그대로인데 loadRooms()가 매번 돌았음
         .task(id: refreshRequestID) {
-            guard loadedRequestID != refreshRequestID else { return } // 탭 재진입이면 skip
+            guard loadedRequestID != refreshRequestID else {
+                PerformanceSignpost.loadingEvent("RoomReloadSkipped", detail: "request=\(refreshRequestID.uuidString)")
+                return
+            }
             await loadRooms(requestID: refreshRequestID)
+        }
+        .onChange(of: hasLoadedRooms) { _, loaded in
+            if loaded {
+                PerformanceSignpost.loadingEvent("RoomInitialLoadingEnded", detail: "rooms=\(listViewModel.cards.count)")
+            }
         }
         .alert("방 목록을 불러오지 못했어요.", isPresented: $showsLoadError) {
             Button("다시 시도") { refreshRequestID = UUID() }
@@ -224,7 +235,11 @@ struct RoomNavigationView: View {
     private func loadRooms(requestID: UUID) async {
         guard loadsFromService else { return }
         do {
-            try await listViewModel.reloadRooms(using: loader)
+            try await PerformanceSignpost.$loadingContext.withValue("exchange request=\(requestID.uuidString) hasSuccessfulLoad=\(loadedRequestID != nil)") {
+                try await PerformanceSignpost.measureLoading("ExchangeRoomsReload") {
+                    try await listViewModel.reloadRooms(using: loader)
+                }
+            }
             loadedRequestID = requestID // 성공했을 때만 처리 완료로 기록
         } catch is CancellationError {
             // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다
