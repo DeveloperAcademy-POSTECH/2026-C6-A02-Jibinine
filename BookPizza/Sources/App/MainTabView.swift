@@ -17,6 +17,10 @@ struct MainTabView: View {
     @State private var requestedRoomID: Room.ID?
     /// Guest 화면에서 요청한 로그인 시작 화면의 표시 여부
     @State private var showsAuthentication = false
+    /// 로그인 사용자의 앱 안 알림함 (홈·교환독서 탭이 같이 씀). 게스트면 nil
+    @State private var notificationInbox: NotificationInbox?
+    /// 알림 구독이 끊겼을 때 "다시 시도"로 바꿔서 구독을 다시 시작
+    @State private var notificationRetryID = UUID()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -92,6 +96,21 @@ struct MainTabView: View {
                 tabLabel(.myPage)
             }
         }
+        // 홈·교환독서 탭이 @Environment(NotificationInbox.self)로 같은 알림함을 쓴다
+        .environment(notificationInbox)
+        // 로그인 동안 알림함을 한 번만 구독한다 (탭을 옮겨도 끊기지 않음)
+        .task(id: "\(session.currentUser?.id ?? "")#\(notificationRetryID)") {
+            await observeNotifications()
+        }
+        .alert("알림", isPresented: Binding(
+            get: { notificationInbox?.loadErrorMessage != nil },
+            set: { if !$0 { notificationInbox?.loadErrorMessage = nil } }
+        )) {
+            Button("다시 시도") { notificationRetryID = UUID() }
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(notificationInbox?.loadErrorMessage ?? "")
+        }
         // 하위 화면에서 @Environment(\.selectTab)으로 탭을 바꿀 수 있게 내려줌
         .environment(\.selectTab, SelectTabAction { tab in
             selectedTab = tab
@@ -137,6 +156,24 @@ struct MainTabView: View {
         } message: {
             Text(roomJoinPushRouter.errorMessage ?? "")
         }
+    }
+
+    /// 로그인 사용자의 알림함을 만들고 구독한다. 게스트면 알림함을 비운다
+    /// - task가 취소되면(로그아웃, 다시 시도) 구독도 함께 끝난다
+    private func observeNotifications() async {
+        guard let userId = session.currentUser?.id else {
+            notificationInbox = nil
+            return
+        }
+        // "다시 시도"일 때는 같은 알림함을 그대로 쓰고 구독만 다시 시작한다
+        let inbox: NotificationInbox
+        if let current = notificationInbox, current.userId == userId {
+            inbox = current
+        } else {
+            inbox = NotificationInbox(userId: userId, service: FirestoreHomeNotificationService())
+            notificationInbox = inbox
+        }
+        await inbox.observe()
     }
 
     private func openRoom(_ roomID: Room.ID) {

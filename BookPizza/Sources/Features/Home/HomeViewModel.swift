@@ -14,12 +14,18 @@ import Observation
 final class HomeViewModel {
     private(set) var rooms: [RoomCardDisplayData]
     private(set) var selectedRoomId: String?
-    private(set) var notifications: [HomeNotificationDisplayData]
     private var bookIdsByRoom: [String: String] = [:]
     var notificationErrorMessage: String?
     private(set) var isOpeningNotification = false
-    @ObservationIgnored private var notificationService: (any HomeNotificationService)?
-    @ObservationIgnored private var notificationUserId: String?
+    /// 앱 단위 알림함 (MainTabView가 구독). 프리뷰처럼 연결하지 않으면 localNotifications를 쓴다
+    private var inbox: NotificationInbox?
+    /// 알림함이 없을 때(프리뷰) 직접 넣은 알림
+    private var localNotifications: [HomeNotificationDisplayData]
+
+    /// 홈 알림 목록. 실제 앱에서는 알림함의 실시간 목록을 그대로 보여준다
+    var notifications: [HomeNotificationDisplayData] {
+        inbox?.notifications ?? localNotifications
+    }
 
     /// 전체 방은 피자·알림에 유지하고, 상단에서 선택할 방만 진행 중인 방으로 제한한다.
     var readingRooms: [RoomCardDisplayData] {
@@ -42,7 +48,7 @@ final class HomeViewModel {
         notifications: [HomeNotificationDisplayData] = []
     ) {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
-        self.notifications = notifications
+        localNotifications = notifications
         selectedRoomId = rooms.first(where: { $0.status == .reading })?.id
     }
 
@@ -92,8 +98,9 @@ final class HomeViewModel {
     func updateRoomName(roomId: String, name: String) {
         guard let index = rooms.firstIndex(where: { $0.id == roomId }) else { return }
         rooms[index].name = name
-        for index in notifications.indices where notifications[index].roomId == roomId {
-            notifications[index].roomName = name
+        // 서버 알림에는 보낼 때의 방 이름이 저장돼 있어 그대로 둔다 (프리뷰 알림만 바꿈)
+        for index in localNotifications.indices where localNotifications[index].roomId == roomId {
+            localNotifications[index].roomName = name
         }
     }
 
@@ -105,7 +112,8 @@ final class HomeViewModel {
 
     func removeRoom(id: String) {
         rooms.removeAll { $0.id == id }
-        notifications.removeAll { $0.roomId == id }
+        // 서버 알림은 방 나가기 때 서버 함수가 지우고 구독으로 반영된다 (프리뷰 알림만 직접 지움)
+        localNotifications.removeAll { $0.roomId == id }
         bookIdsByRoom.removeValue(forKey: id)
         reconcileSelection()
     }
@@ -120,48 +128,38 @@ final class HomeViewModel {
         bookIdsByRoom[id]
     }
 
-    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다.
+    /// 알림은 선택한 방과 무관한 전체 목록을 전달한다. (알림함이 없는 프리뷰용)
     func updateNotifications(_ notifications: [HomeNotificationDisplayData]) {
-        self.notifications = notifications
+        localNotifications = notifications
+    }
+
+    /// 앱 단위 알림함 연결 (HomeNavigationView가 환경값으로 받은 알림함을 넘겨준다)
+    func connect(_ inbox: NotificationInbox) {
+        guard self.inbox !== inbox else { return }
+        self.inbox = inbox
     }
 
     /// 현재 홈에 전달된 전체 방의 알림을 읽음 처리한다. 이후 추가된 알림에는 적용하지 않는다.
     func markAllNotificationsAsRead() {
         let ids = notifications.filter { !$0.isRead }.map(\.id)
-        guard let service = notificationService, let userId = notificationUserId else {
-            // Service를 연결하지 않는 프리뷰에서는 기존 로컬 읽음 동작을 유지한다.
-            for index in notifications.indices { notifications[index].isRead = true }
+        guard let inbox else {
+            // 알림함을 연결하지 않는 프리뷰에서는 기존 로컬 읽음 동작을 유지한다.
+            for index in localNotifications.indices { localNotifications[index].isRead = true }
             return
         }
         Task {
-            do { try await service.markRead(userId: userId, ids: ids) }
+            do { try await inbox.markRead(ids: ids) }
             catch { notificationErrorMessage = "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }
         }
     }
 
-    /// 화면의 task가 취소되면 스트림도 종료되어 Firestore listener가 해제된다.
-    func observeNotifications(userId: String, service: any HomeNotificationService) async {
-        notificationService = service
-        notificationUserId = userId
-        do {
-            for try await values in service.observe(userId: userId) {
-                try Task.checkCancellation()
-                notifications = values.map { HomeNotificationDisplayData(notification: $0) }
-            }
-        } catch {
-            if !Task.isCancelled {
-                notificationErrorMessage = "알림을 불러오지 못했어요. 홈에 다시 들어와 주세요."
-            }
-        }
-    }
-
     func openNotification(_ notification: HomeNotificationDisplayData) async -> HomeNotificationDestination? {
-        guard !isOpeningNotification, let service = notificationService, let userId = notificationUserId else { return nil }
+        guard !isOpeningNotification, let inbox else { return nil }
         isOpeningNotification = true
         defer { isOpeningNotification = false }
         do {
-            let destination = try await service.destination(userId: userId, notification: notification)
-            try await service.markRead(userId: userId, ids: [notification.id])
+            let destination = try await inbox.destination(for: notification)
+            try await inbox.markRead(ids: [notification.id])
             try Task.checkCancellation()
             return destination
         } catch {
