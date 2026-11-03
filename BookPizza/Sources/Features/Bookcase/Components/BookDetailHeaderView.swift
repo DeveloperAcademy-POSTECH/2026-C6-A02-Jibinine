@@ -12,10 +12,12 @@ struct BookDetailHeaderView: View {
     let averageRating: Double?
     let reviewCount: Int
     let completedReadingCount: Int?
+    let isGuest: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
     let onToggleWishlist: () -> Void
     let onStartExchangeReading: () -> Void
+    let onPreviewBook: () -> Void
 
     /// Preview 에셋과 실제 표지 URL을 분리한 입력 구성
     init(
@@ -24,20 +26,24 @@ struct BookDetailHeaderView: View {
         averageRating: Double?,
         reviewCount: Int,
         completedReadingCount: Int?,
+        isGuest: Bool,
         isWishlisted: Bool,
         isWishlistUpdating: Bool,
         onToggleWishlist: @escaping () -> Void,
-        onStartExchangeReading: @escaping () -> Void
+        onStartExchangeReading: @escaping () -> Void,
+        onPreviewBook: @escaping () -> Void
     ) {
         self.book = book
         self.coverAssetName = coverAssetName
         self.averageRating = averageRating
         self.reviewCount = reviewCount
         self.completedReadingCount = completedReadingCount
+        self.isGuest = isGuest
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
+        self.onPreviewBook = onPreviewBook
     }
 
     var body: some View {
@@ -158,15 +164,38 @@ private extension BookDetailHeaderView {
             .disabled(isWishlistUpdating)
             .accessibilityLabel(isWishlisted ? "위시리스트에서 제거" : "위시리스트에 추가")
 
-            Button(action: onStartExchangeReading) {
-                Text("교환독서 시작하기")
-                    .font(Font.Pretendard.headline)
-                    .foregroundStyle(Color.textOnAccent)
-                    .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
-                    .background(Color.actionPrimaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))
+            if isGuest {
+                primaryActionButton(title: "책 미리보기", action: onPreviewBook)
+            } else {
+                primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
+
+                Button(action: onPreviewBook) {
+                    Text("책 미리보기")
+                        .font(Font.Pretendard.headline)
+                        .foregroundStyle(Color.textAccent)
+                        .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
+                        .background(
+                            Color.actionSecondaryBackground,
+                            in: .rect(cornerRadius: Layout.actionCornerRadius)
+                        )
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
+    }
+
+    func primaryActionButton(title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textOnAccent)
+                .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
+                .background(
+                    Color.actionPrimaryBackground,
+                    in: .rect(cornerRadius: Layout.actionCornerRadius)
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     var primaryMetadata: String {
@@ -221,10 +250,12 @@ private extension BookDetailHeaderView {
         averageRating: 4.3,
         reviewCount: 1_000,
         completedReadingCount: 500,
+        isGuest: false,
         isWishlisted: isWishlisted,
         isWishlistUpdating: false,
         onToggleWishlist: { isWishlisted.toggle() },
-        onStartExchangeReading: {}
+        onStartExchangeReading: {},
+        onPreviewBook: {}
     )
     .padding(32)
     .frame(width: 670)

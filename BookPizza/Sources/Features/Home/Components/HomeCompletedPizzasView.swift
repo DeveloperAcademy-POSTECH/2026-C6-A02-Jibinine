@@ -7,9 +7,10 @@
 
 import SwiftUI
 
-/// ViewModel이 분류한 전원 완독 방을 피자로 표시한다. 피자를 누르는 동작은 없다.
+/// 전원 완독 방을 피자로 표시하고, 항목을 누르면 해당 방 상세 열기를 요청한다.
 struct HomeCompletedPizzasView: View {
     let rooms: [RoomCardDisplayData]
+    let onOpenRoom: (String) -> Void
 
     var body: some View {
         if rooms.isEmpty {
@@ -28,29 +29,37 @@ struct HomeCompletedPizzasView: View {
         } else {
             // 330pt 카드에서는 3열이고, 카드가 넓어지면 피자 크기를 유지하며 열 수만 늘린다.
             // 개수 제한이나 내부 스크롤을 두지 않아 홈을 스크롤하면 모든 완독 방을 볼 수 있다.
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 20)], spacing: 24) {
+            // 긴 이름으로 행 높이가 늘어나도 같은 행의 피자는 위쪽에 맞춘다.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 20, alignment: .top)], spacing: 24) {
                 ForEach(rooms) { room in
-                    VStack(spacing: 12) {
-                        RoomPizzaView(
-                            roomId: room.id,
-                            toppings: room.members.compactMap(\.character),
-                            progress: 1
-                        )
-                        .frame(width: 60, height: 60)
+                    Button {
+                        onOpenRoom(room.id)
+                    } label: {
+                        VStack(spacing: 12) {
+                            RoomPizzaView(
+                                roomId: room.id,
+                                toppings: room.members.compactMap(\.character),
+                                progress: 1
+                            )
+                            .frame(width: 60, height: 60)
 
-                        VStack(spacing: 4) {
-                            Text(room.name)
-                                .font(Font.Pretendard.label)
-                                .foregroundStyle(Color.textPrimary)
-                            Text(room.bookTitle)
-                                .font(Font.Pretendard.caption3)
-                                .foregroundStyle(Color.textSecondary)
+                            VStack(spacing: 4) {
+                                Text(room.name)
+                                    .font(Font.Pretendard.label)
+                                    .foregroundStyle(Color.textPrimary)
+                                Text(room.bookTitle)
+                                    .font(Font.Pretendard.caption3)
+                                    .foregroundStyle(Color.textSecondary)
+                            }
+                            .lineLimit(nil)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity)
                         }
-                        .lineLimit(1)
-                        .truncationMode(.tail)
                         .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 8)

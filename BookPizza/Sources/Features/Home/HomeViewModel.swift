@@ -21,16 +21,21 @@ final class HomeViewModel {
     @ObservationIgnored private var notificationService: (any HomeNotificationService)?
     @ObservationIgnored private var notificationUserId: String?
 
+    /// 전체 방은 피자·알림에 유지하고, 상단에서 선택할 방만 진행 중인 방으로 제한한다.
+    var readingRooms: [RoomCardDisplayData] {
+        rooms.filter { $0.status == .reading }
+    }
+
     var completedRooms: [RoomCardDisplayData] {
         rooms.filter { $0.status == .finished }
     }
 
     var selectedRoom: RoomCardDisplayData? {
-        rooms.first { $0.id == selectedRoomId }
+        readingRooms.first { $0.id == selectedRoomId }
     }
 
     /// 최근에 책을 읽은 순서로 전달한다. 생성일·진도율로 최근 독서 순서를 추측하지 않는다.
-    /// 완독한 방도 상단 카드와 방 선택 메뉴에서 다시 읽을 수 있으므로 함께 유지한다.
+    /// 완독한 방은 피자 목록에 유지하고, 진행 중인 방에서만 기본 선택을 정한다.
     // TODO: 데이터 연동 시 로그인 사용자의 마지막 독서 시각을 저장·조회하는 방식에 맞춰 정렬한 목록을 전달한다.
     init(
         roomsByRecentReading: [RoomCardDisplayData] = [],
@@ -38,21 +43,19 @@ final class HomeViewModel {
     ) {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
         self.notifications = notifications
-        selectedRoomId = rooms.first?.id
+        selectedRoomId = rooms.first(where: { $0.status == .reading })?.id
     }
 
     func selectRoom(id: String) {
-        guard rooms.contains(where: { $0.id == id }) else { return }
+        guard readingRooms.contains(where: { $0.id == id }) else { return }
         selectedRoomId = id
     }
 
-    /// 새 조회 결과에도 직접 고른 방을 유지한다. 방이 사라지면 완독 여부와 관계없이 최근 독서 방으로 돌아간다.
+    /// 직접 고른 진행 중인 방을 유지한다. 완독되거나 사라지면 다른 진행 중인 방을 선택한다.
     func updateRooms(roomsByRecentReading: [RoomCardDisplayData]) {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
         bookIdsByRoom = bookIdsByRoom.filter { roomId, _ in rooms.contains { $0.id == roomId } }
-        if !rooms.contains(where: { $0.id == selectedRoomId }) {
-            selectedRoomId = rooms.first?.id
-        }
+        reconcileSelection()
     }
 
     /// 내 방 전체를 다시 불러와 교체한다. 직접 고른 방과 알림 표시는 유지한다.
@@ -75,7 +78,7 @@ final class HomeViewModel {
         } else {
             rooms.append(card)
         }
-        if selectedRoomId == nil { selectedRoomId = card.id }
+        reconcileSelection()
     }
 
     /// 방 상세 표시 정보 → 홈 카드 (알림 표시 여부는 기존 카드 값 유지)
@@ -104,7 +107,13 @@ final class HomeViewModel {
         rooms.removeAll { $0.id == id }
         notifications.removeAll { $0.roomId == id }
         bookIdsByRoom.removeValue(forKey: id)
-        if selectedRoomId == id { selectedRoomId = rooms.first?.id }
+        reconcileSelection()
+    }
+
+    private func reconcileSelection() {
+        let candidates = readingRooms
+        guard !candidates.contains(where: { $0.id == selectedRoomId }) else { return }
+        selectedRoomId = candidates.first?.id
     }
 
     func bookId(forRoom id: String) -> String? {

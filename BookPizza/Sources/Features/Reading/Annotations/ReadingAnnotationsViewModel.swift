@@ -19,6 +19,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var tool: Tool = .read
+    @Published private(set) var roomMode: RoomMode?
     @Published private(set) var penWidth: Double
     @Published private(set) var textFontSize: Double = 18
     @Published private(set) var areAnnotationsVisible = true
@@ -31,6 +32,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var discussionMarkers: [DiscussionMarker] = []
     @Published private(set) var selectedDiscussionMarkerID: UUID?
     @Published private(set) var placementHintMessage: String?
+    @Published private(set) var canUndo = false
+    @Published private(set) var canRedo = false
 
     let roomID: String
     let bookID: String
@@ -74,12 +77,20 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var drawingCommits: [ObjectIdentifier: () -> Void] = [:]
     private var placementHintTask: Task<Void, Never>?
     private var discussionObservation: AnyCancellable?
+    private var history = ReadingAnnotationHistory()
+    private struct HistoryBaseline { let value: Annotation? }
+    private var pendingHistory: [String: HistoryBaseline] = [:]
+    private var historyEnabled = false
+    // 삭제한 첨부는 로컬 임시 사본만 남기고, 실행 취소 때 다시 업로드한다.
+    private var historyMediaFiles: [String: AnnotationMediaFile] = [:]
+    private var removedMedia: Set<String> = []
 
     init(bookID: String, participant: Participant, service: any AnnotationService,
          mediaService: (any AnnotationMediaService)? = nil,
          discussions: ReadingDiscussionsViewModel? = nil,
-         penSettings: ReadingPenSettings = ReadingPenSettings()) {
+         penSettings: ReadingPenSettings = ReadingPenSettings(), roomMode: RoomMode? = .basic) {
         self.bookID = bookID
+        self.roomMode = roomMode
         roomID = participant.roomId
         userID = participant.userId
         initialColor = participant.color
@@ -97,6 +108,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func observe(_ newScope: AnnotationScope?) {
         guard newScope != scope || subscription == nil else { return }
         finishEditing()
+        clearHistory()
+        historyEnabled = newScope != nil
         stopAudio()
         inspectedAnnotation = nil
         subscription = nil
@@ -132,6 +145,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func stopObserving() {
         finishEditing()
+        historyEnabled = false
+        clearHistory()
         stopAudio()
         hidePlacementHint()
         discardDiscussionPlacement()
@@ -163,6 +178,28 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         }
     }
 
+    func canUseTool(_ value: Tool) -> Bool {
+        switch value {
+        case .read: true
+        case .discussion: roomMode != nil
+        case .text, .draw, .erase: roomMode == .basic
+        case .image: roomMode == .basic || roomMode == .image
+        case .audio: roomMode == .basic || roomMode == .voice
+        }
+    }
+
+    func setRoomMode(_ mode: RoomMode) {
+        guard roomMode != mode else { return }
+        // 이전 모드의 입력을 먼저 마무리한 뒤, 허용되지 않는 도구와 첨부 초안을 닫는다.
+        finishEditing()
+        roomMode = mode
+        if !canUseTool(tool) {
+            setTool(.read)
+            attachmentPlacement = nil
+            stopAudio()
+        }
+    }
+
     func setPenWidth(_ width: Double) {
         guard let width = ReadingPenSettings.validatedWidth(width), width != penWidth else { return }
         penSettings.saveWidth(width)
@@ -171,18 +208,19 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     /// 선택한 내 텍스트만 수정하고, 이후 새 메모에도 같은 글자 크기를 사용한다.
     func setTextFontSize(_ size: Double) {
-        guard areAnnotationsVisible, tool == .text, size.isFinite else { return }
+        guard canUseTool(.text), areAnnotationsVisible, tool == .text, size.isFinite else { return }
         let range = Annotation.textFontSizeRange
         let size = min(max(size.rounded(), range.lowerBound), range.upperBound)
         textFontSize = size
         guard let id = selectedID, var value = editable(id), value.isText,
               value.fontSize != size else { return }
+        beginPendingHistory(id: id, before: value)
         value.fontSize = size
         changed(value, debounce: true)
     }
 
     func setTool(_ value: Tool) {
-        guard areAnnotationsVisible || value == .read else { return }
+        guard canUseTool(value), areAnnotationsVisible || value == .read else { return }
         finishEditing()
         hidePlacementHint()
         if value != .discussion { discardDiscussionPlacement() }
@@ -191,7 +229,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         tool = value
         switch value {
         case .discussion: placementHintMessage = "원하는 곳을 터치하여 대화의 장을 만드세요."
-        case .image: placementHintMessage = "원하는 곳을 터치하여 사진을 첨부하세요."
+        case .image: placementHintMessage = "원하는 곳을 터치하여 이미지를 첨부하세요."
         case .audio: placementHintMessage = "원하는 곳을 터치하여 음성 녹음을 하세요."
         default: break
         }
@@ -294,7 +332,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     /// 파일 업로드 후, 파일 경로·페이지·위치를 담은 메모 저장을 요청한다.
     /// true는 업로드 후 메모 저장을 예약했다는 뜻이며, 메모 서버 저장 실패는 별도로 표시된다.
     func saveAttachment(_ file: AnnotationMediaFile, at placement: AnnotationPlacement) async -> Bool {
-        guard let mediaService, file.kind == placement.kind,
+        guard canUseTool(file.kind == .image ? .image : .audio), let mediaService, file.kind == placement.kind,
               placement.scope.roomId == roomID, placement.scope.bookId == bookID,
               placement.scope.pageKeys.contains(placement.pageKey),
               annotation(placement.id) == nil, !uploads.contains(placement.id) else { return false }
@@ -318,6 +356,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             drafts[value.id] = value
             newDrafts.insert(value.id)
             changed(value, debounce: false)
+            recordHistory(before: nil, after: value)
             return true
         } catch {
             errorMessage = "파일을 저장하지 못했어요."
@@ -368,7 +407,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     func create(pageKey: String, x: Double, y: Double) {
         finishEditing()
-        guard areAnnotationsVisible, tool == .text, let scope, scope.pageKeys.contains(pageKey) else { return }
+        guard canUseTool(.text), areAnnotationsVisible, tool == .text, let scope, scope.pageKeys.contains(pageKey) else { return }
         let value = Annotation(
             id: UUID().uuidString, roomId: roomID, bookId: bookID, authorId: userID,
             editionID: scope.editionID, pageKey: pageKey, color: color, text: "",
@@ -378,12 +417,15 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         drafts[value.id] = value
         newDrafts.insert(value.id)
         selectedID = value.id
+        beginPendingHistory(id: value.id, before: nil)
         refresh()
     }
 
     func select(_ id: String) {
         guard areAnnotationsVisible, let value = annotation(id), !value.isDrawing,
               value.authorId == userID, !deleted.contains(id) else { return }
+        let requiredTool: Tool = value.isText ? .text : (value.attachment?.kind == .image ? .image : .audio)
+        guard canUseTool(requiredTool) else { inspect(id); return }
         if selectedID != id { finishEditing() }
         drafts[id] = annotation(id)
         selectedID = id
@@ -417,6 +459,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     /// 펜 한 획의 데이터와 고유 ID를 받는다. 캔버스 전체가 아닌 획 단위로 저장한다.
     @discardableResult
     func saveStroke(id: String, pageKey: String, data: Data) -> Bool {
+        guard canUseTool(.draw) else { return false }
         guard !data.isEmpty, data.count <= 512 * 1024 else {
             errorMessage = "필기를 저장하지 못했어요."
             return false
@@ -424,8 +467,10 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         if var value = editable(id) {
             guard value.isDrawing, value.pageKey == pageKey else { return false }
             if value.drawingData != data {
+                let before = value
                 value.drawingData = data
                 changed(value, debounce: true)
+                recordHistory(before: before, after: value)
             }
             return true
         }
@@ -440,13 +485,17 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         drafts[id] = value
         newDrafts.insert(id)
         changed(value, debounce: true)
+        recordHistory(before: nil, after: value)
         return true
     }
 
     /// 펜 획 → 한글 조합 중인 텍스트 순서로 확정하고 선택을 해제한다. 빈 텍스트 상자는 제거한다.
     func finishEditing() {
         for commit in Array(drawingCommits.values) { commit() }
-        guard selectedID != nil || editorCommit != nil else { return }
+        guard selectedID != nil || editorCommit != nil else {
+            finishPendingHistory()
+            return
+        }
         let commit = editorCommit
         editorCommit = nil
         commit?()
@@ -458,6 +507,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             }
         }
         selectedID = nil
+        finishPendingHistory()
         refresh()
     }
 
@@ -465,6 +515,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         guard var value = editable(id), value.isText else { return }
         let limited = String(text.prefix(2000))
         guard value.text != limited else { return }
+        beginPendingHistory(id: id, before: value)
         value.text = limited
         changed(value, debounce: true)
     }
@@ -474,6 +525,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                      persist: Bool) {
         guard var value = editable(id), !value.isDrawing,
               [x, y, width, height].allSatisfy(\.isFinite) else { return }
+        beginPendingHistory(id: id, before: value)
         value.width = min(max(width, 0.2), 1)
         value.height = min(max(height, 0.075), 1)
         value.x = min(max(x, 0), 1 - value.width)
@@ -483,6 +535,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         dirty.insert(id)
         revisions[id, default: 0] += 1
         refresh()
+        if persist { endPendingHistory(id) }
         if persist { startWorker(id, debounce: false) }
     }
 
@@ -496,12 +549,142 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             commit?()
             selectedID = nil
         }
-        drafts[id] = annotation(id) ?? value
+        endPendingHistory(id)
+        let before = annotation(id) ?? value
+        drafts[id] = before
         deleted.insert(id)
         dirty.insert(id)
         revisions[id, default: 0] += 1
         refresh()
+        recordHistory(before: before, after: nil)
         startWorker(id, debounce: false)
+    }
+
+    /// 지우개 한 번의 문지르기로 지워진 여러 획을 한 작업으로 묶는다.
+    func beginEraseHistory() {
+        finishPendingHistory()
+        history.beginGroup()
+    }
+
+    func endEraseHistory() {
+        history.endGroup()
+        updateHistoryAvailability()
+    }
+
+    func undo() {
+        finishEditing()
+        guard let changes = history.undo() else { return }
+        applyHistory(changes, undoing: true)
+    }
+
+    func redo() {
+        finishEditing()
+        guard let changes = history.redo() else { return }
+        applyHistory(changes, undoing: false)
+    }
+
+    func resetHistoryForPageChange() {
+        finishEditing()
+        clearHistory()
+    }
+
+    private func beginPendingHistory(id: String, before: Annotation?) {
+        guard historyEnabled, pendingHistory[id] == nil else { return }
+        pendingHistory[id] = HistoryBaseline(value: before?.isValid == true ? before : nil)
+    }
+
+    private func endPendingHistory(_ id: String) {
+        guard let baseline = pendingHistory.removeValue(forKey: id) else { return }
+        let after = deleted.contains(id) ? nil : annotation(id)
+        recordHistory(before: baseline.value, after: after)
+    }
+
+    private func finishPendingHistory() {
+        for id in Array(pendingHistory.keys) { endPendingHistory(id) }
+        history.endGroup()
+        updateHistoryAvailability()
+    }
+
+    private func recordHistory(before: Annotation?, after: Annotation?) {
+        let before = before?.isValid == true ? before : nil
+        let after = after?.isValid == true ? after : nil
+        guard historyEnabled, let value = after ?? before,
+              value.authorId == userID, scope?.contains(value) == true else { return }
+        history.record(.init(id: value.id, before: before, after: after))
+        updateHistoryAvailability()
+    }
+
+    private func updateHistoryAvailability() {
+        let hasPending = pendingHistory.contains { id, baseline in
+            let after = deleted.contains(id) ? nil : annotation(id)
+            return ReadingAnnotationHistory.Change(id: id, before: baseline.value,
+                                                   after: after?.isValid == true ? after : nil).hasChanges
+        }
+        let undo = history.canUndo || hasPending
+        let redo = history.canRedo && !hasPending
+        if canUndo != undo { canUndo = undo }
+        if canRedo != redo { canRedo = redo }
+        cleanupHistoryMedia()
+    }
+
+    private func clearHistory() {
+        history.clear()
+        pendingHistory = [:]
+        updateHistoryAvailability()
+    }
+
+    private func applyHistory(_ changes: [ReadingAnnotationHistory.Change], undoing: Bool) {
+        stopAudio()
+        inspectedAnnotation = nil
+        for change in changes {
+            let desired = undoing ? change.before : change.after
+            guard let source = desired ?? change.before ?? change.after,
+                  source.authorId == userID, scope?.contains(source) == true else { continue }
+            var value = desired ?? source
+            value.updatedAt = .now
+            drafts[change.id] = value
+            if desired == nil {
+                deleted.insert(change.id)
+            } else {
+                deleted.remove(change.id)
+                if !persisted.contains(change.id) || removedDocuments.contains(change.id) {
+                    newDrafts.insert(change.id)
+                }
+            }
+            dirty.insert(change.id)
+            revisions[change.id, default: 0] += 1
+            startWorker(change.id, debounce: false)
+        }
+        refresh()
+        updateHistoryAvailability()
+    }
+
+    private func keepMediaForHistory(_ value: Annotation) async throws {
+        guard let attachment = value.attachment, historyMediaFiles[value.id] == nil,
+              history.referencedIDs.contains(value.id) || !deleted.contains(value.id) else { return }
+        guard let mediaService else { throw AnnotationError.invalidData }
+        let original = try await mediaService.localFile(path: attachment.storagePath)
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("reading-history-\(UUID().uuidString)")
+            .appendingPathExtension(attachment.kind == .image ? "jpg" : "m4a")
+        try FileManager.default.copyItem(at: original, to: copy)
+        historyMediaFiles[value.id] = AnnotationMediaFile(url: copy, kind: attachment.kind,
+                                                        duration: attachment.duration)
+    }
+
+    private func restoreMediaIfNeeded(_ value: Annotation) async throws {
+        guard let attachment = value.attachment, removedMedia.contains(value.id) else { return }
+        guard let mediaService, let file = historyMediaFiles[value.id] else { throw AnnotationError.invalidData }
+        try await mediaService.upload(file, path: attachment.storagePath)
+        removedMedia.remove(value.id)
+    }
+
+    private func cleanupHistoryMedia() {
+        let retained = history.referencedIDs
+        for (id, file) in historyMediaFiles where !retained.contains(id) && workers[id] == nil && !dirty.contains(id) {
+            file.removeTemporaryFile()
+            historyMediaFiles[id] = nil
+            removedMedia.remove(id)
+        }
     }
 
     func retry() {
@@ -543,13 +726,14 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         if let inspected = inspectedAnnotation {
             inspectedAnnotation = annotations.first { $0.id == inspected.id }
         }
+        updateHistoryAvailability()
     }
 
     /// 메모별 직렬 쓰기. 입력은 합치되 생성→수정→삭제 순서를 지킨다.
     private func startWorker(_ id: String, debounce: Bool) {
         guard workers[id] == nil, dirty.contains(id) else { return }
         workers[id] = Task { @MainActor [self] in
-            defer { workers[id] = nil }
+            defer { workers[id] = nil; cleanupHistoryMedia() }
             if debounce { try? await Task.sleep(for: .milliseconds(350)) }
             while dirty.contains(id), let value = drafts[id] {
                 let revision = revisions[id, default: 0]
@@ -558,20 +742,26 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                 if !isDelete && !value.isValid { return }
                 do {
                     if isDelete {
+                        try await keepMediaForHistory(value)
                         if persisted.contains(id), !removedDocuments.contains(id) {
                             try await service.delete(value, actorID: userID)
                             removedDocuments.insert(id)
                         }
                         if let attachment = value.attachment {
                             guard let mediaService else { throw AnnotationError.invalidData }
+                            removedMedia.insert(id)
                             try await mediaService.delete(path: attachment.storagePath)
                         }
-                    } else if persisted.contains(id) {
-                        try await service.update(value, actorID: userID)
                     } else {
-                        try await service.create(value, actorID: userID)
-                        persisted.insert(id)
-                        newDrafts.remove(id)
+                        try await restoreMediaIfNeeded(value)
+                        if persisted.contains(id), !removedDocuments.contains(id) {
+                            try await service.update(value, actorID: userID)
+                        } else {
+                            try await service.create(value, actorID: userID)
+                            persisted.insert(id)
+                            newDrafts.remove(id)
+                            removedDocuments.remove(id)
+                        }
                     }
                     if revisions[id] != revision {
                         // 빠른 서버 응답에서도 매 키 입력을 별도 쓰기로 보내지 않는다.
@@ -593,6 +783,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                     }
                     refresh()
                 } catch {
+                    // 실패한 이전 요청보다 나중에 실행 취소가 들어왔다면 최신 상태를 먼저 반영한다.
+                    if revisions[id] != revision { continue }
                     errorMessage = "메모를 저장하지 못했어요."
                     refresh()
                     return // 초안 유지. 사용자가 재시도하면 다시 전송한다.

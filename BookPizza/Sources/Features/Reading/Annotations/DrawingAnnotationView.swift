@@ -122,7 +122,11 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     }
 
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
-        if canvasView === eraserCanvas { isErasing = true; return }
+        if canvasView === eraserCanvas {
+            model.beginEraseHistory()
+            isErasing = true
+            return
+        }
         isUsingTool = true
         commitTask?.cancel()
     }
@@ -130,6 +134,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
         if canvasView === eraserCanvas {
             commitErasures()
+            model.endEraseHistory()
             isErasing = false
             renderSavedDrawing()
             return

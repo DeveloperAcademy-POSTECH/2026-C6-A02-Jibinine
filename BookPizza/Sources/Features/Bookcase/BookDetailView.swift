@@ -14,6 +14,7 @@ struct BookDetailView: View {
     let isWishlistUpdating: Bool
     let onToggleWishlist: () -> Void
     let onStartExchangeReading: () -> Void
+    let onPreviewBook: () -> Void
     let onShowAllReviews: ([BookDetailViewModel.ReviewItem]) -> Void
 
     /// 실제 표지 URL과 Preview 에셋을 분리한 상세 화면 입력 구성
@@ -24,6 +25,7 @@ struct BookDetailView: View {
         isWishlistUpdating: Bool,
         onToggleWishlist: @escaping () -> Void,
         onStartExchangeReading: @escaping () -> Void,
+        onPreviewBook: @escaping () -> Void,
         onShowAllReviews: @escaping ([BookDetailViewModel.ReviewItem]) -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -32,6 +34,7 @@ struct BookDetailView: View {
         self.isWishlistUpdating = isWishlistUpdating
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
+        self.onPreviewBook = onPreviewBook
         self.onShowAllReviews = onShowAllReviews
     }
 
@@ -44,10 +47,12 @@ struct BookDetailView: View {
                     averageRating: viewModel.averageRating,
                     reviewCount: viewModel.reviewCount,
                     completedReadingCount: viewModel.completedReadingCount,
+                    isGuest: viewModel.isGuest,
                     isWishlisted: isWishlisted,
                     isWishlistUpdating: isWishlistUpdating,
                     onToggleWishlist: onToggleWishlist,
-                    onStartExchangeReading: onStartExchangeReading
+                    onStartExchangeReading: onStartExchangeReading,
+                    onPreviewBook: onPreviewBook
                 )
 
                 BookDescriptionView(summary: viewModel.book.summary)
@@ -110,6 +115,7 @@ private extension BookDetailView {
             isWishlistUpdating: false,
             onToggleWishlist: { isWishlisted.toggle() },
             onStartExchangeReading: {},
+            onPreviewBook: {},
             onShowAllReviews: { _ in }
         )
     }

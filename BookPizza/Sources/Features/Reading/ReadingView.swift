@@ -17,12 +17,16 @@ struct ReadingView: View {
     @StateObject private var epubLoader = EPUBDocumentLoader()
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @StateObject private var discussions: ReadingDiscussionsViewModel
+    @StateObject private var readingPresence = ReadingPresenceViewModel(service: FirestoreReadingPresenceService())
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
     @State private var windowSize: CGSize?
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
+    @State private var isReaderVisible = false
+    @State private var selectedActiveReaderID: String?
+    @State private var presencePopoverSize = CGSize(width: 200, height: 66)
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
     // 페이지 이동 즉시 갱신하고, 뒤로갈 때 전체 쪽수와 마지막 읽은 위치를 저장한다.
     @State private var participant: Participant
@@ -50,31 +54,33 @@ struct ReadingView: View {
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
         _participant = State(initialValue: participant)
-        _room = State(initialValue: room.flatMap {
+        let readingRoom = room.flatMap {
             $0.id == participant.roomId && $0.bookId == book.id ? $0 : nil
-        })
+        }
+        _room = State(initialValue: readingRoom)
         let discussionService: any ReadingDiscussionService = ReadingPreviewStore.isRunning
             ? ReadingDiscussionPreviewStore(participant: participant) : FirestoreDiscussionService()
         let discussions = ReadingDiscussionsViewModel(bookID: book.id, participant: participant, service: discussionService)
         _discussions = StateObject(wrappedValue: discussions)
         _annotations = StateObject(wrappedValue: Self.makeAnnotations(bookID: book.id, participant: participant,
-                                                                     discussions: discussions))
+                                                                     discussions: discussions, roomMode: readingRoom?.mode))
     }
 
     private static func makeAnnotations(bookID: String, participant: Participant,
-                                        discussions: ReadingDiscussionsViewModel) -> ReadingAnnotationsViewModel {
+                                        discussions: ReadingDiscussionsViewModel, roomMode: RoomMode?) -> ReadingAnnotationsViewModel {
         // 빌드 설정이 아니라 실행 환경으로 구분한다. Xcode 프리뷰에서만 임시 저장소를 쓴다.
         if ReadingPreviewStore.isRunning {
             let store = ReadingPreviewStore(participant: participant)
             return ReadingAnnotationsViewModel(bookID: bookID, participant: participant,
                                                service: store, mediaService: store, discussions: discussions,
-                                               penSettings: ReadingPenSettings(defaults: nil))
+                                               penSettings: ReadingPenSettings(defaults: nil), roomMode: roomMode ?? .basic)
         }
         // 시뮬레이터를 포함한 일반 앱 실행은 실제 Firebase 서비스를 사용한다.
         return ReadingAnnotationsViewModel(
             bookID: bookID, participant: participant,
             service: FirestoreAnnotationService(),
-            mediaService: FirebaseAnnotationMediaService(userID: participant.userId), discussions: discussions
+            mediaService: FirebaseAnnotationMediaService(userID: participant.userId), discussions: discussions,
+            roomMode: roomMode
         )
     }
 
@@ -167,6 +173,14 @@ struct ReadingView: View {
             await epubLoader.load(book: book, service: services.bookDocument, documentURL: documentURL)
         }
         .task(id: participant.roomId) { await loadRoomIfNeeded() }
+        .task(id: activePresenceScope) {
+            if let scope = activePresenceScope {
+                readingPresence.start(scope: scope, userID: participant.userId, page: displayedPage)
+            } else {
+                readingPresence.stop()
+                selectedActiveReaderID = nil
+            }
+        }
         .onChange(of: epubLoader.document?.id) { _, _ in
             isPenWidthPresented = false
             if pageCount > 0 {
@@ -185,9 +199,11 @@ struct ReadingView: View {
             }
         }
         .onAppear {
+            isReaderVisible = true
             pageInput = String(displayedPage)
         }
         .onChange(of: displayedPage) { _, page in
+            readingPresence.updatePage(page)
             annotations.finishEditing()
             if !isPageInputFocused {
                 pageInput = String(page)
@@ -205,12 +221,19 @@ struct ReadingView: View {
         .onChange(of: annotations.areAnnotationsVisible) { _, isVisible in
             if !isVisible { isPenWidthPresented = false; isTextSizePresented = false }
         }
+        .onChange(of: activeReaders.map(\.id)) { _, ids in
+            if let selectedActiveReaderID, !ids.contains(selectedActiveReaderID) {
+                self.selectedActiveReaderID = nil
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
             if isPageInputFocused { isPageInputFocused = false }
         }
         // 앱을 잠시 벗어나도 마지막 입력·펜 획을 놓치지 않도록 먼저 편집을 확정한다.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
+                readingPresence.stop()
+                selectedActiveReaderID = nil
                 isPenWidthPresented = false
                 isTextSizePresented = false
                 annotations.finishEditing()
@@ -221,6 +244,9 @@ struct ReadingView: View {
             if let id { annotations.removeDiscussionMarker(id) }
         }
         .onDisappear {
+            isReaderVisible = false
+            readingPresence.stop()
+            selectedActiveReaderID = nil
             isPenWidthPresented = false
             isTextSizePresented = false
             annotations.stopObserving()
@@ -243,6 +269,9 @@ struct ReadingView: View {
         .overlayPreferenceValue(ReadingTextSizeAnchorKey.self) { anchor in
             textSizeControl(at: anchor)
         }
+        .overlayPreferenceValue(ReadingPresenceAnchorKey.self) { anchors in
+            activeReaderPopover(anchors: anchors)
+        }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -252,8 +281,10 @@ struct ReadingView: View {
     private var readerToolbar: some View {
         ReadingToolbar(
             title: book.title,
+            roomMode: annotations.roomMode,
+            currentPageLabel: pageLabel(displaysTwoPages: windowSize.map { $0.width > $0.height } ?? false),
             totalPageCount: pageCount,
-            isReady: epubLoader.document != nil && !isSavingProgress,
+            isReady: annotations.roomMode != nil && epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
             isTextToolSelected: annotations.tool == .text,
             isDrawToolSelected: annotations.tool == .draw,
@@ -305,6 +336,13 @@ struct ReadingView: View {
             onToggleAnnotations: {
                 isPageInputFocused = false
                 annotations.toggleAnnotationsVisibility()
+            },
+            activeReaders: activeReaders,
+            selectedActiveReaderID: selectedActiveReaderID,
+            onSelectActiveReader: { id in
+                isPenWidthPresented = false
+                isTextSizePresented = false
+                selectedActiveReaderID = selectedActiveReaderID == id ? nil : id
             }
         )
     }
@@ -355,12 +393,63 @@ struct ReadingView: View {
         }
     }
 
+    private var activePresenceScope: ReadingPresenceScope? {
+        guard isReaderVisible, scenePhase == .active, !ReadingPreviewStore.isRunning,
+              let document = epubLoader.document, let room,
+              room.id == participant.roomId, room.bookId == book.id, document.pageCount > 0 else { return nil }
+        return ReadingPresenceScope(roomID: room.id, bookID: book.id, editionID: document.editionID,
+                                    pageCount: document.pageCount)
+    }
+
+    private var activeReaders: [ReadingActiveReader] {
+        readingPresence.activeReaders.compactMap { presence in
+            guard let member = discussions.members[presence.userId],
+                  member.participant.roomId == participant.roomId,
+                  let character = RoomCardCharacter(participantColor: member.participant.color) else { return nil }
+            let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ReadingActiveReader(id: presence.userId,
+                                       nickname: nickname.flatMap { $0.isEmpty ? nil : $0 } ?? character.nickname,
+                                       color: member.participant.color, currentPage: presence.currentPage)
+        }
+    }
+
+    @ViewBuilder
+    private func activeReaderPopover(anchors: [String: Anchor<CGRect>]) -> some View {
+        if let id = selectedActiveReaderID, let anchor = anchors[id],
+           let reader = activeReaders.first(where: { $0.id == id }) {
+            GeometryReader { geometry in
+                let button = geometry[anchor]
+                let center = min(max(button.midX, 16 + presencePopoverSize.width / 2),
+                                 geometry.size.width - 16 - presencePopoverSize.width / 2)
+                ZStack(alignment: .topLeading) {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { selectedActiveReaderID = nil }
+                    ReadingPresencePopover(reader: reader, pointerOffset: button.midX - center) {
+                        guard (1...pageCount).contains(reader.currentPage) else { return }
+                        annotations.setTool(.read)
+                        annotations.stopAudio()
+                        updateCurrentPage(reader.currentPage)
+                        pageInput = String(reader.currentPage)
+                        isPageInputFocused = false
+                        selectedActiveReaderID = nil
+                    }
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { presencePopoverSize = $0 }
+                    .position(x: center, y: button.maxY + 6 + presencePopoverSize.height / 2)
+                }
+            }
+        }
+    }
+
     /// 방을 전달받지 않은 기존 호출도 유지한다. 내 참여 정보의 roomId로 실제 방 이름을 조회한다.
     private func loadRoomIfNeeded() async {
-        guard room == nil, !ReadingPreviewStore.isRunning else { return }
+        if let room {
+            annotations.setRoomMode(room.mode)
+            return
+        }
+        guard !ReadingPreviewStore.isRunning else { return }
         guard let value = try? await services.room.fetchRoom(id: participant.roomId),
               !Task.isCancelled, value.id == participant.roomId, value.bookId == book.id else { return }
         room = value
+        annotations.setRoomMode(value.mode)
     }
 
     private var readerCanvas: some View {
@@ -409,6 +498,17 @@ struct ReadingView: View {
             // 카드 높이를 계산하는 본문과 같은 영역에서 키보드 겹침을 측정한다.
             .background {
                 ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
+            }
+            .overlay(alignment: .topTrailing) {
+                if epubLoader.document != nil {
+                    ReadingHistoryControls(
+                        canUndo: annotations.canUndo && !isSavingProgress,
+                        canRedo: annotations.canRedo && !isSavingProgress,
+                        onUndo: { performHistoryAction(undoing: true) },
+                        onRedo: { performHistoryAction(undoing: false) }
+                    )
+                    .padding(.top, 6).padding(.trailing, 16)
+                }
             }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
@@ -674,6 +774,15 @@ struct ReadingView: View {
         return target
     }
 
+    private func performHistoryAction(undoing: Bool) {
+        isPenWidthPresented = false
+        isTextSizePresented = false
+        selectedActiveReaderID = nil
+        isPageInputFocused = false
+        if undoing { annotations.undo() }
+        else { annotations.redo() }
+    }
+
     private func movePage(by direction: Int, displaysTwoPages: Bool) {
         guard let page = adjacentPage(
             by: direction,
@@ -719,7 +828,9 @@ struct ReadingView: View {
     /// 가장 멀리 읽은 쪽수가 아닌 현재 위치를 저장한다. 완독자의 진도율은 finishedAt으로 100%를 유지한다.
     private func updateCurrentPage(_ page: Int) {
         guard pageCount > 0, !isSavingProgress else { return }
-        participant.currentPage = min(max(page, 1), pageCount)
+        let target = min(max(page, 1), pageCount)
+        if target != participant.currentPage { annotations.resetHistoryForPageChange() }
+        participant.currentPage = target
     }
 
     /// 실제 EPUB 전체 쪽수와 마지막 쪽수가 모두 저장된 뒤 화면을 닫는다.

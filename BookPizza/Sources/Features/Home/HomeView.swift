@@ -57,12 +57,19 @@ struct HomeView: View {
                     if let room = viewModel.selectedRoom {
                         HomeReadingRoomCard(
                             data: room,
-                            rooms: viewModel.rooms,
+                            rooms: viewModel.readingRooms,
                             availableWidth: contentWidth,
                             coverAssetName: coverAssetNameForRoom(room.id),
                             onSelectRoom: { viewModel.selectRoom(id: $0) },
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
+                        )
+                        readingSupplementarySections(availableWidth: contentWidth)
+                    } else if !viewModel.completedRooms.isEmpty {
+                        HomeReadingEmptyCard(
+                            availableWidth: contentWidth,
+                            onCreateRoom: onCreateRoom,
+                            onJoinWithCode: onJoinWithCode
                         )
                         readingSupplementarySections(availableWidth: contentWidth)
                     } else {
@@ -109,7 +116,10 @@ struct HomeView: View {
 
         return layout {
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
-                HomeCompletedPizzasView(rooms: viewModel.completedRooms)
+                HomeCompletedPizzasView(
+                    rooms: viewModel.completedRooms,
+                    onOpenRoom: onOpenRoom
+                )
             }
             .frame(maxWidth: showsColumns ? 330 : .infinity)
 

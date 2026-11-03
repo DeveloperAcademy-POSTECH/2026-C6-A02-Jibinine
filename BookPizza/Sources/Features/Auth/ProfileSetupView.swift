@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// 프로필 설정 화면 (회원가입 마지막 단계: 닉네임 + 독서 스타일)
+/// 프로필 설정 화면 (회원가입 마지막 단계: 닉네임)
+/// - 이 기기에 가입 동의 기록이 없으면 닉네임 입력 전에 가입 안내·동의 화면을 먼저 보여준다
 struct ProfileSetupView: View {
     @Environment(SessionStore.self) private var session
     @State private var viewModel: ProfileSetupViewModel
@@ -17,27 +18,15 @@ struct ProfileSetupView: View {
     }
 
     var body: some View {
-        @Bindable var viewModel = viewModel
-
-        AuthFormScaffold(
-            title: "환영합니다!",
-            headerImage: "pizza-happy",
-            buttonTitle: "회원가입 완료",
-            isButtonEnabled: viewModel.canComplete,
-            isLoading: viewModel.isLoading
-        ) {
-            Task { await complete() }
-        } content: {
-            AuthFieldSection(title: "닉네임을 입력해 주세요.") {
-                AuthTextField(
-                    placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
-                    text: $viewModel.nickname,
-                    maxLength: ProfileSetupViewModel.nicknameMaxLength
-                )
-                .textContentType(.name)
+        Group {
+            if viewModel.hasAgreedToTerms {
+                profileForm
+            } else {
+                // 이 기기에 동의 기록이 없으면(앱 재설치, 다른 기기에서 인증 완료 등) 닉네임 전에 동의부터 받는다
+                SignUpConsentView {
+                    viewModel.agreeToTerms()
+                }
             }
-
-            TermsAgreementView(isAgreed: $viewModel.isTermsAgreed)
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -60,6 +49,31 @@ struct ProfileSetupView: View {
             Button("확인", role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
+        }
+    }
+
+    // MARK: - 닉네임 입력
+
+    private var profileForm: some View {
+        @Bindable var viewModel = viewModel
+
+        return AuthFormScaffold(
+            title: "환영합니다!",
+            headerImage: "pizza-happy",
+            buttonTitle: "회원가입 완료",
+            isButtonEnabled: viewModel.canComplete,
+            isLoading: viewModel.isLoading
+        ) {
+            Task { await complete() }
+        } content: {
+            AuthFieldSection(title: "닉네임을 입력해 주세요.") {
+                AuthTextField(
+                    placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
+                    text: $viewModel.nickname,
+                    maxLength: ProfileSetupViewModel.nicknameMaxLength
+                )
+                .textContentType(.name)
+            }
         }
     }
 

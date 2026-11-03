@@ -43,6 +43,8 @@ private struct WishlistBookDetailCover: ViewModifier {
     @State private var reviewListPresentation: ReviewListPresentation?
     @State private var pendingRoomCreationBook: Book?
     @State private var roomCreationBook: Book?
+    @State private var pendingPreviewBook: Book?
+    @State private var previewBook: Book?
     @State private var createdRoomIDToOpen: Room.ID?
     let viewModel: MyPageViewModel
 
@@ -63,6 +65,7 @@ private struct WishlistBookDetailCover: ViewModifier {
                         Task { await viewModel.toggleWishlist(book) }
                     },
                     onStartExchangeReading: prepareRoomCreation,
+                    onPreviewBook: prepareBookPreview,
                     onShowAllReviews: { book, reviewItems in
                         prepareReviewList(for: book, reviewItems: reviewItems)
                     },
@@ -76,6 +79,19 @@ private struct WishlistBookDetailCover: ViewModifier {
                 NavigationStack {
                     BookReviewListView(reviewItems: presentation.reviewItems)
                 }
+            }
+            .fullScreenCover(
+                item: $previewBook,
+                onDismiss: presentPendingDestinationIfNeeded
+            ) { book in
+                BookPreviewView(
+                    book: book,
+                    documentService: session.services.bookDocument,
+                    onStartExchangeReading: {
+                        pendingRoomCreationBook = book
+                        previewBook = nil
+                    }
+                )
             }
             .fullScreenCover(
                 item: $roomCreationBook,
@@ -118,8 +134,20 @@ private struct WishlistBookDetailCover: ViewModifier {
         selection = nil
     }
 
+    /// 상세 커버를 먼저 닫아 전체 화면 미리보기와 중첩되지 않게 한다.
+    private func prepareBookPreview(for book: Book) {
+        pendingPreviewBook = book
+        selection = nil
+    }
+
     /// 책 상세가 완전히 닫힌 뒤 대기 중인 다음 화면을 연다.
     private func presentPendingDestinationIfNeeded() {
+        if let pendingPreviewBook {
+            self.pendingPreviewBook = nil
+            previewBook = pendingPreviewBook
+            return
+        }
+
         if let pendingReviewListPresentation {
             self.pendingReviewListPresentation = nil
             reviewListPresentation = pendingReviewListPresentation

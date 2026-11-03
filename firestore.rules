@@ -36,6 +36,39 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
+    // 읽기 화면의 임시 접속 상태. 책갈피·완독 정보는 변경하지 않는다.
+    match /readingPresence/{sessionId} {
+      function validPresence() {
+        let data = request.resource.data;
+        return data.keys().hasAll(['id', 'roomId', 'bookId', 'userId', 'editionID',
+                                    'currentPage', 'updatedAt', 'activeUntil'])
+          && data.keys().hasOnly(['id', 'roomId', 'bookId', 'userId', 'editionID',
+                                  'currentPage', 'updatedAt', 'activeUntil'])
+          && data.id == sessionId && data.id is string && data.id.size() > 0 && data.id.size() <= 256
+          && data.userId == request.auth.uid
+          && data.roomId is string && data.roomId.size() > 0 && data.roomId.size() <= 256
+          && data.bookId is string && data.bookId.size() > 0 && data.bookId.size() <= 256
+          && data.editionID is string && data.editionID.size() > 0 && data.editionID.size() <= 256
+          && isMemberOf(data.roomId)
+          && get(/databases/$(database)/documents/rooms/$(data.roomId)).data.bookId == data.bookId
+          && data.currentPage is int && data.currentPage >= 1 && data.currentPage <= 5000
+          && data.updatedAt == request.time
+          // 오프라인에서 오래 대기한 쓰기는 거절해 종료한 세션이 다시 나타나지 않게 한다.
+          && data.activeUntil is timestamp && data.activeUntil > request.time
+          && data.activeUntil <= request.time + duration.value(90, 's');
+      }
+      allow read: if isMemberOf(resource.data.roomId);
+      allow create: if isSignedIn() && validPresence();
+      allow update: if isSignedIn() && isOwner(resource.data.userId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.roomId == resource.data.roomId
+        && request.resource.data.bookId == resource.data.bookId
+        && request.resource.data.editionID == resource.data.editionID
+        && validPresence();
+      allow delete: if isOwner(resource.data.userId) && isMemberOf(resource.data.roomId);
+    }
+
     // MARK: - books: 책 정보는 콘솔에서 관리, 앱은 EPUB 전체 쪽수만 수정 가능
 
     match /books/{bookId} {
