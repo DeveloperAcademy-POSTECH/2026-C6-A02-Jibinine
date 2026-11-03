@@ -9,7 +9,7 @@ import SwiftUI
 struct RoomCreationBookPickerView: View {
     @Bindable var viewModel: RoomCreationViewModel
     private let coverAssetNames: [Book.ID: String]
-
+    
     /// 실제 앱은 원격 표지, Preview는 주입받은 목업 Asset 사용
     init(
         viewModel: RoomCreationViewModel,
@@ -18,7 +18,7 @@ struct RoomCreationBookPickerView: View {
         _viewModel = Bindable(viewModel)
         self.coverAssetNames = coverAssetNames
     }
-
+    
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             HStack {
@@ -26,13 +26,13 @@ struct RoomCreationBookPickerView: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textPrimary)
-
+                
                 Spacer()
                 if viewModel.bookSelectionPolicy == .editable {
                     searchModeButton
                 }
             }
-
+            
             if viewModel.bookSelectionPolicy == .locked {
                 selectedBookRow
             } else {
@@ -45,7 +45,7 @@ struct RoomCreationBookPickerView: View {
             }
         }
     }
-
+    
     /// 검색 진입과 취소에 동일 버튼 적용
     private var searchModeButton: some View {
         Button {
@@ -53,16 +53,17 @@ struct RoomCreationBookPickerView: View {
         } label: {
             Image(viewModel.selectionMode == .search ? "x" : "search")
                 .renderingMode(.template)
+                .resizable()
                 .scaledToFit()
+                .frame(width: 24, height: 24)
                 .foregroundStyle(.accent)
+                .frame(width: 52, height: 52)
+                .modifier(SearchGlassStyle())
         }
-        .font(.title2)
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .buttonStyle(.plain)
         .accessibilityLabel(viewModel.selectionMode == .search ? "검색 닫기" : "책 검색")
     }
-
+    
     private var wishlistSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             selectedBookRow
@@ -72,36 +73,38 @@ struct RoomCreationBookPickerView: View {
             allBooksPanel
         }
     }
-
+    
     /// 정상 조회된 위시리스트가 비어 있으면 섹션과 해당 여백을 함께 제거
     private var shouldShowWishlistPanel: Bool {
         viewModel.wishlistLoadState != .loaded || !viewModel.wishlistBooks.isEmpty
     }
-
+    
     private var selectedBookRow: some View {
         HStack(spacing: Layout.inlineSpacing) {
             Label("선택한 책", systemImage: "book.closed.fill")
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
-
+            
             Spacer(minLength: Layout.inlineSpacing)
-
+            
             if let book = viewModel.selectedBook {
                 Text("\(book.title) (\(book.author))")
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
-
+                
                 if viewModel.bookSelectionPolicy == .editable {
                     Button(action: viewModel.clearSelection) {
                         Image("x")
                             .renderingMode(.template)
+                            .resizable()
                             .scaledToFit()
+                            .frame(width: 16, height: 16)
                             .foregroundStyle(.accent)
+                            .frame(width: 32, height: 32)
+                            .modifier(SearchGlassStyle())
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.circle)
-                    .controlSize(.small)
+                    .buttonStyle(.plain)
                     .accessibilityLabel("선택한 책 해제")
                 }
             } else {
@@ -114,14 +117,14 @@ struct RoomCreationBookPickerView: View {
         .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
         .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
     }
-
+    
     @ViewBuilder
     private var wishlistPanel: some View {
         VStack(alignment: .leading, spacing: Layout.panelSpacing) {
             Label("내 위시리스트", systemImage: "heart.fill")
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
-
+            
             switch viewModel.wishlistLoadState {
             case .idle, .loading:
                 ProgressView("위시리스트 불러오는 중")
@@ -146,14 +149,14 @@ struct RoomCreationBookPickerView: View {
         .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
-
+    
     @ViewBuilder
     private var allBooksPanel: some View {
         VStack(alignment: .leading, spacing: Layout.panelSpacing) {
             Label("전체 책 목록", systemImage: "book.closed.fill")
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
-
+            
             switch viewModel.allBooksLoadState {
             case .idle, .loading:
                 ProgressView("전체 책 불러오는 중")
@@ -183,22 +186,22 @@ struct RoomCreationBookPickerView: View {
         .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
-
+    
     private var searchSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
             BookSearchControlsView(
                 searchText: searchTextBinding,
                 searchField: searchFieldBinding
             )
-
+            
             Text("검색결과 \(viewModel.searchResultCount)개")
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textSecondary)
-
+            
             searchResultsContent
         }
     }
-
+    
     @ViewBuilder
     private var searchResultsContent: some View {
         switch viewModel.searchState {
@@ -226,7 +229,7 @@ struct RoomCreationBookPickerView: View {
             }
         }
     }
-
+    
     private func searchPanel<Content: View>(
         @ViewBuilder content: () -> Content
     ) -> some View {
@@ -234,7 +237,7 @@ struct RoomCreationBookPickerView: View {
             .frame(maxWidth: .infinity, minHeight: Layout.searchResultsHeight)
             .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
     }
-
+    
     private func searchMessage(_ message: String) -> some View {
         searchPanel {
             Text(message)
@@ -242,7 +245,7 @@ struct RoomCreationBookPickerView: View {
                 .foregroundStyle(Color.textSecondary)
         }
     }
-
+    
     private func bookScroller(books: [Book]) -> some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
@@ -260,19 +263,37 @@ struct RoomCreationBookPickerView: View {
         .scrollIndicators(.hidden)
         .frame(height: Layout.bookListHeight)
     }
-
+    
     private var searchTextBinding: Binding<String> {
         Binding(
             get: { viewModel.searchText },
             set: { viewModel.updateSearchText($0) }
         )
     }
-
+    
     private var searchFieldBinding: Binding<BookSearchField> {
         Binding(
             get: { viewModel.searchField },
             set: { viewModel.selectSearchField($0) }
         )
+    }
+}
+private struct SearchGlassStyle: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .glassEffect(
+                    .regular.interactive(),
+                    in: Circle()
+                )
+        } else {
+            content
+                .background(
+                    .regularMaterial,
+                    in: Circle()
+                )
+        }
     }
 }
 
@@ -298,12 +319,12 @@ private extension RoomCreationBookPickerView {
         services: .mock,
         selectedBook: Book.mock
     )
-
+    
     RoomCreationBookPickerView(
         viewModel: viewModel,
         coverAssetNames: Book.mockCoverAssetNames
     )
-        .task { await viewModel.loadIfNeeded() }
+    .task { await viewModel.loadIfNeeded() }
 }
 
 #Preview("Empty Wishlist") {
@@ -311,12 +332,12 @@ private extension RoomCreationBookPickerView {
         userID: AppUser.mocks[1].id,
         services: .mock
     )
-
+    
     RoomCreationBookPickerView(
         viewModel: viewModel,
         coverAssetNames: Book.mockCoverAssetNames
     )
-        .task { await viewModel.loadIfNeeded() }
+    .task { await viewModel.loadIfNeeded() }
 }
 
 #Preview("Search") {
@@ -325,7 +346,7 @@ private extension RoomCreationBookPickerView {
         services: .mock,
         selectionMode: .search
     )
-
+    
     RoomCreationBookPickerView(
         viewModel: viewModel,
         coverAssetNames: Book.mockCoverAssetNames
@@ -339,9 +360,11 @@ private extension RoomCreationBookPickerView {
         selectedBook: Book.mock,
         bookSelectionPolicy: .locked
     )
-
+    
     RoomCreationBookPickerView(
         viewModel: viewModel,
         coverAssetNames: Book.mockCoverAssetNames
     )
 }
+
+
