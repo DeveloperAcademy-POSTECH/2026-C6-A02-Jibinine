@@ -75,62 +75,47 @@ private extension BookCoverView {
     var generatedCover: some View {
         GeometryReader { proxy in
             let metrics = CoverMetrics(size: proxy.size)
-            let palette = generatedPalette
+            VStack(spacing: 0) {
+                // 공통 일러스트를 추가할 자리. 추후 책별 요소 배치를 여기에 연결한다.
+                Color(red: 0.85, green: 0.85, blue: 0.85)
+                    .frame(height: proxy.size.height * 0.36)
 
-            ZStack {
-                palette.background
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: metrics.bandSpacing) {
+                        Rectangle()
+                            .fill(bandColor)
+                            .frame(width: metrics.titleWidth(for: title), height: metrics.bandHeight)
 
-                LinearGradient(
-                    colors: [
-                        Color.surfaceCanvas.opacity(Layout.topHighlightOpacity),
-                        Color.overlayScrim.opacity(Layout.bottomShadeOpacity)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                        Text(title)
+                            .font(.custom(CoverMetrics.titleFontName, fixedSize: metrics.titleFontSize))
+                            .foregroundStyle(Color.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(Layout.titleLineLimit)
+                            .minimumScaleFactor(Layout.minimumTitleScale)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
 
-                RoundedRectangle(cornerRadius: max(0, cornerRadius - Layout.innerBorderInset))
-                    .stroke(
-                        palette.foreground.opacity(Layout.innerBorderOpacity),
-                        lineWidth: Layout.innerBorderWidth
-                    )
-                    .padding(Layout.innerBorderInset)
-
-                Rectangle()
-                    .fill(palette.foreground.opacity(Layout.spineOpacity))
-                    .frame(width: Layout.spineWidth)
+                        Rectangle()
+                            .fill(bandColor)
+                            .frame(width: metrics.titleWidth(for: title), height: metrics.bandHeight)
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, Layout.spineLeadingInset)
-
-                VStack(spacing: metrics.textSpacing) {
-                    Text(title)
-                        .font(
-                            .custom(
-                                "Pretendard-Bold",
-                                size: metrics.titleFontSize,
-                                relativeTo: .title3
-                            )
-                        )
-                        .multilineTextAlignment(.center)
-                        .lineLimit(Layout.titleLineLimit)
-                        .minimumScaleFactor(Layout.minimumTitleScale)
-
-                    Spacer(minLength: metrics.minimumSpacerLength)
-
-                    Text(author)
-                        .font(
-                            .custom(
-                                "Pretendard-SemiBold",
-                                size: metrics.authorFontSize,
-                                relativeTo: .caption
-                            )
-                        )
-                        .lineLimit(1)
-                        .minimumScaleFactor(Layout.minimumAuthorScale)
+                    .padding(.top, metrics.titleTopPadding)
+                    .padding(.horizontal, metrics.horizontalPadding)
+//
+//                    Spacer(minLength: 0)
+//
+//                    Text(author)
+//                        .font(.custom("Pretendard-Regular", fixedSize: metrics.authorFontSize))
+//                        .foregroundStyle(Color.textSecondary)
+//                        .lineLimit(1)
+//                        .minimumScaleFactor(0.65)
+//                        .frame(maxWidth: .infinity, alignment: .leading)
+//                        .padding(.horizontal, metrics.horizontalPadding)
+//                        .padding(.bottom, metrics.authorBottomPadding)
                 }
-                .foregroundStyle(palette.foreground)
-                .padding(.horizontal, metrics.horizontalPadding)
-                .padding(.vertical, metrics.verticalPadding)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(.white)
             }
         }
     }
@@ -148,7 +133,7 @@ private extension BookCoverView {
         CachedRemoteBookCover(
             url: url,
             fallbackAssetName: coverAssetName,
-            progressTint: generatedPalette.foreground
+            progressTint: bandColor
         )
     }
 
@@ -186,10 +171,11 @@ private extension BookCoverView {
     }
 
     /// Swift의 무작위 `hashValue` 대신 안정적인 해시를 사용해 앱을 다시 실행해도 같은 색상을 유지합니다.
-    var generatedPalette: CoverPalette {
-        let palettes = CoverPalette.all
-        let index = Int(stableBookIDHash % UInt64(palettes.count))
-        return palettes[index]
+    var bandColor: Color {
+        let colors: [Color] = [.illustrationTomatoBase, .illustrationPineappleBase,
+                               .illustrationMushroomBase, .illustrationBasilBase,
+                               .illustrationShrimpBase, .illustrationOliveBase]
+        return colors[Int(stableBookIDHash % UInt64(colors.count))]
     }
 
     var stableBookIDHash: UInt64 {
@@ -247,85 +233,32 @@ private struct CachedRemoteBookCover: View {
 }
 
 private extension BookCoverView {
-    struct CoverPalette {
-        let background: Color
-        let foreground: Color
-
-        static var all: [CoverPalette] {
-            [
-                CoverPalette(
-                    background: .illustrationTomatoBase,
-                    foreground: .textOnAccent
-                ),
-                CoverPalette(
-                    background: .illustrationBasilBase,
-                    foreground: .textOnAccent
-                ),
-                CoverPalette(
-                    background: .illustrationOliveBase,
-                    foreground: .textOnAccent
-                ),
-                CoverPalette(
-                    background: .actionPrimaryBackground,
-                    foreground: .textOnAccent
-                ),
-                CoverPalette(
-                    background: .illustrationPineappleBase,
-                    foreground: .textPrimary
-                ),
-                CoverPalette(
-                    background: .illustrationMushroomBase,
-                    foreground: .textPrimary
-                ),
-                CoverPalette(
-                    background: .illustrationShrimpBase,
-                    foreground: .textPrimary
-                )
-            ]
-        }
-    }
-
     struct CoverMetrics {
+        static let titleFontName = "Pretendard-SemiBold"
         let size: CGSize
 
-        var titleFontSize: CGFloat {
-            min(max(size.width * 0.16, 12), 28)
-        }
+        var titleFontSize: CGFloat { size.width * 0.14 }
+        var authorFontSize: CGFloat { size.width * 0.10 }
+        var authorBottomPadding: CGFloat { size.width * 0.12 }
+        var horizontalPadding: CGFloat { size.width * 0.055 }
+        var titleTopPadding: CGFloat { size.width * 0.11 }
+        var bandHeight: CGFloat { size.width * 0.045 }
+        var bandSpacing: CGFloat { size.width * 0.03 }
 
-        var authorFontSize: CGFloat {
-            min(max(size.width * 0.09, 10), 16)
-        }
-
-        var horizontalPadding: CGFloat {
-            min(max(size.width * 0.12, 10), 28)
-        }
-
-        var verticalPadding: CGFloat {
-            min(max(size.height * 0.12, 14), 40)
-        }
-
-        var textSpacing: CGFloat {
-            min(max(size.height * 0.035, 6), 16)
-        }
-
-        var minimumSpacerLength: CGFloat {
-            min(max(size.height * 0.08, 12), 32)
+        /// 띠만 글자 너비에 맞춘다. 제목 자체는 안쪽 전체 너비로 줄바꿈한다.
+        func titleWidth(for title: String) -> CGFloat {
+            let available = max(1, size.width - horizontalPadding * 2)
+            let font = UIFont(name: Self.titleFontName, size: titleFontSize)
+                ?? UIFont.boldSystemFont(ofSize: titleFontSize)
+            let singleLineWidth = (title as NSString).size(withAttributes: [.font: font]).width
+            return min(available, max(1, ceil(singleLineWidth)))
         }
     }
 
     enum Layout {
         static let defaultCornerRadius: CGFloat = 8
-        static let innerBorderInset: CGFloat = 8
-        static let innerBorderWidth: CGFloat = 1
-        static let innerBorderOpacity: CGFloat = 0.36
-        static let spineWidth: CGFloat = 2
-        static let spineLeadingInset: CGFloat = 7
-        static let spineOpacity: CGFloat = 0.2
-        static let topHighlightOpacity: CGFloat = 0.08
-        static let bottomShadeOpacity: CGFloat = 0.2
         static let titleLineLimit = 3
         static let minimumTitleScale: CGFloat = 0.65
-        static let minimumAuthorScale: CGFloat = 0.75
         static let hashOffsetBasis: UInt64 = 14_695_981_039_346_656_037
         static let hashPrime: UInt64 = 1_099_511_628_211
     }
@@ -338,4 +271,14 @@ private extension BookCoverView {
                 .frame(width: 120, height: BookCoverView.height(forWidth: 120))
         }
     }
+}
+
+#Preview("표지 양식 · 짧은 제목과 긴 제목") {
+    HStack(alignment: .top, spacing: 24) {
+        ForEach(["이방인", "제목이 겁나 긴 경우는 이런 식으로 표기"], id: \.self) { title in
+            BookCoverView(bookID: title, title: title, author: "작가 이름", coverImageURL: nil)
+                .frame(width: 180, height: BookCoverView.height(forWidth: 180))
+        }
+    }
+    .padding(24)
 }
