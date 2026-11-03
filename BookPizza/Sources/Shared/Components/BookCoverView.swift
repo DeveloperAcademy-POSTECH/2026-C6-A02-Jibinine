@@ -76,8 +76,7 @@ private extension BookCoverView {
         GeometryReader { proxy in
             let metrics = CoverMetrics(size: proxy.size)
             VStack(spacing: 0) {
-                // 공통 일러스트를 추가할 자리. 추후 책별 요소 배치를 여기에 연결한다.
-                Color(red: 0.85, green: 0.85, blue: 0.85)
+                BookCoverArtworkView(bookID: bookID, title: title, tint: bandColor)
                     .frame(height: proxy.size.height * 0.36)
 
                 VStack(alignment: .leading, spacing: 0) {
@@ -281,4 +280,18 @@ private extension BookCoverView {
         }
     }
     .padding(24)
+}
+
+#Preview("공통 일러스트 표지 · 책장 전체") {
+    ScrollView {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(120), spacing: 20), count: 6), spacing: 24) {
+            ForEach(BookCoverArtwork.entries) { entry in
+                BookCoverView(bookID: entry.id, title: entry.title, author: "", coverImageURL: nil)
+                    .frame(width: 120, height: BookCoverView.height(forWidth: 120))
+            }
+        }
+        .padding(24)
+    }
+    .frame(width: 900, height: 760)
+    .background(Color.surfaceCanvas)
 }
