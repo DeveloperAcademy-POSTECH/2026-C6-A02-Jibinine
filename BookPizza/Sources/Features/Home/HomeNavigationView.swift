@@ -15,8 +15,6 @@ struct HomeNavigationView: View {
     @State private var createdRoomIdToOpen: String?
     @State private var refreshRequestID: UUID?
     @State private var showsRefreshError = false
-    /// 처음 방 목록을 다 불러오기 전에는 빈 상태 대신 로딩을 보여준다
-    @State private var hasLoadedRooms = false
     /// 바뀔 때마다 내 방 전체를 다시 불러옴 (처음 한 번 + 진도 변화 등 요청이 있을 때)
     @State private var reloadRequestID = UUID()
     /// 이미 처리한 요청. 탭을 다시 열어 task가 재실행돼도 같은 요청이면 다시 불러오지 않는다
@@ -95,7 +93,9 @@ struct HomeNavigationView: View {
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
-                onRefresh: refreshRooms, onOpenNotification: { notification in
+                onRefresh: refreshRooms,
+                onRetryLoading: { reloadRequestID = UUID() },
+                onOpenNotification: { notification in
                     Task {
                         if let target = await viewModel.openNotification(notification) {
                             switch target {
@@ -108,12 +108,8 @@ struct HomeNavigationView: View {
                     }
                 }
             )
-            .overlay {
-                if !hasLoadedRooms {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.surfaceCanvas.ignoresSafeArea())
-                }
+            .onAppear {
+                PerformanceSignpost.loadingEvent("HomeRootAppeared", detail: "state=\(viewModel.loadState.phase) rooms=\(viewModel.rooms.count)")
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -175,8 +171,16 @@ struct HomeNavigationView: View {
         // 처음 한 번, 그리고 reloadRequestID가 바뀌었을 때만 내 방 전체를 다시 불러온다
         // (.task는 탭이 다시 보일 때도 재실행되므로 이미 처리한 요청이면 건너뛴다)
         .task(id: reloadRequestID) {
-            guard loadedReloadRequestID != reloadRequestID else { return }
+            guard loadedReloadRequestID != reloadRequestID else {
+                PerformanceSignpost.loadingEvent("HomeReloadSkipped", detail: "request=\(reloadRequestID.uuidString)")
+                return
+            }
             await loadRooms(requestID: reloadRequestID)
+        }
+        .onChange(of: viewModel.loadState.hasLoadedContent) { _, loaded in
+            if loaded {
+                PerformanceSignpost.loadingEvent("HomeInitialLoadingEnded", detail: "rooms=\(viewModel.rooms.count)")
+            }
         }
         .task(id: userId) {
             if let notificationService {
@@ -194,14 +198,16 @@ struct HomeNavigationView: View {
         .task(id: refreshRequestID) {
             guard let requestID = refreshRequestID, importedRefreshRequestID != requestID else { return }
             do {
-                try await viewModel.importNewRooms(using: loader)
+                try await PerformanceSignpost.$loadingContext.withValue("home-import request=\(requestID.uuidString)") {
+                    try await viewModel.importNewRooms(using: loader)
+                }
                 importedRefreshRequestID = requestID
             } catch {
                 if !Task.isCancelled { showsRefreshError = true }
             }
         }
         .alert("방 목록을 갱신하지 못했어요.", isPresented: $showsRefreshError) {
-            Button("다시 시도") { refreshRequestID = UUID() }
+            Button("다시 시도") { reloadRequestID = UUID() }
             Button("확인", role: .cancel) {}
         } message: {
             Text("잠시 후 다시 시도해 주세요.")
@@ -215,7 +221,11 @@ struct HomeNavigationView: View {
 
     private func loadRooms(requestID: UUID) async {
         do {
-            try await viewModel.reloadRooms(using: loader)
+            try await PerformanceSignpost.$loadingContext.withValue("home request=\(requestID.uuidString) hasSuccessfulLoad=\(viewModel.loadState.hasLoadedContent)") {
+                try await PerformanceSignpost.measureLoading("HomeRoomsReload") {
+                    try await viewModel.reloadRooms(using: loader)
+                }
+            }
             loadedReloadRequestID = requestID
         } catch is CancellationError {
             // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다
@@ -225,9 +235,9 @@ struct HomeNavigationView: View {
             return
         } catch {
             if Task.isCancelled { return }
-            showsRefreshError = true
+            // 첫 실패는 본문의 재시도로, 재갱신 실패는 기존 화면 위의 안내로 처리한다.
+            if viewModel.loadState.hasLoadedContent { showsRefreshError = true }
         }
-        hasLoadedRooms = true
     }
 
     /// 당겨서 새로고침: 끝날 때까지 기다려야 스피너가 로딩이 끝난 뒤 사라진다.

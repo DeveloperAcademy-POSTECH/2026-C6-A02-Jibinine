@@ -24,8 +24,6 @@ struct RoomNavigationView: View {
     @State private var refreshRequestID = UUID()
     /// 이미 처리한 요청. 탭을 다시 열어 task가 재실행돼도 같은 요청이면 다시 불러오지 않는다
     @State private var loadedRequestID: UUID?
-    /// 처음 목록을 다 불러오기 전에는 빈 상태 대신 로딩을 보여준다
-    @State private var hasLoadedRooms = false
     @State private var showsLoadError = false
     /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
     @State private var detailRefreshID = UUID()
@@ -88,14 +86,11 @@ struct RoomNavigationView: View {
                 onReadBook: openReading,
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
-                onRefresh: refreshRooms
+                onRefresh: refreshRooms,
+                onRetryLoading: { refreshRequestID = UUID() }
             )
-            .overlay {
-                if loadsFromService && !hasLoadedRooms {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.surfaceCanvas.ignoresSafeArea())
-                }
+            .onAppear {
+                PerformanceSignpost.loadingEvent("RoomListRootAppeared", detail: "state=\(listViewModel.loadState.phase) rooms=\(listViewModel.cards.count) service=\(loadsFromService)")
             }
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -151,10 +146,18 @@ struct RoomNavigationView: View {
         // 기존의 .task(id:)는 뷰가 다시 나타날 때마다 처음부터 다시 실행 했었음
         // 그래서 탭을 옮겼다가 돌아오면 id는 그대로인데 loadRooms()가 매번 돌았음
         .task(id: refreshRequestID) {
-            guard loadedRequestID != refreshRequestID else { return } // 탭 재진입이면 skip
+            guard loadedRequestID != refreshRequestID else {
+                PerformanceSignpost.loadingEvent("RoomReloadSkipped", detail: "request=\(refreshRequestID.uuidString)")
+                return
+            }
             await loadRooms(requestID: refreshRequestID)
         }
-        .alert("방 목록을 불러오지 못했어요.", isPresented: $showsLoadError) {
+        .onChange(of: listViewModel.loadState.hasLoadedContent) { _, loaded in
+            if loaded {
+                PerformanceSignpost.loadingEvent("RoomInitialLoadingEnded", detail: "rooms=\(listViewModel.cards.count)")
+            }
+        }
+        .alert("방 목록을 갱신하지 못했어요.", isPresented: $showsLoadError) {
             Button("다시 시도") { refreshRequestID = UUID() }
             Button("확인", role: .cancel) {}
         } message: {
@@ -224,7 +227,11 @@ struct RoomNavigationView: View {
     private func loadRooms(requestID: UUID) async {
         guard loadsFromService else { return }
         do {
-            try await listViewModel.reloadRooms(using: loader)
+            try await PerformanceSignpost.$loadingContext.withValue("exchange request=\(requestID.uuidString) hasSuccessfulLoad=\(listViewModel.loadState.hasLoadedContent)") {
+                try await PerformanceSignpost.measureLoading("ExchangeRoomsReload") {
+                    try await listViewModel.reloadRooms(using: loader)
+                }
+            }
             loadedRequestID = requestID // 성공했을 때만 처리 완료로 기록
         } catch is CancellationError {
             // 중간에 탭을 떠나 취소되면 처리하지 않은 요청으로 남겨, 다시 보일 때 이어서 불러온다
@@ -234,9 +241,8 @@ struct RoomNavigationView: View {
             return
         } catch {
             if Task.isCancelled { return }
-            showsLoadError = true
+            if listViewModel.loadState.hasLoadedContent { showsLoadError = true }
         }
-        hasLoadedRooms = true
     }
 
     /// 당겨서 새로고침: 끝날 때까지 기다려야 스피너가 로딩이 끝난 뒤 사라진다.

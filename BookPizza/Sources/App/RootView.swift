@@ -49,7 +49,9 @@ struct RootView: View {
         }
         .animation(.default, value: session.state)
         .task {
-            await session.start()
+            await PerformanceSignpost.$loadingContext.withValue("launch request=\(UUID().uuidString)") {
+                await session.start()
+            }
         }
     }
 }

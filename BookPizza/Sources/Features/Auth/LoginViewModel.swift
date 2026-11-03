@@ -48,7 +48,9 @@ final class LoginViewModel {
         defer { isLoading = false }
 
         do {
-            _ = try await authService.signIn(email: trimmedEmail, password: password)
+            _ = try await PerformanceSignpost.measureLoading("EmailAuthSignIn") {
+                try await authService.signIn(email: trimmedEmail, password: password)
+            }
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -64,8 +66,12 @@ final class LoginViewModel {
         defer { isLoading = false }
 
         do {
-            let credential = try await appleSignIn.signIn()
-            _ = try await authService.signInWithApple(idToken: credential.idToken, nonce: credential.nonce)
+            let credential = try await PerformanceSignpost.measureLoading("AppleAuthorization") {
+                try await appleSignIn.signIn()
+            }
+            _ = try await PerformanceSignpost.measureLoading("AppleAuthSignIn") {
+                try await authService.signInWithApple(idToken: credential.idToken, nonce: credential.nonce)
+            }
             return true
         } catch AppleSignInCoordinator.SignInError.canceled {
             return false // 사용자가 창을 닫은 경우: 알럿 없이 조용히 종료

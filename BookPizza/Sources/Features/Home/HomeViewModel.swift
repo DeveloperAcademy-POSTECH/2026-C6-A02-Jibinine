@@ -13,6 +13,7 @@ import Observation
 @Observable
 final class HomeViewModel {
     private(set) var rooms: [RoomCardDisplayData]
+    private(set) var loadState: ListLoadState
     private(set) var selectedRoomId: String?
     private(set) var notifications: [HomeNotificationDisplayData]
     private var bookIdsByRoom: [String: String] = [:]
@@ -38,10 +39,12 @@ final class HomeViewModel {
     /// 완독한 방은 피자 목록에 유지하고, 진행 중인 방에서만 기본 선택을 정한다.
     // TODO: 데이터 연동 시 로그인 사용자의 마지막 독서 시각을 저장·조회하는 방식에 맞춰 정렬한 목록을 전달한다.
     init(
-        roomsByRecentReading: [RoomCardDisplayData] = [],
+        roomsByRecentReading: [RoomCardDisplayData]? = nil,
         notifications: [HomeNotificationDisplayData] = []
     ) {
-        rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
+        // nil은 미조회, 명시적인 빈 배열은 조회가 끝난 빈 목록으로 취급한다.
+        rooms = (roomsByRecentReading ?? []).filter { $0.status == .reading || $0.status == .finished }
+        loadState = ListLoadState(hasLoadedContent: roomsByRecentReading != nil)
         self.notifications = notifications
         selectedRoomId = rooms.first(where: { $0.status == .reading })?.id
     }
@@ -56,16 +59,27 @@ final class HomeViewModel {
         rooms = roomsByRecentReading.filter { $0.status == .reading || $0.status == .finished }
         bookIdsByRoom = bookIdsByRoom.filter { roomId, _ in rooms.contains { $0.id == roomId } }
         reconcileSelection()
+        loadState.markContentAvailable()
     }
 
     /// 내 방 전체를 다시 불러와 교체한다. 직접 고른 방과 알림 표시는 유지한다.
     // TODO: 최근 독서 순서 저장 방식이 정해지면 정렬을 바꾼다. (지금은 시작일 최신순)
     func reloadRooms(using loader: RoomDetailLoader) async throws {
-        let details = try await loader.loadRooms()
-        try Task.checkCancellation()
-        updateRooms(roomsByRecentReading: details.map { makeCard(from: $0) })
-        for detail in details {
-            bookIdsByRoom[detail.id] = detail.bookId
+        let requestID = loadState.begin()
+        do {
+            let details = try await loader.loadRooms()
+            try Task.checkCancellation()
+            guard loadState.isCurrent(requestID) else { throw CancellationError() }
+            updateRooms(roomsByRecentReading: details.map { makeCard(from: $0) })
+            for detail in details {
+                bookIdsByRoom[detail.id] = detail.bookId
+            }
+            loadState.finish(requestID)
+        } catch {
+            // 새 요청이 시작됐다면 이전 응답·실패로 현재 화면 상태를 바꾸지 않는다.
+            guard loadState.isCurrent(requestID) else { throw CancellationError() }
+            loadState.fail(requestID, isCancelled: error is CancellationError || Task.isCancelled)
+            throw error
         }
     }
 
@@ -79,6 +93,7 @@ final class HomeViewModel {
             rooms.append(card)
         }
         reconcileSelection()
+        loadState.markContentAvailable()
     }
 
     /// 방 상세 표시 정보 → 홈 카드 (알림 표시 여부는 기존 카드 값 유지)

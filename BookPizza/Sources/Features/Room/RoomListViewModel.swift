@@ -13,6 +13,7 @@ import Observation
 @Observable
 final class RoomListViewModel {
     private(set) var cards: [RoomCardDisplayData]
+    private(set) var loadState: ListLoadState
     var searchText = ""
     var selectedFilter: RoomListFilter = .all
     private var savedRoomNames: [String: String] = [:]
@@ -39,20 +40,31 @@ final class RoomListViewModel {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    init(cards: [RoomCardDisplayData] = []) {
-        self.cards = cards
+    init(cards: [RoomCardDisplayData]? = nil) {
+        // 미조회와, 조회 결과가 0개인 상태를 구분한다.
+        self.cards = cards ?? []
+        loadState = ListLoadState(hasLoadedContent: cards != nil)
     }
 
     /// 내 방 전체를 다시 불러와 교체한다 (fetchRooms 순서: 시작일 최신순)
     func reloadRooms(using loader: RoomDetailLoader) async throws {
-        let details = try await loader.loadRooms()
-        try Task.checkCancellation()
-        updateCards(details.map { detail in
-            RoomCardDisplayData(
-                detail: detail,
-                hasUnreadNotifications: cards.first(where: { $0.id == detail.id })?.hasUnreadNotifications ?? false
-            )
-        })
+        let requestID = loadState.begin()
+        do {
+            let details = try await loader.loadRooms()
+            try Task.checkCancellation()
+            guard loadState.isCurrent(requestID) else { throw CancellationError() }
+            updateCards(details.map { detail in
+                RoomCardDisplayData(
+                    detail: detail,
+                    hasUnreadNotifications: cards.first(where: { $0.id == detail.id })?.hasUnreadNotifications ?? false
+                )
+            })
+            loadState.finish(requestID)
+        } catch {
+            guard loadState.isCurrent(requestID) else { throw CancellationError() }
+            loadState.fail(requestID, isCancelled: error is CancellationError || Task.isCancelled)
+            throw error
+        }
     }
 
     /// 상세에서 새로 불러온 정보를 카드에 반영한다. 목록에 없으면(방금 만들거나 참여한 방) 맨 앞에 추가
@@ -67,12 +79,14 @@ final class RoomListViewModel {
         } else {
             cards.insert(card, at: 0)
         }
+        loadState.markContentAvailable()
     }
 
     func updateCards(_ cards: [RoomCardDisplayData]) {
         self.cards = cards
         savedRoomNames = [:]
         savedCharacters = [:]
+        loadState.markContentAvailable()
     }
 
     func updateRoomName(roomId: String, name: String) {
