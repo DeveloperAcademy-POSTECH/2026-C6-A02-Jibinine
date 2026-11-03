@@ -180,6 +180,14 @@ struct HomeNavigationView: View {
         .task(id: notificationInbox.map { ObjectIdentifier($0) }) {
             if let notificationInbox { viewModel.connect(notificationInbox) }
         }
+        // 새 입장 알림이 오면 그 방만 다시 불러와 카드의 멤버를 갱신한다 (새로고침 없이)
+        // .task(id:)가 아니라 onChange + Task를 쓴 이유는:
+        // .task(id:)는 id가 바뀌면 이전 작업을 취소함. 그래서 서로 다른 방의 입장 알림이 연달아 오면 첫 번째 방 갱신이 취소될 수 있음
+        // 이벤트마다 따로 실행되게끔
+        .onChange(of: notificationInbox?.latestRoomJoinedEvent) { _, event in
+            guard let event else { return }
+            Task { await reloadJoinedRooms(event.roomIDs) }
+        }
         .alert("알림", isPresented: Binding(
             get: { viewModel.notificationErrorMessage != nil },
             set: { if !$0 { viewModel.notificationErrorMessage = nil } }
@@ -231,6 +239,15 @@ struct HomeNavigationView: View {
     /// reloadRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
     private func refreshRooms() async {
         await loadRooms(requestID: reloadRequestID)
+    }
+
+    /// 입장 알림이 온 방만 다시 불러와 카드에 반영한다. 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
+    /// - 목록에 있는 방만 갱신한다 (applyDetail은 목록에 없는 방을 추가하므로)
+    private func reloadJoinedRooms(_ roomIDs: Set<String>) async {
+        for roomId in roomIDs where viewModel.rooms.contains(where: { $0.id == roomId }) {
+            guard let detail = try? await loader.loadDetail(roomId: roomId) else { continue }
+            viewModel.applyDetail(detail)
+        }
     }
 
     private func finishCreationPresentation() {
