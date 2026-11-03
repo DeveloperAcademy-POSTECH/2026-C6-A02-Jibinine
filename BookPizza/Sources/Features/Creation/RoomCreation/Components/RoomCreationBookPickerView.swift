@@ -57,10 +57,11 @@ struct RoomCreationBookPickerView: View {
                 .scaledToFit()
                 .frame(width: 24, height: 24)
                 .foregroundStyle(.accent)
-                .frame(width: 52, height: 52)
-                .modifier(SearchGlassStyle())
         }
         .buttonStyle(.plain)
+        .frame(width: 48, height: 48)
+        .contentShape(Circle())
+        .platformGlassEffect(interactive: true, in: Circle())
         .accessibilityLabel(viewModel.selectionMode == .search ? "검색 닫기" : "책 검색")
     }
     
@@ -99,12 +100,13 @@ struct RoomCreationBookPickerView: View {
                             .renderingMode(.template)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 16, height: 16)
+                            .frame(width: 18, height: 18)
                             .foregroundStyle(.accent)
-                            .frame(width: 32, height: 32)
-                            .modifier(SearchGlassStyle())
                     }
                     .buttonStyle(.plain)
+                    .frame(width: 34, height: 34)
+                    .contentShape(Circle())
+                    .platformGlassEffect(interactive: true, in: Circle())
                     .accessibilityLabel("선택한 책 해제")
                 }
             } else {
@@ -278,25 +280,6 @@ struct RoomCreationBookPickerView: View {
         )
     }
 }
-private struct SearchGlassStyle: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-                .glassEffect(
-                    .regular.interactive(),
-                    in: Circle()
-                )
-        } else {
-            content
-                .background(
-                    .regularMaterial,
-                    in: Circle()
-                )
-        }
-    }
-}
-
 private extension RoomCreationBookPickerView {
     enum Layout {
         static let labelSpacing: CGFloat = 16
