@@ -20,6 +20,7 @@ struct RoomListView: View {
     private let onJoinWithCode: () -> Void
     /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
     private let onRefresh: () async -> Void
+    private let onRetryLoading: () -> Void
 
     init(
         viewModel: RoomListViewModel,
@@ -27,7 +28,8 @@ struct RoomListView: View {
         onReadBook: @escaping (String) -> Void,
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {},
-        onRefresh: @escaping () async -> Void = {}
+        onRefresh: @escaping () async -> Void = {},
+        onRetryLoading: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenRoom = onOpenRoom
@@ -35,12 +37,13 @@ struct RoomListView: View {
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
         self.onRefresh = onRefresh
+        self.onRetryLoading = onRetryLoading
     }
 
     /// 데이터 연결 전 빈 목록을 단독으로 표시할 때 사용한다.
     /// 목록 → 상세 이동이 필요한 진입점에서는 RoomNavigationView를 사용한다.
     init() {
-        self.init(viewModel: RoomListViewModel(), onOpenRoom: { _ in }, onReadBook: { _ in })
+        self.init(viewModel: RoomListViewModel(cards: []), onOpenRoom: { _ in }, onReadBook: { _ in })
     }
 
     var body: some View {
@@ -54,6 +57,7 @@ struct RoomListView: View {
                 onCreateRoom: onCreateRoom,
                 onJoinWithCode: onJoinWithCode
             )
+            .disabled(!viewModel.loadState.hasLoadedContent)
         }
         .background(RoomListStyle.background.ignoresSafeArea())
         .navigationTitle("교환독서")
@@ -91,17 +95,21 @@ struct RoomListView: View {
                             searchField
                         }
 
-                        if viewModel.hasSearchText {
+                        if viewModel.hasSearchText && viewModel.loadState.hasLoadedContent {
                             Text("검색 결과 \(viewModel.visibleCards.count)개")
                                 .font(Font.Pretendard.caption)
                                 .foregroundStyle(Color.textSecondary)
                         }
                     }
 
-                    if viewModel.visibleCards.isEmpty {
+                    if !viewModel.loadState.hasLoadedContent || viewModel.visibleCards.isEmpty {
                         VStack(spacing: 0) {
                             Spacer(minLength: 0)
-                            emptyState
+                            if viewModel.loadState.hasLoadedContent {
+                                emptyState
+                            } else {
+                                ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
+                            }
                             Spacer(minLength: 0)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

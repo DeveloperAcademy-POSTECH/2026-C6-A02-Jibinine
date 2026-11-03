@@ -19,6 +19,7 @@ struct HomeView: View {
     private let onOpenNotification: (HomeNotificationDisplayData) -> Void
     /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
     private let onRefresh: () async -> Void
+    private let onRetryLoading: () -> Void
 
     // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
     init(
@@ -29,6 +30,7 @@ struct HomeView: View {
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {},
         onRefresh: @escaping () async -> Void = {},
+        onRetryLoading: @escaping () -> Void = {},
         onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -39,11 +41,12 @@ struct HomeView: View {
         self.onJoinWithCode = onJoinWithCode
         self.onOpenNotification = onOpenNotification
         self.onRefresh = onRefresh
+        self.onRetryLoading = onRetryLoading
     }
 
     /// Service 연결 전 앱에서는 목업 방을 노출하지 않고 빈 상태로 시작한다.
     init() {
-        self.init(viewModel: HomeViewModel())
+        self.init(viewModel: HomeViewModel(roomsByRecentReading: []))
     }
 
     var body: some View {
@@ -54,7 +57,9 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 32) {
                     TabScreenTitle("홈")
 
-                    if let room = viewModel.selectedRoom {
+                    if !viewModel.loadState.hasLoadedContent {
+                        ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
+                    } else if let room = viewModel.selectedRoom {
                         HomeReadingRoomCard(
                             data: room,
                             rooms: viewModel.readingRooms,
