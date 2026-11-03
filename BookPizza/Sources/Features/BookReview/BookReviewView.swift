@@ -63,26 +63,9 @@ struct BookReviewView: View {
     }
 
     private var completionMessage: some View {
-        VStack(spacing: 50) {
-            HStack(alignment: .bottom, spacing: 8) {
-                Image("tada-pizza")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 88, height: 87.47)
-
-                RoomPizzaView(roomId: viewModel.roomId, toppings: toppings, progress: 1)
-                    .frame(width: 85.71, height: 85.71)
-                    .padding(.horizontal, 7.145)
-                    .padding(.top, 7.215)
-                    .padding(.bottom, 7.215)
-                    .background(alignment: .topTrailing) {
-                        // plate 에셋은 손잡이까지 포함한다. 피자는 원형 판 안에 맞추고 손잡이는 아래로 드러낸다.
-                        Image("plate")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 121.16, height: 122.68)
-                    }
-            }
+        VStack(spacing: 20) {
+            ReviewCompletionPizzaView(toppings: toppings)
+                .frame(width: 220, height: 290)
 
             VStack(spacing: 8) {
                 Text("완독을 축하합니다!")

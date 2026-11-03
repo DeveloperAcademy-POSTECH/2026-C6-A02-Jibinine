@@ -52,7 +52,7 @@ struct DoughToppingsView: View {
     }
 }
 
-private struct PizzaToppingPiece: Identifiable {
+struct PizzaToppingPiece: Identifiable {
     let id: String
     let asset: String
     let sourceSize: CGSize
@@ -119,7 +119,7 @@ private struct PizzaToppingPiece: Identifiable {
     }
 }
 
-private struct ToppingLandingPose {
+struct ToppingLandingPose {
     static let cycleDuration = 5.8
     let offsetY: CGFloat
     let scaleX: CGFloat
