@@ -19,8 +19,8 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     var members: [Member]
     let status: RoomStatus
     /// 이 방에서 현재 사용자가 읽지 않은 알림이 있는지 여부. 방의 진행 상태와 무관하다.
-    // TODO: 알림 데이터 연결 시 사용자별 미확인 알림 여부를 전달하고, 모두 읽으면 false로 갱신한다.
-    let hasUnreadNotifications: Bool
+    /// - 교환독서 탭에서는 앱 알림함(NotificationInbox)의 최신 값으로 화면에 그릴 때 바꿔 넣는다 (RoomListView)
+    var hasUnreadNotifications: Bool
     /// 참여자들의 개인 진도율 평균. 완독자는 다시 읽던 위치와 관계없이 1로 계산한다.
     // TODO: Service 연결 시 참여자 진도율의 평균을 계산해 전달한다.
     let overallProgress: Double?

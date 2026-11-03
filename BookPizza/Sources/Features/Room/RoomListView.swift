@@ -20,6 +20,9 @@ struct RoomListView: View {
     private let onJoinWithCode: () -> Void
     /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
     private let onRefresh: () async -> Void
+    /// 안 읽은 알림이 있는 방 (앱 알림함 기준). 카드의 종을 켠다
+    /// - nil이면(프리뷰처럼 알림함이 없을 때) 카드 데이터에 들어 있는 값을 그대로 쓴다
+    private let unreadRoomIDs: Set<String>?
 
     init(
         viewModel: RoomListViewModel,
@@ -27,7 +30,8 @@ struct RoomListView: View {
         onReadBook: @escaping (String) -> Void,
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {},
-        onRefresh: @escaping () async -> Void = {}
+        onRefresh: @escaping () async -> Void = {},
+        unreadRoomIDs: Set<String>? = nil
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenRoom = onOpenRoom
@@ -35,6 +39,7 @@ struct RoomListView: View {
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
         self.onRefresh = onRefresh
+        self.unreadRoomIDs = unreadRoomIDs
     }
 
     /// 데이터 연결 전 빈 목록을 단독으로 표시할 때 사용한다.
@@ -108,7 +113,7 @@ struct RoomListView: View {
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
-                                RoomCardView(data: card, availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                                RoomCardView(data: withUnreadState(card), availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
                             }
                         }
                     }
@@ -129,6 +134,14 @@ struct RoomListView: View {
             // 플러스 버튼 영역을 먼저 제외해야 안쪽 GeometryReader가 실제 남은 높이를 받는다.
             Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
         }
+    }
+
+    /// 카드 목록은 방을 불러올 때 만들어지고, 알림은 실시간으로 바뀌므로 종 표시는 그릴 때마다 최신 값으로 넣는다
+    private func withUnreadState(_ card: RoomCardDisplayData) -> RoomCardDisplayData {
+        guard let unreadRoomIDs else { return card }
+        var card = card
+        card.hasUnreadNotifications = unreadRoomIDs.contains(card.id)
+        return card
     }
 
     private var statusFilter: some View {

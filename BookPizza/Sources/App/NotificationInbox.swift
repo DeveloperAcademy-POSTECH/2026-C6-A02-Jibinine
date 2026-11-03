@@ -20,6 +20,16 @@ final class NotificationInbox {
     /// 구독이 끊겼을 때 안내 문구 (MainTabView가 "다시 시도" 알럿으로 보여준다)
     var loadErrorMessage: String?
 
+    /// 안 읽은 알림이 하나라도 있는 방들 (교환독서 탭 방 카드의 종 표시)
+    var unreadRoomIDs: Set<String> {
+        Set(notifications.filter { !$0.isRead }.map(\.roomId))
+    }
+
+    /// 이 방의 안 읽은 알림 개수 (방 상세가 떠 있는 동안 새 알림이 오면 다시 읽음 처리하는 데 씀)
+    func unreadCount(inRoom roomId: String) -> Int {
+        notifications.filter { $0.roomId == roomId && !$0.isRead }.count
+    }
+
     let userId: String
     @ObservationIgnored private let service: any HomeNotificationService // 관찰대상이 아니라서 불필요한 추적에서 없앰
 
@@ -48,6 +58,12 @@ final class NotificationInbox {
     func markRead(ids: [String]) async throws {
         guard !ids.isEmpty else { return }
         try await service.markRead(userId: userId, ids: ids)
+    }
+
+    /// 방에 들어갔을 때 그 방의 안 읽은 알림을 모두 읽음 처리 → 방 카드의 종이 꺼지고 홈 알림도 읽음으로 바뀐다
+    func markRoomAsRead(_ roomId: String) async throws {
+        let ids = notifications.filter { $0.roomId == roomId && !$0.isRead }.map(\.id)
+        try await markRead(ids: ids)
     }
 
     /// 알림을 눌렀을 때 이동할 곳 (방·대화가 아직 있는지 서버에서 확인)
