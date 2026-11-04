@@ -20,10 +20,11 @@ struct HomeReadingRoomCard: View {
     private var contentWidth: CGFloat { max(0, availableWidth - 40) }
     // 표지·책 정보·두 피자를 한 행에 표시할 공간이 있을 때만 가로로 배치한다.
     private var showsWideContent: Bool { contentWidth >= 540 }
-    private var stacksRoomPicker: Bool { contentWidth < 420 }
+    private var stacksRoomPicker: Bool { !AppLayout.isPhone && contentWidth < 420 }
+    private var coverWidth: CGFloat { AppLayout.isPhone ? 64 : 127 }
 
     var body: some View {
-        HomeSectionCard(title: "진행 중인 교환독서", iconName: "book", accessory: {
+        HomeSectionCard(title: "진행 중인 교환독서", iconName: "book", titleLineLimit: AppLayout.isPhone ? 1 : nil, accessory: {
             if !stacksRoomPicker { roomPicker }
         }) {
             VStack(alignment: .leading, spacing: 16) {
@@ -31,13 +32,30 @@ struct HomeReadingRoomCard: View {
                     roomPicker.frame(maxWidth: .infinity, alignment: .trailing)
                 }
 
-                if showsWideContent {
+                if AppLayout.isPhone {
+                    phoneContent
+                } else if showsWideContent {
                     wideContent
                 } else {
                     compactContent
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 192, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: AppLayout.isPhone ? nil : 192, alignment: .topLeading)
+        }
+    }
+
+    private var phoneContent: some View {
+        VStack(spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                bookCover
+                VStack(alignment: .leading, spacing: 0) {
+                    bookInformation
+                    Spacer(minLength: 12)
+                    progressSummary
+                }
+                .frame(maxWidth: .infinity, minHeight: BookCoverView.height(forWidth: coverWidth), alignment: .leading)
+            }
+            actionButtons
         }
     }
 
@@ -106,7 +124,7 @@ struct HomeReadingRoomCard: View {
         } label: {
             HStack(spacing: 6) {
                 Text(data.name)
-                    .font(Font.Pretendard.headline)
+                    .font(AppLayout.isPhone ? Font.Pretendard.caption : Font.Pretendard.headline)
                     .lineLimit(1)
                     .truncationMode(.tail)
 
@@ -117,7 +135,7 @@ struct HomeReadingRoomCard: View {
                     .frame(width: 24, height: 24)
             }
             .foregroundStyle(Color.textSecondary)
-            .frame(maxWidth: 240, alignment: .trailing)
+            .frame(maxWidth: AppLayout.isPhone ? min(112, contentWidth * 0.34) : 240, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -126,13 +144,13 @@ struct HomeReadingRoomCard: View {
     private var bookInformation: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.bookTitle)
-                .font(Font.Pretendard.title)
+                .font(AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title)
                 .tracking(-0.44)
                 .lineLimit(2)
 
             Text(data.bookSubtitle)
-                .font(Font.Pretendard.body)
-                .lineLimit(2)
+                .font(AppLayout.isPhone ? Font.Pretendard.caption2 : Font.Pretendard.body)
+                .lineLimit(AppLayout.isPhone ? 1 : 2)
         }
         .foregroundStyle(Color.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
@@ -145,13 +163,15 @@ struct HomeReadingRoomCard: View {
                 roomId: data.id,
                 toppings: data.members.compactMap(\.character),
                 title: "전체 진도",
-                progress: data.overallProgress
+                progress: data.overallProgress,
+                usesInlineLayout: AppLayout.isPhone
             )
             RoomProgressView(
                 roomId: data.id,
                 toppings: data.myCharacter.map { [$0] } ?? [],
                 title: "내 진도",
-                progress: data.myProgress
+                progress: data.myProgress,
+                usesInlineLayout: AppLayout.isPhone
             )
         }
         .fixedSize(horizontal: true, vertical: false)
@@ -165,7 +185,7 @@ struct HomeReadingRoomCard: View {
             coverImageURL: data.coverImageURL,
             coverAssetName: coverAssetName
         )
-        .frame(width: 127, height: BookCoverView.height(forWidth: 127))
+        .frame(width: coverWidth, height: BookCoverView.height(forWidth: coverWidth))
         .clipped()
         .id(data.bookId)
     }
