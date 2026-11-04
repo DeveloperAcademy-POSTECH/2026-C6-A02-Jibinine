@@ -28,7 +28,10 @@ struct EPUBLayoutProfile {
             const contentWidth = profile.width - 2 * profile.margin;
             const contentHeight = profile.height - 2 * profile.margin;
             const namespace = "http://www.w3.org/1999/xhtml";
-            const state = { count: 0, error: null, ready: null, column: 0 };
+            const state = {
+                count: 0, error: null, ready: null, column: 0,
+                timings: { fontsMs: 0, imagesMs: 0, framesMs: 0, scanMs: 0, scanCalls: 0 }
+            };
             window.__bpLayout = state;
 
             function fail(message) {
@@ -172,12 +175,15 @@ struct EPUBLayoutProfile {
                     firstContainer = first;
                 }
 
+                const fontsStarted = performance.now();
                 if (document.fonts) {
                     await withTimeout(document.fonts.ready, "폰트");
                     const failedFonts = Array.from(document.fonts).filter(font => font.status === "error");
                     if (failedFonts.length) fail("본문 폰트를 불러오지 못했어요. EPUB의 폰트 파일을 확인해 주세요.");
                 }
+                state.timings.fontsMs = performance.now() - fontsStarted;
 
+                const imagesStarted = performance.now();
                 await Promise.all(Array.from(flow.querySelectorAll("img")).map(async image => {
                     image.loading = "eager";
                     if (!image.complete) {
@@ -189,8 +195,11 @@ struct EPUBLayoutProfile {
                     if (!image.naturalWidth || !image.naturalHeight) fail("본문 이미지가 손상됐거나 경로가 잘못됐어요.");
                     if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
                 }));
+                state.timings.imagesMs = performance.now() - imagesStarted;
+                const framesStarted = performance.now();
                 await nextFrame();
                 await nextFrame();
+                state.timings.framesMs = performance.now() - framesStarted;
 
                 function actualContentCount() {
                     const flowBounds = flow.getBoundingClientRect();
@@ -236,9 +245,17 @@ struct EPUBLayoutProfile {
                 }
 
                 state.measure = () => {
-                    const count = actualContentCount();
-                    state.count = count;
-                    return count;
+                    // 폰트·이미지 준비 후 고정된 본문을 한 번만 검사한다.
+                    // Swift의 쪽수 요청과 show()는 동일한 배치의 계산 결과를 재사용한다.
+                    if (state.count > 0) return state.count;
+                    const started = performance.now();
+                    try {
+                        state.count = actualContentCount();
+                        return state.count;
+                    } finally {
+                        state.timings.scanCalls += 1;
+                        state.timings.scanMs += performance.now() - started;
+                    }
                 };
                 state.show = column => {
                     const count = state.measure();
