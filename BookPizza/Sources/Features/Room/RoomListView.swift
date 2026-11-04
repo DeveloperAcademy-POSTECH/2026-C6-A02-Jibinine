@@ -49,6 +49,7 @@ struct RoomListView: View {
     var body: some View {
         ZStack {
             roomListContent
+                .phoneTabHeader("교환독서")
                 .allowsHitTesting(!isAddMenuPresented)
                 .accessibilityHidden(isAddMenuPresented)
 
@@ -66,6 +67,7 @@ struct RoomListView: View {
         // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
         .onChange(of: isAddMenuPresented) { _, isPresented in
@@ -88,7 +90,7 @@ struct RoomListView: View {
                     VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
                         TabScreenTitle("교환독서")
                             // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
-                            .padding(.bottom, TabScreenLayout.titleSpacing - RoomListStyle.spacing)
+                            .padding(.bottom, AppLayout.isPhone ? 0 : TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
                         controlsLayout {
                             statusFilter

@@ -14,6 +14,7 @@ struct GuestRoomView: View {
     var body: some View {
         ZStack {
             roomContent
+                .phoneTabHeader("교환독서")
                 .allowsHitTesting(!isAddMenuPresented)
                 .accessibilityHidden(isAddMenuPresented)
 

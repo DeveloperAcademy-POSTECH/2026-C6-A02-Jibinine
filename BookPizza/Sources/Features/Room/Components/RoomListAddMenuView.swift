@@ -10,7 +10,8 @@ import SwiftUI
 /// 방 목록의 플러스 메뉴. 화면 이동은 선택한 항목의 콜백으로 전달한다.
 struct RoomListAddMenuView: View {
     /// 마지막 카드를 플러스 버튼 위까지 스크롤할 수 있도록 확보할 공간.
-    static let reservedBottomSpace: CGFloat = 64 + 32 + 12
+    private static var buttonDiameter: CGFloat { AppLayout.isPhone ? 52 : 64 }
+    static var reservedBottomSpace: CGFloat { buttonDiameter + 32 + 12 }
 
     @Binding var isPresented: Bool
     let onCreateRoom: () -> Void
@@ -35,7 +36,7 @@ struct RoomListAddMenuView: View {
                 }
                 addButton
             }
-            .padding(.trailing, 32)
+            .padding(.trailing, AppLayout.horizontalPadding)
             .padding(.bottom, 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -53,6 +54,32 @@ struct RoomListAddMenuView: View {
     }
 
     private var addButton: some View {
+        Group {
+            if AppLayout.isPhone {
+                Button {
+                    isPresented.toggle()
+                } label: {
+                    Image("plus")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Color.iconOnAccent)
+                        .frame(width: 24, height: 24)
+                        .frame(width: Self.buttonDiameter, height: Self.buttonDiameter)
+                        .background(Color.actionPrimaryBackground, in: Circle())
+                        .contentShape(Circle())
+                        .accessibilityHidden(true)
+                }
+                .buttonStyle(.plain)
+            } else {
+                tabletAddButton
+            }
+        }
+        .accessibilityLabel(isPresented ? "방 만들기·참여 메뉴 닫기" : "방 만들기·참여 메뉴 열기")
+        .accessibilityValue(isPresented ? "펼쳐짐" : "접힘")
+    }
+
+    private var tabletAddButton: some View {
         Button {
             isPresented.toggle()
         } label: {
@@ -69,8 +96,6 @@ struct RoomListAddMenuView: View {
         .buttonBorderShape(.circle)
         .tint(Color.actionPrimaryBackground)
         .frame(width: 64, height: 64)
-        .accessibilityLabel(isPresented ? "방 만들기·참여 메뉴 닫기" : "방 만들기·참여 메뉴 열기")
-        .accessibilityValue(isPresented ? "펼쳐짐" : "접힘")
     }
 
     private func menuButton(title: String, icon: String, action: @escaping () -> Void) -> some View {
