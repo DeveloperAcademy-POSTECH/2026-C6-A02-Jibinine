@@ -22,6 +22,8 @@ struct ReadingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.isDuoFolded) private var isDuoFolded
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var windowSize: CGSize?
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
@@ -90,6 +92,12 @@ struct ReadingView: View {
 
     private var isSavingProgress: Bool { progressViewModel.isSaving }
     private var usesTrailingTools: Bool { AppLayout.isPhone && isDuoDevice }
+
+    private func displaysTwoPages(in size: CGSize) -> Bool {
+        ReadingPageDisplayPolicy.displaysTwoPages(
+            in: size, isExpandedDuo: isDuoDevice && !isDuoFolded && horizontalSizeClass == .regular
+        )
+    }
 
     // 저장된 0은 '아직 읽지 않음'이므로 화면에서는 1쪽 표시
     private var displayedPage: Int {
@@ -327,7 +335,7 @@ struct ReadingView: View {
         ReadingToolbar(
             title: book.title,
             roomMode: annotations.roomMode,
-            currentPageLabel: pageLabel(displaysTwoPages: windowSize.map { ReadingPageDisplayPolicy.displaysTwoPages(in: $0) } ?? false),
+            currentPageLabel: pageLabel(displaysTwoPages: displaysTwoPages(in: windowSize ?? .zero)),
             totalPageCount: pageCount,
             isReady: annotations.roomMode != nil && epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
@@ -512,7 +520,7 @@ struct ReadingView: View {
         GeometryReader { geometry in
             // 키보드 때문에 줄어든 본문 높이가 아니라 창 크기로 한 쪽/두 쪽을 결정한다.
             let size = windowSize ?? geometry.size
-            let displaysTwoPages = ReadingPageDisplayPolicy.displaysTwoPages(in: size)
+            let displaysTwoPages = self.displaysTwoPages(in: size)
 
             VStack(spacing: 16) {
                 HStack(spacing: usesTrailingTools ? 8 : 0) {
@@ -816,7 +824,7 @@ struct ReadingView: View {
             .disabled(pageCount <= 0)
     }
 
-    /// 가로에서는 같은 펼침에 속하는 쪽을 '1–2', '3–4'처럼 표시한다.
+    /// 두 쪽 표시에서는 같은 펼침에 속하는 쪽을 '1–2', '3–4'처럼 표시한다.
     private func pageLabel(displaysTwoPages: Bool) -> String {
         guard displaysTwoPages, pageCount > 0 else {
             return String(displayedPage)
@@ -827,11 +835,11 @@ struct ReadingView: View {
         return first == last ? String(first) : "\(first)–\(last)"
     }
 
-    /// 세로는 한 쪽, 가로는 펼침 시작 쪽을 기준으로 두 쪽씩 이동한다.
+    /// 한 쪽 표시는 한 쪽씩, 두 쪽 표시는 펼침 시작 쪽을 기준으로 두 쪽씩 이동한다.
     private func adjacentPage(by direction: Int, displaysTwoPages: Bool) -> Int? {
         guard pageCount > 0 else { return nil }
 
-        // 가로는 현재 펼침의 시작 쪽수(1, 3, 5, ...)에서 이전/다음 펼침으로 이동.
+        // 두 쪽 표시는 현재 펼침의 시작 쪽수(1, 3, 5, ...)에서 이전/다음 펼침으로 이동.
         let firstPage = displaysTwoPages
             ? displayedPage - (displayedPage - 1) % 2
             : displayedPage
