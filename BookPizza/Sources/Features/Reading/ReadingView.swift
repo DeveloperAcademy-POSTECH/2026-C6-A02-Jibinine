@@ -21,6 +21,7 @@ struct ReadingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
+    @Environment(\.isDuoDevice) private var isDuoDevice
     @State private var windowSize: CGSize?
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
@@ -88,6 +89,7 @@ struct ReadingView: View {
     private var pageCount: Int { epubLoader.document?.pageCount ?? 0 }
 
     private var isSavingProgress: Bool { progressViewModel.isSaving }
+    private var usesTrailingTools: Bool { AppLayout.isPhone && isDuoDevice }
 
     // 저장된 0은 '아직 읽지 않음'이므로 화면에서는 1쪽 표시
     private var displayedPage: Int {
@@ -299,7 +301,7 @@ struct ReadingView: View {
 
     private var readerWithToolbar: some View {
         VStack(spacing: 0) {
-            readerToolbar
+            readerToolbar(layout: usesTrailingTools ? .headerOnly : .top)
                 .padding(.vertical, 6)
             // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
             readerCanvas
@@ -321,7 +323,7 @@ struct ReadingView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var readerToolbar: some View {
+    private func readerToolbar(layout: ReadingToolbar.Layout) -> some View {
         ReadingToolbar(
             title: book.title,
             roomMode: annotations.roomMode,
@@ -386,7 +388,12 @@ struct ReadingView: View {
                 isPenWidthPresented = false
                 isTextSizePresented = false
                 selectedActiveReaderID = selectedActiveReaderID == id ? nil : id
-            }
+            },
+            layout: layout,
+            canUndo: annotations.canUndo && !isSavingProgress,
+            canRedo: annotations.canRedo && !isSavingProgress,
+            onUndo: { performHistoryAction(undoing: true) },
+            onRedo: { performHistoryAction(undoing: false) }
         )
     }
 
@@ -404,10 +411,8 @@ struct ReadingView: View {
                         color: Color(annotations.color.annotationUIColor)
                     )
                     .frame(width: width)
-                    .position(
-                        x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
-                        y: buttonFrame.maxY + 8 + ReadingPenWidthControl.height / 2
-                    )
+                    .position(toolControlPosition(button: buttonFrame, width: width,
+                                                  height: ReadingPenWidthControl.height, in: geometry.size))
                 }
             }
         }
@@ -427,13 +432,21 @@ struct ReadingView: View {
                         color: Color(annotations.color.annotationUIColor)
                     )
                     .frame(width: width)
-                    .position(
-                        x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
-                        y: buttonFrame.maxY + 8 + ReadingTextSizeControl.height / 2
-                    )
+                    .position(toolControlPosition(button: buttonFrame, width: width,
+                                                  height: ReadingTextSizeControl.height, in: geometry.size))
                 }
             }
         }
+    }
+
+    /// 오른쪽 도구의 설정 패널은 버튼 왼쪽에 열어 막대와 화면 아래로 넘치지 않게 한다.
+    private func toolControlPosition(button: CGRect, width: CGFloat, height: CGFloat, in size: CGSize) -> CGPoint {
+        let x = usesTrailingTools ? button.minX - 8 - width / 2 : button.midX
+        let y = usesTrailingTools ? button.midY : button.maxY + 8 + height / 2
+        return CGPoint(
+            x: min(max(x, 16 + width / 2), size.width - 16 - width / 2),
+            y: usesTrailingTools ? min(max(y, 8 + height / 2), size.height - 8 - height / 2) : y
+        )
     }
 
     private var activePresenceScope: ReadingPresenceScope? {
@@ -502,18 +515,26 @@ struct ReadingView: View {
             let displaysTwoPages = ReadingPageDisplayPolicy.displaysTwoPages(in: size)
 
             VStack(spacing: 16) {
-                readerContent(displaysTwoPages: displaysTwoPages)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
-                    .zIndex(1)
-                    // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
-                    .simultaneousGesture(TapGesture().onEnded {
-                        if isPageInputFocused { isPageInputFocused = false }
-                    }, isEnabled: isPageInputFocused)
+                HStack(spacing: usesTrailingTools ? 8 : 0) {
+                    readerContent(displaysTwoPages: displaysTwoPages)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
+                        .zIndex(1)
+                        // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
+                        .simultaneousGesture(TapGesture().onEnded {
+                            if isPageInputFocused { isPageInputFocused = false }
+                        }, isEnabled: isPageInputFocused)
+
+                    if usesTrailingTools {
+                        readerToolbar(layout: .trailing)
+                            .padding(.trailing, 12)
+                            .padding(.vertical, 8)
+                    }
+                }
 
                 if pageCount > 0 {
                     if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
-                        ReadingReflectionControls(onNext: {
+                        ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools, onNext: {
                             isPageInputFocused = false
                             annotations.finishEditing()
                             annotations.stopAudio()
@@ -524,6 +545,8 @@ struct ReadingView: View {
                         .padding(.bottom, 12)
                     } else {
                         pageControls(displaysTwoPages: displaysTwoPages)
+                            .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
+                            .padding(.trailing, usesTrailingTools ? 12 : 0)
                             .padding(.bottom, 12)
                     }
                 }
@@ -543,7 +566,7 @@ struct ReadingView: View {
                 ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
             }
             .overlay(alignment: .topTrailing) {
-                if epubLoader.document != nil {
+                if !usesTrailingTools, epubLoader.document != nil {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
                         canRedo: annotations.canRedo && !isSavingProgress,

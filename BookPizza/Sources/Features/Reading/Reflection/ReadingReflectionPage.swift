@@ -84,19 +84,30 @@ private struct ReadingReflectionHeading: View {
 
 /// 소감이 보이는 마지막 펼침에서만 다음 단계를 확인한다. 리뷰 화면 연결은 여기서 하지 않는다.
 struct ReadingReflectionControls<Pages: View>: View {
+    var pagesOnTrailingEdge = false
     let onNext: () -> Void
     @ViewBuilder let pages: () -> Pages
 
     var body: some View {
         HStack {
-            Color.clear.frame(width: 140, height: 52).accessibilityHidden(true)
-            Spacer(minLength: 0)
-            pages()
-            Spacer(minLength: 0)
-            Button("다음으로", action: onNext)
-                .buttonStyle(.primary)
-                .frame(width: 140)
+            if pagesOnTrailingEdge {
+                nextButton
+                Spacer(minLength: 8)
+                pages()
+            } else {
+                Color.clear.frame(width: 140, height: 52).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                pages()
+                Spacer(minLength: 0)
+                nextButton
+            }
         }
         .padding(.horizontal, AppLayout.horizontalPadding)
+    }
+
+    private var nextButton: some View {
+        Button("다음으로", action: onNext)
+            .buttonStyle(.primary)
+            .frame(width: 140)
     }
 }

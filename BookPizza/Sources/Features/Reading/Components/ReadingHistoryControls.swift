@@ -6,15 +6,20 @@ struct ReadingHistoryControls: View {
     let canRedo: Bool
     let onUndo: () -> Void
     let onRedo: () -> Void
+    var axis: Axis = .horizontal
+    var usesGlassBackground = true
 
     var body: some View {
-        HStack(spacing: 10) {
+        let layout = axis == .vertical
+            ? AnyLayout(VStackLayout(spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 10))
+        layout {
             historyButton("undo", label: "실행 취소", enabled: canUndo, action: onUndo)
             historyButton("redo", label: "다시 실행", enabled: canRedo, action: onRedo)
         }
-        .padding(.horizontal, 6)
-        .frame(height: 50)
-        .modifier(HistoryGlassStyle())
+        .padding(.horizontal, usesGlassBackground ? 6 : 0)
+        .frame(height: axis == .horizontal ? 50 : nil)
+        .modifier(HistoryGlassStyle(isEnabled: usesGlassBackground))
     }
 
     private func historyButton(_ asset: String, label: String, enabled: Bool,
@@ -22,7 +27,7 @@ struct ReadingHistoryControls: View {
         Button(action: action) {
             Image(asset).renderingMode(.template).resizable().scaledToFit()
                 .frame(width: 20, height: 20)
-                .frame(width: 36, height: 50)
+                .frame(width: axis == .vertical ? 44 : 36, height: axis == .vertical ? 44 : 50)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -33,9 +38,13 @@ struct ReadingHistoryControls: View {
 }
 
 private struct HistoryGlassStyle: ViewModifier {
+    var isEnabled = true
+
     @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if !isEnabled {
+            content
+        } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Capsule())
         } else {
             content.background(.regularMaterial, in: Capsule())
