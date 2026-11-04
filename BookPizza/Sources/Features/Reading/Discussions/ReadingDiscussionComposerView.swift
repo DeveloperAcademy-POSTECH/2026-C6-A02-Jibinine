@@ -80,7 +80,7 @@ struct ReadingDiscussionComposerView: View {
             .foregroundStyle(Color.textPrimary)
             .tint(Color.iconAccent)
             .scrollContentBackground(.hidden)
-            .contentMargins(.horizontal, 32, for: .scrollContent)
+            .contentMargins(.horizontal, AppLayout.horizontalPadding, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
             .listSectionSpacing(16)
             .background(Color.surfaceCanvas)
