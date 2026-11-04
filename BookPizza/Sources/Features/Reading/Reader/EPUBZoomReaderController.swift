@@ -3,7 +3,7 @@ import UIKit
 /// 기존 페이지 넘김 화면 전체를 확대한다. 본문·텍스트·사진·펜 필기가 같은 배율로 움직인다.
 @MainActor
 final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate,
-    UIPencilInteractionDelegate {
+    UIPencilInteractionDelegate, ReadingTextInputVisibilityHandling {
     private let pageController: EPUBPageCurlController
     private let scrollView = UIScrollView()
     private let spreadContainer = UIView()
@@ -16,6 +16,9 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     private var pinchStartScale: CGFloat = 1
     private var pinchAnchor = CGPoint.zero
     private var isActive = true
+    private lazy var textKeyboardAvoidance = ReadingTextKeyboardAvoidance(viewport: view, scrollView: scrollView) { [weak self] in
+        self?.updateGestures()
+    }
 
     var onPencilDoubleTap: (() -> Void)?
 
@@ -78,14 +81,21 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let size = view.bounds.size
-        guard size.width > 0, size.height > 0, size != previousSize else { return }
+        guard size.width > 0, size.height > 0 else { return }
+        guard size != previousSize else {
+            textKeyboardAvoidance.refreshLayout()
+            return
+        }
         previousSize = size
         // 화면 크기가 바뀌면 새 창 크기를 기본 배율로 삼는다. 필기 기준 좌표는 그대로다.
+        textKeyboardAvoidance.beginLayoutChange()
         resetZoom()
         scrollView.frame = view.bounds
         spreadContainer.frame = CGRect(origin: .zero, size: size)
         pageController.view.frame = spreadContainer.bounds
         scrollView.contentSize = size
+        pageController.view.layoutIfNeeded()
+        textKeyboardAvoidance.endLayoutChange()
         updateGestures()
     }
 
@@ -99,12 +109,14 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     /// 화살표·쪽수 입력에 의한 이동은 확대를 먼저 해제한다. 도구 변경에는 호출하지 않는다.
     func showPage(at index: Int, animated: Bool) {
         guard isActive else { return }
+        textKeyboardAvoidance.reset()
         resetZoom()
         pageController.showPage(at: index, animated: animated)
     }
 
     func stopPaging() {
         isActive = false
+        textKeyboardAvoidance.stop()
         onPencilDoubleTap = nil
         pencilInteraction.isEnabled = false
         pencilInteraction.delegate = nil
@@ -120,6 +132,23 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { spreadContainer }
+
+    func prepareTextInput(_ editor: UITextView) {
+        textKeyboardAvoidance.prepare(editor)
+    }
+
+    func cancelTextInputPreparation(_ editor: UITextView) {
+        textKeyboardAvoidance.cancelPreparation(editor)
+    }
+
+    func revealTextInput(_ editor: UITextView) {
+        guard isActive else { return }
+        textKeyboardAvoidance.reveal(editor)
+    }
+
+    func endTextInput(_ editor: UITextView) {
+        textKeyboardAvoidance.end(editor)
+    }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
         updateGestures()
@@ -178,7 +207,7 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         guard isActive else { return }
         let isAtMinimum = ReadingZoomPolicy.isAtMinimum(scrollView.zoomScale)
         // 기본 배율의 종이 넘김은 경계 밖까지 표시하고, 확대된 본문은 기존 화면 안에서 자른다.
-        scrollView.clipsToBounds = !isAtMinimum
+        scrollView.clipsToBounds = !isAtMinimum || textKeyboardAvoidance.isAvoidingKeyboard
         if pinch.isEnabled != zoomingEnabled {
             pinch.isEnabled = zoomingEnabled
             if !zoomingEnabled { isZooming = false }

@@ -533,7 +533,7 @@ struct ReadingView: View {
                 ReadingPlacementHintView(message: message).padding(.top, 9)
             }
         }
-        // 본문과 메모는 고정된 같은 캔버스. 키보드는 그 위를 덮고 책을 축소/이동시키지 않는다.
+        // 본문·메모의 캔버스 크기는 유지하고, 텍스트 입력의 키보드 회피는 리더 내부에서 위치만 보정한다.
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .background {
             ReadingWindowSizeObserver { windowSize = $0 }
