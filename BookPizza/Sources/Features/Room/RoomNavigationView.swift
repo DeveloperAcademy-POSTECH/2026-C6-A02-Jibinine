@@ -14,6 +14,8 @@ struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰·게스트에서는 nil)
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
+    /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 홈 탭과 같은 객체, 프리뷰에서는 nil)
+    @Environment(RoomStore.self) private var roomStore: RoomStore?
     @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
     /// 초대코드 입력 다이얼로그 표시 여부
@@ -153,6 +155,10 @@ struct RoomNavigationView: View {
             guard let event else { return }
             Task { await reloadJoinedRooms(event.roomIDs) }
         }
+        // 저장소가 생기거나(로그인) 바뀌면(계정 전환) 뷰모델에 연결한다
+        .onChange(of: roomStore.map { ObjectIdentifier($0) }, initial: true) {
+            connectRoomStore()
+        }
         .task(id: refreshRequestID) {
             guard loadedRequestID != refreshRequestID else {
                 PerformanceSignpost.loadingEvent("RoomReloadSkipped", detail: "request=\(refreshRequestID.uuidString)")
@@ -232,12 +238,16 @@ struct RoomNavigationView: View {
         path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
     }
 
-    private func loadRooms(requestID: UUID) async {
+    /// - forceReload: 당겨서 새로고침처럼 무조건 전체를 다시 불러올 때 true
+    /// - 처음 요청(loadedRequestID == nil)이면 저장소에 이미 있는 목록을 그대로 쓴다 (홈 탭이 먼저 불러왔으면 조회 생략)
+    private func loadRooms(requestID: UUID, forceReload: Bool = false) async {
         guard loadsFromService else { return }
+        connectRoomStore()
+        let reload = forceReload || loadedRequestID != nil
         do {
-            try await PerformanceSignpost.$loadingContext.withValue("exchange request=\(requestID.uuidString) hasSuccessfulLoad=\(listViewModel.loadState.hasLoadedContent)") {
+            try await PerformanceSignpost.$loadingContext.withValue("exchange request=\(requestID.uuidString) reload=\(reload) hasSuccessfulLoad=\(listViewModel.loadState.hasLoadedContent)") {
                 try await PerformanceSignpost.measureLoading("ExchangeRoomsReload") {
-                    try await listViewModel.reloadRooms(using: loader)
+                    try await listViewModel.loadRooms(using: loader, reload: reload)
                 }
             }
             loadedRequestID = requestID // 성공했을 때만 처리 완료로 기록
@@ -256,7 +266,13 @@ struct RoomNavigationView: View {
     /// 당겨서 새로고침: 끝날 때까지 기다려야 스피너가 로딩이 끝난 뒤 사라진다.
     /// refreshRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
     private func refreshRooms() async {
-        await loadRooms(requestID: refreshRequestID)
+        await loadRooms(requestID: refreshRequestID, forceReload: true)
+    }
+
+    /// 환경값으로 받은 공용 저장소를 뷰모델에 연결한다 (프리뷰처럼 직접 주입한 경우는 연결하지 않음)
+    private func connectRoomStore() {
+        guard loadsFromService, let roomStore else { return }
+        listViewModel.connect(roomStore)
     }
 
     /// 입장 알림이 온 방만 다시 불러와 카드에 반영한다. 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
