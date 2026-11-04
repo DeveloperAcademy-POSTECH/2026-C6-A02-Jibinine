@@ -41,6 +41,22 @@ struct RoomCreationView: View {
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .overlay {
+            if AppLayout.isPhone && isModeGuidePresented {
+                GeometryReader { geometry in
+                    ZStack {
+                        Button { isModeGuidePresented = false } label: {
+                            Color.overlayScrim.ignoresSafeArea()
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("모드 안내 닫기")
+                        RoomModeGuideView(width: min(356, max(0, geometry.size.width - 40)))
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                }
+                .accessibilityAddTraits(.isModal)
+            }
+        }
         .task { await viewModel.loadIfNeeded() }
         .onDisappear(perform: viewModel.cancelPendingTasks)
         .navigationBarBackButtonHidden(true)
@@ -108,7 +124,7 @@ struct RoomCreationView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("교환독서 모드 안내")
                 .overlay(alignment: .top) {
-                    if isModeGuidePresented {
+                    if isModeGuidePresented && !AppLayout.isPhone {
                         RoomModeGuideView()
                             .offset(y: Layout.modeGuideVerticalOffset)
                             .transition(
@@ -260,6 +276,7 @@ private extension RoomCreationView {
 // MARK: - Room Mode Guide
 
 private struct RoomModeGuideView: View {
+    var width: CGFloat = 356
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
             HStack(spacing: Layout.titleSpacing) {
@@ -294,7 +311,8 @@ private struct RoomModeGuideView: View {
                         Text(mode.guideDescription)
                             .font(Font.Pretendard.bodySmall)
                             .foregroundStyle(Color.textPrimary)
-                            .lineLimit(1)
+                            .lineLimit(AppLayout.isPhone ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
                             .minimumScaleFactor(0.8)
                             .layoutPriority(1)
                     }
@@ -303,16 +321,16 @@ private struct RoomModeGuideView: View {
         }
         // 카드 내부 콘텐츠 영역
         .frame(
-            width: Layout.width - Layout.padding * 2,
-            height: Layout.height - Layout.padding * 2,
+            width: width - Layout.padding * 2,
+            height: AppLayout.isPhone ? nil : Layout.height - Layout.padding * 2,
             alignment: .center
         )
         // 카드 내부 16pt 패딩
         .padding(Layout.padding)
         // 직사각형 카드 크기 고정
         .frame(
-            width: Layout.width,
-            height: Layout.height
+            width: width,
+            height: AppLayout.isPhone ? nil : Layout.height
         )
         // 화살표 영역 별도 확보
         .padding(.top, Layout.arrowHeight)
