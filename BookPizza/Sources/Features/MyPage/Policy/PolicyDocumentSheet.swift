@@ -44,7 +44,7 @@ struct PolicyDocumentSheet: View {
 
 private extension PolicyDocumentSheet {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
         static let topPadding: CGFloat = 32
         static let bottomPadding: CGFloat = 32
     }

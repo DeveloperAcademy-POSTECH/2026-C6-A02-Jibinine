@@ -36,8 +36,8 @@ struct AuthFormScaffold<Content: View>: View {
 
                 content
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 24)
+            .padding(.horizontal, AppLayout.horizontalPadding)
+            .padding(.top, AppLayout.contentTopPadding(iPad: 24))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -53,7 +53,7 @@ struct AuthFormScaffold<Content: View>: View {
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, AppLayout.horizontalPadding)
             .padding(.bottom, 12)
             .background(Color.surfaceCanvas)
         }

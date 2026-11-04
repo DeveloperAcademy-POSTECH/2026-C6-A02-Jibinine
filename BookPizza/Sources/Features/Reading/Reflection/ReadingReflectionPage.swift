@@ -97,6 +97,6 @@ struct ReadingReflectionControls<Pages: View>: View {
                 .buttonStyle(.primary)
                 .frame(width: 140)
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, AppLayout.horizontalPadding)
     }
 }

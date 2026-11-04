@@ -112,7 +112,7 @@ private extension BookPreviewView {
 
                 pageIndicator
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, AppLayout.horizontalPadding)
             .padding(.bottom, 20)
         } else if let errorMessage = documentLoader.errorMessage {
             ContentUnavailableView {

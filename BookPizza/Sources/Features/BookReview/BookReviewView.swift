@@ -37,7 +37,7 @@ struct BookReviewView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .deferRoomJoinPushNavigation()
-        .padding(.horizontal, 32)
+        .padding(.horizontal, AppLayout.horizontalPadding)
         .padding(.top, 12)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -128,7 +128,7 @@ struct BookReviewView: View {
             .buttonStyle(.plain)
             .disabled(viewModel.isSubmitting)
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, AppLayout.horizontalPadding)
         .padding(.vertical, 12)
         .background(Color.surfaceCanvas)
     }

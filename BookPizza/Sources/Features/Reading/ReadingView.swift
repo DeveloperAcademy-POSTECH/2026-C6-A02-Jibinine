@@ -516,10 +516,10 @@ struct ReadingView: View {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion,
                                               keyboardOverlap: discussionKeyboardOverlap)
                         .id(discussion.id)
-                        .frame(width: min(450, max(geometry.size.width - 64, 0)),
+                        .frame(width: min(450, max(geometry.size.width - AppLayout.horizontalPadding * 2, 0)),
                                // 위쪽 18pt·아래쪽 12pt 여백을 빼고 키보드 위 공간 안에 맞춘다.
                                height: max(0, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
-                        .padding(.horizontal, 32).padding(.top, 18)
+                        .padding(.horizontal, AppLayout.horizontalPadding).padding(.top, 18)
                 }
             }
         }

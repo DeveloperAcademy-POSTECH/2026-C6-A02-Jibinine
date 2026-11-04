@@ -34,8 +34,8 @@ struct PolicyDocumentView: View {
 
 private extension PolicyDocumentView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 24
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 24) }
         static let bottomPadding: CGFloat = 12
         static let titleSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56

@@ -50,7 +50,7 @@ where
                         }
                     }
                     .padding(.horizontal, ReviewListLayoutMetrics.horizontalPadding)
-                    .padding(.bottom, ReviewListLayoutMetrics.horizontalPadding)
+                    .padding(.bottom, 32)
                 }
             }
         }
@@ -61,8 +61,8 @@ where
 }
 
 private enum ReviewListLayoutMetrics {
-    static let horizontalPadding: CGFloat = 32
-    static let topPadding: CGFloat = 24
+    static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+    static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 24) }
     static let titleSpacing: CGFloat = 32
     static let displayTracking: CGFloat = -0.56
     static let cardSpacing: CGFloat = 12

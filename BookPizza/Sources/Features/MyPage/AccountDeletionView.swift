@@ -94,8 +94,8 @@ struct AccountDeletionView: View {
 
 private extension AccountDeletionView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 24
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 24) }
         /// 타이틀과 정책 박스 사이
         static let titleSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56

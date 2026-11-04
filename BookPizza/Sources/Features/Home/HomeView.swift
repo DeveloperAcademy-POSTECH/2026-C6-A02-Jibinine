@@ -99,6 +99,7 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
+        .phoneTabHeader("홈")
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
@@ -106,6 +107,7 @@ struct HomeView: View {
         // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
         .onTapGesture { isNotificationReadMenuPresented = false }

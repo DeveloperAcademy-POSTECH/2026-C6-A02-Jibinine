@@ -51,7 +51,7 @@ struct LoginView: View {
                 linkButtons
                     .padding(.top, 32)
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, AppLayout.horizontalPadding)
             .frame(maxWidth: .infinity)
             .containerRelativeFrame(.vertical) // 화면 세로 가운데 정렬
         }

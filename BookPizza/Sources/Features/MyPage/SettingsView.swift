@@ -168,8 +168,8 @@ struct SettingsView: View {
 
 private extension SettingsView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 24
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 24) }
         /// 타이틀 · 닉네임 · 알림 사이
         static let sectionSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56

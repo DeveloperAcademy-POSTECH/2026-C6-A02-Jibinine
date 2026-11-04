@@ -14,7 +14,7 @@ enum AppTab: Hashable, CaseIterable {
     case bookcase
     case myPage
 
-    /// 접근성(VoiceOver)용 이름. 탭바에는 아이콘만 보임
+    /// VoiceOver에 전달하는 탭 이름.
     var title: String {
         switch self {
         case .home: "홈"

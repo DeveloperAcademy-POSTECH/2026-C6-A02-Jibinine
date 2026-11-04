@@ -30,7 +30,7 @@ struct EmailVerificationView: View {
                 .frame(maxWidth: .infinity)
             Spacer(minLength: 24)
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, AppLayout.horizontalPadding)
         .padding(.top, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
@@ -122,7 +122,7 @@ struct EmailVerificationView: View {
             .buttonStyle(.secondary)
             .disabled(viewModel.resendCooldown > 0)
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, AppLayout.horizontalPadding)
         .padding(.bottom, 12)
         .background(Color.surfaceCanvas)
     }
