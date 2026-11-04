@@ -42,8 +42,9 @@ final class HomeRoomDestinationViewModel {
 
     /// 이미 보이는 상세를 최신 정보로 바꾼다 (당겨서 새로고침, 자동 갱신)
     /// - 상세 뷰모델을 새로 만들지 않고 내용만 교체해서 스크롤 위치·열린 화면이 유지된다
+    /// - showsError: 사용자가 직접 당긴 경우만 실패를 알린다 (알림으로 인한 자동 갱신은 조용히 넘어감)
     /// - Returns: 새로 받은 상세 (호출한 쪽이 공용 저장소에 반영). 실패하면 nil
-    func refresh() async -> RoomDetailDisplayData? {
+    func refresh(showsError: Bool = true) async -> RoomDetailDisplayData? {
         guard loadState == .loaded, let detailViewModel else { return nil }
 
         // 이미 새로고침 중이면 새로 부르지 않고 그 결과를 같이 기다린다
@@ -62,7 +63,7 @@ final class HomeRoomDestinationViewModel {
             detailViewModel.updateDetail(detail) // 뷰모델을 새로 만드는게 아니라 같은 객체에 detail만 넣으면 @Observable이 바뀐 부분만 다시 그림.
             return detail
         } catch {
-            showsRefreshError = true
+            if showsError { showsRefreshError = true }
             return nil
         }
     }

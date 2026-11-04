@@ -13,6 +13,10 @@ struct HomeRoomDestinationView: View {
     @State private var viewModel: HomeRoomDestinationViewModel
     /// 앱 단위 알림함 (방에 들어오면 이 방 알림을 읽음 처리)
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
+    /// 지금 화면에 보이는지 (책 읽기·대화 전체보기를 위에 띄우면 false)
+    @State private var isVisible = false
+    /// 안 보이는 동안 이 방에 새 대화·댓글이 생겼는지. 다시 보일 때 한 번만 새로고침한다
+    @State private var needsRefresh = false
 
     let coverAssetNameForBook: (String) -> String?
     let onDetailLoaded: (RoomDetailDisplayData) -> Void
@@ -62,7 +66,7 @@ struct HomeRoomDestinationView: View {
                     onRoomNameChanged: onRoomNameChanged,
                     onCharacterChanged: onCharacterChanged,
                     onRoomLeft: onRoomLeft,
-                    onRefresh: refresh
+                    onRefresh: { await refresh() }
                 )
             } else {
                 loadingContent
@@ -78,6 +82,27 @@ struct HomeRoomDestinationView: View {
             // 실패해도 다음에 방에 들어올 때 다시 시도되므로 따로 알리지 않는다
             try? await notificationInbox.markRoomAsRead(viewModel.roomId)
         }
+        // 상세를 보는 중 이 방에 새 대화의 장·댓글 알림이 오면 상세를 다시 불러온다
+        // .task(id:)가 아니라 onChange + Task: 알림이 연달아 와도 이전 갱신이 취소되지 않게 (겹치면 refresh()가 한 번으로 합침)
+        .onChange(of: notificationInbox?.latestDiscussionActivityEvent) { _, event in
+            guard let event, event.roomIDs.contains(viewModel.roomId) else { return } // 이 방만 알람 처리
+            // 상세 위에 대화 전체보기나 방 설정을 띄워 둔 동안에도 상세 뷰는 내비게이션 스택에 살아 있어서 onChange가 계속 불림.
+            // 그때마다 불러오면 댓글이 쏟아질 때 안 보이는 화면을 위해 매번 조회함.
+            // 그래서 needsRefresh만 표시해 두고, 다시 보일 때(onAppear) 한 번만 불러옴.
+            guard isVisible else {
+                // 다른 화면을 위에 띄운 동안에는 바로 부르지 않고, 다시 보일 때 한 번만 부른다
+                needsRefresh = true
+                return
+            }
+            Task { await refresh(showsError: false) }
+        }
+        .onAppear {
+            isVisible = true
+            guard needsRefresh else { return }
+            needsRefresh = false
+            Task { await refresh(showsError: false) }
+        }
+        .onDisappear { isVisible = false }
         .alert("방 정보를 새로고침하지 못했어요.", isPresented: $viewModel.showsRefreshError) {
             Button("확인", role: .cancel) {}
         } message: {
@@ -85,9 +110,10 @@ struct HomeRoomDestinationView: View {
         }
     }
 
-    /// 당겨서 새로고침: 상세를 다시 불러오고, 홈·교환독서 카드(공용 저장소)에도 반영한다
-    private func refresh() async {
-        if let detail = await viewModel.refresh() { onDetailLoaded(detail) }
+    /// 상세를 다시 불러오고, 홈·교환독서 카드(공용 저장소)에도 반영한다
+    /// - showsError: 당겨서 새로고침은 true(실패 안내), 알림으로 인한 자동 갱신은 false
+    private func refresh(showsError: Bool = true) async {
+        if let detail = await viewModel.refresh(showsError: showsError) { onDetailLoaded(detail) }
     }
 
     private var loadingContent: some View {
