@@ -39,11 +39,12 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     let bookID: String
     let userID: String
     let discussions: ReadingDiscussionsViewModel?
+    private var hasShownFingerDrawingHint = false
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    // 펜·지우개는 Pencil 전용이므로 손가락 넘김을 허용한다. 상자를 편집 중일 때는 넘기지 않는다.
+    // iPhone에서는 손가락 필기와 페이지 넘김을 분리한다. iPad는 Pencil 필기 중에도 손가락으로 넘긴다.
     var blocksPageTurning: Bool {
-        let allowsFingerTurning = tool == .read || tool == .draw || tool == .erase
+        let allowsFingerTurning = tool == .read || (!AppLayout.isPhone && (tool == .draw || tool == .erase))
         return areAnnotationsVisible && (!allowsFingerTurning || selectedID != nil || discussions?.selectedID != nil)
     }
     var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
@@ -231,11 +232,17 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         case .discussion: placementHintMessage = "원하는 곳을 터치하여 대화의 장을 만드세요."
         case .image: placementHintMessage = "원하는 곳을 터치하여 이미지를 첨부하세요."
         case .audio: placementHintMessage = "원하는 곳을 터치하여 음성 녹음을 하세요."
+        case .draw, .erase:
+            if AppLayout.isPhone && !hasShownFingerDrawingHint {
+                hasShownFingerDrawingHint = true
+                placementHintMessage = "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요."
+            }
         default: break
         }
         if placementHintMessage != nil {
+            let duration: Double = AppLayout.isPhone && (value == .draw || value == .erase) ? 4 : 2
             placementHintTask = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                do { try await Task.sleep(for: .seconds(duration)) } catch { return }
                 guard !Task.isCancelled else { return }
                 self?.placementHintMessage = nil
                 self?.placementHintTask = nil

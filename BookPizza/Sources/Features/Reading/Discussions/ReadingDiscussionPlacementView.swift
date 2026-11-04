@@ -17,7 +17,7 @@ struct ReadingPlacementHintView: View {
             Text(message)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(.white)
-                .fixedSize()
+                .fixedSize(horizontal: !AppLayout.isPhone, vertical: true)
         }
         .padding(20)
         .background {
