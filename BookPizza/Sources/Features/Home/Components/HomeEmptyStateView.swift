@@ -11,8 +11,9 @@ import SwiftUI
 struct HomeEmptyStateView: View {
     let availableWidth: CGFloat
     let notifications: [HomeNotificationDisplayData]
-    @Binding var isReadMenuPresented: Bool
+    @Binding var isNotificationMenuPresented: Bool
     let onMarkAllAsRead: () -> Void
+    let onClearAll: () -> Void
     var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
@@ -31,8 +32,9 @@ struct HomeEmptyStateView: View {
                 HomeNotificationsView(
                     notifications: notifications,
                     contentHeight: 220,
-                    isReadMenuPresented: $isReadMenuPresented,
+                    isMenuPresented: $isNotificationMenuPresented,
                     onMarkAllAsRead: onMarkAllAsRead,
+                    onClearAll: onClearAll,
                     onOpenNotification: onOpenNotification
                 )
                 introductionCard
@@ -48,8 +50,9 @@ struct HomeEmptyStateView: View {
                 HomeNotificationsView(
                     notifications: notifications,
                     contentHeight: 544,
-                    isReadMenuPresented: $isReadMenuPresented,
+                    isMenuPresented: $isNotificationMenuPresented,
                     onMarkAllAsRead: onMarkAllAsRead,
+                    onClearAll: onClearAll,
                     onOpenNotification: onOpenNotification
                 )
                     .frame(maxWidth: 300)
@@ -67,8 +70,9 @@ struct HomeEmptyStateView: View {
                     HomeNotificationsView(
                         notifications: notifications,
                         contentHeight: 220,
-                        isReadMenuPresented: $isReadMenuPresented,
+                        isMenuPresented: $isNotificationMenuPresented,
                         onMarkAllAsRead: onMarkAllAsRead,
+                        onClearAll: onClearAll,
                         onOpenNotification: onOpenNotification
                     )
                 }
