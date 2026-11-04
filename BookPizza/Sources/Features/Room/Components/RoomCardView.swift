@@ -143,11 +143,12 @@ struct RoomCardView: View {
         VStack(spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
                 bookCover
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     bookInformation
+                    Spacer(minLength: 12)
                     progressSummary
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: BookCoverView.height(forWidth: bookCoverWidth), alignment: .leading)
             }
             actionButtons
         }
@@ -205,6 +206,7 @@ struct RoomCardView: View {
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(data.bookSubtitle)
                 .font(AppLayout.isPhone ? Font.Pretendard.caption2 : Font.Pretendard.body)
+                .lineLimit(AppLayout.isPhone && !dynamicTypeSize.isAccessibilitySize ? 1 : nil)
         }
         .foregroundStyle(RoomCardStyle.primaryText)
         .fixedSize(horizontal: false, vertical: true)
