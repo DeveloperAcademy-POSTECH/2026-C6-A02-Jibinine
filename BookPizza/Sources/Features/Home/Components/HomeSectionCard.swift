@@ -46,11 +46,12 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                     .font(Font.Pretendard.headline)
                     .tracking(-0.36)
                     .foregroundStyle(titleColor)
+                    .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
 
                 Spacer(minLength: 12)
                 accessory
             }
-            .frame(height: 24)
+            .frame(height: AppLayout.isPhone ? nil : 24)
 
             content
         }

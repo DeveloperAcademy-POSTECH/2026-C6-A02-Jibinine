@@ -33,6 +33,7 @@ struct GuestHomeView: View {
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
         }
+        .phoneTabHeader("홈")
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         .toolbar(.hidden, for: .navigationBar)
@@ -83,21 +84,28 @@ private extension GuestHomeView {
             iconColor: .iconSecondary,
             titleColor: .iconSecondary
         ) {
-            Button {
-                selectTab(.bookcase)
-            } label: {
-                HStack(spacing: Layout.accessorySpacing) {
-                    Text("책 전체보기")
-                    Image(systemName: "chevron.right")
-                        .frame(width: Layout.accessoryIconSize, height: Layout.accessoryIconSize)
-                }
-                .font(Font.Pretendard.headline)
-                .foregroundStyle(Color.textAccent)
+            if !AppLayout.isPhone {
+                allBooksButton
             }
-            .buttonStyle(.plain)
         } content: {
-            bookContent
+            VStack(alignment: .trailing, spacing: 12) {
+                if AppLayout.isPhone { allBooksButton }
+                bookContent
+            }
         }
+    }
+
+    var allBooksButton: some View {
+        Button { selectTab(.bookcase) } label: {
+            HStack(spacing: Layout.accessorySpacing) {
+                Text("책 전체보기")
+                Image(systemName: "chevron.right")
+                    .frame(width: Layout.accessoryIconSize, height: Layout.accessoryIconSize)
+            }
+            .font(Font.Pretendard.headline)
+            .foregroundStyle(Color.textAccent)
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
