@@ -117,6 +117,8 @@ private struct RoomParticipantButton: View {
         .accessibilityHint("독서 진도 보기")
         .popover(isPresented: $isProgressPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             RoomParticipantProgressView(roomId: roomId, member: member, progress: progress)
+                // iPhone의 좁은 화면에서도 시트로 전환하지 않고 팝오버를 유지한다.
+                .presentationCompactAdaptation(.popover)
                 .presentationBackground(Color.surfaceEmphasized)
                 .presentationCornerRadius(16)
         }
