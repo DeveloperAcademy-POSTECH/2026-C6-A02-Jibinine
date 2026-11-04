@@ -25,7 +25,19 @@ struct HomeEmptyStateView: View {
     }
 
     var body: some View {
-        if showsSideNotifications {
+        if AppLayout.isPhone {
+            VStack(spacing: 32) {
+                readingEmptyCard
+                HomeNotificationsView(
+                    notifications: notifications,
+                    contentHeight: 220,
+                    isReadMenuPresented: $isReadMenuPresented,
+                    onMarkAllAsRead: onMarkAllAsRead,
+                    onOpenNotification: onOpenNotification
+                )
+                introductionCard
+            }
+        } else if showsSideNotifications {
             HStack(alignment: .top, spacing: 32) {
                 VStack(spacing: 32) {
                     introductionCard

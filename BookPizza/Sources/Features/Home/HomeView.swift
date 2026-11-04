@@ -122,6 +122,7 @@ struct HomeView: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
 
         return layout {
+            if AppLayout.isPhone { notificationsSection }
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
                 HomeCompletedPizzasView(
                     rooms: viewModel.completedRooms,
@@ -130,15 +131,20 @@ struct HomeView: View {
             }
             .frame(maxWidth: showsColumns ? 330 : .infinity)
 
-            HomeNotificationsView(
-                notifications: viewModel.notifications,
-                contentHeight: 413,
-                isReadMenuPresented: $isNotificationReadMenuPresented,
-                onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-                onOpenNotification: onOpenNotification
-            )
+            if !AppLayout.isPhone { notificationsSection }
         }
     }
+
+    private var notificationsSection: some View {
+        HomeNotificationsView(
+            notifications: viewModel.notifications,
+            contentHeight: 413,
+            isReadMenuPresented: $isNotificationReadMenuPresented,
+            onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
+            onOpenNotification: onOpenNotification
+        )
+    }
+
 }
 
 private struct HomePreview: View {
