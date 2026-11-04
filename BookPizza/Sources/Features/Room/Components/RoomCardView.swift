@@ -17,7 +17,7 @@ struct RoomCardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var contentWidth: CGFloat { max(0, availableWidth - 40) }
-    private let bookCoverWidth: CGFloat = 100
+    private var bookCoverWidth: CGFloat { AppLayout.isPhone ? 64 : 100 }
     private var showsHorizontalContent: Bool {
         !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
     }
@@ -26,7 +26,9 @@ struct RoomCardView: View {
         VStack(alignment: .leading, spacing: 20) {
             header
 
-            if showsHorizontalContent {
+            if AppLayout.isPhone {
+                phoneContent
+            } else if showsHorizontalContent {
                 horizontalContent
             } else {
                 verticalContent
@@ -46,7 +48,7 @@ struct RoomCardView: View {
 
     @ViewBuilder
     private var header: some View {
-        if contentWidth < 400 || dynamicTypeSize.isAccessibilitySize {
+        if !AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
                     roomName.frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +91,7 @@ struct RoomCardView: View {
         Text(data.name)
             .font(Font.Pretendard.headline)
             .foregroundStyle(RoomCardStyle.accent)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (AppLayout.isPhone ? 1 : 2))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -135,6 +137,20 @@ struct RoomCardView: View {
 
     private var statusColor: Color {
         data.status == .finished ? Color.iconSecondary : Color.iconAccentMuted
+    }
+
+    private var phoneContent: some View {
+        VStack(spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                bookCover
+                VStack(alignment: .leading, spacing: 12) {
+                    bookInformation
+                    progressSummary
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            actionButtons
+        }
     }
 
     private var horizontalContent: some View {
@@ -184,11 +200,11 @@ struct RoomCardView: View {
     private var bookInformation: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.bookTitle)
-                .font(Font.Pretendard.title)
+                .font(AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title)
                 .tracking(-0.44)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(data.bookSubtitle)
-                .font(Font.Pretendard.body)
+                .font(AppLayout.isPhone ? Font.Pretendard.caption2 : Font.Pretendard.body)
         }
         .foregroundStyle(RoomCardStyle.primaryText)
         .fixedSize(horizontal: false, vertical: true)
@@ -200,12 +216,12 @@ struct RoomCardView: View {
     private var progressSummary: some View {
         if data.status == .finished {
             RoomPizzaView(roomId: data.id, toppings: teamToppings, progress: 1)
-                .frame(width: 60, height: 60)
+                .frame(width: AppLayout.isPhone ? 32 : 60, height: AppLayout.isPhone ? 32 : 60)
                 .accessibilityHidden(true)
         } else {
             HStack(alignment: .top, spacing: 16) {
-                RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress)
-                RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress)
+                RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress, usesInlineLayout: AppLayout.isPhone)
+                RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress, usesInlineLayout: AppLayout.isPhone)
             }
             .fixedSize(horizontal: true, vertical: false)
         }
@@ -218,7 +234,7 @@ struct RoomCardView: View {
     private var actionButtons: some View {
         // 가로 배치에서는 표지와 간격 20pt를 제외한 너비가 버튼에 배정된다.
         let buttonsWidth = contentWidth - (showsHorizontalContent ? bookCoverWidth + 20 : 0)
-        let layout = buttonsWidth >= 312 && !dynamicTypeSize.isAccessibilitySize
+        let layout = (AppLayout.isPhone || buttonsWidth >= 312) && !dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(HStackLayout(spacing: 12))
             : AnyLayout(VStackLayout(spacing: 12))
 
