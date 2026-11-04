@@ -41,16 +41,20 @@ struct RoomCreationView: View {
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .ignoresSafeArea(.keyboard, edges: .bottom)
-        .overlay {
-            if AppLayout.isPhone && isModeGuidePresented {
+        .overlayPreferenceValue(RoomModeGuideAnchorKey.self) { anchor in
+            if AppLayout.isPhone && isModeGuidePresented, let anchor {
                 GeometryReader { geometry in
-                    ZStack {
+                    ZStack(alignment: .top) {
                         Button { isModeGuidePresented = false } label: {
-                            Color.overlayScrim.ignoresSafeArea()
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .ignoresSafeArea()
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("모드 안내 닫기")
                         RoomModeGuideView(width: min(356, max(0, geometry.size.width - 40)))
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, max(8, geometry[anchor].maxY + 8))
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
                 }
@@ -123,6 +127,7 @@ struct RoomCreationView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("교환독서 모드 안내")
+                .anchorPreference(key: RoomModeGuideAnchorKey.self, value: .bounds) { $0 }
                 .overlay(alignment: .top) {
                     if isModeGuidePresented && !AppLayout.isPhone {
                         RoomModeGuideView()
@@ -333,16 +338,21 @@ private struct RoomModeGuideView: View {
             height: AppLayout.isPhone ? nil : Layout.height
         )
         // 화살표 영역 별도 확보
-        .padding(.top, Layout.arrowHeight)
+        .padding(.top, AppLayout.isPhone ? 0 : Layout.arrowHeight)
         // 카드와 화살표를 하나의 Shape으로 렌더링
         .background {
-            ModeGuideBackground(
-                cornerRadius: Layout.cornerRadius,
-                arrowWidth: Layout.arrowWidth,
-                arrowHeight: Layout.arrowHeight,
-                arrowCornerRadius: Layout.arrowCornerRadius
-            )
-            .fill(Color.surfaceEmphasized)
+            if AppLayout.isPhone {
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(Color.surfaceEmphasized)
+            } else {
+                ModeGuideBackground(
+                    cornerRadius: Layout.cornerRadius,
+                    arrowWidth: Layout.arrowWidth,
+                    arrowHeight: Layout.arrowHeight,
+                    arrowCornerRadius: Layout.arrowCornerRadius
+                )
+                .fill(Color.surfaceEmphasized)
+            }
         }
         .shadow(
             color: Color.black.opacity(0.12),
@@ -475,5 +485,12 @@ private extension RoomModeGuideView {
             coverAssetNames: Book.mockCoverAssetNames,
             onProceed: { _, _, _ in }
         )
+    }
+}
+
+private struct RoomModeGuideAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
