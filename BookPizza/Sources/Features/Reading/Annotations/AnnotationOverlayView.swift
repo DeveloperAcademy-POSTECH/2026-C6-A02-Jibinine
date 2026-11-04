@@ -192,6 +192,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private var initialFrame = CGRect.zero
     private var focusRevision = 0
     private var suppressContentFitting = false
+    private weak var inputVisibilityHandler: (any ReadingTextInputVisibilityHandling)?
     private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragNote(_:)))
 
     init(model: ReadingAnnotationsViewModel, id: String) {
@@ -257,7 +258,10 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil, selected { requestEditorFocus() }
-        else if window == nil { focusRevision += 1 }
+        else if window == nil {
+            focusRevision += 1
+            endInputVisibility()
+        }
     }
 
     /// 내 메모를 선택한 경우에만 입력과 편집 핸들을 켠다. 다른 사람의 메모는 읽기만 가능하다.
@@ -317,6 +321,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
                                     y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
         resizeHandle.frame = CGRect(x: min(bounds.width - 12, canvas.maxX - frame.minX - 24),
                                     y: min(bounds.height - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
+        reportInputVisibility()
     }
 
     // 모서리 바깥으로 나온 원형 컨트롤에도 기존 삭제·크기 조절 동작을 전달한다.
@@ -354,8 +359,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
     @objc private func removeNote() { model.delete(id) }
 
+    func textViewDidBeginEditing(_ textView: UITextView) {
+        reportInputVisibility()
+    }
+
+    func textViewDidChangeSelection(_ textView: UITextView) {
+        reportInputVisibility()
+    }
+
     func textViewDidChange(_ textView: UITextView) {
         placeholder.isHidden = !selected || !textView.text.isEmpty
+        // 한글 조합 중에도 커서 위치는 바뀌므로, 텍스트 저장 여부와 별도로 표시 위치를 갱신한다.
+        reportInputVisibility()
         // 'ㅎ → 하 → 한'처럼 조합 중인 글자는 덮어쓰지 않고, 조합이 확정된 뒤 반영한다.
         guard textView.markedTextRange == nil else { return }
         let limited = String(textView.text.prefix(2000))
@@ -364,9 +379,32 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     }
 
     func textViewDidEndEditing(_ textView: UITextView) {
+        endInputVisibility()
         placeholder.isHidden = !selected || !textView.text.isEmpty
         model.updateText(id: id, text: textView.text)
         if !suppressContentFitting { fitBoxToContent() }
+    }
+
+    private func reportInputVisibility() {
+        guard editor.isFirstResponder, window != nil else { return }
+        if inputVisibilityHandler == nil {
+            // 메모 모델에 화면 좌표를 저장하지 않고, 이 입력창을 담은 가장 가까운 리더로 전달한다.
+            var responder: UIResponder? = next
+            while let current = responder {
+                if let handler = current as? any ReadingTextInputVisibilityHandling {
+                    inputVisibilityHandler = handler
+                    break
+                }
+                responder = current.next
+            }
+        }
+        inputVisibilityHandler?.revealTextInput(editor)
+    }
+
+    private func endInputVisibility() {
+        // 뷰가 분리된 뒤에도 종료를 전달할 수 있도록 입력 시작 때 찾은 수신자를 기억한다.
+        inputVisibilityHandler?.endTextInput(editor)
+        inputVisibilityHandler = nil
     }
 
     /// 마지막 한글 조합까지 확정하고, 실제 입력창의 포커스와 키보드를 내려놓는다.
@@ -418,8 +456,13 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
                   self.selected, self.model.selectedID == self.id,
                   self.model.areAnnotationsVisible, self.window != nil else { return }
             self.layoutIfNeeded()
-            guard !self.editor.isFirstResponder else { return }
-            if !self.editor.becomeFirstResponder(), attempts > 1 {
+            if self.editor.isFirstResponder {
+                self.reportInputVisibility()
+                return
+            }
+            if self.editor.becomeFirstResponder() {
+                self.reportInputVisibility()
+            } else if attempts > 1 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) { [weak self] in
                     self?.focusEditor(revision: revision, attempts: attempts - 1)
                 }
