@@ -40,7 +40,7 @@ struct RoomCardView: View {
                 .shadow(color: .shadowCard, radius: 10)
                 // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("교환독서 방 카드, \(data.name)")
+                .accessibilityLabel("교환독서 방: \(data.name)")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("방 상세 보기")
                 .accessibilityAction { onOpenRoom(data.id) }
@@ -83,17 +83,18 @@ struct RoomCardView: View {
 
     private var statusIndicators: some View {
         HStack(spacing: 6) {
-            // 알림 내용은 방 상세에서 확인한다. 종은 동작 없는 표시용 이미지다.
+            // 알람은 이 방의 읽지 않은 알림 유무다. 내용은 방 상세에서 확인한다.
             Image(data.hasUnreadNotifications ? "bell" : "alarm-blank")
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
                 .frame(width: 24, height: 24)
+                .accessibilityLabel("알람: \(data.hasUnreadNotifications ? "있음" : "없음")")
+                .accessibilityRemoveTraits(.isImage)
+                .accessibilitySortPriority(6)
             statusBadge
         }
-        .accessibilityElement(children: .combine)
-        .accessibilitySortPriority(6)
     }
 
     private var roomName: some View {
@@ -102,6 +103,7 @@ struct RoomCardView: View {
             .foregroundStyle(RoomCardStyle.accent)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel("방 이름: \(data.name)")
             // 우선순위는 카드 컨테이너 안에서만 적용해 가로·세로 배치의 읽는 순서를 맞춘다.
             .accessibilitySortPriority(8)
     }
@@ -128,8 +130,8 @@ struct RoomCardView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("참여자 \(data.members.count)명")
-        .accessibilityValue(data.members.map(\.nickname).joined(separator: ", "))
+        .accessibilityLabel(data.members.isEmpty ? "참여자" : "참여자: " + data.members.map(\.nickname).joined(separator: ", "))
+        .accessibilityValue("총 \(data.members.count)명")
         .accessibilitySortPriority(7)
     }
 
@@ -141,6 +143,8 @@ struct RoomCardView: View {
             .padding(.vertical, 8)
             .background(statusColor, in: Capsule())
             .fixedSize()
+            .accessibilityLabel("교환독서 상태: \(statusTitle)")
+            .accessibilitySortPriority(5.5)
     }
 
     private var statusTitle: String {
@@ -208,6 +212,7 @@ struct RoomCardView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("책 제목: \(data.bookTitle). 작가 및 출판 정보: \(data.bookSubtitle)")
         .accessibilitySortPriority(5)
     }
 
