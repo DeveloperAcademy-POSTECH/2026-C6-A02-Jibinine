@@ -213,23 +213,24 @@ struct HomeReadingRoomCard: View {
 private struct HomeReadingActionButtonStyle: ButtonStyle {
     let isPrimary: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isEnabled) private var isEnabled
 
-    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize {
-            configuration.label
-                .font(Font.Pretendard.headline)
-                .foregroundStyle(isPrimary ? Color.textOnAccent : Color.textAccent)
-                .multilineTextAlignment(.center)
-                .padding(12)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(isPrimary ? Color.actionPrimaryBackground : Color.actionSecondaryBackground,
-                            in: RoundedRectangle(cornerRadius: 16))
-                .opacity(configuration.isPressed ? 0.8 : 1)
-        } else if isPrimary {
-            PrimaryButtonStyle().makeBody(configuration: configuration)
-        } else {
-            SecondaryButtonStyle().makeBody(configuration: configuration)
-        }
+        let usesFlexibleHeight = AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize
+        let background = isEnabled
+            ? (isPrimary ? Color.actionPrimaryBackground : Color.actionSecondaryBackground)
+            : Color.actionDisabledBackground
+
+        // SwiftUI가 연결한 이 스타일의 환경값을 사용해 활성 상태를 반영한다.
+        configuration.label
+            .font(Font.Pretendard.headline)
+            .foregroundStyle(isPrimary ? Color.textOnAccent : Color.textAccent)
+            .multilineTextAlignment(.center)
+            .padding(usesFlexibleHeight ? 12 : 0)
+            .frame(maxWidth: .infinity)
+            .frame(height: usesFlexibleHeight ? nil : 52)
+            .frame(minHeight: usesFlexibleHeight ? 52 : nil)
+            .background(background, in: RoundedRectangle(cornerRadius: 16))
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
