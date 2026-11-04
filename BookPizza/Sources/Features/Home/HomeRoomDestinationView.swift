@@ -11,6 +11,8 @@ import SwiftUI
 struct HomeRoomDestinationView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: HomeRoomDestinationViewModel
+    /// 앱 단위 알림함 (방에 들어오면 이 방 알림을 읽음 처리)
+    @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
 
     let coverAssetNameForBook: (String) -> String?
     let onDetailLoaded: (RoomDetailDisplayData) -> Void
@@ -67,6 +69,13 @@ struct HomeRoomDestinationView: View {
         }
         .task {
             if let detail = await viewModel.loadIfNeeded() { onDetailLoaded(detail) }
+        }
+        // 방에 들어오면 이 방 알림을 읽음 처리 → 방 카드의 종이 꺼진다
+        // 안 읽은 개수를 id로 둬서, 방 상세를 보고 있는 동안 새 알림이 와도 바로 다시 읽음 처리한다
+        .task(id: notificationInbox?.unreadCount(inRoom: viewModel.roomId)) {
+            guard let notificationInbox, notificationInbox.unreadCount(inRoom: viewModel.roomId) > 0 else { return }
+            // 실패해도 다음에 방에 들어올 때 다시 시도되므로 따로 알리지 않는다
+            try? await notificationInbox.markRoomAsRead(viewModel.roomId)
         }
     }
 

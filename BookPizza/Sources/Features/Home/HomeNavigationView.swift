@@ -10,6 +10,8 @@ import SwiftUI
 /// 홈 → 방 상세와 방 만들기 흐름을 조합한다. 다른 담당 화면은 콜백으로 연결한다.
 struct HomeNavigationView: View {
     @State private var viewModel: HomeViewModel
+    /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰에서는 nil)
+    @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     @State private var path: [Route] = []
     @State private var showsCreation = false
     @State private var createdRoomIdToOpen: String?
@@ -27,7 +29,6 @@ struct HomeNavigationView: View {
     @State private var showsJoinWithCode = false
 
     private let userId: String
-    private let notificationService: (any HomeNotificationService)?
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
 
@@ -48,13 +49,11 @@ struct HomeNavigationView: View {
         viewModel: HomeViewModel,
         userId: String,
         services: AppServices,
-        notificationService: @MainActor () -> (any HomeNotificationService)? = { FirestoreHomeNotificationService() },
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
-        self.notificationService = notificationService()
         // 부모 탭이 다시 그려져도 생성·설정에 사용한 같은 Mock actor들을 유지한다.
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
@@ -77,7 +76,6 @@ struct HomeNavigationView: View {
         )
         self.init(
             viewModel: HomeViewModel(), userId: AppUser.mock.id, services: services,
-            notificationService: { nil },
             coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
         )
     }
@@ -182,10 +180,17 @@ struct HomeNavigationView: View {
                 PerformanceSignpost.loadingEvent("HomeInitialLoadingEnded", detail: "rooms=\(viewModel.rooms.count)")
             }
         }
-        .task(id: userId) {
-            if let notificationService {
-                await viewModel.observeNotifications(userId: userId, service: notificationService)
-            }
+        // 알림 구독은 MainTabView가 앱 단위로 한다. 홈은 그 알림함을 연결해서 목록·읽음·이동에 쓴다
+        .task(id: notificationInbox.map { ObjectIdentifier($0) }) {
+            if let notificationInbox { viewModel.connect(notificationInbox) }
+        }
+        // 새 입장 알림이 오면 그 방만 다시 불러와 카드의 멤버를 갱신한다 (새로고침 없이)
+        // .task(id:)가 아니라 onChange + Task를 쓴 이유는:
+        // .task(id:)는 id가 바뀌면 이전 작업을 취소함. 그래서 서로 다른 방의 입장 알림이 연달아 오면 첫 번째 방 갱신이 취소될 수 있음
+        // 이벤트마다 따로 실행되게끔
+        .onChange(of: notificationInbox?.latestRoomJoinedEvent) { _, event in
+            guard let event else { return }
+            Task { await reloadJoinedRooms(event.roomIDs) }
         }
         .alert("알림", isPresented: Binding(
             get: { viewModel.notificationErrorMessage != nil },
@@ -244,6 +249,15 @@ struct HomeNavigationView: View {
     /// reloadRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
     private func refreshRooms() async {
         await loadRooms(requestID: reloadRequestID)
+    }
+
+    /// 입장 알림이 온 방만 다시 불러와 카드에 반영한다. 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
+    /// - 목록에 있는 방만 갱신한다 (applyDetail은 목록에 없는 방을 추가하므로)
+    private func reloadJoinedRooms(_ roomIDs: Set<String>) async {
+        for roomId in roomIDs where viewModel.rooms.contains(where: { $0.id == roomId }) {
+            guard let detail = try? await loader.loadDetail(roomId: roomId) else { continue }
+            viewModel.applyDetail(detail)
+        }
     }
 
     private func finishCreationPresentation() {
