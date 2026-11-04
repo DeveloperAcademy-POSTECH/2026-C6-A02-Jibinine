@@ -81,14 +81,21 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let size = view.bounds.size
-        guard size.width > 0, size.height > 0, size != previousSize else { return }
+        guard size.width > 0, size.height > 0 else { return }
+        guard size != previousSize else {
+            textKeyboardAvoidance.refreshLayout()
+            return
+        }
         previousSize = size
         // 화면 크기가 바뀌면 새 창 크기를 기본 배율로 삼는다. 필기 기준 좌표는 그대로다.
+        textKeyboardAvoidance.beginLayoutChange()
         resetZoom()
         scrollView.frame = view.bounds
         spreadContainer.frame = CGRect(origin: .zero, size: size)
         pageController.view.frame = spreadContainer.bounds
         scrollView.contentSize = size
+        pageController.view.layoutIfNeeded()
+        textKeyboardAvoidance.endLayoutChange()
         updateGestures()
     }
 
@@ -102,6 +109,7 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     /// 화살표·쪽수 입력에 의한 이동은 확대를 먼저 해제한다. 도구 변경에는 호출하지 않는다.
     func showPage(at index: Int, animated: Bool) {
         guard isActive else { return }
+        textKeyboardAvoidance.reset()
         resetZoom()
         pageController.showPage(at: index, animated: animated)
     }
@@ -124,6 +132,14 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { spreadContainer }
+
+    func prepareTextInput(_ editor: UITextView) {
+        textKeyboardAvoidance.prepare(editor)
+    }
+
+    func cancelTextInputPreparation(_ editor: UITextView) {
+        textKeyboardAvoidance.cancelPreparation(editor)
+    }
 
     func revealTextInput(_ editor: UITextView) {
         guard isActive else { return }
@@ -181,7 +197,6 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     }
 
     private func resetZoom() {
-        textKeyboardAvoidance.reset()
         scrollView.setZoomScale(ReadingZoomPolicy.minimumScale, animated: false)
         scrollView.setContentOffset(.zero, animated: false)
         isZooming = false

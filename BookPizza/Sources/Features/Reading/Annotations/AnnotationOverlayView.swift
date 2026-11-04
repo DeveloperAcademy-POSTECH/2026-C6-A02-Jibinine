@@ -304,7 +304,10 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
             commitAndResign()
         }
         if newlySelected { requestEditorFocus() }
-        else if !selected { focusRevision += 1 }
+        else if !selected {
+            focusRevision += 1
+            cancelInputPreparation()
+        }
         setNeedsLayout()
     }
 
@@ -352,6 +355,8 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     @objc private func selectNote() {
         if value?.authorId == model.userID {
+            // model.select가 이전 메모의 입력을 끝내기 전에 다음 포커스를 예약한다.
+            inputVisibilityReceiver()?.prepareTextInput(editor)
             if model.selectedID != id { model.select(id) }
             if selected { requestEditorFocus() }
         }
@@ -387,6 +392,11 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     private func reportInputVisibility() {
         guard editor.isFirstResponder, window != nil else { return }
+        inputVisibilityReceiver()?.revealTextInput(editor)
+    }
+
+    private func inputVisibilityReceiver() -> (any ReadingTextInputVisibilityHandling)? {
+        guard window != nil else { return nil }
         if inputVisibilityHandler == nil {
             // 메모 모델에 화면 좌표를 저장하지 않고, 이 입력창을 담은 가장 가까운 리더로 전달한다.
             var responder: UIResponder? = next
@@ -398,11 +408,16 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
                 responder = current.next
             }
         }
-        inputVisibilityHandler?.revealTextInput(editor)
+        return inputVisibilityHandler
+    }
+
+    private func cancelInputPreparation() {
+        inputVisibilityHandler?.cancelTextInputPreparation(editor)
     }
 
     private func endInputVisibility() {
         // 뷰가 분리된 뒤에도 종료를 전달할 수 있도록 입력 시작 때 찾은 수신자를 기억한다.
+        cancelInputPreparation()
         inputVisibilityHandler?.endTextInput(editor)
         inputVisibilityHandler = nil
     }
@@ -410,6 +425,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     /// 마지막 한글 조합까지 확정하고, 실제 입력창의 포커스와 키보드를 내려놓는다.
     private func commitAndResign(fitContent: Bool = true) {
         focusRevision += 1
+        cancelInputPreparation()
         editor.unmarkText()
         model.updateText(id: id, text: editor.text)
         suppressContentFitting = true
@@ -447,14 +463,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     /// 새 상자가 화면에 붙은 뒤 포커스를 준다. 이후 선택이 바뀌면 이전 요청은 무시한다.
     private func requestEditorFocus() {
         focusRevision += 1
+        inputVisibilityReceiver()?.prepareTextInput(editor)
         focusEditor(revision: focusRevision, attempts: 3)
     }
 
     private func focusEditor(revision: Int, attempts: Int) {
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.focusRevision == revision,
-                  self.selected, self.model.selectedID == self.id,
-                  self.model.areAnnotationsVisible, self.window != nil else { return }
+            guard let self, self.focusRevision == revision else { return }
+            guard self.selected, self.model.selectedID == self.id,
+                  self.model.areAnnotationsVisible, self.window != nil else {
+                self.cancelInputPreparation()
+                return
+            }
             self.layoutIfNeeded()
             if self.editor.isFirstResponder {
                 self.reportInputVisibility()
@@ -466,6 +486,8 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) { [weak self] in
                     self?.focusEditor(revision: revision, attempts: attempts - 1)
                 }
+            } else {
+                self.cancelInputPreparation()
             }
         }
     }
