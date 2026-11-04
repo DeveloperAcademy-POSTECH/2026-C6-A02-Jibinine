@@ -12,6 +12,8 @@ import SwiftUI
 /// - 프리뷰: detailForRoom을 넘기면 주입한 목록·상세를 그대로 쓰고 Service로 다시 불러오지 않는다
 struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
+    /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰·게스트에서는 nil)
+    @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
     /// 초대코드 입력 다이얼로그 표시 여부
@@ -87,7 +89,8 @@ struct RoomNavigationView: View {
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
                 onRefresh: refreshRooms,
-                onRetryLoading: { refreshRequestID = UUID() }
+                onRetryLoading: { refreshRequestID = UUID() },
+                unreadRoomIDs: notificationInbox?.unreadRoomIDs
             )
             .onAppear {
                 PerformanceSignpost.loadingEvent("RoomListRootAppeared", detail: "state=\(listViewModel.loadState.phase) rooms=\(listViewModel.cards.count) service=\(loadsFromService)")
@@ -145,6 +148,11 @@ struct RoomNavigationView: View {
         // (.task는 탭이 다시 보일 때도 재실행되므로 이미 처리한 요청이면 건너뛴다)
         // 기존의 .task(id:)는 뷰가 다시 나타날 때마다 처음부터 다시 실행 했었음
         // 그래서 탭을 옮겼다가 돌아오면 id는 그대로인데 loadRooms()가 매번 돌았음
+        // 새 입장 알림이 오면 그 방만 다시 불러와 카드의 멤버를 갱신한다 (새로고침 없이)
+        .onChange(of: notificationInbox?.latestRoomJoinedEvent) { _, event in
+            guard let event else { return }
+            Task { await reloadJoinedRooms(event.roomIDs) }
+        }
         .task(id: refreshRequestID) {
             guard loadedRequestID != refreshRequestID else {
                 PerformanceSignpost.loadingEvent("RoomReloadSkipped", detail: "request=\(refreshRequestID.uuidString)")
@@ -249,6 +257,16 @@ struct RoomNavigationView: View {
     /// refreshRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
     private func refreshRooms() async {
         await loadRooms(requestID: refreshRequestID)
+    }
+
+    /// 입장 알림이 온 방만 다시 불러와 카드에 반영한다. 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
+    /// - 목록에 있는 방만 갱신한다 (applyDetail은 목록에 없는 방을 맨 앞에 추가하므로)
+    private func reloadJoinedRooms(_ roomIDs: Set<String>) async {
+        guard loadsFromService else { return }
+        for roomId in roomIDs where listViewModel.cards.contains(where: { $0.id == roomId }) {
+            guard let detail = try? await loader.loadDetail(roomId: roomId) else { continue }
+            listViewModel.applyDetail(detail)
+        }
     }
 
     private func finishCreationPresentation() {

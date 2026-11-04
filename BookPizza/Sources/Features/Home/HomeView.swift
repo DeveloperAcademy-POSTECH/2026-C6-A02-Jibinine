@@ -157,7 +157,6 @@ private struct HomePreview: View {
                 viewModel: viewModel,
                 userId: AppUser.mock.id,
                 services: services,
-                notificationService: { nil },
                 coverAssetNameForRoom: { HomePreviewData.coverAssetName(for: $0) },
                 coverAssetNameForBook: { Book.mockCoverAssetNames[$0] }
             )
