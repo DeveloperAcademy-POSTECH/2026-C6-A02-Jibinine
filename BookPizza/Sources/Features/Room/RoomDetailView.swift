@@ -46,7 +46,7 @@ struct RoomDetailView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let contentWidth = max(0, geometry.size.width - 64)
+            let contentWidth = max(0, geometry.size.width - AppLayout.horizontalPadding * 2)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
@@ -66,7 +66,7 @@ struct RoomDetailView: View {
 
                     supplementarySections(availableWidth: contentWidth)
                 }
-                .padding(.horizontal, 32)
+                .padding(.horizontal, AppLayout.horizontalPadding)
                 .padding(.vertical, 32)
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
@@ -149,7 +149,8 @@ struct RoomDetailView: View {
                 myProgress: viewModel.myProgress,
                 myCharacter: viewModel.myMember?.character,
                 showsProgress: viewModel.showsProgress,
-                progressForMember: { viewModel.progress(for: $0) }
+                progressForMember: { viewModel.progress(for: $0) },
+                readingPeriodText: AppLayout.isPhone ? viewModel.readingPeriodText : nil
             )
             .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
 

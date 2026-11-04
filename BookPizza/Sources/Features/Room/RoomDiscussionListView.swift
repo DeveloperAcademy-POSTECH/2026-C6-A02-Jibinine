@@ -40,8 +40,8 @@ struct RoomDiscussionListView: View {
 
                 content
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 48)
+            .padding(.horizontal, AppLayout.horizontalPadding)
+            .padding(.top, AppLayout.contentTopPadding(iPad: 48))
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }

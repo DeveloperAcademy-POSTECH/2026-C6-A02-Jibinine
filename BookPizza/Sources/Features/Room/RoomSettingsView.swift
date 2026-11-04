@@ -43,8 +43,8 @@ struct RoomSettingsView: View {
                 inviteCodeSection
             }
             .foregroundStyle(Color.textPrimary)
-            .padding(.horizontal, 32)
-            .padding(.top, 48)
+            .padding(.horizontal, AppLayout.horizontalPadding)
+            .padding(.top, AppLayout.contentTopPadding(iPad: 48))
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -59,7 +59,7 @@ struct RoomSettingsView: View {
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textError)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .padding(.horizontal, AppLayout.horizontalPadding)
                         .padding(.top, 8)
                 }
 
@@ -74,7 +74,7 @@ struct RoomSettingsView: View {
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .padding(.vertical, 12)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, AppLayout.horizontalPadding)
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
@@ -85,7 +85,7 @@ struct RoomSettingsView: View {
         .overlay(alignment: .bottom) {
             if let feedback = viewModel.feedback {
                 FeedbackToastView(message: feedback.message)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, AppLayout.horizontalPadding)
                     // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
                     .padding(.bottom, 56)
                     .transition(.move(edge: .bottom).combined(with: .opacity))

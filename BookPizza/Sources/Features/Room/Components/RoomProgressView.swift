@@ -14,6 +14,8 @@ struct RoomProgressView: View {
     let title: String
     let progress: Double?
 
+    var usesInlineLayout = false
+
     private var value: Double? {
         guard let progress, progress.isFinite else { return nil }
         return min(max(progress, 0), 1)
@@ -24,10 +26,13 @@ struct RoomProgressView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        let layout = usesInlineLayout
+            ? AnyLayout(HStackLayout(spacing: 8))
+            : AnyLayout(VStackLayout(spacing: 8))
+        layout {
             RoomPizzaView(roomId: roomId, toppings: toppings, progress: value)
-                .frame(width: 60, height: 60)
-            VStack(spacing: 2) {
+                .frame(width: usesInlineLayout ? 32 : 60, height: usesInlineLayout ? 32 : 60)
+            VStack(alignment: usesInlineLayout ? .leading : .center, spacing: 2) {
                 Text(title)
                     .font(Font.Pretendard.caption2)
                     .foregroundStyle(Color.textTertiary)

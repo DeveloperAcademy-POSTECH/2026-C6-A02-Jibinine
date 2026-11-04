@@ -17,6 +17,8 @@ struct RoomParticipantsView: View {
     let showsProgress: Bool
     let progressForMember: (RoomDetailDisplayData.Member) -> Double?
 
+    var readingPeriodText: String? = nil
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 6) {
@@ -31,11 +33,19 @@ struct RoomParticipantsView: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
+                if AppLayout.isPhone, let readingPeriodText {
+                    Spacer(minLength: 8)
+                    Label(readingPeriodText, systemImage: "flag.fill")
+                        .font(Font.Pretendard.caption3)
+                        .foregroundStyle(Color.textSecondary)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             if !members.isEmpty {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 44), spacing: 30, alignment: .top)],
+                    columns: [GridItem(.adaptive(minimum: 44), spacing: AppLayout.isPhone ? 8 : 30, alignment: .top)],
                     alignment: .leading,
                     spacing: 24
                 ) {
@@ -55,14 +65,16 @@ struct RoomParticipantsView: View {
                         roomId: roomId,
                         toppings: members.compactMap(\.character),
                         title: "전체 진도",
-                        progress: overallProgress
+                        progress: overallProgress,
+                        usesInlineLayout: AppLayout.isPhone
                     )
 
                     RoomProgressView(
                         roomId: roomId,
                         toppings: myCharacter.map { [$0] } ?? [],
                         title: "내 진도",
-                        progress: myProgress
+                        progress: myProgress,
+                        usesInlineLayout: AppLayout.isPhone
                     )
                 }
             }
@@ -139,7 +151,7 @@ private struct RoomParticipantButton: View {
             }
         }
         // 모든 참여자의 캐릭터와 이름을 같은 높이로 정렬하고 모자 공간을 확보한다.
-        .padding(.top, 20)
+        .padding(.top, AppLayout.isPhone ? 12 : 20)
     }
 }
 

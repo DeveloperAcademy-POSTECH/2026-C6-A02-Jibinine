@@ -164,7 +164,7 @@ struct RoomBookDetailView: View {
             .foregroundStyle(Color.textPrimary)
             .padding(32)
             .background(Color.surfaceCanvas, in: RoundedRectangle(cornerRadius: 24))
-            .padding(.horizontal, 32)
+            .padding(.horizontal, AppLayout.horizontalPadding)
         }
     }
 }
