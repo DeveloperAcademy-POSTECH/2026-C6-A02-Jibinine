@@ -78,7 +78,9 @@ final class RoomStore {
     /// - 목록에 없는 방은 무시한다 (이미 나간 방이 다시 생기지 않게)
     func reloadRoom(_ roomId: String) async throws {
         guard details.contains(where: { $0.id == roomId }) else { return } // 목록에 없는 방은 아예 불러오지 않음
-        let detail = try await loader.loadDetail(roomId: roomId)
+        let detail = try await PerformanceSignpost.measureLoading("RoomStoreReloadRoom") {
+            try await loader.loadDetail(roomId: roomId)
+        }
         // 불러오는 사이 방을 나갔으면 반영하지 않는다
         guard details.contains(where: { $0.id == roomId }) else { return } // 기다리는 사이에 사용자가 나간다면? 그래서 한 번 더 확인
         apply(detail)

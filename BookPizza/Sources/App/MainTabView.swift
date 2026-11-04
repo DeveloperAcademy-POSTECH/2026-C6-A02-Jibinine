@@ -115,6 +115,16 @@ struct MainTabView: View {
         .onChange(of: session.currentUser?.id, initial: true) { _, userId in
             makeRoomStore(for: userId)
         }
+        // 새 입장 알림이 오면 그 방만 저장소에서 다시 불러온다 (홈·교환독서 카드가 같이 바뀜, 탭마다 따로 부르지 않음)
+        // .task(id:)가 아니라 onChange + Task인 이유: .task(id:)는 id가 바뀌면 이전 작업을 취소해서,
+        // 서로 다른 방의 입장 알림이 연달아 오면 첫 번째 방 갱신이 취소될 수 있다. 이벤트마다 따로 실행되게 한다
+        .onChange(of: notificationInbox?.latestRoomJoinedEvent) { _, event in
+            guard let event, let roomStore else { return }
+            Task {
+                // 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
+                for roomId in event.roomIDs { try? await roomStore.reloadRoom(roomId) }
+            }
+        }
         // 로그인 동안 알림함을 한 번만 구독한다 (탭을 옮겨도 끊기지 않음)
         .task(id: "\(session.currentUser?.id ?? "")#\(notificationRetryID)") {
             await observeNotifications()
