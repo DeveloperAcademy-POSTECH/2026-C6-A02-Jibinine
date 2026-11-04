@@ -7,6 +7,8 @@ import SwiftUI
 
 /// 방 정보 입력과 교환독서 책 선택 화면
 struct RoomCreationView: View {
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: RoomCreationViewModel
     @State private var isModeGuidePresented = false
 
@@ -85,7 +87,7 @@ struct RoomCreationView: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-            let layout = AppLayout.isPhone
+            let layout = AppLayout.isPhone && !(isDuoDevice && horizontalSizeClass == .regular)
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.fieldSpacing))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: Layout.fieldSpacing))
             layout {
