@@ -114,8 +114,8 @@ struct RoomToppingSelectionCardView: View {
 
 private extension RoomToppingSelectionCardView {
     enum Layout {
-        static let cardHeight: CGFloat = 174
-        static let characterSize: CGFloat = 80
+        static var cardHeight: CGFloat { AppLayout.isPhone ? 112 : 174 }
+        static var characterSize: CGFloat { AppLayout.isPhone ? 40 : 80 }
         static let contentSpacing: CGFloat = 12
         static let cornerRadius: CGFloat = 16
         static let chipSpacing: CGFloat = 4

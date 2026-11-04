@@ -162,8 +162,8 @@ struct RoomToppingSelectionView: View {
 
 private extension RoomToppingSelectionView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 48
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 48) }
         static let headerToSectionSpacing: CGFloat = 32
         static let descriptionSpacing: CGFloat = 4
         static let descriptionToGridSpacing: CGFloat = 32

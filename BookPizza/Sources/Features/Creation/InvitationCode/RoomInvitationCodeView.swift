@@ -151,7 +151,7 @@ struct RoomInvitationCodeView: View {
 
 private extension RoomInvitationCodeView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
         static let topPadding: CGFloat = 12
         static let bottomPadding: CGFloat = 12
         static let illustrationWidth: CGFloat = 135

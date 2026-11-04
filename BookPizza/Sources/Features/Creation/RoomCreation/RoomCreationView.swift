@@ -65,7 +65,10 @@ struct RoomCreationView: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-            HStack(alignment: .top, spacing: Layout.fieldSpacing) {
+            let layout = AppLayout.isPhone
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.fieldSpacing))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: Layout.fieldSpacing))
+            layout {
                 roomNameSection
                     .frame(maxWidth: .infinity)
 
@@ -236,8 +239,8 @@ struct RoomCreationView: View {
 
 private extension RoomCreationView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 48
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 48) }
         static let titleToContentSpacing: CGFloat = 32
         static let sectionSpacing: CGFloat = 32
         static let fieldSpacing: CGFloat = 32
