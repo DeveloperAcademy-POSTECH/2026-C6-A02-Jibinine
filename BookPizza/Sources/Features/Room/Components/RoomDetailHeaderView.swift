@@ -57,7 +57,7 @@ struct RoomDetailHeaderView: View {
                         .lineLimit(2)
                     Button(action: onOpenBook) {
                         VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .top, spacing: 4) {
+                            HStack(alignment: .center, spacing: 4) {
                                 Text(data.bookTitle)
                                     .font(Font.Pretendard.headline)
                                     .lineLimit(2)
