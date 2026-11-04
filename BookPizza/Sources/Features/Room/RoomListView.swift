@@ -24,6 +24,8 @@ struct RoomListView: View {
     /// 안 읽은 알림이 있는 방 (앱 알림함 기준). 카드의 종을 켠다
     /// - nil이면(프리뷰처럼 알림함이 없을 때) 카드 데이터에 들어 있는 값을 그대로 쓴다
     private let unreadRoomIDs: Set<String>?
+    private let usesSidebarLayout: Bool
+    private let selectedRoomID: String?
 
     init(
         viewModel: RoomListViewModel,
@@ -33,7 +35,9 @@ struct RoomListView: View {
         onJoinWithCode: @escaping () -> Void = {},
         onRefresh: @escaping () async -> Void = {},
         onRetryLoading: @escaping () -> Void = {},
-        unreadRoomIDs: Set<String>? = nil
+        unreadRoomIDs: Set<String>? = nil,
+        usesSidebarLayout: Bool = false,
+        selectedRoomID: String? = nil
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenRoom = onOpenRoom
@@ -43,6 +47,8 @@ struct RoomListView: View {
         self.onRefresh = onRefresh
         self.onRetryLoading = onRetryLoading
         self.unreadRoomIDs = unreadRoomIDs
+        self.usesSidebarLayout = usesSidebarLayout
+        self.selectedRoomID = selectedRoomID
     }
 
     /// 데이터 연결 전 빈 목록을 단독으로 표시할 때 사용한다.
@@ -86,7 +92,7 @@ struct RoomListView: View {
             let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
             let columns = columns(for: contentWidth)
             let cardWidth = max(0, (contentWidth - CGFloat(columns.count - 1) * RoomListStyle.spacing) / CGFloat(columns.count))
-            let controlsLayout = (AppLayout.isPhone ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500)
+            let controlsLayout = (!usesSidebarLayout && (AppLayout.isPhone ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500))
                 ? AnyLayout(HStackLayout(spacing: AppLayout.isPhone ? 12 : 20))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
 
@@ -123,7 +129,11 @@ struct RoomListView: View {
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
-                                RoomCardView(data: withUnreadState(card), availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                                if usesSidebarLayout {
+                                    sidebarRow(withUnreadState(card))
+                                } else {
+                                    RoomCardView(data: withUnreadState(card), availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                                }
                             }
                         }
                     }
@@ -152,6 +162,45 @@ struct RoomListView: View {
         var card = card
         card.hasUnreadNotifications = unreadRoomIDs.contains(card.id)
         return card
+    }
+
+    /// 펼친 Duo의 좁은 목록에서는 세부 정보와 읽기 동작을 오른쪽 상세에 맡긴다.
+    private func sidebarRow(_ card: RoomCardDisplayData) -> some View {
+        Button { onOpenRoom(card.id) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(card.name)
+                        .font(Font.Pretendard.headline)
+                        .foregroundStyle(Color.textAccent)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if card.hasUnreadNotifications {
+                        Circle().fill(Color.textAccent).frame(width: 6, height: 6)
+                            .accessibilityLabel("읽지 않은 알림")
+                    }
+                }
+                Text(card.bookTitle)
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(2)
+                HStack(spacing: 8) {
+                    Text(card.status == .finished ? "완독" : "진행 중")
+                    Text("참여자 \(card.members.count)명")
+                }
+                .font(Font.Pretendard.caption)
+                .foregroundStyle(Color.textSecondary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selectedRoomID == card.id ? Color.surfaceInput : Color.surfaceEmphasized, in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(selectedRoomID == card.id ? Color.textAccent : .clear, lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selectedRoomID == card.id ? [.isSelected] : [])
     }
 
     private var statusFilter: some View {
@@ -252,7 +301,7 @@ struct RoomListView: View {
 
     private func columns(for contentWidth: CGFloat) -> [GridItem] {
         let twoColumnWidth = RoomListStyle.minimumCardWidth * 2 + RoomListStyle.spacing
-        let count = !dynamicTypeSize.isAccessibilitySize && contentWidth >= twoColumnWidth ? 2 : 1
+        let count = !usesSidebarLayout && !dynamicTypeSize.isAccessibilitySize && contentWidth >= twoColumnWidth ? 2 : 1
         return Array(repeating: GridItem(.flexible(minimum: 0), spacing: RoomListStyle.spacing, alignment: .top), count: count)
     }
 }
