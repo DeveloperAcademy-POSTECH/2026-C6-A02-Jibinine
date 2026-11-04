@@ -117,14 +117,27 @@ final class EPUBDocumentLoader: ObservableObject {
     @Published private(set) var errorMessage: String?
     private var loadID = UUID()
     private var loadedSource: Source?
+    private let paginationCache = EPUBPaginationCache()
 
     /// 책의 EPUB을 기존 다운로드 서비스로 준비한다. 명시적으로 전달된 파일은 그대로 연다.
     /// 같은 파일은 재사용하며, force=true인 재시도에서는 다시 연다.
     /// loadID로 요청을 구분해 이전 책의 늦은 준비 결과가 새 책을 덮지 못하게 한다.
     func load(book: Book, service: any BookDocumentService, documentURL: URL? = nil,
               force: Bool = false) async {
+        await PerformanceSignpost.$loadingContext.withValue("reader book=\(book.id) request=\(UUID().uuidString)") {
+            await PerformanceSignpost.measureLoading("EPUB.Load") {
+                await prepareDocument(book: book, service: service, documentURL: documentURL, force: force)
+            }
+        }
+    }
+
+    private func prepareDocument(book: Book, service: any BookDocumentService,
+                                 documentURL: URL?, force: Bool) async {
         let source = Source(bookID: book.id, storagePath: book.epubStoragePath, documentURL: documentURL)
-        if !force, document != nil, loadedSource == source { return }
+        if !force, document != nil, loadedSource == source {
+            PerformanceSignpost.loadingEvent("EPUB.DocumentReused")
+            return
+        }
         preparationController?.cancelPreparation()
         let identifier = UUID()
         loadID = identifier
@@ -132,9 +145,10 @@ final class EPUBDocumentLoader: ObservableObject {
         errorMessage = nil
 
         do {
-            let url: URL
-            if let documentURL { url = documentURL }
-            else { url = try await service.localEPUB(for: book) }
+            let url = try await PerformanceSignpost.measureLoading("EPUB.FileReady") {
+                if let documentURL { return documentURL }
+                return try await service.localEPUB(for: book)
+            }
             try Task.checkCancellation()
             guard loadID == identifier else { return }
             guard url.isFileURL, url.pathExtension.lowercased() == "epub",
@@ -147,8 +161,10 @@ final class EPUBDocumentLoader: ObservableObject {
             let httpClient = DefaultHTTPClient()
             let retriever = AssetRetriever(httpClient: httpClient)
             let opener = PublicationOpener(parser: EPUBParser())
-            let asset = try await retriever.retrieve(url: fileURL).get()
-            let publication = try await opener.open(asset: asset, allowUserInteraction: false).get()
+            let publication = try await PerformanceSignpost.measureLoading("EPUB.Open") {
+                let asset = try await retriever.retrieve(url: fileURL).get()
+                return try await opener.open(asset: asset, allowUserInteraction: false).get()
+            }
             try Task.checkCancellation()
             guard loadID == identifier else { return }
             guard !publication.isRestricted else { throw EPUBReadingError.protectedBook }
@@ -164,6 +180,11 @@ final class EPUBDocumentLoader: ObservableObject {
 
             let server = try EPUBResourceServer(publication: publication)
             let layout = EPUBLayoutProfile.shared
+            PerformanceSignpost.loadingEvent("EPUB.Layout", detail: "fixed=\(server.isFixedLayout) resources=\(readingOrder.count)")
+            // 캐시 조회 전에 원본 내용을 확인한다. 경로가 같아도 파일이 다르면 재계산한다.
+            let fingerprint = try await PerformanceSignpost.measureLoading("EPUB.Fingerprint") {
+                try Self.fingerprint(url)
+            }
             if server.isFixedLayout {
                 // 이미 나뉜 HTML 한 개가 한 쪽이다. 텍스트처럼 다시 단을 측정하지 않는다.
                 // 실제 페이지의 이미지·폰트 준비는 표시할 컨트롤러에서 확인한다.
@@ -174,44 +195,99 @@ final class EPUBDocumentLoader: ObservableObject {
                     EPUBPageLocation(spineIndex: index, columnIndex: 0, href: link.href)
                 }
                 document = EPUBReadingDocument(
-                    sourceURL: url, fingerprint: try Self.fingerprint(url), pages: pages,
+                    sourceURL: url, fingerprint: fingerprint, pages: pages,
                     layout: layout, server: server, fileAccess: fileAccess
                 )
                 loadedSource = source
                 preparationController = nil
+                PerformanceSignpost.loadingEvent("EPUB.DocumentReady", detail: "contentPages=\(pages.count)")
                 return
             }
-            let controller = EPUBHTMLPageController(server: server, layout: layout)
-            // SwiftUI에 실제로 붙여 WebKit의 폰트·이미지·레이아웃 준비가 동작하게 함.
-            preparationController = controller
-            var pages: [EPUBPageLocation] = []
-            // EPUB은 여러 HTML 파일로 구성된다. 각 파일이 몇 쪽으로 나뉘는지 순서대로 측정한다.
-            for (spineIndex, link) in readingOrder.enumerated() {
-                try Task.checkCancellation()
-                guard loadID == identifier else { return }
-                let count = try await controller.prepare(link: link)
-                guard pages.count + count <= Book.maximumEPUBPageCount else {
-                    throw EPUBReadingError.invalidPagination
-                }
-                pages += (0..<count).map {
-                    EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: link.href)
+            let hrefs = readingOrder.map(\.href)
+            let cacheKey = EPUBPaginationCache.Key(
+                fingerprint: fingerprint, layoutID: layout.identifier,
+                scripts: layout.installScript + "\n" + EPUBLayoutProfile.measureScript + "\n" + layout.pageScript(column: 0),
+                rendererVersion: ProcessInfo.processInfo.operatingSystemVersionString
+            )
+            // 재시도(force)는 캐시를 건너뛰어 잘못된 계산 결과도 복구할 수 있게 한다.
+            let cachedCounts: [Int]?
+            if force {
+                cachedCounts = nil
+                PerformanceSignpost.loadingEvent("EPUB.PaginationCacheBypassed")
+            } else {
+                cachedCounts = await PerformanceSignpost.measureLoading("EPUB.PaginationCacheRead") {
+                    await paginationCache.load(key: cacheKey, hrefs: hrefs, maximumPages: Book.maximumEPUBPageCount)
                 }
             }
             try Task.checkCancellation()
             guard loadID == identifier else { return }
+            if let cachedCounts {
+                let pages = cachedCounts.enumerated().flatMap { spineIndex, count in
+                    (0..<count).map {
+                        EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: hrefs[spineIndex])
+                    }
+                }
+                document = EPUBReadingDocument(
+                    sourceURL: url, fingerprint: fingerprint, pages: pages,
+                    layout: layout, server: server, fileAccess: fileAccess
+                )
+                loadedSource = source
+                preparationController = nil
+                PerformanceSignpost.loadingEvent("EPUB.PaginationCacheHit", detail: "contentPages=\(pages.count)")
+                PerformanceSignpost.loadingEvent("EPUB.DocumentReady", detail: "contentPages=\(pages.count)")
+                return
+            }
+            PerformanceSignpost.loadingEvent("EPUB.PaginationCacheMiss")
+            let controller = EPUBHTMLPageController(server: server, layout: layout)
+            // SwiftUI에 실제로 붙여 WebKit의 폰트·이미지·레이아웃 준비가 동작하게 함.
+            preparationController = controller
+            // EPUB은 여러 HTML 파일로 구성된다. 각 파일이 몇 쪽으로 나뉘는지 순서대로 측정한다.
+            let pages = try await PerformanceSignpost.measureLoading("EPUB.Pagination") {
+                var pages: [EPUBPageLocation] = []
+                for (spineIndex, link) in readingOrder.enumerated() {
+                    try Task.checkCancellation()
+                    guard loadID == identifier else { throw CancellationError() }
+                    let count = try await PerformanceSignpost.$loadingContext.withValue(
+                        "\(PerformanceSignpost.loadingContext) spine=\(spineIndex)"
+                    ) {
+                        try await controller.prepare(link: link)
+                    }
+                    guard pages.count + count <= Book.maximumEPUBPageCount else {
+                        throw EPUBReadingError.invalidPagination
+                    }
+                    pages += (0..<count).map {
+                        EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: link.href)
+                    }
+                }
+                return pages
+            }
+            try Task.checkCancellation()
+            guard loadID == identifier else { return }
+            var counts = Array(repeating: 0, count: readingOrder.count)
+            for page in pages { counts[page.spineIndex] += 1 }
+            let saved = await PerformanceSignpost.measureLoading("EPUB.PaginationCacheWrite") {
+                await paginationCache.save(counts: counts, key: cacheKey, hrefs: hrefs,
+                                           maximumPages: Book.maximumEPUBPageCount)
+            }
+            PerformanceSignpost.loadingEvent("EPUB.PaginationCacheSaved", detail: "saved=\(saved)")
+            try Task.checkCancellation()
+            guard loadID == identifier else { return }
             document = EPUBReadingDocument(
-                sourceURL: url, fingerprint: try Self.fingerprint(url),
+                sourceURL: url, fingerprint: fingerprint,
                 pages: pages, layout: layout, server: server, fileAccess: fileAccess
             )
             loadedSource = source
             preparationController = nil
+            PerformanceSignpost.loadingEvent("EPUB.DocumentReady", detail: "contentPages=\(pages.count)")
         } catch is CancellationError {
+            PerformanceSignpost.loadingEvent("EPUB.LoadCancelled")
             if loadID == identifier {
                 preparationController?.cancelPreparation()
                 preparationController = nil
             }
         } catch {
             guard loadID == identifier else { return }
+            PerformanceSignpost.loadingEvent("EPUB.LoadFailed")
             preparationController?.cancelPreparation()
             preparationController = nil
             errorMessage = (error as? BookDocumentError)?.errorDescription

@@ -147,6 +147,18 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     /// HTML과 폰트·이미지가 준비될 때까지 기다린다. 반환값은 이 HTML의 분할 페이지 수다.
     /// column이 있으면 해당 쪽을 표시하고, 없으면 전체 쪽수만 측정한다.
     func prepare(link: Link, column: Int? = nil) async throws -> Int {
+        // 쪽수 측정용 HTML과 실제 표시할 페이지의 준비 시간을 구분한다.
+        if column == nil {
+            return try await PerformanceSignpost.measureLoading("EPUB.MeasureHTML") {
+                try await prepareContent(link: link, column: column)
+            }
+        }
+        return try await PerformanceSignpost.measureLoading("EPUB.PageReady") {
+            try await prepareContent(link: link, column: column)
+        }
+    }
+
+    private func prepareContent(link: Link, column: Int?) async throws -> Int {
         guard !server.isFixedLayout || column == nil || column == 0 else {
             throw EPUBReadingError.invalidPagination
         }
