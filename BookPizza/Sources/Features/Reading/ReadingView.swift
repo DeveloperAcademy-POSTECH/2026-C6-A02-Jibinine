@@ -325,7 +325,7 @@ struct ReadingView: View {
         ReadingToolbar(
             title: book.title,
             roomMode: annotations.roomMode,
-            currentPageLabel: pageLabel(displaysTwoPages: windowSize.map { $0.width > $0.height } ?? false),
+            currentPageLabel: pageLabel(displaysTwoPages: windowSize.map { ReadingPageDisplayPolicy.displaysTwoPages(in: $0) } ?? false),
             totalPageCount: pageCount,
             isReady: annotations.roomMode != nil && epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
@@ -499,7 +499,7 @@ struct ReadingView: View {
         GeometryReader { geometry in
             // 키보드 때문에 줄어든 본문 높이가 아니라 창 크기로 한 쪽/두 쪽을 결정한다.
             let size = windowSize ?? geometry.size
-            let displaysTwoPages = size.width > size.height
+            let displaysTwoPages = ReadingPageDisplayPolicy.displaysTwoPages(in: size)
 
             VStack(spacing: 16) {
                 readerContent(displaysTwoPages: displaysTwoPages)

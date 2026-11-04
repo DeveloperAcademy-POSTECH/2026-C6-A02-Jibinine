@@ -28,7 +28,7 @@ struct BookPreviewView: View {
 
     private var displaysTwoPages: Bool {
         guard let windowSize else { return false }
-        return windowSize.width > windowSize.height
+        return ReadingPageDisplayPolicy.displaysTwoPages(in: windowSize)
     }
 
     private var previewPageCount: Int {
