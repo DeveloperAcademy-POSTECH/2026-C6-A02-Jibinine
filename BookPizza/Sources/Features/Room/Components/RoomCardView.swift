@@ -48,7 +48,7 @@ struct RoomCardView: View {
 
     @ViewBuilder
     private var header: some View {
-        if !AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize) {
+        if (AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize) || (!AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize)) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
                     roomName.frame(maxWidth: .infinity, alignment: .leading)
@@ -141,7 +141,10 @@ struct RoomCardView: View {
 
     private var phoneContent: some View {
         VStack(spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            layout {
                 bookCover
                 VStack(alignment: .leading, spacing: 0) {
                     bookInformation
@@ -221,11 +224,14 @@ struct RoomCardView: View {
                 .frame(width: AppLayout.isPhone ? 32 : 60, height: AppLayout.isPhone ? 32 : 60)
                 .accessibilityHidden(true)
         } else {
-            HStack(alignment: .top, spacing: 16) {
+            let layout = AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+            layout {
                 RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress, usesInlineLayout: AppLayout.isPhone)
                 RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress, usesInlineLayout: AppLayout.isPhone)
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: !(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize), vertical: false)
         }
     }
 

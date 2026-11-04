@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 홈 섹션의 아이콘·제목과 카드 외형을 공통으로 적용한다.
 struct HomeSectionCard<Content: View, Accessory: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let title: String
     let iconName: String
     let iconColor: Color
@@ -37,26 +38,19 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 6) {
-                Image(iconName)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(iconColor)
-                    .frame(width: 24, height: 24)
-
-                Text(title)
-                    .font(Font.Pretendard.headline)
-                    .tracking(-0.36)
-                    .foregroundStyle(titleColor)
-                    .lineLimit(titleLineLimit)
-                    .layoutPriority(titleLineLimit == 1 ? 1 : 0)
-                    .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
-
-                Spacer(minLength: 12)
-                accessory
+            if stacksAccessibleHeader {
+                VStack(alignment: .leading, spacing: 12) {
+                    headerTitle
+                    accessory
+                }
+            } else {
+                HStack(spacing: 6) {
+                    headerTitle
+                    Spacer(minLength: 12)
+                    accessory
+                }
+                .frame(height: AppLayout.isPhone ? nil : 24)
             }
-            .frame(height: AppLayout.isPhone ? nil : 24)
 
             content
         }
@@ -68,6 +62,30 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .shadow(color: .shadowCard, radius: 10)
         }
     }
+    private var stacksAccessibleHeader: Bool {
+        AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize && titleLineLimit != nil
+    }
+
+    private var headerTitle: some View {
+        HStack(spacing: 6) {
+            Image(iconName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(iconColor)
+                .frame(width: 24, height: 24)
+
+            Text(title)
+                .font(Font.Pretendard.headline)
+                .tracking(-0.36)
+                .foregroundStyle(titleColor)
+                .lineLimit(stacksAccessibleHeader ? nil : titleLineLimit)
+                .layoutPriority(titleLineLimit == 1 ? 1 : 0)
+                .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
+        }
+        .layoutPriority(titleLineLimit == 1 ? 1 : 0)
+    }
+
 }
 
 // 제목 옆 메뉴가 없는 섹션은 accessory를 전달하지 않아도 같은 카드 외형을 사용한다.

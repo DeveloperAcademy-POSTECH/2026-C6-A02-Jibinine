@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 책장 탭
 struct BookcaseView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openRoom) private var openRoom
     @State private var viewModel: BookcaseViewModel
     /// 책장 화면의 단일 카드 선택 상태
@@ -279,7 +280,9 @@ private extension BookcaseView {
 
     /// 조회와 검색 결과를 표시하는 적응형 카드 목록
     func bookGrid(availableWidth: CGFloat) -> some View {
-        let count = max(4, Int(availableWidth / 90))
+        let minimumColumns = dynamicTypeSize.isAccessibilitySize ? 2 : 4
+        let preferredWidth: CGFloat = dynamicTypeSize.isAccessibilitySize ? 160 : 90
+        let count = max(minimumColumns, Int(availableWidth / preferredWidth))
         let spacing: CGFloat = AppLayout.isPhone ? 8 : Layout.horizontalSpacing
         let cardWidth = max(1, (availableWidth - CGFloat(count - 1) * spacing) / CGFloat(count))
         let columns = AppLayout.isPhone

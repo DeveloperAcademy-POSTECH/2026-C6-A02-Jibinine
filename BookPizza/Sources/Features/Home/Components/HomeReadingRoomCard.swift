@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 홈 상단에서 진행 중인 방의 책 정보·피자 진도와 방 선택 메뉴를 표시한다.
 struct HomeReadingRoomCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let data: RoomCardDisplayData
     let rooms: [RoomCardDisplayData]
     let availableWidth: CGFloat
@@ -46,7 +47,10 @@ struct HomeReadingRoomCard: View {
 
     private var phoneContent: some View {
         VStack(spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            layout {
                 bookCover
                 VStack(alignment: .leading, spacing: 0) {
                     bookInformation
@@ -94,7 +98,7 @@ struct HomeReadingRoomCard: View {
     }
 
     private var actionButtons: some View {
-        let layout = contentWidth >= 312
+        let layout = contentWidth >= 312 && !(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize)
             ? AnyLayout(HStackLayout(spacing: 12))
             : AnyLayout(VStackLayout(spacing: 12))
 
@@ -102,12 +106,12 @@ struct HomeReadingRoomCard: View {
             Button { onReadBook(data.id) } label: {
                 actionLabel(data.readButtonTitle, iconName: "book")
             }
-            .buttonStyle(.primary)
+            .buttonStyle(HomeReadingActionButtonStyle(isPrimary: true))
 
             Button { onOpenRoom(data.id) } label: {
                 actionLabel("방 들어가기", iconName: "room")
             }
-            .buttonStyle(.secondary)
+            .buttonStyle(HomeReadingActionButtonStyle(isPrimary: false))
         }
     }
 
@@ -125,7 +129,7 @@ struct HomeReadingRoomCard: View {
             HStack(spacing: 6) {
                 Text(data.name)
                     .font(AppLayout.isPhone ? Font.Pretendard.caption : Font.Pretendard.headline)
-                    .lineLimit(1)
+                    .lineLimit(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     .truncationMode(.tail)
 
                 Image("chevron-down")
@@ -135,7 +139,7 @@ struct HomeReadingRoomCard: View {
                     .frame(width: 24, height: 24)
             }
             .foregroundStyle(Color.textSecondary)
-            .frame(maxWidth: AppLayout.isPhone ? min(112, contentWidth * 0.34) : 240, alignment: .trailing)
+            .frame(maxWidth: AppLayout.isPhone ? (dynamicTypeSize.isAccessibilitySize ? .infinity : min(112, contentWidth * 0.34)) : 240, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -146,11 +150,11 @@ struct HomeReadingRoomCard: View {
             Text(data.bookTitle)
                 .font(AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title)
                 .tracking(-0.44)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize && AppLayout.isPhone ? nil : 2)
 
             Text(data.bookSubtitle)
                 .font(AppLayout.isPhone ? Font.Pretendard.caption2 : Font.Pretendard.body)
-                .lineLimit(AppLayout.isPhone ? 1 : 2)
+                .lineLimit(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize ? nil : (AppLayout.isPhone ? 1 : 2))
         }
         .foregroundStyle(Color.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
@@ -158,7 +162,10 @@ struct HomeReadingRoomCard: View {
     }
 
     private var progressSummary: some View {
-        HStack(alignment: .top, spacing: 16) {
+        let layout = AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        return layout {
             RoomProgressView(
                 roomId: data.id,
                 toppings: data.members.compactMap(\.character),
@@ -174,7 +181,7 @@ struct HomeReadingRoomCard: View {
                 usesInlineLayout: AppLayout.isPhone
             )
         }
-        .fixedSize(horizontal: true, vertical: false)
+        .fixedSize(horizontal: !(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize), vertical: false)
     }
 
     private var bookCover: some View {
@@ -198,7 +205,31 @@ struct HomeReadingRoomCard: View {
                 .scaledToFit()
                 .frame(width: 24, height: 24)
             Text(title)
-                .lineLimit(1)
+                .lineLimit(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        }
+    }
+}
+
+private struct HomeReadingActionButtonStyle: ButtonStyle {
+    let isPrimary: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize {
+            configuration.label
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(isPrimary ? Color.textOnAccent : Color.textAccent)
+                .multilineTextAlignment(.center)
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(isPrimary ? Color.actionPrimaryBackground : Color.actionSecondaryBackground,
+                            in: RoundedRectangle(cornerRadius: 16))
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        } else if isPrimary {
+            PrimaryButtonStyle().makeBody(configuration: configuration)
+        } else {
+            SecondaryButtonStyle().makeBody(configuration: configuration)
         }
     }
 }

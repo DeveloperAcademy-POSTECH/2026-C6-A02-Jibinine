@@ -81,7 +81,7 @@ struct RoomListView: View {
             let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
             let columns = columns(for: contentWidth)
             let cardWidth = max(0, (contentWidth - CGFloat(columns.count - 1) * RoomListStyle.spacing) / CGFloat(columns.count))
-            let controlsLayout = AppLayout.isPhone || contentWidth >= 500
+            let controlsLayout = (AppLayout.isPhone ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500)
                 ? AnyLayout(HStackLayout(spacing: AppLayout.isPhone ? 12 : 20))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
 
