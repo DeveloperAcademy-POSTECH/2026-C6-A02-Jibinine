@@ -66,6 +66,13 @@ final class EPUBReadingDocument: Identifiable {
         self.layout = layout
         self.server = server
         self.fileAccess = fileAccess
+        // 전체 측정 또는 검증된 디스크 캐시의 결과를 실제 페이지 WebView에도 전달한다.
+        // 같은 HTML을 표시할 때마다 쪽수를 다시 계산하지 않는다.
+        var counts: [String: Int] = [:]
+        for page in pages {
+            counts[page.href] = max(counts[page.href] ?? 0, page.columnIndex + 1)
+        }
+        server.setPaginationCounts(counts)
     }
 
     func pageSequence(for mode: EPUBReaderMode) -> ReadingPageSequence {

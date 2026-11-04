@@ -20,6 +20,14 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
     private var tasks: [ObjectIdentifier: Task<Void, Never>] = [:]
     private var resourceCache = EPUBResourceDataCache(maximumBytes: 16 * 1024 * 1024)
     private var resourceReads: [String: Task<Data, Error>] = [:]
+    // 같은 책의 WebView마다 별도 비영구 저장소를 생성하지 않는다.
+    private let websiteDataStore = WKWebsiteDataStore.nonPersistent()
+    private var paginationCounts: [String: Int] = [:]
+
+    func setPaginationCounts(_ counts: [String: Int]) {
+        guard counts.values.allSatisfy({ $0 > 0 && $0 <= Book.maximumEPUBPageCount }) else { return }
+        paginationCounts = counts
+    }
 
     init(publication: Publication) throws {
         self.publication = publication
@@ -60,13 +68,21 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
     }
 
     /// 책 내부의 파일만 읽는 WebView를 만든다. 본문 스크롤 대신 페이지 분할 코드로 이동한다.
-    func makeWebView(layout: EPUBLayoutProfile) -> WKWebView {
+    func makeWebView(layout: EPUBLayoutProfile, page: Link? = nil) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .nonPersistent()
+        configuration.websiteDataStore = websiteDataStore
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.setURLSchemeHandler(self, forURLScheme: Self.scheme)
         if !isFixedLayout {
             // 고정형에는 텍스트용 강제 서체·단 나눔·이미지 크기 제한을 적용하지 않는다.
+            if let page, let count = paginationCounts[page.href] {
+                configuration.userContentController.addUserScript(WKUserScript(
+                    source: "window.__bpKnownPageCount = \(count);",
+                    injectionTime: .atDocumentStart,
+                    forMainFrameOnly: true,
+                    in: .defaultClient
+                ))
+            }
             configuration.userContentController.addUserScript(WKUserScript(
                 source: layout.installScript,
                 injectionTime: .atDocumentEnd,

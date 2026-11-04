@@ -46,7 +46,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         self.server = server
         self.layout = layout
         initialPage = page
-        webView = server.makeWebView(layout: layout)
+        webView = server.makeWebView(layout: layout, page: page?.0)
         if let annotations, let annotationPageKey {
             annotationOverlay = AnnotationOverlayView(model: annotations, pageKey: annotationPageKey)
         } else { annotationOverlay = nil }
@@ -256,7 +256,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                     return
                 }
                 if let timings = response["timings"] as? [String: Any] {
-                    let detail = ["fontsMs", "imagesMs", "framesMs", "scanMs", "scanCalls"].map {
+                    let detail = ["stylesMs", "fontsMs", "imagesMs", "framesMs", "scanMs", "scanCalls", "reusedCount"].map {
                         "\($0)=\((timings[$0] as? NSNumber)?.doubleValue ?? 0)"
                     }.joined(separator: " ")
                     PerformanceSignpost.loadingEvent("EPUB.HTMLTimings", detail: detail)
