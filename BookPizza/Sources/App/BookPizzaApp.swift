@@ -42,6 +42,7 @@ struct BookPizzaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .modifier(DuoDisplaySupport())
                 .environment(session)
                 .environment(\.services, session.services)
                 .task(id: session.currentUser) {

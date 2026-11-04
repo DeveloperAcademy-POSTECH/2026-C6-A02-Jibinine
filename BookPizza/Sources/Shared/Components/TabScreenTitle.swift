@@ -50,13 +50,23 @@ extension View {
     /// 메인 탭 화면 내용에 공통 여백 적용 (좌우 · 위아래) + 가로 전체 폭 사용
     /// - 창 크기가 바뀌어도(Split View, 스테이지 매니저) 좌우 여백은 그대로, 내용 폭만 늘어나고 줄어든다
     func tabScreenPadding() -> some View {
-        padding(.horizontal, TabScreenLayout.horizontalPadding)
-            .padding(.vertical, TabScreenLayout.verticalPadding)
+        modifier(TabScreenPadding())
+    }
+}
+
+private struct TabScreenPadding: ViewModifier {
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, TabScreenLayout.horizontalPadding)
+            .padding(.top, isDuoDevice ? 12 : TabScreenLayout.verticalPadding)
+            .padding(.bottom, TabScreenLayout.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 
 private struct PhoneTabHeader: ViewModifier {
+    @Environment(\.isDuoDevice) private var isDuoDevice
     let title: String
 
     @ViewBuilder
@@ -67,10 +77,11 @@ private struct PhoneTabHeader: ViewModifier {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 40, height: 40)
-                    .frame(maxWidth: .infinity)
-                    // 헤더 전체 높이는 유지하면서 로고 아래에 20pt 여백을 확보한다.
-                    .padding(.top, 12)
-                    .padding(.bottom, 20)
+                    .frame(maxWidth: .infinity, alignment: isDuoDevice ? .leading : .center)
+                    .padding(.horizontal, isDuoDevice ? 20 : 0)
+                    // Duo는 로고와 본문 사이를 좁히고, 일반 iPhone의 기존 여백은 유지한다.
+                    .padding(.top, isDuoDevice ? 4 : 12)
+                    .padding(.bottom, isDuoDevice ? 8 : 20)
                     .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
                     .accessibilityLabel("RETO, \(title)")
                     .accessibilityAddTraits(.isHeader)
