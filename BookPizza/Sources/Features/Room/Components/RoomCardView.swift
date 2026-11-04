@@ -38,9 +38,18 @@ struct RoomCardView: View {
             RoundedRectangle(cornerRadius: 16)
                 .fill(RoomCardStyle.background)
                 .shadow(color: .shadowCard, radius: 10)
+                // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("교환독서 방 카드, \(data.name)")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("방 상세 보기")
+                .accessibilityAction { onOpenRoom(data.id) }
+                .accessibilitySortPriority(9)
         }
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .onTapGesture { onOpenRoom(data.id) }
+        // 카드 전체 → 내부 정보·버튼 → 다음 카드 전체 순서를 유지한다.
+        .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("방 들어가기")) { onOpenRoom(data.id) }
     }
 
@@ -83,6 +92,8 @@ struct RoomCardView: View {
                 .frame(width: 24, height: 24)
             statusBadge
         }
+        .accessibilityElement(children: .combine)
+        .accessibilitySortPriority(6)
     }
 
     private var roomName: some View {
@@ -91,6 +102,8 @@ struct RoomCardView: View {
             .foregroundStyle(RoomCardStyle.accent)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
+            // 우선순위는 카드 컨테이너 안에서만 적용해 가로·세로 배치의 읽는 순서를 맞춘다.
+            .accessibilitySortPriority(8)
     }
 
     private var memberAvatars: some View {
@@ -117,6 +130,7 @@ struct RoomCardView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("참여자 \(data.members.count)명")
         .accessibilityValue(data.members.map(\.nickname).joined(separator: ", "))
+        .accessibilitySortPriority(7)
     }
 
     private var statusBadge: some View {
@@ -194,6 +208,7 @@ struct RoomCardView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilitySortPriority(5)
     }
 
     @ViewBuilder
@@ -205,7 +220,9 @@ struct RoomCardView: View {
         } else {
             HStack(alignment: .top, spacing: 16) {
                 RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress)
+                    .accessibilitySortPriority(4)
                 RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress)
+                    .accessibilitySortPriority(3)
             }
             .fixedSize(horizontal: true, vertical: false)
         }
@@ -232,11 +249,13 @@ struct RoomCardView: View {
         }
         .buttonStyle(RoomCardButtonStyle(background: .actionPrimaryBackground))
         .accessibilityLabel("\(data.bookTitle), \(data.readButtonTitle)")
+        .accessibilitySortPriority(2)
         Button { onOpenRoom(data.id) } label: {
             actionLabel("방 들어가기", icon: "room")
         }
         .buttonStyle(RoomCardButtonStyle(background: .actionSecondaryBackground, foreground: .textAccent))
         .accessibilityLabel("\(data.name), 방 들어가기")
+        .accessibilitySortPriority(1)
     }
 
     private func actionLabel(_ title: String, icon: String) -> some View {
