@@ -8,6 +8,7 @@ struct ReadingDiscussionCardView: View {
     @State private var isPhoneKeyboardVisible = false
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
+    @State private var conversationContentHeight: CGFloat = 0
     @State private var topOverscroll: CGFloat = 0
     @State private var commentToDelete: DiscussionComment?
     @State private var reportTarget: DiscussionReport.Target?
@@ -72,9 +73,10 @@ struct ReadingDiscussionCardView: View {
                         }
                         Color.clear.frame(height: 1).id(ScrollTarget.latestComment)
                     }
-                    // 실제 화면 키보드가 올라온 경우에만 최신 댓글을 입력창 바로 위에 맞춘다.
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { conversationContentHeight = $0 }
+                    // iPhone의 짧은 대화는 위에 고정하고, 긴 대화만 최신 댓글로 스크롤한다.
                     .frame(minHeight: viewport.size.height,
-                           alignment: shouldFollowLatestComment ? .bottom : .top)
+                           alignment: !AppLayout.isPhone && shouldFollowLatestComment ? .bottom : .top)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
@@ -87,17 +89,26 @@ struct ReadingDiscussionCardView: View {
                 }
                 .background(Color.surfaceCanvas)
                 .onChange(of: shouldFollowLatestComment) { _, followsLatest in
-                    if followsLatest { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if followsLatest && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
                 // 키보드 애니메이션·입력창 줄 수 변화로 줄어든 영역에서도 마지막 댓글을 유지한다.
                 .onChange(of: viewport.size) { _, _ in
-                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if shouldFollowLatestComment && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                }
+                .onChange(of: conversationContentHeight) { _, _ in
+                    if AppLayout.isPhone && shouldFollowLatestComment && canScrollToLatest(in: viewport.size.height) {
+                        proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
+                    }
                 }
                 .onChange(of: model.visibleComments.last?.id) { _, _ in
-                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if shouldFollowLatestComment && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
             }
         }
+    }
+
+    private func canScrollToLatest(in viewportHeight: CGFloat) -> Bool {
+        !AppLayout.isPhone || conversationContentHeight > viewportHeight + 1
     }
 
     private func commentRow(_ comment: DiscussionComment) -> some View {
