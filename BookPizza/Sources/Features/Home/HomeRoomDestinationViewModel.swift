@@ -8,7 +8,7 @@
 import Foundation
 import Observation
 
-/// 홈에서 선택한 방 상세의 최초 로딩과 실패 후 재시도를 관리한다.
+/// 홈에서 선택한 방 상세의 최초 로딩과 실패 후 재시도, 새로고침을 관리한다.
 @MainActor
 @Observable
 final class HomeRoomDestinationViewModel {
@@ -18,8 +18,12 @@ final class HomeRoomDestinationViewModel {
 
     private(set) var loadState: LoadState = .idle
     private(set) var detailViewModel: RoomDetailViewModel?
+    /// 새로고침 실패 안내 (이미 보이는 상세는 그대로 둔다)
+    var showsRefreshError = false
     let roomId: String
     private let loader: RoomDetailLoader
+    /// 진행 중인 새로고침. 당겨서 새로고침과 자동 갱신이 겹쳐도 요청은 한 번만 나간다
+    @ObservationIgnored private var inFlightRefresh: Task<RoomDetailDisplayData, Error>?
 
     init(roomId: String, loader: RoomDetailLoader) {
         self.roomId = roomId
@@ -34,6 +38,33 @@ final class HomeRoomDestinationViewModel {
     func retry() async -> RoomDetailDisplayData? {
         guard loadState == .failed else { return nil }
         return await load()
+    }
+
+    /// 이미 보이는 상세를 최신 정보로 바꾼다 (당겨서 새로고침, 자동 갱신)
+    /// - 상세 뷰모델을 새로 만들지 않고 내용만 교체해서 스크롤 위치·열린 화면이 유지된다
+    /// - Returns: 새로 받은 상세 (호출한 쪽이 공용 저장소에 반영). 실패하면 nil
+    func refresh() async -> RoomDetailDisplayData? {
+        guard loadState == .loaded, let detailViewModel else { return nil }
+
+        // 이미 새로고침 중이면 새로 부르지 않고 그 결과를 같이 기다린다
+        if let inFlightRefresh {
+            return try? await inFlightRefresh.value
+        }
+        let loader = loader
+        let roomId = roomId
+        // 구조화되지 않은 Task: 당겨서 새로고침 제스처가 끝나 호출한 쪽이 취소돼도 요청은 끝까지 마친다
+        let task = Task { try await loader.loadDetail(roomId: roomId) }
+        inFlightRefresh = task
+        defer { inFlightRefresh = nil }
+
+        do {
+            let detail = try await task.value
+            detailViewModel.updateDetail(detail) // 뷰모델을 새로 만드는게 아니라 같은 객체에 detail만 넣으면 @Observable이 바뀐 부분만 다시 그림.
+            return detail
+        } catch {
+            showsRefreshError = true
+            return nil
+        }
     }
 
     private func load() async -> RoomDetailDisplayData? {

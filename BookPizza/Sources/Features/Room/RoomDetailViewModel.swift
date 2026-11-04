@@ -95,7 +95,7 @@ final class RoomDetailViewModel {
         self.detail = detail
     }
 
-    // TODO: 방 Service 조회 후 최신 표시 정보를 다시 주입한다.
+    /// 새로 불러온 상세로 교체한다 (당겨서 새로고침·자동 갱신). 진행 중이던 리뷰 조회 결과는 버린다
     func updateDetail(_ detail: RoomDetailDisplayData) {
         reviewRefreshID = UUID()
         self.detail = detail

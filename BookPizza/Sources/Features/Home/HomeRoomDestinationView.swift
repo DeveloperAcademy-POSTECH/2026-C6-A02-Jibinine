@@ -61,7 +61,8 @@ struct HomeRoomDestinationView: View {
                     onOpenDiscussion: onOpenDiscussion,
                     onRoomNameChanged: onRoomNameChanged,
                     onCharacterChanged: onCharacterChanged,
-                    onRoomLeft: onRoomLeft
+                    onRoomLeft: onRoomLeft,
+                    onRefresh: refresh
                 )
             } else {
                 loadingContent
@@ -77,6 +78,16 @@ struct HomeRoomDestinationView: View {
             // 실패해도 다음에 방에 들어올 때 다시 시도되므로 따로 알리지 않는다
             try? await notificationInbox.markRoomAsRead(viewModel.roomId)
         }
+        .alert("방 정보를 새로고침하지 못했어요.", isPresented: $viewModel.showsRefreshError) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("잠시 후 다시 시도해 주세요.")
+        }
+    }
+
+    /// 당겨서 새로고침: 상세를 다시 불러오고, 홈·교환독서 카드(공용 저장소)에도 반영한다
+    private func refresh() async {
+        if let detail = await viewModel.refresh() { onDetailLoaded(detail) }
     }
 
     private var loadingContent: some View {
