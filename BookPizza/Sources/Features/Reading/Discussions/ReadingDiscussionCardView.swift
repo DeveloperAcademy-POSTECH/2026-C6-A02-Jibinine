@@ -5,6 +5,7 @@ struct ReadingDiscussionCardView: View {
     @ObservedObject var model: ReadingDiscussionsViewModel
     let discussion: Discussion
     var keyboardOverlap: CGFloat = 0
+    @State private var isPhoneKeyboardVisible = false
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
     @State private var topOverscroll: CGFloat = 0
@@ -14,7 +15,7 @@ struct ReadingDiscussionCardView: View {
     private enum ScrollTarget { static let latestComment = "discussion-comments-bottom" }
     private var isCommentBusy: Bool { model.isSendingComment || model.isDeletingComment }
     // 외장 키보드의 작은 단축키 막대는 화면 키보드로 간주하지 않는다.
-    private var shouldFollowLatestComment: Bool { isCommentFocused && keyboardOverlap > 100 }
+    private var shouldFollowLatestComment: Bool { isCommentFocused && (isPhoneKeyboardVisible || keyboardOverlap > 100) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,6 +28,14 @@ struct ReadingDiscussionCardView: View {
                 .layoutPriority(1)
         }
         .background(Color.surfaceCard)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+            guard AppLayout.isPhone,
+                  let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            isPhoneKeyboardVisible = frame.height > 100
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isPhoneKeyboardVisible = false
+        }
         .clipped()
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {

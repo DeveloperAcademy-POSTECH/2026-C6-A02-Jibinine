@@ -40,7 +40,7 @@ struct RoomCreationView: View {
             nextButton
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .ignoresSafeArea(.keyboard, edges: AppLayout.isPhone ? [] : .bottom)
         .overlayPreferenceValue(RoomModeGuideAnchorKey.self) { anchor in
             if AppLayout.isPhone && isModeGuidePresented, let anchor {
                 GeometryReader { geometry in

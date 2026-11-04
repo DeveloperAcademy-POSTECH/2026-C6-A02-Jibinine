@@ -132,13 +132,39 @@ struct ReadingView: View {
         )) { placement in
             attachmentComposer(for: placement)
         }
-        .sheet(item: Binding(get: { discussions.composer }, set: { if $0 == nil { discussions.cancelComposing() } })) { composer in
-            ReadingDiscussionComposerView(model: discussions, composer: composer)
-                .frame(idealWidth: min(max((windowSize?.width ?? 834) - 64, 320), 1100),
-                       idealHeight: max((windowSize?.height ?? 834) - 32, 400))
-                .presentationSizing(.fitted)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+        .sheet(item: Binding(
+            get: { AppLayout.isPhone && discussions.selectedDiscussion != nil ? nil : discussions.composer },
+            set: { if $0 == nil { discussions.cancelComposing() } }
+        )) { composer in
+            discussionComposerSheet(for: composer)
+        }
+        .sheet(isPresented: Binding(
+            get: { AppLayout.isPhone && annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil },
+            set: { if !$0 { discussions.close() } }
+        )) {
+            if let discussion = discussions.selectedDiscussion {
+                ReadingDiscussionCardView(model: discussions, discussion: discussion)
+                    .id(discussion.id)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.surfaceCanvas)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .sheet(item: Binding(
+                        get: { discussions.composer },
+                        set: { if $0 == nil { discussions.cancelComposing() } }
+                    )) { composer in
+                        discussionComposerSheet(for: composer)
+                    }
+                    .alert("대화를 처리하지 못했어요", isPresented: Binding(
+                        get: { discussions.errorMessage != nil && discussions.composer == nil },
+                        set: { if !$0 { discussions.clearError() } }
+                    )) {
+                        if discussions.failedDeletion != nil {
+                            Button("다시 시도") { Task { await discussions.retryDeletion() } }
+                        }
+                        Button("확인", role: .cancel) { discussions.clearError() }
+                    } message: { Text(discussions.errorMessage ?? "") }
+            }
         }
         .alert("페이지를 확인해 주세요", isPresented: $showsPageError) {
             Button("확인", role: .cancel) {}
@@ -155,7 +181,8 @@ struct ReadingView: View {
             Text(progressViewModel.errorMessage ?? "")
         }
         .alert("대화를 처리하지 못했어요", isPresented: Binding(
-            get: { discussions.errorMessage != nil && discussions.composer == nil },
+            get: { discussions.errorMessage != nil && discussions.composer == nil
+                && (!AppLayout.isPhone || discussions.selectedDiscussion == nil) },
             set: { if !$0 { discussions.clearError() } }
         )) {
             if discussions.failedDeletion != nil {
@@ -163,6 +190,22 @@ struct ReadingView: View {
             }
             Button("확인", role: .cancel) { discussions.clearError() }
         } message: { Text(discussions.errorMessage ?? "") }
+    }
+
+    @ViewBuilder
+    private func discussionComposerSheet(for composer: ReadingDiscussionComposer) -> some View {
+        if AppLayout.isPhone {
+            ReadingDiscussionComposerView(model: discussions, composer: composer)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        } else {
+            ReadingDiscussionComposerView(model: discussions, composer: composer)
+                .frame(idealWidth: min(max((windowSize?.width ?? 834) - 64, 320), 1100),
+                       idealHeight: max((windowSize?.height ?? 834) - 32, 400))
+                .presentationSizing(.fitted)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
     }
 
     // 본문·툴바·시트의 타입 검사를 나눠 긴 body 전체를 한 번에 추론하지 않게 한다.
@@ -512,7 +555,7 @@ struct ReadingView: View {
             }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
-                if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
+                if !AppLayout.isPhone, annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion,
                                               keyboardOverlap: discussionKeyboardOverlap)
                         .id(discussion.id)
