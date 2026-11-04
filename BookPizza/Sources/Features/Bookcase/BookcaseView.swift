@@ -106,7 +106,7 @@ struct BookcaseView: View {
                         }
                     }
 
-                    bookcaseContent
+                    bookcaseContent(availableWidth: max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2))
                         .frame(maxHeight: isShowingEmptySearchResults ? .infinity : nil)
                 }
                 .tabScreenPadding()
@@ -115,6 +115,7 @@ struct BookcaseView: View {
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
         }
+        .phoneTabHeader("책장")
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
@@ -238,7 +239,7 @@ private extension BookcaseView {
 
     /// ViewModel 상태 기반 책장 콘텐츠 분기
     @ViewBuilder
-    var bookcaseContent: some View {
+    func bookcaseContent(availableWidth: CGFloat) -> some View {
         switch viewModel.loadState {
         case .idle, .loading:
             BookcaseStateView(state: .loading)
@@ -251,13 +252,13 @@ private extension BookcaseView {
             }
 
         case .loaded:
-            loadedContent
+            loadedContent(availableWidth: availableWidth)
         }
     }
 
     /// 초기 조회 완료 이후 검색 상태 분기
     @ViewBuilder
-    var loadedContent: some View {
+    func loadedContent(availableWidth: CGFloat) -> some View {
         switch viewModel.searchState {
         case .searching:
             BookcaseStateView(state: .searching)
@@ -271,15 +272,21 @@ private extension BookcaseView {
             if viewModel.isSearchResultEmpty {
                 BookcaseStateView(state: .searchEmpty)
             } else {
-                bookGrid
+                bookGrid(availableWidth: availableWidth)
             }
         }
     }
 
     /// 조회와 검색 결과를 표시하는 적응형 카드 목록
-    var bookGrid: some View {
-        LazyVGrid(
-            columns: Layout.columns,
+    func bookGrid(availableWidth: CGFloat) -> some View {
+        let count = max(4, Int(availableWidth / 90))
+        let spacing: CGFloat = AppLayout.isPhone ? 8 : Layout.horizontalSpacing
+        let cardWidth = max(1, (availableWidth - CGFloat(count - 1) * spacing) / CGFloat(count))
+        let columns = AppLayout.isPhone
+            ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: count)
+            : Layout.columns
+        return LazyVGrid(
+            columns: columns,
             alignment: .leading,
             spacing: Layout.verticalSpacing
         ) {
@@ -288,6 +295,7 @@ private extension BookcaseView {
                     book: book,
                     coverAssetName: coverAssetNames[book.id],
                     isSelected: selectedBookID == book.id,
+                    compactWidth: AppLayout.isPhone ? cardWidth : nil,
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                     onSelect: {

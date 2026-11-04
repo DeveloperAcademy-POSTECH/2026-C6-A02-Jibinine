@@ -47,6 +47,21 @@ struct BookDetailHeaderView: View {
     }
 
     var body: some View {
+        if AppLayout.isPhone {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .top, spacing: 16) {
+                    coverImage
+                    bookInformation
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                actionButtons
+            }
+        } else {
+            tabletContent
+        }
+    }
+
+    private var tabletContent: some View {
         HStack(alignment: .top, spacing: Layout.contentSpacing) {
             coverImage
 
@@ -80,7 +95,7 @@ private extension BookDetailHeaderView {
         VStack(alignment: .leading, spacing: Layout.informationSpacing) {
             VStack(alignment: .leading, spacing: Layout.titleSpacing) {
                 Text(book.title)
-                    .font(Font.Pretendard.title)
+                    .font(AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title)
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(2)
 
@@ -96,7 +111,22 @@ private extension BookDetailHeaderView {
     }
 
     /// 가로 공간에 따른 서지 정보 재배치
+    @ViewBuilder
     var metadata: some View {
+        if AppLayout.isPhone {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(primaryMetadata)
+                Text(secondaryMetadata)
+            }
+            .font(Font.Pretendard.caption2)
+            .foregroundStyle(Color.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            tabletMetadata
+        }
+    }
+
+    var tabletMetadata: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Layout.metadataSpacing) {
                 Text(primaryMetadata)
@@ -122,21 +152,46 @@ private extension BookDetailHeaderView {
 
     /// 0.5점 단위 별점과 리뷰 요약
     var ratingSummary: some View {
-        HStack(spacing: Layout.ratingContentSpacing) {
-            StarRatingView(rating: averageRating)
-
-            Text(ratingDescription)
-                .font(Font.Pretendard.caption)
-                .foregroundStyle(Color.textSecondary)
+        Group {
+            if AppLayout.isPhone {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Layout.ratingContentSpacing) {
+                        ratingStars
+                        ratingText
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        ratingStars
+                        ratingText
+                    }
+                }
+            } else {
+                HStack(spacing: Layout.ratingContentSpacing) {
+                    StarRatingView(rating: averageRating)
+                    Text(ratingDescription)
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textSecondary)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    var ratingStars: some View {
+        StarRatingView(rating: averageRating, starSize: AppLayout.isPhone ? 14 : 20)
+    }
+
+    var ratingText: some View {
+        Text(ratingDescription)
+            .font(AppLayout.isPhone ? Font.Pretendard.caption3 : Font.Pretendard.caption)
+            .foregroundStyle(Color.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// 완독 인원 집계 안내
     func completedReadingSummary(count: Int) -> some View {
         Label {
             Text("\(count.formatted())판의 피자가 완성된 책이에요.")
-                .font(Font.Pretendard.caption)
+                .font(AppLayout.isPhone ? Font.Pretendard.caption3 : Font.Pretendard.caption)
         } icon: {
             Image("pizza")
                 .renderingMode(.template)
@@ -171,7 +226,9 @@ private extension BookDetailHeaderView {
 
                 Button(action: onPreviewBook) {
                     Text("책 미리보기")
-                        .font(Font.Pretendard.headline)
+                        .font(AppLayout.isPhone ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, AppLayout.isPhone ? 4 : 0)
                         .foregroundStyle(Color.textAccent)
                         .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
                         .background(
@@ -187,7 +244,9 @@ private extension BookDetailHeaderView {
     func primaryActionButton(title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Font.Pretendard.headline)
+                .font(AppLayout.isPhone ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, AppLayout.isPhone ? 4 : 0)
                 .foregroundStyle(Color.textOnAccent)
                 .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
                 .background(
@@ -222,8 +281,8 @@ private extension BookDetailHeaderView {
 
 private extension BookDetailHeaderView {
     enum Layout {
-        static let coverWidth: CGFloat = 127
-        static let coverHeight = BookCoverView.height(forWidth: coverWidth)
+        static var coverWidth: CGFloat { AppLayout.isPhone ? 60 : 127 }
+        static var coverHeight: CGFloat { BookCoverView.height(forWidth: coverWidth) }
         static let coverCornerRadius: CGFloat = 8
         static let contentSpacing: CGFloat = 20
         static let minimumInformationSpacing: CGFloat = 16
@@ -234,7 +293,7 @@ private extension BookDetailHeaderView {
         static let metadataDividerHeight: CGFloat = 19
         static let ratingContentSpacing: CGFloat = 8
         static let summaryIconSize: CGFloat = 20
-        static let actionSpacing: CGFloat = 12
+        static var actionSpacing: CGFloat { AppLayout.isPhone ? 8 : 12 }
         static let actionHeight: CGFloat = 52
         static let actionIconSize: CGFloat = 24
         static let actionCornerRadius: CGFloat = 16

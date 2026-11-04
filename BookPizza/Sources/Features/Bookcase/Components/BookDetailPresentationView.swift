@@ -338,7 +338,7 @@ private extension BookDetailPresentationView {
         static let maximumSheetHeight: CGFloat = 1_030
         static let sheetWidthRatio: CGFloat = 0.8
         static let sheetHeightRatio: CGFloat = 0.85
-        static let minimumOuterMargin: CGFloat = 32
+        static var minimumOuterMargin: CGFloat { AppLayout.horizontalPadding }
         static let minimumTopMargin: CGFloat = 64
         static let pageSpacing: CGFloat = 24
         static let inactivePageOverlayOpacity: CGFloat = 0.3 

@@ -90,8 +90,8 @@ struct BookDetailView: View {
 private extension BookDetailView {
     enum Layout {
         static let sectionSpacing: CGFloat = 32
-        static let horizontalPadding: CGFloat = 32
-        static let verticalPadding: CGFloat = 32
+        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
+        static var verticalPadding: CGFloat { AppLayout.isPhone ? 16 : 32 }
     }
 }
 
