@@ -11,6 +11,7 @@ import SwiftUI
 /// - 탈퇴 정책을 보여주고, "상기 내용을 확인했습니다." → 확인 알럿 → 본인 확인 → 탈퇴
 /// - 설정 화면과 같은 SettingsViewModel을 넘겨받아 사용 (탈퇴 로직은 그대로 재사용)
 struct AccountDeletionView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(SessionStore.self) private var session
     let viewModel: SettingsViewModel
 
@@ -27,8 +28,8 @@ struct AccountDeletionView: View {
             PolicyDocumentBox(document: .accountDeletion)
                 .padding(.bottom, Layout.boxBottomPadding)
         }
-        .padding(.horizontal, Layout.horizontalPadding)
-        .padding(.top, Layout.topPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
+        .padding(.top, windowLayout.contentTopPadding(iPad: 24))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
         .safeAreaInset(edge: .bottom) {
@@ -36,7 +37,7 @@ struct AccountDeletionView: View {
                 viewModel.requestDeletion()
             }
             .buttonStyle(.primary)
-            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.vertical, Layout.bottomButtonPadding)
             .background(Color.surfaceCanvas)
         }
@@ -94,8 +95,6 @@ struct AccountDeletionView: View {
 
 private extension AccountDeletionView {
     enum Layout {
-        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
-        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 24) }
         /// 타이틀과 정책 박스 사이
         static let titleSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56

@@ -8,6 +8,7 @@ import UIKit
 
 /// 방 생성 직후 초대 코드 공유 화면
 struct RoomInvitationCodeView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     let room: Room
     let onDismiss: () -> Void
     let onEnterRoom: () -> Void
@@ -15,16 +16,21 @@ struct RoomInvitationCodeView: View {
     @State private var copyFeedbackID: UUID?
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: Layout.messageToCodeSpacing) {
-                completionMessage
-                invitationCard
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 0) {
+                    VStack(spacing: Layout.messageToCodeSpacing) {
+                        completionMessage
+                        invitationCard
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .padding(.top, Layout.topPadding)
+                .padding(.bottom, Layout.bottomPadding)
+                .frame(minHeight: geometry.size.height)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, Layout.horizontalPadding)
-        .padding(.top, Layout.topPadding)
-        .padding(.bottom, Layout.bottomPadding)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             enterRoomButton
@@ -55,7 +61,7 @@ struct RoomInvitationCodeView: View {
     private var enterRoomButton: some View {
         Button("방 입장하기", action: onEnterRoom)
             .buttonStyle(.primary)
-            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.vertical, Layout.enterButtonVerticalPadding)
             .background(Color.surfaceCanvas)
     }
@@ -151,7 +157,6 @@ struct RoomInvitationCodeView: View {
 
 private extension RoomInvitationCodeView {
     enum Layout {
-        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
         static let topPadding: CGFloat = 12
         static let bottomPadding: CGFloat = 12
         static let illustrationWidth: CGFloat = 135

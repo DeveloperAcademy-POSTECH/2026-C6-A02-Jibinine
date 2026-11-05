@@ -10,6 +10,7 @@ import UIKit
 
 /// 방 이름·모드·내 토핑·초대코드를 보여주는 방 설정 화면.
 struct RoomSettingsView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @State private var viewModel: RoomSettingsViewModel
     @FocusState private var isRoomNameFocused: Bool
     @State private var isConfirmingLeave = false
@@ -21,13 +22,15 @@ struct RoomSettingsView: View {
     private let onRoomLeft: (String) -> Void
 
     private var actionButtonWidth: CGFloat {
-        let preferredWidth: CGFloat = AppLayout.isPhone ? 112 : 140
+        let preferredWidth: CGFloat = windowLayout.usesCompactLayout ? 112 : 140
         guard contentWidth > 0 else { return preferredWidth }
         return min(preferredWidth, max(88, contentWidth * 0.32))
     }
 
+    private var stacksFields: Bool { !AppLayout.isPhone && windowLayout.width < 500 }
+
     private var usesCompactFields: Bool {
-        AppLayout.isPhone || (contentWidth > 0 && contentWidth < 400)
+        windowLayout.usesCompactLayout || (contentWidth > 0 && contentWidth < 400)
     }
 
     init(
@@ -55,12 +58,12 @@ struct RoomSettingsView: View {
                 inviteCodeSection
             }
             .foregroundStyle(Color.textPrimary)
-            .padding(.horizontal, AppLayout.horizontalPadding)
-            .padding(.top, AppLayout.contentTopPadding(iPad: 48))
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { geometry in
-                max(0, geometry.size.width - AppLayout.horizontalPadding * 2)
+                max(0, geometry.size.width - windowLayout.horizontalPadding * 2)
             } action: { width in
                 contentWidth = width
             }
@@ -76,7 +79,7 @@ struct RoomSettingsView: View {
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textError)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, AppLayout.horizontalPadding)
+                        .padding(.horizontal, windowLayout.horizontalPadding)
                         .padding(.top, 8)
                 }
 
@@ -91,7 +94,7 @@ struct RoomSettingsView: View {
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .padding(.vertical, 12)
-                    .padding(.horizontal, AppLayout.horizontalPadding)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
@@ -102,7 +105,7 @@ struct RoomSettingsView: View {
         .overlay(alignment: .bottom) {
             if let feedback = viewModel.feedback {
                 FeedbackToastView(message: feedback.message)
-                    .padding(.horizontal, AppLayout.horizontalPadding)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
                     // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
                     .padding(.bottom, 56)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -149,7 +152,10 @@ struct RoomSettingsView: View {
         @Bindable var viewModel = viewModel
 
         return section("방 이름 수정") {
-            HStack(alignment: .top, spacing: 10) {
+            let layout = stacksFields
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+            layout {
                 VStack(alignment: .leading, spacing: 4) {
                     TextField("방 이름", text: $viewModel.roomName)
                         .font(Font.Pretendard.body)
@@ -190,7 +196,7 @@ struct RoomSettingsView: View {
                     }
                 }
                 .buttonStyle(.primary)
-                .frame(width: actionButtonWidth)
+                .frame(width: stacksFields ? nil : actionButtonWidth)
                 .disabled(!viewModel.canSaveRoomName)
             }
         }
@@ -221,9 +227,12 @@ struct RoomSettingsView: View {
     private var characterSection: some View {
         section("내 토핑 바꾸기") {
             HStack(spacing: 12) {
-                HStack(spacing: 10) {
+                let fieldLayout = stacksFields
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                fieldLayout {
                     fieldLabel("현재 내 토핑", icon: "pizza")
-                    Spacer(minLength: 10)
+                    if !stacksFields { Spacer(minLength: 10) }
 
                     if let character = viewModel.myCharacter {
                         HStack(spacing: 6) {
@@ -242,8 +251,9 @@ struct RoomSettingsView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: 52)
+                .padding(.vertical, stacksFields ? 8 : 0)
                 .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
 
                 Button(action: openToppingSelection) {
@@ -269,10 +279,13 @@ struct RoomSettingsView: View {
 
     private var inviteCodeSection: some View {
         section("방 초대코드") {
-            HStack(spacing: 12) {
+            let layout = stacksFields
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 inviteCodeField
                 copyInviteCodeButton
-                    .frame(width: actionButtonWidth)
+                    .frame(width: stacksFields ? nil : actionButtonWidth)
             }
         }
     }

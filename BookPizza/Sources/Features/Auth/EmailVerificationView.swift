@@ -11,6 +11,7 @@ import SwiftUI
 /// - 가운데: 안내 일러스트 + 문구
 /// - 하단: 인증 완료(메인) / 메일 재전송(보조) 버튼
 struct EmailVerificationView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: EmailVerificationViewModel
@@ -20,19 +21,24 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("회원가입")
-                .font(Font.Pretendard.display)
-                .foregroundStyle(Color.textPrimary)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("회원가입")
+                        .font(Font.Pretendard.display)
+                        .foregroundStyle(Color.textPrimary)
 
-            Spacer(minLength: 24)
-            guideSection
-                .frame(maxWidth: .infinity)
-            Spacer(minLength: 24)
+                    Spacer(minLength: 24)
+                    guideSection
+                        .frame(maxWidth: .infinity)
+                    Spacer(minLength: 24)
+                }
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .padding(.top, windowLayout.contentTopPadding(iPad: 24))
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(minHeight: geometry.size.height)
+            }
         }
-        .padding(.horizontal, AppLayout.horizontalPadding)
-        .padding(.top, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
         .safeAreaInset(edge: .bottom) {
             bottomButtons
@@ -122,7 +128,7 @@ struct EmailVerificationView: View {
             .buttonStyle(.secondary)
             .disabled(viewModel.resendCooldown > 0)
         }
-        .padding(.horizontal, AppLayout.horizontalPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.bottom, 12)
         .background(Color.surfaceCanvas)
     }

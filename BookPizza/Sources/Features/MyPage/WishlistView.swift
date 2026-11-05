@@ -10,6 +10,7 @@ import SwiftUI
 /// 책 위시리스트 전체보기
 /// - 마이페이지와 같은 MyPageViewModel을 넘겨받아 사용 (여기서 하트를 빼면 마이페이지에도 바로 반영)
 struct WishlistView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.selectTab) private var selectTab
     let viewModel: MyPageViewModel
     @State private var detailSelection: WishlistBookDetailSelection?
@@ -21,7 +22,7 @@ struct WishlistView: View {
                 .tracking(Layout.displayTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, Layout.horizontalPadding)
+                .padding(.horizontal, windowLayout.horizontalPadding)
 
             if viewModel.wishlistBooks.isEmpty {
                 MyPageEmptyMessageView(message: "위시리스트가 비어 있어요.", imageName: "pizza-heart-broken")
@@ -29,7 +30,7 @@ struct WishlistView: View {
                 bookGrid
             }
         }
-        .padding(.top, Layout.topPadding)
+        .padding(.top, windowLayout.contentTopPadding(iPad: 24))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
         .safeAreaInset(edge: .bottom) {
@@ -38,7 +39,7 @@ struct WishlistView: View {
                     selectTab(.bookcase)
                 }
                 .buttonStyle(.primary)
-                .padding(.horizontal, Layout.horizontalPadding)
+                .padding(.horizontal, windowLayout.horizontalPadding)
                 .padding(.bottom, Layout.bottomButtonPadding)
             }
         }
@@ -68,7 +69,7 @@ struct WishlistView: View {
                     )
                 }
             }
-            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.bottom, 32)
         }
     }
@@ -76,8 +77,6 @@ struct WishlistView: View {
 
 private extension WishlistView {
     enum Layout {
-        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
-        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 24) }
         /// 타이틀과 목록 사이
         static let titleSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56

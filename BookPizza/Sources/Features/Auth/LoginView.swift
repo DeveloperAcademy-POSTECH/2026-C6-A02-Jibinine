@@ -9,53 +9,57 @@ import SwiftUI
 
 /// 로그인 화면
 struct LoginView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(SessionStore.self) private var session
     @State private var viewModel: LoginViewModel
     /// Apple 로그인 전 가입 안내·동의 화면 (이 기기에서 아직 동의하지 않았을 때만)
     @State private var showsAppleConsent = false
 
-    private var logoScale: CGFloat { AppLayout.isPhone ? 2.0 / 3.0 : 1 }
+    private var logoScale: CGFloat { windowLayout.usesCompactLayout ? 2.0 / 3.0 : 1 }
 
     init(viewModel: LoginViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 0) {
                 
-                Image("reto-illust-logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 70 * logoScale, height: 70 * logoScale)
-                    .padding(.bottom, 12 * logoScale)
+                    Image("reto-illust-logo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 70 * logoScale, height: 70 * logoScale)
+                        .padding(.bottom, 12 * logoScale)
                 
-                Image("reto-typo-logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 120 * logoScale)
-                    .padding(.bottom, 40)
+                    Image("reto-typo-logo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120 * logoScale)
+                        .padding(.bottom, 40)
 
-                inputSection
-                    .padding(.bottom, 20)
+                    inputSection
+                        .padding(.bottom, 20)
 
-                Button("로그인") {
-                    Task { await signIn() }
+                    Button("로그인") {
+                        Task { await signIn() }
+                    }
+                    .buttonStyle(.primary)
+                    .disabled(!viewModel.canSignIn)
+
+                    divider
+                        .padding(.vertical, 40)
+
+                    appleButton
+
+                    linkButtons
+                        .padding(.top, 32)
                 }
-                .buttonStyle(.primary)
-                .disabled(!viewModel.canSignIn)
-
-                divider
-                    .padding(.vertical, 40)
-
-                appleButton
-
-                linkButtons
-                    .padding(.top, 32)
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
+                .frame(minHeight: geometry.size.height) // 여유가 있으면 중앙 정렬, 부족하면 스크롤
             }
-            .padding(.horizontal, AppLayout.horizontalPadding)
-            .frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical) // 화면 세로 가운데 정렬
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Color.surfaceCanvas)

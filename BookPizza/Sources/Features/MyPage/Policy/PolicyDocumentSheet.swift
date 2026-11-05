@@ -10,6 +10,7 @@ import SwiftUI
 /// 정책 문서를 아래에서 올라오는 시트로 보여주는 화면 (가입 안내·동의 화면의 ">" 버튼)
 /// - 피그마: 회원가입 / 약관 상세 시트 (위쪽 손잡이 + 가운데 제목 + 본문)
 struct PolicyDocumentSheet: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     /// 위쪽 바에 표시할 제목 (예: "서비스 이용약관")
     let title: String
     let document: PolicyDocument
@@ -19,7 +20,7 @@ struct PolicyDocumentSheet: View {
         NavigationStack {
             ScrollView {
                 PolicyDocumentContent(document: document, showsTitle: false)
-                    .padding(.horizontal, Layout.horizontalPadding)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
                     .padding(.top, Layout.topPadding)
                     .padding(.bottom, Layout.bottomPadding)
             }
@@ -44,7 +45,6 @@ struct PolicyDocumentSheet: View {
 
 private extension PolicyDocumentSheet {
     enum Layout {
-        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
         static let topPadding: CGFloat = 32
         static let bottomPadding: CGFloat = 32
     }
