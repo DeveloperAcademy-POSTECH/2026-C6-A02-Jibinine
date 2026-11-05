@@ -90,6 +90,7 @@ struct BookcaseView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let layout = AppWindowLayout(width: geometry.size.width)
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     VStack(alignment: .leading, spacing: 32) {
@@ -109,7 +110,7 @@ struct BookcaseView: View {
                         }
                     }
 
-                    bookcaseContent(availableWidth: max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2))
+                    bookcaseContent(availableWidth: max(0, geometry.size.width - layout.horizontalPadding * 2), usesCompactLayout: layout.usesCompactLayout)
                         .frame(maxHeight: isShowingEmptySearchResults ? .infinity : nil)
                 }
                 .tabScreenPadding()
@@ -117,6 +118,7 @@ struct BookcaseView: View {
                 .frame(minHeight: isShowingEmptySearchResults ? geometry.size.height : nil, alignment: .topLeading)
                 .frame(width: geometry.size.width, alignment: .topLeading)
             }
+            .environment(\.appWindowLayout, layout)
         }
         .phoneTabHeader("책장")
         .toolbar(.hidden, for: .navigationBar)
@@ -242,7 +244,7 @@ private extension BookcaseView {
 
     /// ViewModel 상태 기반 책장 콘텐츠 분기
     @ViewBuilder
-    func bookcaseContent(availableWidth: CGFloat) -> some View {
+    func bookcaseContent(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         switch viewModel.loadState {
         case .idle, .loading:
             BookcaseStateView(state: .loading)
@@ -255,13 +257,13 @@ private extension BookcaseView {
             }
 
         case .loaded:
-            loadedContent(availableWidth: availableWidth)
+            loadedContent(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
         }
     }
 
     /// 초기 조회 완료 이후 검색 상태 분기
     @ViewBuilder
-    func loadedContent(availableWidth: CGFloat) -> some View {
+    func loadedContent(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         switch viewModel.searchState {
         case .searching:
             BookcaseStateView(state: .searching)
@@ -275,18 +277,18 @@ private extension BookcaseView {
             if viewModel.isSearchResultEmpty {
                 BookcaseStateView(state: .searchEmpty)
             } else {
-                bookGrid(availableWidth: availableWidth)
+                bookGrid(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
             }
         }
     }
 
     /// 조회와 검색 결과를 표시하는 적응형 카드 목록
-    func bookGrid(availableWidth: CGFloat) -> some View {
+    func bookGrid(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         let isCompactDuo = isDuoDevice && horizontalSizeClass == .compact
         let isExpandedDuo = AppLayout.isPhone && isDuoDevice && horizontalSizeClass == .regular
         let minimumColumns = dynamicTypeSize.isAccessibilitySize ? 2 : 4
         let preferredWidth: CGFloat = isExpandedDuo || dynamicTypeSize.isAccessibilitySize ? 160 : 90
-        let spacing: CGFloat = isExpandedDuo ? 16 : (AppLayout.isPhone ? 8 : Layout.horizontalSpacing)
+        let spacing: CGFloat = isExpandedDuo ? 16 : (usesCompactLayout ? 8 : Layout.horizontalSpacing)
         let count: Int
         if isCompactDuo && !dynamicTypeSize.isAccessibilitySize {
             count = 3
@@ -299,7 +301,7 @@ private extension BookcaseView {
             count = max(minimumColumns, Int(availableWidth / preferredWidth))
         }
         let cardWidth = max(1, (availableWidth - CGFloat(count - 1) * spacing) / CGFloat(count))
-        let columns = AppLayout.isPhone
+        let columns = usesCompactLayout
             ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: count)
             : Layout.columns
         return LazyVGrid(
@@ -312,7 +314,7 @@ private extension BookcaseView {
                     book: book,
                     coverAssetName: coverAssetNames[book.id],
                     isSelected: selectedBookID == book.id,
-                    compactWidth: AppLayout.isPhone ? cardWidth : nil,
+                    compactWidth: usesCompactLayout ? cardWidth : nil,
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                     onSelect: {
