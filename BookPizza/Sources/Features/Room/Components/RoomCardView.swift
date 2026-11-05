@@ -43,9 +43,8 @@ struct RoomCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 16)
-                .fill(isSelected ? Color.surfaceCard : RoomCardStyle.background)
-                .shadow(color: isSelected ? .shadowFloatingButton : .shadowCard,
-                        radius: isSelected ? 12 : 10, x: 0, y: isSelected ? 4 : 0)
+                .fill(isSelected ? Color.selectionBookBackgroundSelected : RoomCardStyle.background)
+                .shadow(color: isSelected ? .clear : .shadowCard, radius: 10)
                 // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("교환독서 방: \(data.name)")

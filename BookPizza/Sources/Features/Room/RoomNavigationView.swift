@@ -188,18 +188,17 @@ struct RoomNavigationView: View {
 
     private var navigationLayout: some View {
         GeometryReader { geometry in
-            HStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
                 // 독서 화면은 목록을 숨겨 창 전체를 쓰고, 돌아오면 분할 배치를 복원한다.
                 if usesSplitLayout && path.last?.isReading != true {
                     NavigationStack {
                         // 오른쪽 화면용 안전 여백이 왼쪽 목록 안에도 중복 적용되지 않게 한다.
                         roomList.ignoresSafeArea(.container, edges: .trailing)
                     }
-                    .frame(width: geometry.size.width / 3)
+                    .frame(width: geometry.size.width / 3,
+                           height: geometry.size.height + geometry.safeAreaInsets.bottom)
                     .clipped()
                     .background(Color.surfaceEmphasized.ignoresSafeArea(.container, edges: .bottom))
-                    .shadow(color: .shadowCard, radius: 12, x: 6, y: 0)
-                    .zIndex(1)
                 }
                 // 같은 NavigationStack을 유지해 접기/펼치기 중에도 이동 상태를 보존한다.
                 NavigationStack(path: panePath) {
@@ -222,8 +221,21 @@ struct RoomNavigationView: View {
                     }
                     .navigationDestination(for: Route.self, destination: routeDestination)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .leading) {
+                    if usesSplitLayout && path.last?.isReading != true {
+                        // 경계 왼쪽에만 그림자를 그려 패널 아래에 가로 띠가 생기지 않게 한다.
+                        LinearGradient(colors: [.clear, Color.shadowCard.opacity(0.55)],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 12)
+                            .offset(x: -12)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .zIndex(1)
             }
+            .frame(height: geometry.size.height, alignment: .top)
         }
     }
 
