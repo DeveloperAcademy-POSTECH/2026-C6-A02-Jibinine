@@ -68,7 +68,8 @@ struct RoomListView: View {
             RoomListAddMenuView(
                 isPresented: $isAddMenuPresented,
                 onCreateRoom: onCreateRoom,
-                onJoinWithCode: onJoinWithCode
+                onJoinWithCode: onJoinWithCode,
+                usesSidebarLayout: usesSidebarLayout
             )
             .disabled(!viewModel.loadState.hasLoadedContent)
         }
@@ -159,7 +160,9 @@ struct RoomListView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // 플러스 버튼 영역을 먼저 제외해야 안쪽 GeometryReader가 실제 남은 높이를 받는다.
-            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
+            Color.clear.frame(height: usesSidebarLayout
+                              ? RoomListAddMenuView.sidebarReservedBottomSpace
+                              : RoomListAddMenuView.reservedBottomSpace)
         }
     }
 

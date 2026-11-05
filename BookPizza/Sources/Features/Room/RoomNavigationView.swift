@@ -92,11 +92,18 @@ struct RoomNavigationView: View {
         .toolbar(panePath.wrappedValue.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 읽은 방만 다시 불러온다 (전체 목록은 다시 부르지 않음)
         .onChange(of: path, initial: true) { oldPath, newPath in
+            selectFirstRoomIfNeeded()
             guard let roomId = oldPath.last?.readingRoomId, newPath.last?.isReading != true else { return }
             detailRefreshID = UUID()
             // 상세로 돌아왔으면 상세가 다시 불러오면서 onDetailLoaded로 저장소도 갱신된다. 아니면 저장소에서 그 방만 갱신
             guard loadsFromService, newPath.last != .detail(roomId: roomId) else { return }
             Task { try? await roomStore?.reloadRoom(roomId) }
+        }
+        .onChange(of: usesSplitLayout, initial: true) {
+            selectFirstRoomIfNeeded()
+        }
+        .onChange(of: listViewModel.visibleCards.map(\.id), initial: true) {
+            selectFirstRoomIfNeeded()
         }
         // 방 만들기 → 토핑 선택 → 초대코드. 모달이 닫힌 뒤 방 상세로 이동 (홈과 같은 흐름)
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
@@ -190,7 +197,9 @@ struct RoomNavigationView: View {
                     }
                     .frame(width: geometry.size.width / 3)
                     .clipped()
-                    Divider()
+                    .background(Color.surfaceEmphasized.ignoresSafeArea(.container, edges: .bottom))
+                    .shadow(color: .shadowCard, radius: 12, x: 6, y: 0)
+                    .zIndex(1)
                 }
                 // 같은 NavigationStack을 유지해 접기/펼치기 중에도 이동 상태를 보존한다.
                 NavigationStack(path: panePath) {
@@ -200,12 +209,12 @@ struct RoomNavigationView: View {
                                 detailDestination(roomId: selectedRoomID)
                                     .id(selectedRoomID)
                             } else {
-                                ContentUnavailableView {
-                                    Label("교환독서를 선택해 주세요", systemImage: "books.vertical")
-                                } description: {
-                                    Text("왼쪽 목록에서 방을 누르면 상세 내용을 볼 수 있어요.")
-                                }
-                                .background(Color.surfaceCanvas.ignoresSafeArea())
+                                Color.surfaceCanvas.ignoresSafeArea()
+                                    .overlay {
+                                        if !listViewModel.loadState.hasLoadedContent {
+                                            ProgressView()
+                                        }
+                                    }
                             }
                         } else {
                             roomList
@@ -250,6 +259,12 @@ struct RoomNavigationView: View {
                 roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
             )
         }
+    }
+
+    /// 펼친 화면에서는 첫 방을 바로 보여주되, 사용자가 선택한 방과 독서 중인 화면은 유지한다.
+    private func selectFirstRoomIfNeeded() {
+        guard usesSplitLayout, path.isEmpty, let roomId = listViewModel.visibleCards.first?.id else { return }
+        path = [.detail(roomId: roomId)]
     }
 
     private func openRoom(_ roomId: String) {

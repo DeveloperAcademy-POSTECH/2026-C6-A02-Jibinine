@@ -43,8 +43,9 @@ struct RoomCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 16)
-                .fill(RoomCardStyle.background)
-                .shadow(color: .shadowCard, radius: 10)
+                .fill(isSelected ? Color.surfaceCard : RoomCardStyle.background)
+                .shadow(color: isSelected ? .shadowFloatingButton : .shadowCard,
+                        radius: isSelected ? 12 : 10, x: 0, y: isSelected ? 4 : 0)
                 // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("교환독서 방: \(data.name)")
@@ -52,12 +53,6 @@ struct RoomCardView: View {
                 .accessibilityHint("방 상세 보기")
                 .accessibilityAction { onOpenRoom(data.id) }
                 .accessibilitySortPriority(9)
-        }
-        .overlay {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(Color.textAccent, lineWidth: 1)
-            }
         }
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .onTapGesture { onOpenRoom(data.id) }
@@ -180,10 +175,20 @@ struct RoomCardView: View {
             bookCover
             VStack(alignment: .leading, spacing: 8) {
                 bookInformation
-                Text("참여자 \(data.members.count)명")
-                    .font(Font.Pretendard.caption3)
-                    .foregroundStyle(Color.textSecondary)
-                    .accessibilitySortPriority(4)
+                HStack(spacing: 4) {
+                    Image("people")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 14, height: 14)
+                        .accessibilityHidden(true)
+                    Text("\(data.members.count)명")
+                        .font(Font.Pretendard.caption3)
+                }
+                .foregroundStyle(Color.textSecondary)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("참여자 \(data.members.count)명")
+                .accessibilitySortPriority(4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

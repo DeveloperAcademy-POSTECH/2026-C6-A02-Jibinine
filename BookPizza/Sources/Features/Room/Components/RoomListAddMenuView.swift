@@ -12,10 +12,12 @@ struct RoomListAddMenuView: View {
     /// 마지막 카드를 플러스 버튼 위까지 스크롤할 수 있도록 확보할 공간.
     private static var buttonDiameter: CGFloat { AppLayout.isPhone ? 52 : 64 }
     static var reservedBottomSpace: CGFloat { buttonDiameter + 32 + 12 }
+    static var sidebarReservedBottomSpace: CGFloat { buttonDiameter + 12 + 12 }
 
     @Binding var isPresented: Bool
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
+    var usesSidebarLayout = false
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -37,7 +39,7 @@ struct RoomListAddMenuView: View {
                 addButton
             }
             .padding(.trailing, AppLayout.horizontalPadding)
-            .padding(.bottom, 32)
+            .padding(.bottom, usesSidebarLayout ? 12 : 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .accessibilityAction(.escape) {
