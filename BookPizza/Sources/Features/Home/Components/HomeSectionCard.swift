@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 홈 섹션의 아이콘·제목과 카드 외형을 공통으로 적용한다.
 struct HomeSectionCard<Content: View, Accessory: View>: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let title: String
     let iconName: String
@@ -52,7 +53,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                     Spacer(minLength: 12)
                     accessory
                 }
-                .frame(height: AppLayout.isPhone ? nil : 24)
+                .frame(height: usesCompactLayout ? nil : 24)
             }
 
             content
@@ -65,8 +66,10 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .shadow(color: .shadowCard, radius: 10)
         }
     }
+    private var usesCompactLayout: Bool { AppLayout.isPhone || windowLayout.isCompact }
+
     private var stacksAccessibleHeader: Bool {
-        AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize && titleLineLimit != nil
+        usesCompactLayout && dynamicTypeSize.isAccessibilitySize && titleLineLimit != nil
     }
 
     private var headerTitle: some View {
@@ -85,7 +88,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .lineLimit(stacksAccessibleHeader ? nil : titleLineLimit)
                 .minimumScaleFactor(stacksAccessibleHeader ? 1 : titleMinimumScaleFactor)
                 .layoutPriority(titleLineLimit == 1 ? 1 : 0)
-                .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
+                .fixedSize(horizontal: false, vertical: usesCompactLayout)
         }
         .layoutPriority(titleLineLimit == 1 ? 1 : 0)
     }

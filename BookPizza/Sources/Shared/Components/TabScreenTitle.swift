@@ -49,16 +49,18 @@ extension View {
     }
 
     /// 메인 탭 화면 내용에 공통 여백 적용 (좌우 · 위아래) + 가로 전체 폭 사용
-    /// - 창 크기가 바뀌어도(Split View, 스테이지 매니저) 좌우 여백은 그대로, 내용 폭만 늘어나고 줄어든다
+    /// - AppLayoutReader를 적용한 화면은 좁은 창에서 좌우 여백을 20으로 줄인다.
     func tabScreenPadding() -> some View {
         modifier(TabScreenPadding())
     }
 }
 
 private struct TabScreenPadding: ViewModifier {
+    @Environment(\.appWindowLayout) private var windowLayout
+
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, TabScreenLayout.horizontalPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.top, TabScreenLayout.verticalPadding)
             .padding(.bottom, TabScreenLayout.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .topLeading)

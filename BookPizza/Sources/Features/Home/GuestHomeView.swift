@@ -22,15 +22,15 @@ struct GuestHomeView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
+        AppLayoutReader { layout in
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                     TabScreenTitle("홈")
                     introductionCard
-                    bookRecommendationCard
+                    bookRecommendationCard(usesCompactLayout: AppLayout.isPhone || layout.isCompact)
                 }
                 .tabScreenPadding()
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(width: layout.width, alignment: .topLeading)
             }
         }
         .phoneTabHeader("홈")
@@ -77,30 +77,30 @@ private extension GuestHomeView {
         .background(cardBackground)
     }
 
-    var bookRecommendationCard: some View {
+    func bookRecommendationCard(usesCompactLayout: Bool) -> some View {
         HomeSectionCard(
             title: "어떤 책을 함께 읽어볼까요?",
             iconName: "book",
             iconColor: .iconSecondary,
             titleColor: .iconSecondary,
-            titleLineLimit: AppLayout.isPhone ? 1 : nil,
-            titleMinimumScaleFactor: AppLayout.isPhone ? 0.8 : 1
+            titleLineLimit: usesCompactLayout ? 1 : nil,
+            titleMinimumScaleFactor: usesCompactLayout ? 0.8 : 1
         ) {
-            allBooksButton
+            allBooksButton(usesCompactLayout: usesCompactLayout)
         } content: {
             bookContent
         }
     }
 
-    var allBooksButton: some View {
+    func allBooksButton(usesCompactLayout: Bool) -> some View {
         Button { selectTab(.bookcase) } label: {
             HStack(spacing: Layout.accessorySpacing) {
-                Text(AppLayout.isPhone ? "전체보기" : "책 전체보기")
+                Text(usesCompactLayout ? "전체보기" : "책 전체보기")
                 Image(systemName: "chevron.right")
-                    .frame(width: AppLayout.isPhone ? 16 : Layout.accessoryIconSize,
-                           height: AppLayout.isPhone ? 16 : Layout.accessoryIconSize)
+                    .frame(width: usesCompactLayout ? 16 : Layout.accessoryIconSize,
+                           height: usesCompactLayout ? 16 : Layout.accessoryIconSize)
             }
-            .font(AppLayout.isPhone ? Font.Pretendard.caption : Font.Pretendard.headline)
+            .font(usesCompactLayout ? Font.Pretendard.caption : Font.Pretendard.headline)
             .foregroundStyle(Color.textAccent)
             .fixedSize(horizontal: true, vertical: false)
         }

@@ -52,8 +52,8 @@ struct HomeView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
+        AppLayoutReader { layout in
+            let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
@@ -71,14 +71,14 @@ struct HomeView: View {
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
                         )
-                        readingSupplementarySections(availableWidth: contentWidth)
+                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
                     } else if !viewModel.completedRooms.isEmpty {
                         HomeReadingEmptyCard(
                             availableWidth: contentWidth,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
                         )
-                        readingSupplementarySections(availableWidth: contentWidth)
+                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
                     } else {
                         HomeEmptyStateView(
                             availableWidth: contentWidth,
@@ -94,7 +94,7 @@ struct HomeView: View {
                 }
                 .tabScreenPadding()
                 // 자식의 최소 너비가 아니라 현재 창을 기준으로 전체 스크롤 콘텐츠의 폭을 정한다.
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(width: layout.width, alignment: .topLeading)
             }
             .refreshable {
                 // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
@@ -117,7 +117,7 @@ struct HomeView: View {
         .onDisappear { isNotificationMenuPresented = false }
     }
 
-    private func readingSupplementarySections(availableWidth: CGFloat) -> some View {
+    private func readingSupplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         let showsColumns = availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
         let pizzaColumnWidth = isDuoDevice ? min(330, (availableWidth - 32) / 2) : 330
         // 자식 뷰는 그대로 두고, 창에 두 카드가 들어가는지에 따라 쌓는 방향만 바꾼다.
@@ -126,7 +126,7 @@ struct HomeView: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
 
         return layout {
-            if AppLayout.isPhone { notificationsSection }
+            if AppLayout.isPhone || usesCompactLayout { notificationsSection }
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
                 HomeCompletedPizzasView(
                     rooms: viewModel.completedRooms,
@@ -135,7 +135,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: showsColumns ? pizzaColumnWidth : .infinity)
 
-            if !AppLayout.isPhone { notificationsSection }
+            if !AppLayout.isPhone && !usesCompactLayout { notificationsSection }
         }
     }
 
