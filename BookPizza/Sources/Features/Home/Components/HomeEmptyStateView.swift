@@ -34,6 +34,7 @@ struct HomeEmptyStateView: View {
     var body: some View {
         if AppLayout.isPhone && !isDuoDevice {
             VStack(spacing: 32) {
+                introductionCard
                 readingEmptyCard
                 HomeNotificationsView(
                     notifications: notifications,
@@ -43,7 +44,6 @@ struct HomeEmptyStateView: View {
                     onClearAll: onClearAll,
                     onOpenNotification: onOpenNotification
                 )
-                introductionCard
             }
         } else if showsSideNotifications {
             HStack(alignment: .top, spacing: 32) {
