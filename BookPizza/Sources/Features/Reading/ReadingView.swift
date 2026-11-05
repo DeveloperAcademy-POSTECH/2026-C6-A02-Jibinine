@@ -577,7 +577,8 @@ struct ReadingView: View {
 
             VStack(spacing: 16) {
                 readerContent(displaysTwoPages: displaysTwoPages)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(width: geometry.size.width)
+                    .frame(maxHeight: .infinity)
                     // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
                     .zIndex(1)
                     // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
@@ -604,6 +605,8 @@ struct ReadingView: View {
                     }
                 }
             }
+            // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.
+            .frame(width: geometry.size.width, height: geometry.size.height)
             // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
             .overlay(alignment: .top) {
                 annotationStatus.background(.background)

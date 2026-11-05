@@ -47,7 +47,15 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         let size = view.bounds.size
         guard size.width > 0, size.height > 0, previousSize != size else { return }
         previousSize = size
-        let pageFrame = pagePlacement.frame(pageSize: layout.pageSize, in: view.bounds)
+        let availableBounds: CGRect
+        switch pagePlacement {
+        case .centered:
+            availableBounds = view.bounds.insetBy(dx: min(16, size.width / 4),
+                                                 dy: min(12, size.height / 4))
+        case .leading, .trailing:
+            availableBounds = view.bounds
+        }
+        let pageFrame = pagePlacement.frame(pageSize: layout.pageSize, in: availableBounds)
         let scale = pageFrame.width / layout.width
         pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)
         pageContainer.center = CGPoint(x: pageFrame.midX, y: pageFrame.midY)
@@ -90,12 +98,22 @@ struct ReadingReflectionControls<Pages: View>: View {
     @ViewBuilder let pages: () -> Pages
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            horizontalControls
-            VStack(alignment: .trailing, spacing: 12) {
-                pages()
-                    .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
-                nextButton
+        Group {
+            if AppLayout.isPhone {
+                VStack(spacing: 12) {
+                    nextButton
+                    pages()
+                }
+                .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    horizontalControls
+                    VStack(alignment: .trailing, spacing: 12) {
+                        pages()
+                            .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
+                        nextButton
+                    }
+                }
             }
         }
         .padding(.horizontal, windowLayout.horizontalPadding)
