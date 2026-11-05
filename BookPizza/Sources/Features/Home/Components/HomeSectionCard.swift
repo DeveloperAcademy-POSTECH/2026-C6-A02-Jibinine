@@ -15,6 +15,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
     let iconColor: Color
     let titleColor: Color
     private let titleLineLimit: Int?
+    private let titleMinimumScaleFactor: CGFloat
     private let content: Content
     private let accessory: Accessory
 
@@ -24,6 +25,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
         iconColor: Color = .iconAccent,
         titleColor: Color = .textAccent,
         titleLineLimit: Int? = nil,
+        titleMinimumScaleFactor: CGFloat = 1,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder content: () -> Content
     ) {
@@ -32,6 +34,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
         self.iconColor = iconColor
         self.titleColor = titleColor
         self.titleLineLimit = titleLineLimit
+        self.titleMinimumScaleFactor = titleMinimumScaleFactor
         self.content = content()
         self.accessory = accessory()
     }
@@ -80,6 +83,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .tracking(-0.36)
                 .foregroundStyle(titleColor)
                 .lineLimit(stacksAccessibleHeader ? nil : titleLineLimit)
+                .minimumScaleFactor(stacksAccessibleHeader ? 1 : titleMinimumScaleFactor)
                 .layoutPriority(titleLineLimit == 1 ? 1 : 0)
                 .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
         }

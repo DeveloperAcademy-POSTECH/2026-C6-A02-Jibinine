@@ -82,30 +82,30 @@ private extension GuestHomeView {
             title: "어떤 책을 함께 읽어볼까요?",
             iconName: "book",
             iconColor: .iconSecondary,
-            titleColor: .iconSecondary
+            titleColor: .iconSecondary,
+            titleLineLimit: AppLayout.isPhone ? 1 : nil,
+            titleMinimumScaleFactor: AppLayout.isPhone ? 0.8 : 1
         ) {
-            if !AppLayout.isPhone {
-                allBooksButton
-            }
+            allBooksButton
         } content: {
-            VStack(alignment: .trailing, spacing: 12) {
-                if AppLayout.isPhone { allBooksButton }
-                bookContent
-            }
+            bookContent
         }
     }
 
     var allBooksButton: some View {
         Button { selectTab(.bookcase) } label: {
             HStack(spacing: Layout.accessorySpacing) {
-                Text("책 전체보기")
+                Text(AppLayout.isPhone ? "전체보기" : "책 전체보기")
                 Image(systemName: "chevron.right")
-                    .frame(width: Layout.accessoryIconSize, height: Layout.accessoryIconSize)
+                    .frame(width: AppLayout.isPhone ? 16 : Layout.accessoryIconSize,
+                           height: AppLayout.isPhone ? 16 : Layout.accessoryIconSize)
             }
-            .font(Font.Pretendard.headline)
+            .font(AppLayout.isPhone ? Font.Pretendard.caption : Font.Pretendard.headline)
             .foregroundStyle(Color.textAccent)
+            .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("책 전체보기")
     }
 
     @ViewBuilder
