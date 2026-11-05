@@ -7,6 +7,29 @@ import SwiftUI
 
 /// 방 정보 입력과 교환독서 책 선택 화면
 struct RoomCreationView: View {
+    private let form: RoomCreationForm
+
+    init(
+        viewModel: RoomCreationViewModel,
+        coverAssetNames: [Book.ID: String] = [:],
+        onBack: @escaping () -> Void = {},
+        onProceed: @escaping (String, Book, RoomMode) -> Void
+    ) {
+        form = RoomCreationForm(
+            viewModel: viewModel,
+            coverAssetNames: coverAssetNames,
+            onBack: onBack,
+            onProceed: onProceed
+        )
+    }
+
+    var body: some View {
+        AppLayoutReader { _ in form }
+    }
+}
+
+private struct RoomCreationForm: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: RoomCreationViewModel
@@ -34,17 +57,17 @@ struct RoomCreationView: View {
                 screenTitle
                 formContent
             }
-            .padding(.horizontal, Layout.horizontalPadding)
-            .padding(.top, Layout.topPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             nextButton
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
-        .ignoresSafeArea(.keyboard, edges: AppLayout.isPhone ? [] : .bottom)
+        .ignoresSafeArea(.keyboard, edges: windowLayout.usesCompactLayout ? [] : .bottom)
         .overlayPreferenceValue(RoomModeGuideAnchorKey.self) { anchor in
-            if AppLayout.isPhone && isModeGuidePresented, let anchor {
+            if windowLayout.usesCompactLayout && isModeGuidePresented, let anchor {
                 GeometryReader { geometry in
                     ZStack(alignment: .top) {
                         Button { isModeGuidePresented = false } label: {
@@ -87,7 +110,7 @@ struct RoomCreationView: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-            let layout = AppLayout.isPhone && !(isDuoDevice && horizontalSizeClass == .regular)
+            let layout = (AppLayout.isPhone && !(isDuoDevice && horizontalSizeClass == .regular)) || (!AppLayout.isPhone && windowLayout.isCompact)
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.fieldSpacing))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: Layout.fieldSpacing))
             layout {
@@ -131,7 +154,7 @@ struct RoomCreationView: View {
                 .accessibilityLabel("교환독서 모드 안내")
                 .anchorPreference(key: RoomModeGuideAnchorKey.self, value: .bounds) { $0 }
                 .overlay(alignment: .top) {
-                    if isModeGuidePresented && !AppLayout.isPhone {
+                    if isModeGuidePresented && !windowLayout.usesCompactLayout {
                         RoomModeGuideView()
                             .offset(y: Layout.modeGuideVerticalOffset)
                             .transition(
@@ -245,7 +268,7 @@ struct RoomCreationView: View {
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canProceed)
-        .padding(.horizontal, Layout.horizontalPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, Layout.bottomButtonPadding)
         .background(Color.surfaceCanvas)
     }
@@ -260,10 +283,8 @@ struct RoomCreationView: View {
 
 // MARK: - Room Creation Layout
 
-private extension RoomCreationView {
+private extension RoomCreationForm {
     enum Layout {
-        static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
-        static var topPadding: CGFloat { AppLayout.contentTopPadding(iPad: 48) }
         static let titleToContentSpacing: CGFloat = 32
         static let sectionSpacing: CGFloat = 32
         static let fieldSpacing: CGFloat = 32
@@ -283,6 +304,7 @@ private extension RoomCreationView {
 // MARK: - Room Mode Guide
 
 private struct RoomModeGuideView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     var width: CGFloat = 356
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
@@ -318,8 +340,8 @@ private struct RoomModeGuideView: View {
                         Text(mode.guideDescription)
                             .font(Font.Pretendard.bodySmall)
                             .foregroundStyle(Color.textPrimary)
-                            .lineLimit(AppLayout.isPhone ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: AppLayout.isPhone)
+                            .lineLimit(windowLayout.usesCompactLayout ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: windowLayout.usesCompactLayout)
                             .minimumScaleFactor(0.8)
                             .layoutPriority(1)
                     }
@@ -329,7 +351,7 @@ private struct RoomModeGuideView: View {
         // 카드 내부 콘텐츠 영역
         .frame(
             width: width - Layout.padding * 2,
-            height: AppLayout.isPhone ? nil : Layout.height - Layout.padding * 2,
+            height: windowLayout.usesCompactLayout ? nil : Layout.height - Layout.padding * 2,
             alignment: .center
         )
         // 카드 내부 16pt 패딩
@@ -337,13 +359,13 @@ private struct RoomModeGuideView: View {
         // 직사각형 카드 크기 고정
         .frame(
             width: width,
-            height: AppLayout.isPhone ? nil : Layout.height
+            height: windowLayout.usesCompactLayout ? nil : Layout.height
         )
         // 화살표 영역 별도 확보
-        .padding(.top, AppLayout.isPhone ? 0 : Layout.arrowHeight)
+        .padding(.top, windowLayout.usesCompactLayout ? 0 : Layout.arrowHeight)
         // 카드와 화살표를 하나의 Shape으로 렌더링
         .background {
-            if AppLayout.isPhone {
+            if windowLayout.usesCompactLayout {
                 RoundedRectangle(cornerRadius: Layout.cornerRadius)
                     .fill(Color.surfaceEmphasized)
             } else {
