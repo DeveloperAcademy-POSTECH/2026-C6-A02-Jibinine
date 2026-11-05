@@ -9,6 +9,8 @@ import SwiftUI
 
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.isDuoFolded) private var isDuoFolded
     @State private var viewModel: HomeViewModel
     @State private var isNotificationMenuPresented = false
     private let coverAssetNameForRoom: (String) -> String?
@@ -116,7 +118,8 @@ struct HomeView: View {
     }
 
     private func readingSupplementarySections(availableWidth: CGFloat) -> some View {
-        let showsColumns = availableWidth >= 650
+        let showsColumns = availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
+        let pizzaColumnWidth = isDuoDevice ? min(330, (availableWidth - 32) / 2) : 330
         // 자식 뷰는 그대로 두고, 창에 두 카드가 들어가는지에 따라 쌓는 방향만 바꾼다.
         let layout = showsColumns
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
@@ -130,7 +133,7 @@ struct HomeView: View {
                     onOpenRoom: onOpenRoom
                 )
             }
-            .frame(maxWidth: showsColumns ? 330 : .infinity)
+            .frame(maxWidth: showsColumns ? pizzaColumnWidth : .infinity)
 
             if !AppLayout.isPhone { notificationsSection }
         }

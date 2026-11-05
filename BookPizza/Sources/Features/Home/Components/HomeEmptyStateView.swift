@@ -9,6 +9,8 @@ import SwiftUI
 
 /// 진행 중인 방과 완독한 방이 없는 홈의 기본 구성.
 struct HomeEmptyStateView: View {
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.isDuoFolded) private var isDuoFolded
     let availableWidth: CGFloat
     let notifications: [HomeNotificationDisplayData]
     @Binding var isNotificationMenuPresented: Bool
@@ -19,14 +21,18 @@ struct HomeEmptyStateView: View {
     let onJoinWithCode: () -> Void
 
     // 방향이 같아도 창 너비는 달라질 수 있으므로 실제 사용할 수 있는 폭으로 배치를 정한다.
-    private var showsSideNotifications: Bool { availableWidth >= 1_000 }
+    private var showsSideNotifications: Bool { !isDuoDevice && availableWidth >= 1_000 }
+
+    private var showsBottomColumns: Bool {
+        availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
+    }
 
     private var introductionContentWidth: CGFloat {
         max(0, availableWidth - (showsSideNotifications ? 332 : 0) - 40)
     }
 
     var body: some View {
-        if AppLayout.isPhone {
+        if AppLayout.isPhone && !isDuoDevice {
             VStack(spacing: 32) {
                 readingEmptyCard
                 HomeNotificationsView(
@@ -61,7 +67,7 @@ struct HomeEmptyStateView: View {
             VStack(spacing: 32) {
                 introductionCard
 
-                let layout = availableWidth >= 650
+                let layout = showsBottomColumns
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
 
