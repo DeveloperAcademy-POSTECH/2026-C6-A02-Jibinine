@@ -148,13 +148,15 @@ struct ReadingView: View {
             attachmentComposer(for: placement)
         }
         .sheet(item: Binding(
-            get: { usesDiscussionSheet && discussions.selectedDiscussion != nil ? nil : discussions.composer },
+            // 작성 중에는 창 크기가 바뀌어도 시트를 띄운 위치를 옮기지 않는다.
+            get: { isDiscussionSheetActive && discussions.selectedDiscussion != nil ? nil : discussions.composer },
             set: { if $0 == nil { discussions.cancelComposing() } }
         )) { composer in
             discussionComposerSheet(for: composer)
         }
         .sheet(isPresented: Binding(
-            get: { usesDiscussionSheet && annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil },
+            get: { usesDiscussionSheet && annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil
+                && (discussions.composer == nil || isDiscussionSheetActive) },
             set: { if !$0 { isDiscussionSheetActive = false; discussions.close() } }
         )) {
             if let discussion = discussions.selectedDiscussion {
@@ -208,24 +210,18 @@ struct ReadingView: View {
         } message: { Text(discussions.errorMessage ?? "") }
     }
 
-    @ViewBuilder
     private func discussionComposerSheet(for composer: ReadingDiscussionComposer) -> some View {
-        if usesCompactLayout {
-            ReadingDiscussionComposerView(model: discussions, composer: composer)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        } else {
-            ReadingDiscussionComposerView(model: discussions, composer: composer)
-                .frame(idealWidth: min(max((windowSize?.width ?? 834) - 64, 320), 1100),
-                       idealHeight: max((windowSize?.height ?? 834) - 32, 400))
-                .presentationSizing(.fitted)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
+        // 같은 작성 화면의 크기만 바꿔 제목·본문·투표 초안과 포커스를 유지한다.
+        ReadingDiscussionComposerView(model: discussions, composer: composer)
+            .frame(idealWidth: usesCompactLayout ? nil : min(max((windowSize?.width ?? 834) - 64, 320), 1100),
+                   idealHeight: usesCompactLayout ? nil : max((windowSize?.height ?? 834) - 32, 400))
+            .presentationSizing(ReadingDiscussionComposerSizing(isCompact: usesCompactLayout))
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
     }
 
     // 본문·툴바·시트의 타입 검사를 나눠 긴 body 전체를 한 번에 추론하지 않게 한다.
-    private var readerWithLifecycle: some View {
+    private var readerWithDocumentLifecycle: some View {
         readerWithToolbar
         // 별도 파일을 넘기지 않으면 선택한 책의 Storage EPUB을 준비한다.
         .task(id: [book.id, book.epubStoragePath, documentURL?.absoluteString]) {
@@ -261,9 +257,17 @@ struct ReadingView: View {
             isReaderVisible = true
             pageInput = String(displayedPage)
         }
+    }
+
+    private var readerWithLifecycle: some View {
+        readerWithDocumentLifecycle
         .onChange(of: discussions.selectedID) { _, selectedID in
             if selectedID == nil { isDiscussionSheetActive = false }
             else if let selected = discussions.selectedDiscussion { updateCurrentPage(selected.page) }
+        }
+        .onChange(of: discussions.composer?.id) { _, _ in
+            // 오른쪽 쪽에서 작성하던 대화도 한 쪽 배치로 바뀌면 같은 쪽을 유지한다.
+            if let composer = discussions.composer { updateCurrentPage(composer.discussion.page) }
         }
         .onChange(of: usesTwoPageLayout) { _, showsTwoPages in
             annotations.finishEditing()
@@ -981,6 +985,18 @@ struct ReadingView: View {
     }
 }
 
+
+/// 시트 크기 정책만 교체하고 작성 화면의 SwiftUI 식별성은 유지한다.
+private nonisolated struct ReadingDiscussionComposerSizing: PresentationSizing {
+    let isCompact: Bool
+
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        if isCompact {
+            return AutomaticPresentationSizing.automatic.proposedSize(for: root, context: context)
+        }
+        return FittedPresentationSizing.fitted.proposedSize(for: root, context: context)
+    }
+}
 
 #Preview("세로", traits: .portrait) {
     NavigationStack {
