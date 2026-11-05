@@ -20,6 +20,8 @@ final class RoomStore {
     private(set) var details: [RoomDetailDisplayData] = []
     /// 첫 조회 / 재갱신 / 실패 상태 (두 탭의 로딩·재시도 화면이 같이 본다)
     private(set) var loadState = ListLoadState()
+    /// 방 하나를 서버에서 다시 받아 반영했을 때 바뀐다 (열려 있는 방 상세가 같은 정보로 맞추는 데 씀)
+    private(set) var latestReloadedRoom: ReloadedRoomEvent?
 
     let userId: String // 누구의 방 목록인지
     @ObservationIgnored private let loader: RoomDetailLoader
@@ -84,6 +86,12 @@ final class RoomStore {
         // 불러오는 사이 방을 나갔으면 반영하지 않는다
         guard details.contains(where: { $0.id == roomId }) else { return } // 기다리는 사이에 사용자가 나간다면? 그래서 한 번 더 확인
         apply(detail)
+        latestReloadedRoom = ReloadedRoomEvent(roomId: roomId)
+    }
+
+    /// 저장소에 있는 방 상세 (없으면 nil)
+    func detail(for roomId: String) -> RoomDetailDisplayData? {
+        details.first { $0.id == roomId }
     }
 
     /// 상세에서 새로 받은 정보를 반영한다. 목록에 없으면(방금 만들거나 참여한 방) 맨 앞에 추가
@@ -114,4 +122,10 @@ final class RoomStore {
     func remove(roomId: String) {
         details.removeAll { $0.id == roomId }
     }
+}
+
+/// 저장소가 서버에서 다시 받아 반영한 방 (같은 방이 또 갱신돼도 매번 다른 이벤트가 되도록 id를 둔다)
+nonisolated struct ReloadedRoomEvent: Equatable, Sendable {
+    let id = UUID()
+    let roomId: String
 }

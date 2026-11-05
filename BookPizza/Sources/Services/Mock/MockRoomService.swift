@@ -84,6 +84,17 @@ actor MockRoomService: RoomService {
         members(of: roomId).sorted { $0.joinedAt < $1.joinedAt }
     }
 
+    /// 프리뷰용: 지금 참여자 목록을 한 번 보내고, 실제 구독처럼 끝내지 않고 열어 둔다
+    nonisolated func observeParticipants(roomId: String) -> AsyncThrowingStream<[Participant], Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do { continuation.yield(try await self.fetchParticipants(roomId: roomId)) }
+                catch { continuation.finish(throwing: error) }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     func joinRoom(roomId: String, userId: String, color: ParticipantColor) async throws -> Participant {
         guard rooms[roomId] != nil else {
             throw ServiceError.notFound
