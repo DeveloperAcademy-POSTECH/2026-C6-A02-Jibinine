@@ -10,6 +10,7 @@ import SwiftUI
 /// 개인 완독 후 별점과 선택 한줄평을 작성하는 화면.
 struct BookReviewView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.isDuoFolded) private var isDuoFolded
     @Bindable var viewModel: BookReviewViewModel
     let toppings: [RoomCardCharacter]
     let onComplete: (Review) -> Void
@@ -66,7 +67,8 @@ struct BookReviewView: View {
     private var completionMessage: some View {
         VStack(spacing: 20) {
             ReviewCompletionPizzaView(toppings: toppings)
-                .frame(width: 220, height: 290)
+                .frame(width: isDuoFolded ? 176 : 220,
+                       height: isDuoFolded ? 232 : 290)
 
             VStack(spacing: 8) {
                 Text("완독을 축하합니다!")
