@@ -42,18 +42,6 @@ private struct DoughSpinTiming {
         }
         return 0
     }
-
-    func time(at phase: Double) -> TimeInterval {
-        guard phase.isFinite else { return 0 }
-        let wrapped = (phase.truncatingRemainder(dividingBy: 8) + 8)
-            .truncatingRemainder(dividingBy: 8)
-        let index = Int(wrapped)
-        return durations.prefix(index).reduce(0, +) + (wrapped - Double(index)) * durations[index]
-    }
-
-    func advance(from phase: Double, by elapsed: TimeInterval) -> Double {
-        self.phase(at: time(at: phase) + elapsed)
-    }
 }
 
 /// SVG 원본에서 추출한 두 색 면의 윤곽을 보간하는 독립형 도우 실험 뷰.

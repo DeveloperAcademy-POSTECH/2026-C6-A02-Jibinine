@@ -32,8 +32,6 @@ struct TabScreenTitle: View {
 /// 메인 탭 화면 공통 여백 (피그마 기준)
 /// - 탭마다 따로 쓰던 32, 16, -0.56 같은 숫자를 여기 한 곳으로 모은다
 enum TabScreenLayout {
-    /// 화면 좌우 여백
-    static var horizontalPadding: CGFloat { AppLayout.horizontalPadding }
     /// 화면 위 · 아래 여백 (안전 영역 기준)
     static let verticalPadding: CGFloat = 32
     /// 제목과 바로 아래 내용 사이 간격

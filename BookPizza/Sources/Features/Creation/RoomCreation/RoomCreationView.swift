@@ -446,7 +446,6 @@ private struct ModeGuideBackground: Shape {
 private extension RoomModeGuideView {
     enum Layout {
         // 직사각형 카드 크기
-        static let width: CGFloat = 356
         static let height: CGFloat = 145
 
         // 카드 내부 여백 및 모서리

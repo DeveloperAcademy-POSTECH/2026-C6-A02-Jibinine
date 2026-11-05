@@ -204,11 +204,6 @@ private extension BookCardView.Presentation {
         }
     }
 
-    /// 카드 안에서 표지 좌우 여백 = 하트를 표지 오른쪽 끝에 맞추기 위한 값
-    var coverHorizontalInset: CGFloat {
-        (cardWidth - coverWidth) / 2
-    }
-
     var accessibilityHint: String {
         switch self {
         case .bookcase, .wishlist: "책 상세 보기"
