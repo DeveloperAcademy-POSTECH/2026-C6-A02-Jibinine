@@ -283,11 +283,19 @@ private extension BookcaseView {
     /// 조회와 검색 결과를 표시하는 적응형 카드 목록
     func bookGrid(availableWidth: CGFloat) -> some View {
         let isCompactDuo = isDuoDevice && horizontalSizeClass == .compact
+        let isExpandedDuo = AppLayout.isPhone && isDuoDevice && horizontalSizeClass == .regular
         let minimumColumns = dynamicTypeSize.isAccessibilitySize ? 2 : 4
-        let preferredWidth: CGFloat = dynamicTypeSize.isAccessibilitySize ? 160 : 90
-        let count = isCompactDuo && !dynamicTypeSize.isAccessibilitySize
-            ? 3 : max(minimumColumns, Int(availableWidth / preferredWidth))
-        let spacing: CGFloat = AppLayout.isPhone ? 8 : Layout.horizontalSpacing
+        let preferredWidth: CGFloat = isExpandedDuo || dynamicTypeSize.isAccessibilitySize ? 160 : 90
+        let spacing: CGFloat = isExpandedDuo ? 16 : (AppLayout.isPhone ? 8 : Layout.horizontalSpacing)
+        let count: Int
+        if isCompactDuo && !dynamicTypeSize.isAccessibilitySize {
+            count = 3
+        } else if isExpandedDuo {
+            // 펼친 화면에서는 간격을 포함해 열 수를 계산하고 책 표지를 크게 표시한다.
+            count = max(minimumColumns, Int((availableWidth + spacing) / (preferredWidth + spacing)))
+        } else {
+            count = max(minimumColumns, Int(availableWidth / preferredWidth))
+        }
         let cardWidth = max(1, (availableWidth - CGFloat(count - 1) * spacing) / CGFloat(count))
         let columns = AppLayout.isPhone
             ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: count)
