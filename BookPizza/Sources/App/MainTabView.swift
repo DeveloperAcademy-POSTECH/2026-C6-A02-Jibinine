@@ -116,6 +116,7 @@ struct MainTabView: View {
 
     /// 알림 구독이 끊겼을 때 "다시 시도"로 바꿔서 구독을 다시 시작
     @State private var notificationRetryID = UUID()
+
     /// 로그인 사용자가 참여한 방 목록 (홈·교환독서 탭이 같이 씀). 게스트면 nil
     @State private var roomStore: RoomStore?
 
@@ -229,7 +230,9 @@ struct MainTabView: View {
             guard let event, let roomStore else { return }
             Task {
                 // 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
-                for roomId in event.roomIDs { try? await roomStore.reloadRoom(roomId) }
+                for roomId in event.roomIDs {
+                    try? await roomStore.reloadRoom(roomId)
+                }
             }
         }
         // 로그인 동안 알림함을 한 번만 구독한다 (탭을 옮겨도 끊기지 않음)
@@ -408,7 +411,6 @@ struct MainTabView: View {
                 reviewService: services.review
             )
         )
-    }
     }
 
     /// 로그인 사용자의 알림함을 만들고 구독한다. 게스트면 알림함을 비운다
