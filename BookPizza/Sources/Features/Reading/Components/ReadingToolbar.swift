@@ -134,7 +134,7 @@ struct ReadingToolbar: View {
 
     /// 화면 높이가 부족할 때는 스크롤해 모든 도구를 사용할 수 있다.
     private var trailingTools: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 12) {
             ViewThatFits(in: .vertical) {
                 verticalToolButtons
                     .fixedSize(horizontal: false, vertical: true)
@@ -144,14 +144,18 @@ struct ReadingToolbar: View {
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
             }
-            Divider().frame(width: 28).padding(.vertical, 2)
+            .padding(.vertical, 6)
+            .frame(width: 56)
+            .platformGlassEffect(interactive: true, in: .capsule)
             // 자주 쓰는 실행 취소/다시 실행은 도구 목록을 스크롤해도 고정한다.
             ReadingHistoryControls(canUndo: canUndo, canRedo: canRedo, onUndo: onUndo, onRedo: onRedo,
                                    axis: .vertical, usesGlassBackground: false)
+                .frame(width: 56)
+                .platformGlassEffect(interactive: true, in: .capsule)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("실행 취소와 다시 실행")
         }
-        .padding(.vertical, 6)
         .frame(width: 56)
-        .platformGlassEffect(interactive: true, in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("읽기 도구")
     }

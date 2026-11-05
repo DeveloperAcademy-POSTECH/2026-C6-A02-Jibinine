@@ -325,7 +325,7 @@ struct ReadingView: View {
                         .padding(.vertical, 8)
                         .frame(maxHeight: .infinity)
                         // Duo의 오른쪽 시계·상태 아이콘 아래에 도구를 배치한다.
-                        .padding(.top, hasSideStatusArea ? 160 : 0)
+                        .padding(.top, hasSideStatusArea ? (isDuoFolded ? 160 : 144) : 0)
                         .frame(width: hasSideStatusArea ? geometry.safeAreaInsets.trailing : 80)
                 }
             }
