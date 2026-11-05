@@ -182,7 +182,8 @@ struct RoomNavigationView: View {
     private var navigationLayout: some View {
         GeometryReader { geometry in
             HStack(spacing: 0) {
-                if usesSplitLayout {
+                // 독서 화면은 목록을 숨겨 창 전체를 쓰고, 돌아오면 분할 배치를 복원한다.
+                if usesSplitLayout && path.last?.isReading != true {
                     NavigationStack {
                         // 오른쪽 화면용 안전 여백이 왼쪽 목록 안에도 중복 적용되지 않게 한다.
                         roomList.ignoresSafeArea(.container, edges: .trailing)
