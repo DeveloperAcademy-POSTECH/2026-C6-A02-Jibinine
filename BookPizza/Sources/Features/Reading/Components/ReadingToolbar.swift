@@ -349,20 +349,28 @@ private struct ReadingToolbarButtonStyle: ButtonStyle {
     var isSelected = false
     var usesGlassBackground = true
     var iconColor: Color = .iconAccent
+
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         Group {
-            if isSelected || configuration.isPressed {
+            if #available(iOS 26.0, *), usesGlassBackground {
+                configuration.label
+                    .foregroundStyle(
+                        isSelected ? Color.iconOnAccent : iconColor
+                    )
+                    .frame(width: diameter, height: diameter)
+                    .glassEffect(
+                        isSelected
+                            ? .regular.tint(Color.iconAccent).interactive()
+                            : .regular.interactive(),
+                        in: Circle()
+                    )
+            } else if isSelected || configuration.isPressed {
                 configuration.label
                     .foregroundStyle(Color.iconOnAccent)
                     .frame(width: diameter, height: diameter)
                     .background(Color.iconAccent, in: Circle())
-            } else if #available(iOS 26.0, *), usesGlassBackground {
-                configuration.label
-                    .foregroundStyle(iconColor)
-                    .frame(width: diameter, height: diameter)
-                    .glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Circle())
             } else {
                 // iPadOS 18에서는 비선택 도구에 별도 배경을 두지 않는다.
                 configuration.label

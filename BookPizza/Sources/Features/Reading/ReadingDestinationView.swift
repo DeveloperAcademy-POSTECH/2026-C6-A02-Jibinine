@@ -34,7 +34,12 @@ struct ReadingDestinationView: View {
     private let services: AppServices
     private let openingDiscussion: ReadingDiscussionTarget?
 
-    init(roomId: String, userId: String, services: AppServices, openingDiscussion: ReadingDiscussionTarget? = nil) {
+    init(
+        roomId: String,
+        userId: String,
+        services: AppServices,
+        openingDiscussion: ReadingDiscussionTarget? = nil
+    ) {
         self.roomId = roomId
         self.userId = userId
         self.services = services
@@ -54,6 +59,12 @@ struct ReadingDestinationView: View {
                 placeholder
             }
         }
+        // 로딩 전후 동일하게 시스템 Navigation Bar를 숨긴다.
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .deferRoomJoinPushNavigation()
         .task {
             guard content == nil else { return }
@@ -62,44 +73,90 @@ struct ReadingDestinationView: View {
     }
 
     private var placeholder: some View {
-        VStack(spacing: 24) {
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(Font.Pretendard.title2)
-                Button("다시 시도") {
-                    Task { await load() }
+        VStack(spacing: 0) {
+
+            // 로딩 중에도 ReadingToolbar와 동일한 뒤로가기 버튼을 표시한다.
+            HStack {
+                Button(action: { dismiss() }) {
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(Color.iconPrimary)
+                        .frame(width: 50, height: 50)
+                        .modifier(ReadingLoadingBackButtonStyle())
                 }
-                .buttonStyle(.borderedProminent)
-            } else {
-                ProgressView()
-                Text("책을 펼치는 중이에요.")
-                    .font(Font.Pretendard.body)
+                .accessibilityLabel("뒤로")
+
+                Spacer()
             }
-            Button("돌아가기") { dismiss() }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+
+            VStack(spacing: 24) {
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(Font.Pretendard.title2)
+
+                    Button("다시 시도") {
+                        Task { await load() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                } else {
+                    ProgressView()
+
+                    Text("책을 펼치는 중이에요.")
+                        .font(Font.Pretendard.body)
+                }
+
+                Button("돌아가기") {
+                    dismiss()
+                }
                 .font(Font.Pretendard.headline)
+            }
+            .foregroundStyle(Color.textSecondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .foregroundStyle(Color.textSecondary)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.surfaceCanvas.ignoresSafeArea())
     }
 
     /// 방 → (책, 참여자 목록) 순서로 불러온다. 책과 참여자는 서로 상관없어서 동시에 조회
     private func load() async {
         errorMessage = nil
+
         do {
             let room = try await services.room.fetchRoom(id: roomId)
+
             async let book = services.book.fetchBook(id: room.bookId)
             async let members = services.room.fetchParticipants(roomId: roomId)
+
             let (loadedBook, loadedMembers) = try await (book, members)
+
             guard let me = loadedMembers.first(where: { $0.userId == userId }) else {
                 errorMessage = "참여 중인 방이 아니에요."
                 return
             }
-            content = Content(book: loadedBook, participant: me, room: room)
+
+            content = Content(
+                book: loadedBook,
+                participant: me,
+                room: room
+            )
         } catch is CancellationError {
             return
         } catch {
             errorMessage = "책을 불러오지 못했어요."
+        }
+    }
+}
+
+/// 로딩 화면의 뒤로가기 버튼에도 iPadOS 26 Liquid Glass를 적용한다.
+private struct ReadingLoadingBackButtonStyle: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            content
         }
     }
 }

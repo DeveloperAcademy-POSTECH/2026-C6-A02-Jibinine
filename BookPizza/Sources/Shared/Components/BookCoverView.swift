@@ -53,14 +53,21 @@ struct BookCoverView: View {
     }
 
     var body: some View {
-        ZStack {
-            generatedCover
+        GeometryReader { geometry in
+            ZStack {
+                generatedCover
 
-            if let coverURL {
-                remoteCover(url: coverURL)
-            } else if let coverAssetName {
-                coverImage(Image(coverAssetName))
+                if let coverURL {
+                    remoteCover(url: coverURL)
+                } else if let coverAssetName {
+                    coverImage(Image(coverAssetName))
+                }
             }
+            .frame(
+                width: geometry.size.width,
+                height: geometry.size.height
+            )
+            .clipped()
         }
         .aspectRatio(Self.aspectRatio, contentMode: .fit)
         .clipShape(.rect(cornerRadius: cornerRadius))
@@ -75,32 +82,58 @@ private extension BookCoverView {
     var generatedCover: some View {
         GeometryReader { proxy in
             let metrics = CoverMetrics(size: proxy.size)
+
             VStack(spacing: 0) {
-                BookCoverArtworkView(bookID: bookID, title: title, tint: bandColor)
-                    .frame(height: proxy.size.height * 0.36)
+                BookCoverArtworkView(
+                    bookID: bookID,
+                    title: title,
+                    tint: bandColor
+                )
+                .frame(height: proxy.size.height * 0.36)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: metrics.bandSpacing) {
+                    VStack(
+                        alignment: .leading,
+                        spacing: metrics.bandSpacing
+                    ) {
                         Rectangle()
                             .fill(bandColor)
-                            .frame(width: metrics.titleWidth(for: title), height: metrics.bandHeight)
+                            .frame(
+                                width: metrics.titleWidth(for: title),
+                                height: metrics.bandHeight
+                            )
 
                         Text(title)
-                            .font(.custom(CoverMetrics.titleFontName, fixedSize: metrics.titleFontSize))
+                            .font(
+                                .custom(
+                                    CoverMetrics.titleFontName,
+                                    fixedSize: metrics.titleFontSize
+                                )
+                            )
                             .foregroundStyle(Color.textPrimary)
                             .multilineTextAlignment(.leading)
                             .lineLimit(Layout.titleLineLimit)
                             .minimumScaleFactor(Layout.minimumTitleScale)
                             .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .leading
+                            )
 
                         Rectangle()
                             .fill(bandColor)
-                            .frame(width: metrics.titleWidth(for: title), height: metrics.bandHeight)
+                            .frame(
+                                width: metrics.titleWidth(for: title),
+                                height: metrics.bandHeight
+                            )
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(
+                        maxWidth: .infinity,
+                        alignment: .leading
+                    )
                     .padding(.top, metrics.titleTopPadding)
                     .padding(.horizontal, metrics.horizontalPadding)
+
 //
 //                    Spacer(minLength: 0)
 //
@@ -113,7 +146,11 @@ private extension BookCoverView {
 //                        .padding(.horizontal, metrics.horizontalPadding)
 //                        .padding(.bottom, metrics.authorBottomPadding)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .topLeading
+                )
                 .background(.white)
             }
         }
@@ -121,9 +158,16 @@ private extension BookCoverView {
 
     /// 원격 표지 또는 Preview에서 주입한 Asset을 동일한 크기 규칙으로 표시합니다.
     func coverImage(_ image: Image) -> some View {
-        image
-            .resizable()
-            .scaledToFill()
+        GeometryReader { geometry in
+            image
+                .resizable()
+                .scaledToFill()
+                .frame(
+                    width: geometry.size.width,
+                    height: geometry.size.height
+                )
+                .clipped()
+        }
     }
 
     /// 다운로드 중에는 기본 표지를 유지하고 진행 상태만 겹쳐 표시합니다.
@@ -171,10 +215,18 @@ private extension BookCoverView {
 
     /// Swift의 무작위 `hashValue` 대신 안정적인 해시를 사용해 앱을 다시 실행해도 같은 색상을 유지합니다.
     var bandColor: Color {
-        let colors: [Color] = [.illustrationTomatoBase, .illustrationPineappleBase,
-                               .illustrationMushroomBase, .illustrationBasilBase,
-                               .illustrationShrimpBase, .illustrationOliveBase]
-        return colors[Int(stableBookIDHash % UInt64(colors.count))]
+        let colors: [Color] = [
+            .illustrationTomatoBase,
+            .illustrationPineappleBase,
+            .illustrationMushroomBase,
+            .illustrationBasilBase,
+            .illustrationShrimpBase,
+            .illustrationOliveBase
+        ]
+
+        return colors[
+            Int(stableBookIDHash % UInt64(colors.count))
+        ]
     }
 
     var stableBookIDHash: UInt64 {
@@ -184,6 +236,8 @@ private extension BookCoverView {
     }
 }
 
+// MARK: - Cached Remote Book Cover
+
 private struct CachedRemoteBookCover: View {
     let url: URL
     let fallbackAssetName: String?
@@ -192,22 +246,44 @@ private struct CachedRemoteBookCover: View {
     @State private var state = State.loading
 
     var body: some View {
-        Group {
-            switch state {
-            case .loading:
-                ProgressView()
-                    .tint(progressTint)
-            case .loaded(let image):
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            case .failed:
-                if let fallbackAssetName {
-                    Image(fallbackAssetName)
+        GeometryReader { geometry in
+            Group {
+                switch state {
+                case .loading:
+                    ProgressView()
+                        .tint(progressTint)
+                        .frame(
+                            width: geometry.size.width,
+                            height: geometry.size.height
+                        )
+
+                case .loaded(let image):
+                    Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
+                        .frame(
+                            width: geometry.size.width,
+                            height: geometry.size.height
+                        )
+                        .clipped()
+
+                case .failed:
+                    if let fallbackAssetName {
+                        Image(fallbackAssetName)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(
+                                width: geometry.size.width,
+                                height: geometry.size.height
+                            )
+                            .clipped()
+                    }
                 }
             }
+            .frame(
+                width: geometry.size.width,
+                height: geometry.size.height
+            )
         }
         .task(id: url) {
             state = .loading
@@ -231,26 +307,62 @@ private struct CachedRemoteBookCover: View {
     }
 }
 
+// MARK: - Cover Metrics
+
 private extension BookCoverView {
     struct CoverMetrics {
         static let titleFontName = "Pretendard-SemiBold"
+
         let size: CGSize
 
-        var titleFontSize: CGFloat { size.width * 0.14 }
-        var authorFontSize: CGFloat { size.width * 0.10 }
-        var authorBottomPadding: CGFloat { size.width * 0.12 }
-        var horizontalPadding: CGFloat { size.width * 0.055 }
-        var titleTopPadding: CGFloat { size.width * 0.11 }
-        var bandHeight: CGFloat { size.width * 0.045 }
-        var bandSpacing: CGFloat { size.width * 0.03 }
+        var titleFontSize: CGFloat {
+            size.width * 0.14
+        }
+
+        var authorFontSize: CGFloat {
+            size.width * 0.10
+        }
+
+        var authorBottomPadding: CGFloat {
+            size.width * 0.12
+        }
+
+        var horizontalPadding: CGFloat {
+            size.width * 0.055
+        }
+
+        var titleTopPadding: CGFloat {
+            size.width * 0.11
+        }
+
+        var bandHeight: CGFloat {
+            size.width * 0.045
+        }
+
+        var bandSpacing: CGFloat {
+            size.width * 0.03
+        }
 
         /// 띠만 글자 너비에 맞춘다. 제목 자체는 안쪽 전체 너비로 줄바꿈한다.
         func titleWidth(for title: String) -> CGFloat {
-            let available = max(1, size.width - horizontalPadding * 2)
-            let font = UIFont(name: Self.titleFontName, size: titleFontSize)
-                ?? UIFont.boldSystemFont(ofSize: titleFontSize)
-            let singleLineWidth = (title as NSString).size(withAttributes: [.font: font]).width
-            return min(available, max(1, ceil(singleLineWidth)))
+            let available = max(
+                1,
+                size.width - horizontalPadding * 2
+            )
+
+            let font = UIFont(
+                name: Self.titleFontName,
+                size: titleFontSize
+            ) ?? UIFont.boldSystemFont(ofSize: titleFontSize)
+
+            let singleLineWidth = (title as NSString)
+                .size(withAttributes: [.font: font])
+                .width
+
+            return min(
+                available,
+                max(1, ceil(singleLineWidth))
+            )
         }
     }
 
@@ -263,20 +375,36 @@ private extension BookCoverView {
     }
 }
 
+// MARK: - Previews
+
 #Preview("Generated Covers") {
     HStack(alignment: .top, spacing: 24) {
         ForEach(Book.mocks.prefix(4)) { book in
             BookCoverView(book: book)
-                .frame(width: 120, height: BookCoverView.height(forWidth: 120))
+                .frame(
+                    width: 120,
+                    height: BookCoverView.height(forWidth: 120)
+                )
         }
     }
 }
 
 #Preview("표지 양식 · 짧은 제목과 긴 제목") {
     HStack(alignment: .top, spacing: 24) {
-        ForEach(["이방인", "제목이 겁나 긴 경우는 이런 식으로 표기"], id: \.self) { title in
-            BookCoverView(bookID: title, title: title, author: "작가 이름", coverImageURL: nil)
-                .frame(width: 180, height: BookCoverView.height(forWidth: 180))
+        ForEach(
+            ["이방인", "제목이 겁나 긴 경우는 이런 식으로 표기"],
+            id: \.self
+        ) { title in
+            BookCoverView(
+                bookID: title,
+                title: title,
+                author: "작가 이름",
+                coverImageURL: nil
+            )
+            .frame(
+                width: 180,
+                height: BookCoverView.height(forWidth: 180)
+            )
         }
     }
     .padding(24)
@@ -284,10 +412,24 @@ private extension BookCoverView {
 
 #Preview("공통 일러스트 표지 · 책장 전체") {
     ScrollView {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(120), spacing: 20), count: 6), spacing: 24) {
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.fixed(120), spacing: 20),
+                count: 6
+            ),
+            spacing: 24
+        ) {
             ForEach(BookCoverArtwork.entries) { entry in
-                BookCoverView(bookID: entry.id, title: entry.title, author: "", coverImageURL: nil)
-                    .frame(width: 120, height: BookCoverView.height(forWidth: 120))
+                BookCoverView(
+                    bookID: entry.id,
+                    title: entry.title,
+                    author: "",
+                    coverImageURL: nil
+                )
+                .frame(
+                    width: 120,
+                    height: BookCoverView.height(forWidth: 120)
+                )
             }
         }
         .padding(24)

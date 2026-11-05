@@ -13,22 +13,33 @@ struct BookcaseView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openRoom) private var openRoom
+    @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
+
     @State private var viewModel: BookcaseViewModel
+
     /// 책장 화면의 단일 카드 선택 상태
     @State private var selectedBookID: Book.ID?
+
     /// 상세 시트 종료 후 표시할 리뷰 전체보기 정보
     @State private var reviewListPresentation: ReviewListPresentation?
+
     /// 상세 시트가 닫히는 동안 보관하는 리뷰 전체보기 정보
     @State private var pendingReviewListPresentation: ReviewListPresentation?
+
     /// 책 선택 상태로 시작할 방 생성 흐름의 대상 책
     @State private var roomCreationBook: Book?
+
     /// 상세 시트가 닫히는 동안 보관하는 방 생성 대상 책
     @State private var pendingRoomCreationBook: Book?
+
     /// 상세 시트가 닫힌 뒤 미리보기로 전달할 책
     @State private var pendingPreviewBook: Book?
+
     @State private var previewBook: Book?
+
     /// 방 생성 전체 화면이 닫힌 뒤 교환독서 탭에서 열 방
     @State private var createdRoomIDToOpen: Room.ID?
+
     /// Guest가 로그인이 필요한 기능을 선택했을 때 표시하는 공통 안내
     @State private var showsAuthenticationAlert = false
 
@@ -64,7 +75,9 @@ struct BookcaseView: View {
         isActive: Bool = true
     ) {
         self.init(
-            viewModel: BookcaseViewModel(bookService: services.book),
+            viewModel: BookcaseViewModel(
+                bookService: services.book
+            ),
             userID: nil,
             services: services,
             coverAssetNames: coverAssetNames,
@@ -84,6 +97,7 @@ struct BookcaseView: View {
         self.services = services
         self.coverAssetNames = coverAssetNames
         self.isActive = isActive
+
         _viewModel = State(initialValue: viewModel)
         _selectedBookID = State(initialValue: nil)
     }
@@ -115,8 +129,16 @@ struct BookcaseView: View {
                 }
                 .tabScreenPadding()
                 // 검색 결과가 없으면 검색 영역 아래 남은 높이를 채워 안내를 중앙에 놓는다.
-                .frame(minHeight: isShowingEmptySearchResults ? geometry.size.height : nil, alignment: .topLeading)
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(
+                    minHeight: isShowingEmptySearchResults
+                        ? geometry.size.height
+                        : nil,
+                    alignment: .topLeading
+                )
+                .frame(
+                    width: geometry.size.width,
+                    alignment: .topLeading
+                )
             }
             .environment(\.appWindowLayout, layout)
         }
@@ -124,16 +146,31 @@ struct BookcaseView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
-            let phase = viewModel.loadState == .loaded ? "refresh" : "initial"
-            await PerformanceSignpost.$loadingContext.withValue("bookcase request=\(UUID().uuidString) phase=\(phase)") {
-                await PerformanceSignpost.measureLoading("BookcaseRefresh") {
+
+            let phase = viewModel.loadState == .loaded
+                ? "refresh"
+                : "initial"
+
+            await PerformanceSignpost.$loadingContext.withValue(
+                "bookcase request=\(UUID().uuidString) phase=\(phase)"
+            ) {
+                await PerformanceSignpost.measureLoading(
+                    "BookcaseRefresh"
+                ) {
                     await viewModel.refreshWishlist()
                 }
-                PerformanceSignpost.loadingEvent("BookcaseLoadState", detail: "state=\(viewModel.loadState)")
+
+                PerformanceSignpost.loadingEvent(
+                    "BookcaseLoadState",
+                    detail: "state=\(viewModel.loadState)"
+                )
             }
         }
         .onAppear {
-            PerformanceSignpost.loadingEvent("BookcaseRootAppeared", detail: "active=\(isActive) state=\(viewModel.loadState)")
+            PerformanceSignpost.loadingEvent(
+                "BookcaseRootAppeared",
+                detail: "active=\(isActive) state=\(viewModel.loadState)"
+            )
         }
         .background(Color.surfaceCanvas)
         .overlay(alignment: .bottom) {
@@ -146,25 +183,16 @@ struct BookcaseView: View {
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
         }
-        .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
+        .authenticationRequiredAlert(
+            isPresented: $showsAuthenticationAlert
+        )
         .fullScreenCover(
-            isPresented: isBookDetailPresented,
-            onDismiss: presentPendingDetailDestinationIfNeeded
-        ) {
-            bookDetailPresentation
-                .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
-                .overlay(alignment: .bottom) {
-                    feedbackOverlay
-                }
-                .animation(
-                    .easeInOut(duration: Layout.feedbackAnimationDuration),
-                    value: viewModel.feedback?.id
-                )
-                .presentationBackground(.clear)
-        }
-        .fullScreenCover(item: $reviewListPresentation) { presentation in
+            item: $reviewListPresentation
+        ) { presentation in
             NavigationStack {
-                BookReviewListView(reviewItems: presentation.reviewItems)
+                BookReviewListView(
+                    reviewItems: presentation.reviewItems
+                )
             }
         }
         .fullScreenCover(
@@ -202,23 +230,110 @@ struct BookcaseView: View {
 }
 
 private extension BookcaseView {
+
+    // MARK: - Detail Presentation
+
+    /// 선택한 책의 상세 화면을 최상위 오버레이에 표시
+    func presentBookDetail(_ book: Book) {
+        guard selectedBookID == nil else { return }
+        guard detailOverlay.content == nil else { return }
+
+        selectedBookID = book.id
+
+        detailOverlay.present {
+            BookDetailPresentationView(
+                books: viewModel.books,
+                initialBookID: book.id,
+                userID: userID,
+                services: services,
+                coverAssetNames: coverAssetNames,
+                isWishlisted: { pageBook in
+                    viewModel.isWishlisted(pageBook)
+                },
+                isWishlistUpdating: { pageBook in
+                    viewModel.isUpdatingWishlist(pageBook)
+                },
+                onToggleWishlist: { pageBook in
+                    toggleWishlist(for: pageBook)
+                },
+                onStartExchangeReading: { pageBook in
+                    if userID == nil {
+                        showsAuthenticationAlert = true
+                    } else {
+                        prepareRoomCreation(for: pageBook)
+                    }
+                },
+                onPreviewBook: { pageBook in
+                    prepareBookPreview(for: pageBook)
+                },
+                onShowAllReviews: { pageBook, reviewItems in
+                    if userID == nil {
+                        showsAuthenticationAlert = true
+                    } else {
+                        prepareReviewListPresentation(
+                            for: pageBook,
+                            reviewItems: reviewItems
+                        )
+                    }
+                },
+                onVisibleBookChange: { bookID in
+                    selectedBookID = bookID
+                },
+                onDismiss: {
+                    clearSelection()
+                }
+            )
+            .overlay(alignment: .bottom) {
+                feedbackOverlay
+            }
+            .animation(
+                .easeInOut(
+                    duration: Layout.feedbackAnimationDuration
+                ),
+                value: viewModel.feedback?.id
+            )
+        } onDismissCompleted: {
+            selectedBookID = nil
+            presentPendingDetailDestinationIfNeeded()
+        }
+    }
+
+    /// 상세 프레젠테이션 종료 후 카드 선택 상태 해제
+    func clearSelection() {
+        detailOverlay.dismiss()
+    }
+
+    // MARK: - Feedback
+
     /// ViewModel 작업 결과 기반 하단 Toast 표시
     @ViewBuilder
     var feedbackOverlay: some View {
         if let feedback = viewModel.feedback {
-            FeedbackToastView(message: feedbackMessage(for: feedback.kind))
-                .padding(.bottom, Layout.feedbackBottomPadding)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            FeedbackToastView(
+                message: feedbackMessage(for: feedback.kind)
+            )
+            .padding(
+                .bottom,
+                Layout.feedbackBottomPadding
+            )
+            .transition(
+                .move(edge: .bottom)
+                    .combined(with: .opacity)
+            )
         }
     }
 
     /// 피드백 종류별 사용자 안내 문구
-    func feedbackMessage(for kind: BookcaseViewModel.Feedback.Kind) -> String {
+    func feedbackMessage(
+        for kind: BookcaseViewModel.Feedback.Kind
+    ) -> String {
         switch kind {
         case .wishlistAdded:
             "위시리스트에 추가되었어요."
+
         case .wishlistRemoved:
             "위시리스트에서 삭제되었어요."
+
         case .wishlistUpdateFailed:
             "위시리스트를 변경하지 못했어요."
         }
@@ -229,7 +344,9 @@ private extension BookcaseView {
         guard let feedback = viewModel.feedback else { return }
 
         do {
-            try await Task.sleep(for: .seconds(Layout.feedbackDisplayDuration))
+            try await Task.sleep(
+                for: .seconds(Layout.feedbackDisplayDuration)
+            )
         } catch {
             return
         }
@@ -237,9 +354,12 @@ private extension BookcaseView {
         viewModel.dismissFeedback(id: feedback.id)
     }
 
+    // MARK: - Bookcase Content
+
     /// 검색 중이나 실패 상태에는 빈 결과 레이아웃을 적용하지 않는다.
     var isShowingEmptySearchResults: Bool {
-        viewModel.isSearchResultEmpty && viewModel.searchState == .idle
+        viewModel.isSearchResultEmpty
+            && viewModel.searchState == .idle
     }
 
     /// ViewModel 상태 기반 책장 콘텐츠 분기
@@ -318,9 +438,7 @@ private extension BookcaseView {
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                     onSelect: {
-                        withAnimation(.easeInOut) {
-                            selectedBookID = book.id
-                        }
+                        presentBookDetail(book)
                     },
                     onToggleWishlist: {
                         toggleWishlist(for: book)
@@ -331,84 +449,33 @@ private extension BookcaseView {
         .frame(maxWidth: .infinity)
     }
 
+    // MARK: - Search
+
     /// 검색 입력과 ViewModel 디바운스 연결
     var searchTextBinding: Binding<String> {
         Binding(
-            get: { viewModel.searchText },
-            set: { viewModel.updateSearchText($0) }
+            get: {
+                viewModel.searchText
+            },
+            set: {
+                viewModel.updateSearchText($0)
+            }
         )
     }
 
     /// 검색 기준과 즉시 재조회 연결
     var searchFieldBinding: Binding<BookSearchField> {
         Binding(
-            get: { viewModel.searchField },
-            set: { viewModel.selectSearchField($0) }
-        )
-    }
-
-    /// 상세 프레젠테이션 표시 상태와 책 선택 상태의 단일 바인딩
-    var isBookDetailPresented: Binding<Bool> {
-        Binding(
-            get: { selectedBookID != nil },
-            set: { isPresented in
-                if !isPresented {
-                    selectedBookID = nil
-                }
+            get: {
+                viewModel.searchField
+            },
+            set: {
+                viewModel.selectSearchField($0)
             }
         )
     }
 
-    /// 현재 상세 프레젠테이션 대상 책 해석
-    var selectedBook: Book? {
-        guard let selectedBookID else { return nil }
-        return viewModel.books.first { $0.id == selectedBookID }
-    }
-
-    /// 선택 책과 인접 책의 수평 상세 시트 조합
-    @ViewBuilder
-    var bookDetailPresentation: some View {
-        if let book = selectedBook {
-            BookDetailPresentationView(
-                books: viewModel.books,
-                initialBookID: book.id,
-                userID: userID,
-                services: services,
-                coverAssetNames: coverAssetNames,
-                isWishlisted: { pageBook in
-                    viewModel.isWishlisted(pageBook)
-                },
-                isWishlistUpdating: { pageBook in
-                    viewModel.isUpdatingWishlist(pageBook)
-                },
-                onToggleWishlist: { pageBook in
-                    toggleWishlist(for: pageBook)
-                },
-                onStartExchangeReading: { pageBook in
-                    if userID == nil {
-                        showsAuthenticationAlert = true
-                    } else {
-                        prepareRoomCreation(for: pageBook)
-                    }
-                },
-                onPreviewBook: prepareBookPreview,
-                onShowAllReviews: { pageBook, reviewItems in
-                    if userID == nil {
-                        showsAuthenticationAlert = true
-                    } else {
-                        prepareReviewListPresentation(
-                            for: pageBook,
-                            reviewItems: reviewItems
-                        )
-                    }
-                },
-                onVisibleBookChange: { bookID in
-                    selectedBookID = bookID
-                },
-                onDismiss: clearSelection
-            )
-        }
-    }
+    // MARK: - Wishlist
 
     /// 인증 상태에 따라 위시리스트 변경 또는 로그인 안내를 수행합니다.
     func toggleWishlist(for book: Book) {
@@ -422,12 +489,7 @@ private extension BookcaseView {
         }
     }
 
-    /// 상세 프레젠테이션 종료 후 카드 선택 상태 해제
-    func clearSelection() {
-        withAnimation(.easeInOut) {
-            selectedBookID = nil
-        }
-    }
+    // MARK: - Detail Navigation
 
     /// 현재 상세 데이터를 보관한 뒤 상세 시트 닫기 시작
     func prepareReviewListPresentation(
@@ -438,6 +500,7 @@ private extension BookcaseView {
             bookID: book.id,
             reviewItems: reviewItems
         )
+
         clearSelection()
     }
 
@@ -481,21 +544,30 @@ private extension BookcaseView {
     /// 방 생성 화면과 방 상세 전환이 겹치지 않도록 모달 종료 후 이동
     func openCreatedRoomIfNeeded() {
         guard let createdRoomIDToOpen else { return }
+
         self.createdRoomIDToOpen = nil
         openRoom(createdRoomIDToOpen)
     }
+
+    // MARK: - Models
 
     struct ReviewListPresentation: Identifiable {
         let bookID: Book.ID
         let reviewItems: [BookDetailViewModel.ReviewItem]
 
-        var id: Book.ID { bookID }
+        var id: Book.ID {
+            bookID
+        }
     }
+
+    // MARK: - Layout
 
     enum Layout {
         static let columns = [
             GridItem(
-                .adaptive(minimum: BookCardView.preferredWidth),
+                .adaptive(
+                    minimum: BookCardView.preferredWidth
+                ),
                 spacing: horizontalSpacing,
                 alignment: .top
             )
@@ -503,6 +575,7 @@ private extension BookcaseView {
 
         static let horizontalSpacing: CGFloat = 13.5
         static let verticalSpacing: CGFloat = 28
+
         static let feedbackBottomPadding: CGFloat = 12
         static let feedbackDisplayDuration: Double = 2
         static let feedbackAnimationDuration: Double = 0.2
@@ -517,4 +590,5 @@ private extension BookcaseView {
             coverAssetNames: Book.mockCoverAssetNames
         )
     }
+    .environment(BookDetailOverlayCoordinator())
 }

@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Overlay 배경과 수평 책 상세 시트 목록의 조합
+/// 수평 책 상세 시트 목록과 드래그 종료 동작을 관리
 struct BookDetailPresentationView: View {
     let books: [Book]
     let initialBookID: Book.ID
@@ -23,8 +23,10 @@ struct BookDetailPresentationView: View {
 
     /// 수평 페이징 기준 현재 책 식별자
     @State private var visibleBookID: Book.ID?
+
     /// 최초 선택 책의 중앙 정렬 완료 여부
     @State private var didApplyInitialPosition = false
+
     /// 헤더 하향 드래그에 따른 전체 시트 이동 거리
     @State private var dismissalOffset: CGFloat = 0
 
@@ -56,6 +58,7 @@ struct BookDetailPresentationView: View {
         self.onShowAllReviews = onShowAllReviews
         self.onVisibleBookChange = onVisibleBookChange
         self.onDismiss = onDismiss
+
         _visibleBookID = State(initialValue: initialBookID)
     }
 
@@ -99,33 +102,34 @@ struct BookDetailPresentationView: View {
             presentationContent(in: proxy.size)
         }
         .deferRoomJoinPushNavigation()
-        .ignoresSafeArea()
         .accessibilityAction(.escape, onDismiss)
     }
 }
 
 private extension BookDetailPresentationView {
-    /// 컨테이너 크기 기준 Scrim과 상세 페이저 조합
+
+    /// 컨테이너 크기 기준 상세 페이저 구성
     func presentationContent(in containerSize: CGSize) -> some View {
         let calculatedSheetSize: CGSize = sheetSize(in: containerSize)
+
         let horizontalMargin: CGFloat = max(
             (containerSize.width - calculatedSheetSize.width) / 2,
             0
         )
 
         return ZStack(alignment: .bottom) {
-            Color.overlayScrim
-                .ignoresSafeArea()
-                .contentShape(.rect)
-                .onTapGesture(perform: onDismiss)
-                .accessibilityHidden(true)
-
             detailPager(
                 sheetSize: calculatedSheetSize,
                 horizontalMargin: horizontalMargin
             )
             .offset(y: max(dismissalOffset, 0))
         }
+        // 전체 컨테이너 크기를 기준으로 상세 시트를 하단 정렬
+        .frame(
+            width: containerSize.width,
+            height: containerSize.height,
+            alignment: .bottom
+        )
     }
 
     /// 가로·세로 방향 분기 없는 Figma 시트 크기 계산
@@ -134,10 +138,12 @@ private extension BookDetailPresentationView {
             containerSize.width - AppWindowLayout(width: containerSize.width).horizontalPadding * 2,
             0
         )
+
         let availableHeight = max(
             containerSize.height - Layout.minimumTopMargin,
             0
         )
+
         let preferredWidth = containerSize.width * Layout.sheetWidthRatio
         let preferredHeight = containerSize.height * Layout.sheetHeightRatio
 
@@ -184,7 +190,9 @@ private extension BookDetailPresentationView {
                 for: .scrollContent
             )
             .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+            .scrollTargetBehavior(
+                .viewAligned(limitBehavior: .always)
+            )
             .scrollPosition(id: $visibleBookID, anchor: .center)
             .scrollDisabled(books.count < 2)
             .frame(height: sheetSize.height)
@@ -196,7 +204,12 @@ private extension BookDetailPresentationView {
                 alignVisibleBook(with: scrollProxy)
             }
             .onChange(of: visibleBookID) { _, newBookID in
-                guard didApplyInitialPosition, let newBookID else { return }
+                guard didApplyInitialPosition,
+                      let newBookID
+                else {
+                    return
+                }
+
                 onVisibleBookChange(newBookID)
             }
         }
@@ -213,6 +226,7 @@ private extension BookDetailPresentationView {
             scrollProxy.scrollTo(targetID, anchor: .center)
             visibleBookID = targetID
         }
+
         didApplyInitialPosition = true
     }
 
@@ -285,11 +299,17 @@ private extension BookDetailPresentationView {
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textPrimary)
         }
-        .frame(maxWidth: .infinity, minHeight: Layout.headerHeight)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: Layout.headerHeight
+        )
         .overlay(alignment: .top) {
             Capsule()
                 .fill(Color.borderSubtle)
-                .frame(width: Layout.grabberWidth, height: Layout.grabberHeight)
+                .frame(
+                    width: Layout.grabberWidth,
+                    height: Layout.grabberHeight
+                )
                 .padding(.top, Layout.grabberTopPadding)
                 .accessibilityHidden(true)
         }
@@ -301,27 +321,33 @@ private extension BookDetailPresentationView {
 
     /// 헤더를 아래로 당겨 상세 화면을 닫는 동작
     var dismissalGesture: some Gesture {
-        DragGesture(minimumDistance: Layout.minimumDismissDragDistance)
-            .onChanged { value in
-                guard
-                    value.translation.height > 0,
-                    abs(value.translation.height) > abs(value.translation.width)
-                else { return }
-
-                dismissalOffset = value.translation.height
+        DragGesture(
+            minimumDistance: Layout.minimumDismissDragDistance
+        )
+        .onChanged { value in
+            guard
+                value.translation.height > 0,
+                abs(value.translation.height) > abs(value.translation.width)
+            else {
+                return
             }
-            .onEnded { value in
-                let shouldDismiss = value.translation.height >= Layout.dismissThreshold
-                    || value.predictedEndTranslation.height >= Layout.predictedDismissThreshold
 
-                if shouldDismiss {
-                    onDismiss()
-                } else {
-                    withAnimation(.snappy) {
-                        dismissalOffset = 0
-                    }
+            dismissalOffset = value.translation.height
+        }
+        .onEnded { value in
+            let shouldDismiss =
+                value.translation.height >= Layout.dismissThreshold
+                || value.predictedEndTranslation.height
+                    >= Layout.predictedDismissThreshold
+
+            if shouldDismiss {
+                onDismiss()
+            } else {
+                withAnimation(.snappy) {
+                    dismissalOffset = 0
                 }
             }
+        }
     }
 
     /// 하단 연결과 상단 둥근 모서리를 표현하는 공통 시트 형태
@@ -338,19 +364,26 @@ private extension BookDetailPresentationView {
     enum Layout {
         static let minimumSheetWidth: CGFloat = 670
         static let maximumSheetWidth: CGFloat = 950
+
         static let minimumSheetHeight: CGFloat = 700
         static let maximumSheetHeight: CGFloat = 1_030
+
         static let sheetWidthRatio: CGFloat = 0.8
         static let sheetHeightRatio: CGFloat = 0.85
         static let minimumTopMargin: CGFloat = 64
+
         static let pageSpacing: CGFloat = 24
-        static let inactivePageOverlayOpacity: CGFloat = 0.3 
+
+        static let inactivePageOverlayOpacity: CGFloat = 0.3
         static let pageStateAnimationDuration: Double = 0.2
+
         static let sheetCornerRadius: CGFloat = 36
         static let headerHeight: CGFloat = 64
+
         static let grabberWidth: CGFloat = 60
         static let grabberHeight: CGFloat = 4
         static let grabberTopPadding: CGFloat = 6
+
         static let minimumDismissDragDistance: CGFloat = 8
         static let dismissThreshold: CGFloat = 100
         static let predictedDismissThreshold: CGFloat = 180
