@@ -15,9 +15,7 @@ struct HomeCompletedPizzasView: View {
     var body: some View {
         if rooms.isEmpty {
             VStack(spacing: 24) {
-                Image("home-pizza-chef")
-                    .resizable()
-                    .scaledToFit()
+                RestingDoughView()
                     .frame(width: 110, height: 107)
 
                 Text("아직 구워진 피자가 없어요.")

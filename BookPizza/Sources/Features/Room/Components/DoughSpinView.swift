@@ -73,6 +73,60 @@ struct DoughSpinView: View {
 
 }
 
+/// 홈의 완독 피자 빈 상태. 첫 프레임의 도우만 고정하고 눈은 5초마다 깜빡인다.
+struct RestingDoughView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var eyesClosed = false
+
+    private var canBlink: Bool { scenePhase == .active && !reduceMotion }
+
+    var body: some View {
+        GeometryReader { geometry in
+            // 첫 프레임의 도우 윤곽만 기준으로 삼아 손이 있던 여백도 제거한다.
+            let artwork = CGRect(x: 42, y: 94, width: 167, height: 62)
+            let scale = min(geometry.size.width / artwork.width, geometry.size.height / artwork.height)
+            let side = 250 * scale
+            ZStack(alignment: .topLeading) {
+                DoughMorphFrame(phase: 0, interpolates: false)
+                    .frame(width: side, height: side)
+
+                ZStack {
+                    Image("pizza-sauce-eye-whites")
+                        .resizable().scaledToFit()
+                    Image("pizza-sauce-eye-pupils")
+                        .resizable().scaledToFit()
+                        .offset(x: 44 * 5.5 / 51)
+                        .mask {
+                            Image("pizza-sauce-eye-whites")
+                                .resizable().scaledToFit()
+                        }
+                }
+                .frame(width: 44, height: 44 * 30 / 51)
+                .scaleEffect(x: scale, y: scale * (eyesClosed ? 0.06 : 1))
+                .position(x: 100 * scale, y: 111 * scale)
+            }
+            .frame(width: side, height: side)
+            .position(x: geometry.size.width / 2 + (125 - artwork.midX) * scale,
+                      y: geometry.size.height / 2 + (125 - artwork.midY) * scale)
+        }
+        .task(id: canBlink) {
+            eyesClosed = false
+            guard canBlink else { return }
+            do {
+                while !Task.isCancelled {
+                    try await Task.sleep(for: .seconds(4.76))
+                    withAnimation(.easeInOut(duration: 0.12)) { eyesClosed = true }
+                    try await Task.sleep(for: .seconds(0.12))
+                    withAnimation(.easeInOut(duration: 0.12)) { eyesClosed = false }
+                    try await Task.sleep(for: .seconds(0.12))
+                }
+            } catch { eyesClosed = false }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// 손을 고정된 뒷면 레이어에 두고 도우만 앞에서 변형한다.
 private struct DoughSpinComposition: View {
     var phase: Double
