@@ -326,7 +326,11 @@ private final class EPUBCurlLeafController: UIViewController {
                 + CGFloat(max(memberMarkers.count - 1, 0)) * ReadingMemberProgressIndexView.itemSpacing
             // 본문의 고정 비율 여백과 무관하게 각 종이의 화면 바깥쪽 끝에 붙인다.
             let x = indexSide == .left ? view.bounds.minX : view.bounds.maxX - width
-            indexHost.view.frame = CGRect(x: x, y: page.minY + 48, width: width, height: height)
+            // 두 쪽 보기에서는 상단 도구와 거리를 더 두고, 낮은 창에서는 기존 위치까지만 되돌린다.
+            let minimumY = page.minY + 48
+            let preferredY = page.minY + (placement == .centered ? 48 : 96)
+            let y = min(preferredY, max(minimumY, view.bounds.maxY - height))
+            indexHost.view.frame = CGRect(x: x, y: y, width: width, height: height)
         }
         guard placement != .centered else { return }
         // 양쪽 종이에 선을 절반씩 그려, 펼쳤을 때는 기존 두께의 한 줄로 보인다.
@@ -340,8 +344,10 @@ private final class EPUBCurlLeafController: UIViewController {
 
 #if DEBUG
 private struct ReadingIndexPageTurnPreview: UIViewControllerRepresentable {
+    var displaysTwoPages = false
+
     func makeUIViewController(context: Context) -> EPUBPageCurlController {
-        let controller = EPUBPageCurlController(pageCount: 3, selectedPageIndex: 0, displaysTwoPages: false) { index in
+        let controller = EPUBPageCurlController(pageCount: 3, selectedPageIndex: 0, displaysTwoPages: displaysTwoPages) { index in
             UIHostingController(rootView: VStack(alignment: .leading, spacing: 20) {
                 Text("\(index + 1)쪽").font(.title2.bold())
                 Text("책장을 넘기면 인덱스도 페이지와 함께 움직입니다.")
@@ -360,7 +366,12 @@ private struct ReadingIndexPageTurnPreview: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: EPUBPageCurlController, context: Context) {}
 }
 
-#Preview("멤버 진도 · 페이지 넘김") {
+#Preview("멤버 진도 · 한 쪽 보기") {
     ReadingIndexPageTurnPreview()
+}
+
+#Preview("멤버 진도 · 두 쪽 보기") {
+    ReadingIndexPageTurnPreview(displaysTwoPages: true)
+        .frame(width: 1100, height: 600)
 }
 #endif

@@ -16,6 +16,8 @@ struct RoomNavigationView: View {
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 홈 탭과 같은 객체, 프리뷰에서는 nil)
+    @Environment(RoomStore.self) private var roomStore: RoomStore?
     @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
     /// 초대코드 입력 다이얼로그 표시 여부
@@ -24,7 +26,7 @@ struct RoomNavigationView: View {
     @State private var showsCreation = false
     /// 방 만들기를 마치고 "입장하기"를 누른 방 (모달이 닫힌 뒤 상세로 이동)
     @State private var createdRoomIdToOpen: String?
-    /// 바뀔 때마다 목록을 다시 불러옴 (처음 한 번 + 진도 변화 등 요청이 있을 때)
+    /// 바뀔 때마다 목록을 다시 불러옴 (처음 한 번 + 다시 시도·방 만들기를 닫았을 때. 진도 변화는 읽은 방만 갱신)
     @State private var refreshRequestID = UUID()
     /// 이미 처리한 요청. 탭을 다시 열어 task가 재실행돼도 같은 요청이면 다시 불러오지 않는다
     @State private var loadedRequestID: UUID?
@@ -45,9 +47,12 @@ struct RoomNavigationView: View {
         /// 책 읽기 (ReadingDestinationView). discussion이 있으면 그 대화의 쪽을 펼치고 대화를 연다
         case reading(roomId: String, discussion: ReadingDiscussionTarget? = nil)
 
-        var isReading: Bool {
-            if case .reading = self { return true }
-            return false
+        var isReading: Bool { readingRoomId != nil }
+
+        /// 책 읽기 화면이면 그 방 ID
+        var readingRoomId: String? {
+            if case let .reading(roomId, _) = self { return roomId }
+            return nil
         }
     }
 
@@ -85,12 +90,13 @@ struct RoomNavigationView: View {
     var body: some View {
         navigationLayout
         .toolbar(panePath.wrappedValue.isEmpty ? .visible : .hidden, for: .tabBar)
-        // 책 읽기에서 돌아오면 진도가 바뀌었으니 상세와 목록을 다시 불러온다
+        // 책 읽기에서 돌아오면 진도가 바뀌었으니 읽은 방만 다시 불러온다 (전체 목록은 다시 부르지 않음)
         .onChange(of: path, initial: true) { oldPath, newPath in
-            if oldPath.last?.isReading == true, newPath.last?.isReading != true {
-                detailRefreshID = UUID()
-                refreshRequestID = UUID()
-            }
+            guard let roomId = oldPath.last?.readingRoomId, newPath.last?.isReading != true else { return }
+            detailRefreshID = UUID()
+            // 상세로 돌아왔으면 상세가 다시 불러오면서 onDetailLoaded로 저장소도 갱신된다. 아니면 저장소에서 그 방만 갱신
+            guard loadsFromService, newPath.last != .detail(roomId: roomId) else { return }
+            Task { try? await roomStore?.reloadRoom(roomId) }
         }
         // 방 만들기 → 토핑 선택 → 초대코드. 모달이 닫힌 뒤 방 상세로 이동 (홈과 같은 흐름)
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
@@ -118,15 +124,14 @@ struct RoomNavigationView: View {
         .onChange(of: requestedRoomID, initial: true) { _, roomID in
             openRequestedRoomIfNeeded(roomID)
         }
+        // 저장소가 생기거나(로그인) 바뀌면(계정 전환) 뷰모델에 연결한다
+        .onChange(of: roomStore.map { ObjectIdentifier($0) }, initial: true) {
+            connectRoomStore()
+        }
         // 처음 한 번, 그리고 refreshRequestID가 바뀌었을 때만 목록을 다시 불러온다
         // (.task는 탭이 다시 보일 때도 재실행되므로 이미 처리한 요청이면 건너뛴다)
         // 기존의 .task(id:)는 뷰가 다시 나타날 때마다 처음부터 다시 실행 했었음
         // 그래서 탭을 옮겼다가 돌아오면 id는 그대로인데 loadRooms()가 매번 돌았음
-        // 새 입장 알림이 오면 그 방만 다시 불러와 카드의 멤버를 갱신한다 (새로고침 없이)
-        .onChange(of: notificationInbox?.latestRoomJoinedEvent) { _, event in
-            guard let event else { return }
-            Task { await reloadJoinedRooms(event.roomIDs) }
-        }
         .task(id: refreshRequestID) {
             guard loadedRequestID != refreshRequestID else {
                 PerformanceSignpost.loadingEvent("RoomReloadSkipped", detail: "request=\(refreshRequestID.uuidString)")
@@ -319,12 +324,16 @@ struct RoomNavigationView: View {
         path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
     }
 
-    private func loadRooms(requestID: UUID) async {
+    /// - forceReload: 당겨서 새로고침처럼 무조건 전체를 다시 불러올 때 true
+    /// - 처음 요청(loadedRequestID == nil)이면 저장소에 이미 있는 목록을 그대로 쓴다 (홈 탭이 먼저 불러왔으면 조회 생략)
+    private func loadRooms(requestID: UUID, forceReload: Bool = false) async {
         guard loadsFromService else { return }
+        connectRoomStore()
+        let reload = forceReload || loadedRequestID != nil
         do {
-            try await PerformanceSignpost.$loadingContext.withValue("exchange request=\(requestID.uuidString) hasSuccessfulLoad=\(listViewModel.loadState.hasLoadedContent)") {
+            try await PerformanceSignpost.$loadingContext.withValue("exchange request=\(requestID.uuidString) reload=\(reload) hasSuccessfulLoad=\(listViewModel.loadState.hasLoadedContent)") {
                 try await PerformanceSignpost.measureLoading("ExchangeRoomsReload") {
-                    try await listViewModel.reloadRooms(using: loader)
+                    try await listViewModel.loadRooms(using: loader, reload: reload)
                 }
             }
             loadedRequestID = requestID // 성공했을 때만 처리 완료로 기록
@@ -343,17 +352,13 @@ struct RoomNavigationView: View {
     /// 당겨서 새로고침: 끝날 때까지 기다려야 스피너가 로딩이 끝난 뒤 사라진다.
     /// refreshRequestID를 바꾸면 .task가 따로 실행되어 바로 끝나므로 직접 불러온다.
     private func refreshRooms() async {
-        await loadRooms(requestID: refreshRequestID)
+        await loadRooms(requestID: refreshRequestID, forceReload: true)
     }
 
-    /// 입장 알림이 온 방만 다시 불러와 카드에 반영한다. 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
-    /// - 목록에 있는 방만 갱신한다 (applyDetail은 목록에 없는 방을 맨 앞에 추가하므로)
-    private func reloadJoinedRooms(_ roomIDs: Set<String>) async {
-        guard loadsFromService else { return }
-        for roomId in roomIDs where listViewModel.cards.contains(where: { $0.id == roomId }) {
-            guard let detail = try? await loader.loadDetail(roomId: roomId) else { continue }
-            listViewModel.applyDetail(detail)
-        }
+    /// 환경값으로 받은 공용 저장소를 뷰모델에 연결한다 (프리뷰처럼 직접 주입한 경우는 연결하지 않음)
+    private func connectRoomStore() {
+        guard loadsFromService, let roomStore else { return }
+        listViewModel.connect(roomStore)
     }
 
     private func finishCreationPresentation() {
@@ -372,7 +377,7 @@ struct RoomNavigationView: View {
         guard let roomID, !roomID.isEmpty else { return }
         requestedRoomID = nil
         detailRefreshID = UUID()
-        refreshRequestID = UUID()
+        // 목록 전체는 다시 부르지 않는다. 상세가 불러오면서 onDetailLoaded로 저장소(목록 카드)도 갱신된다
         path = [.detail(roomId: roomID)]
     }
 

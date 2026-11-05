@@ -21,6 +21,8 @@ struct MainTabView: View {
     @State private var notificationInbox: NotificationInbox?
     /// 알림 구독이 끊겼을 때 "다시 시도"로 바꿔서 구독을 다시 시작
     @State private var notificationRetryID = UUID()
+    /// 로그인 사용자가 참여한 방 목록 (홈·교환독서 탭이 같이 씀). 게스트면 nil
+    @State private var roomStore: RoomStore?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -104,6 +106,25 @@ struct MainTabView: View {
         }
         // 홈·교환독서 탭이 @Environment(NotificationInbox.self)로 같은 알림함을 쓴다
         .environment(notificationInbox)
+        // 홈·교환독서 탭이 @Environment(RoomStore.self)로 같은 방 목록을 쓴다
+        .environment(roomStore)
+        // 로그인한 계정이 정해지면 방 저장소를 만든다 (조회는 각 탭이 처음 보일 때 시작)
+        // 화면이 처음 나타날 때 한 번 실행되고, 그 뒤로는 값이 바뀔 때마다 실행 됨.
+        // 알람함은 Task인데 방 저장소는 onChange인 이유:
+        // 알림은 만든 뒤 계속 구독해야 해서 오래 살아있는 task가 필요한데, 방 저장소는 만들기만 하면 되고, 실제 조회는 각 탭이 처음 보일 때 시작함. 그래서 간단한 onChange로 충분
+        .onChange(of: session.currentUser?.id, initial: true) { _, userId in
+            makeRoomStore(for: userId)
+        }
+        // 새 입장 알림이 오면 그 방만 저장소에서 다시 불러온다 (홈·교환독서 카드가 같이 바뀜, 탭마다 따로 부르지 않음)
+        // .task(id:)가 아니라 onChange + Task인 이유: .task(id:)는 id가 바뀌면 이전 작업을 취소해서,
+        // 서로 다른 방의 입장 알림이 연달아 오면 첫 번째 방 갱신이 취소될 수 있다. 이벤트마다 따로 실행되게 한다
+        .onChange(of: notificationInbox?.latestRoomJoinedEvent) { _, event in
+            guard let event, let roomStore else { return }
+            Task {
+                // 실패하면 다음 새로고침 때 반영되므로 조용히 넘어간다
+                for roomId in event.roomIDs { try? await roomStore.reloadRoom(roomId) }
+            }
+        }
         // 로그인 동안 알림함을 한 번만 구독한다 (탭을 옮겨도 끊기지 않음)
         .task(id: "\(session.currentUser?.id ?? "")#\(notificationRetryID)") {
             await observeNotifications()
@@ -162,6 +183,25 @@ struct MainTabView: View {
         } message: {
             Text(roomJoinPushRouter.errorMessage ?? "")
         }
+    }
+
+    /// 로그인 사용자의 방 저장소를 만든다. 게스트면 비운다
+    /// 로그인한 계정이 있으면 RoomStore를 만들고, 게스트면 nil로 비운다. 같은 계정이면 다시 만들지 않음
+    /// - MainTabView는 계정마다 새로 만들어지므로(RootView의 .id(user.id)) 보통 한 번만 실행된다
+    private func makeRoomStore(for userId: String?) {
+        guard let userId else {
+            roomStore = nil
+            return
+        }
+        guard roomStore?.userId != userId else { return }
+        let services = session.services
+        roomStore = RoomStore(
+            userId: userId,
+            loader: RoomDetailLoader( // 저장소가 쓸 것. 여기서 한 번만 만들어서 넣음
+                userId: userId, roomService: services.room, bookService: services.book,
+                userService: services.user, reviewService: services.review
+            )
+        )
     }
 
     /// 로그인 사용자의 알림함을 만들고 구독한다. 게스트면 알림함을 비운다

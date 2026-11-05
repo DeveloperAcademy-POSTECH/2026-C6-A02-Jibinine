@@ -18,6 +18,7 @@ struct HomeReadingRoomCard: View {
     let onReadBook: (String) -> Void
     let onOpenRoom: (String) -> Void
 
+    private var coverHeight: CGFloat { BookCoverView.height(forWidth: coverWidth) }
     private var contentWidth: CGFloat { max(0, availableWidth - 40) }
     // 표지·책 정보·두 피자를 한 행에 표시할 공간이 있을 때만 가로로 배치한다.
     private var showsWideContent: Bool { contentWidth >= 540 }
@@ -57,7 +58,7 @@ struct HomeReadingRoomCard: View {
                     Spacer(minLength: 12)
                     progressSummary
                 }
-                .frame(maxWidth: .infinity, minHeight: BookCoverView.height(forWidth: coverWidth), alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: coverHeight, alignment: .leading)
             }
             actionButtons
         }
@@ -67,16 +68,18 @@ struct HomeReadingRoomCard: View {
         HStack(alignment: .top, spacing: 20) {
             bookCover
 
-            VStack(spacing: 40) {
+            VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 16) {
                     bookInformation
                     progressSummary
                 }
                 .frame(minHeight: 100, alignment: .top)
 
+                // 표지 비율이 바뀌어도 버튼 하단이 표지 하단에 맞춰 내려오게 한다.
+                Spacer(minLength: 40)
                 actionButtons
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: coverHeight, alignment: .leading)
         }
     }
 
@@ -192,8 +195,9 @@ struct HomeReadingRoomCard: View {
             coverImageURL: data.coverImageURL,
             coverAssetName: coverAssetName
         )
-        .frame(width: coverWidth, height: BookCoverView.height(forWidth: coverWidth))
+        .frame(width: coverWidth, height: coverHeight)
         .clipped()
+        .shadow(color: .shadowBookButton, radius: 10, x: 0, y: 4)
         .id(data.bookId)
     }
 

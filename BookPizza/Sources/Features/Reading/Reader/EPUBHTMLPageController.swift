@@ -46,7 +46,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         self.server = server
         self.layout = layout
         initialPage = page
-        webView = server.makeWebView(layout: layout)
+        webView = server.makeWebView(layout: layout, page: page?.0)
         if let annotations, let annotationPageKey {
             annotationOverlay = AnnotationOverlayView(model: annotations, pageKey: annotationPageKey)
         } else { annotationOverlay = nil }
@@ -147,6 +147,18 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     /// HTML과 폰트·이미지가 준비될 때까지 기다린다. 반환값은 이 HTML의 분할 페이지 수다.
     /// column이 있으면 해당 쪽을 표시하고, 없으면 전체 쪽수만 측정한다.
     func prepare(link: Link, column: Int? = nil) async throws -> Int {
+        // 쪽수 측정용 HTML과 실제 표시할 페이지의 준비 시간을 구분한다.
+        if column == nil {
+            return try await PerformanceSignpost.measureLoading("EPUB.MeasureHTML") {
+                try await prepareContent(link: link, column: column)
+            }
+        }
+        return try await PerformanceSignpost.measureLoading("EPUB.PageReady") {
+            try await prepareContent(link: link, column: column)
+        }
+    }
+
+    private func prepareContent(link: Link, column: Int?) async throws -> Int {
         guard !server.isFixedLayout || column == nil || column == 0 else {
             throw EPUBReadingError.invalidPagination
         }
@@ -226,16 +238,28 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             prepareFixedPage(identifier: identifier)
             return
         }
-        let script = column.map { layout.pageScript(column: $0) } ?? EPUBLayoutProfile.measureScript
+        let pageScript = column.map { layout.pageScript(column: $0) } ?? EPUBLayoutProfile.measureScript
+        // JS 내부의 실제 소요 시간을 같은 응답에 담아 추가 WebKit 왕복 없이 기록한다.
+        let script = """
+        const count = await (async () => { \(pageScript) })();
+        return { count, timings: window.__bpLayout.timings };
+        """
         webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .defaultClient) {
             [weak self] result in
             guard let self, self.requestID == identifier, self.continuation != nil else { return }
             switch result {
             case .success(let value):
-                guard let number = value as? NSNumber,
+                guard let response = value as? [String: Any],
+                      let number = response["count"] as? NSNumber,
                       number.intValue > 0, number.intValue <= 5000 else {
                     self.finish(.failure(EPUBReadingError.invalidPagination))
                     return
+                }
+                if let timings = response["timings"] as? [String: Any] {
+                    let detail = ["stylesMs", "fontsMs", "imagesMs", "framesMs", "scanMs", "scanCalls", "reusedCount"].map {
+                        "\($0)=\((timings[$0] as? NSNumber)?.doubleValue ?? 0)"
+                    }.joined(separator: " ")
+                    PerformanceSignpost.loadingEvent("EPUB.HTMLTimings", detail: detail)
                 }
                 self.finish(.success(number.intValue))
             case .failure(let error):

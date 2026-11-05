@@ -9,7 +9,8 @@ struct ReadingDiscussionCardView: View {
     @State private var commentInput = ""
     @State private var confirmsDeletion = false
     @State private var conversationContentHeight: CGFloat = 0
-    @State private var topOverscroll: CGFloat = 0
+    @State private var commentScrollRequest = 0
+    @State private var isAwaitingSentComment = false
     @State private var commentToDelete: DiscussionComment?
     @State private var reportTarget: DiscussionReport.Target?
     @FocusState private var isCommentFocused: Bool
@@ -74,20 +75,15 @@ struct ReadingDiscussionCardView: View {
                         Color.clear.frame(height: 1).id(ScrollTarget.latestComment)
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { conversationContentHeight = $0 }
-                    // iPhone의 짧은 대화는 위에 고정하고, 긴 대화만 최신 댓글로 스크롤한다.
-                    .frame(minHeight: viewport.size.height,
-                           alignment: !AppLayout.isPhone && shouldFollowLatestComment ? .bottom : .top)
+                    // 키보드·포커스가 바뀌어도 원글을 아래로 재정렬하지 않는다.
+                    // 최신 댓글 표시는 콘텐츠 정렬 변경 대신 스크롤 이동으로만 처리한다.
+                    .frame(minHeight: viewport.size.height, alignment: .top)
+                    .background(Color.surfaceCanvas)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
-                } action: { _, height in
-                    topOverscroll = height
-                }
-                .background(alignment: .top) {
-                    Color.surfaceCard.frame(height: topOverscroll)
-                }
-                .background(Color.surfaceCanvas)
+                // 위쪽 바운스 영역도 원글과 같은 색으로 유지한다.
+                // 스크롤 중 측정한 높이로 배경 레이아웃을 다시 바꾸지 않는다.
+                .background(Color.surfaceCard)
                 .onChange(of: shouldFollowLatestComment) { _, followsLatest in
                     if followsLatest && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
@@ -101,7 +97,19 @@ struct ReadingDiscussionCardView: View {
                     }
                 }
                 .onChange(of: model.visibleComments.last?.id) { _, _ in
-                    if shouldFollowLatestComment && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    let receivedSentComment = isAwaitingSentComment
+                        && model.visibleComments.last?.authorId == model.userID
+                    if (shouldFollowLatestComment || receivedSentComment) && canScrollToLatest(in: viewport.size.height) {
+                        proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
+                    }
+                    if receivedSentComment { isAwaitingSentComment = false }
+                }
+                // 화면 키보드가 없어도 내가 보낸 댓글은 최신 위치로 이동한다.
+                // 구독 반영이 전송 완료보다 빠른 경우에도 입력창 정리 후 한 번 더 맞춘다.
+                .onChange(of: commentScrollRequest) { _, _ in
+                    if canScrollToLatest(in: viewport.size.height) {
+                        proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
+                    }
                 }
             }
         }
@@ -268,12 +276,20 @@ struct ReadingDiscussionCardView: View {
                 .padding(.horizontal, 20).padding(.vertical, 16)
                 .frame(minHeight: 52)
                 .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-                .disabled(isCommentBusy || model.isDeleting)
+                // 전송 중 입력창을 비활성화하면 포커스·키보드 높이가 흔들릴 수 있다.
+                .disabled(model.isDeletingComment || model.isDeleting)
             Button {
                 let text = commentInput
+                isAwaitingSentComment = true
                 Task {
                     let saved = await model.sendComment(text, discussionID: discussion.id)
-                    if saved, commentInput == text { commentInput = "" }
+                    guard model.selectedID == discussion.id else { return }
+                    if saved {
+                        if commentInput == text { commentInput = "" }
+                        commentScrollRequest += 1
+                    } else {
+                        isAwaitingSentComment = false
+                    }
                 }
             } label: {
                 if isCommentBusy { ProgressView().tint(Color.iconOnAccent) }
