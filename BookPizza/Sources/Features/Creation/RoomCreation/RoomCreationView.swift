@@ -67,21 +67,11 @@ private struct RoomCreationForm: View {
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .ignoresSafeArea(.keyboard, edges: windowLayout.usesCompactLayout ? [] : .bottom)
         .overlayPreferenceValue(RoomModeGuideAnchorKey.self) { anchor in
-            if windowLayout.usesCompactLayout && isModeGuidePresented, let anchor {
+            if isModeGuidePresented, let anchor {
                 GeometryReader { geometry in
-                    ZStack(alignment: .top) {
-                        Button { isModeGuidePresented = false } label: {
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .ignoresSafeArea()
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("모드 안내 닫기")
-                        RoomModeGuideView(width: min(356, max(0, geometry.size.width - 40)))
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, max(8, geometry[anchor].maxY + 8))
+                    RoomModeGuideOverlay(anchor: geometry[anchor], containerSize: geometry.size) {
+                        isModeGuidePresented = false
                     }
-                    .frame(width: geometry.size.width, height: geometry.size.height)
                 }
                 .accessibilityAddTraits(.isModal)
             }
@@ -153,21 +143,6 @@ private struct RoomCreationForm: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("교환독서 모드 안내")
                 .anchorPreference(key: RoomModeGuideAnchorKey.self, value: .bounds) { $0 }
-                .overlay(alignment: .top) {
-                    if isModeGuidePresented && !windowLayout.usesCompactLayout {
-                        RoomModeGuideView()
-                            .offset(y: Layout.modeGuideVerticalOffset)
-                            .transition(
-                                .opacity.combined(
-                                    with: .scale(
-                                        scale: 0.98,
-                                        anchor: .top
-                                    )
-                                )
-                            )
-                            .zIndex(1)
-                    }
-                }
                 .zIndex(2)
             }
             .zIndex(2)
@@ -296,16 +271,53 @@ private extension RoomCreationForm {
         static let controlCornerRadius: CGFloat = 16
         static let modeInfoIconSize: CGFloat = 20
         static let modeChevronSize: CGFloat = 24
-        static let modeGuideVerticalOffset: CGFloat = modeInfoIconSize + 4
         static let bottomButtonPadding: CGFloat = 12
     }
 }
 
 // MARK: - Room Mode Guide
 
+private struct RoomModeGuideOverlay: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    @State private var naturalHeight: CGFloat = 180
+    let anchor: CGRect
+    let containerSize: CGSize
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let width = min(356, max(0, containerSize.width - 40))
+        let placement = RoomModeGuidePlacement(
+            anchor: anchor, container: containerSize,
+            preferredSize: CGSize(width: width, height: naturalHeight),
+            centersHorizontally: windowLayout.usesCompactLayout
+        )
+
+        ZStack(alignment: .topLeading) {
+            Button(action: onDismiss) {
+                Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("모드 안내 닫기")
+
+            // 어느 쪽에도 전체 안내가 들어가지 않으면 더 넓은 쪽에서 스크롤한다.
+            ScrollView {
+                RoomModeGuideView(width: width, opensAbove: placement.opensAbove)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { naturalHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: placement.frame.width, height: placement.frame.height)
+            .position(x: placement.frame.midX, y: placement.frame.midY)
+        }
+        .frame(width: containerSize.width, height: containerSize.height)
+        .accessibilityAction(.escape, onDismiss)
+    }
+}
+
 private struct RoomModeGuideView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     var width: CGFloat = 356
+    var opensAbove = false
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
             HStack(spacing: Layout.titleSpacing) {
@@ -362,7 +374,8 @@ private struct RoomModeGuideView: View {
             height: windowLayout.usesCompactLayout ? nil : Layout.height
         )
         // 화살표 영역 별도 확보
-        .padding(.top, windowLayout.usesCompactLayout ? 0 : Layout.arrowHeight)
+        .padding(.top, windowLayout.usesCompactLayout || opensAbove ? 0 : Layout.arrowHeight)
+        .padding(.bottom, !windowLayout.usesCompactLayout && opensAbove ? Layout.arrowHeight : 0)
         // 카드와 화살표를 하나의 Shape으로 렌더링
         .background {
             if windowLayout.usesCompactLayout {
@@ -375,6 +388,7 @@ private struct RoomModeGuideView: View {
                     arrowHeight: Layout.arrowHeight,
                     arrowCornerRadius: Layout.arrowCornerRadius
                 )
+                .rotation(.degrees(opensAbove ? 180 : 0))
                 .fill(Color.surfaceEmphasized)
             }
         }
