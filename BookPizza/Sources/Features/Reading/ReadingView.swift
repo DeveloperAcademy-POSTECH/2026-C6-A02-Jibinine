@@ -18,12 +18,14 @@ struct ReadingView: View {
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @StateObject private var discussions: ReadingDiscussionsViewModel
     @StateObject private var readingPresence = ReadingPresenceViewModel(service: FirestoreReadingPresenceService())
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
     @State private var windowSize: CGSize?
+    @State private var isDiscussionSheetActive = false
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
     @State private var isReaderVisible = false
@@ -90,11 +92,15 @@ struct ReadingView: View {
     private var pageCount: Int { epubLoader.document?.pageCount ?? 0 }
 
     private var isSavingProgress: Bool { progressViewModel.isSaving }
+    private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
+    // 좁은 창에서 연 시트는 창을 다시 넓혀도 닫지 않아 댓글 초안을 유지한다.
+    private var usesDiscussionSheet: Bool { usesCompactLayout || isDiscussionSheetActive }
+    private var usesTwoPageLayout: Bool { displaysTwoPages(in: windowSize ?? .zero) }
     private var usesTrailingTools: Bool { AppLayout.isPhone && isDuoDevice }
 
     private func displaysTwoPages(in size: CGSize) -> Bool {
         ReadingPageDisplayPolicy.displaysTwoPages(
-            in: size, isExpandedDuo: isDuoDevice && !isDuoFolded
+            in: CGSize(width: min(size.width, windowLayout.width), height: size.height), isExpandedDuo: isDuoDevice && !isDuoFolded
         )
     }
 
@@ -142,18 +148,19 @@ struct ReadingView: View {
             attachmentComposer(for: placement)
         }
         .sheet(item: Binding(
-            get: { AppLayout.isPhone && discussions.selectedDiscussion != nil ? nil : discussions.composer },
+            get: { usesDiscussionSheet && discussions.selectedDiscussion != nil ? nil : discussions.composer },
             set: { if $0 == nil { discussions.cancelComposing() } }
         )) { composer in
             discussionComposerSheet(for: composer)
         }
         .sheet(isPresented: Binding(
-            get: { AppLayout.isPhone && annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil },
-            set: { if !$0 { discussions.close() } }
+            get: { usesDiscussionSheet && annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil },
+            set: { if !$0 { isDiscussionSheetActive = false; discussions.close() } }
         )) {
             if let discussion = discussions.selectedDiscussion {
                 ReadingDiscussionCardView(model: discussions, discussion: discussion)
                     .id(discussion.id)
+                    .onAppear { isDiscussionSheetActive = true }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.surfaceCanvas)
                     .presentationDetents([.large])
@@ -191,7 +198,7 @@ struct ReadingView: View {
         }
         .alert("대화를 처리하지 못했어요", isPresented: Binding(
             get: { discussions.errorMessage != nil && discussions.composer == nil
-                && (!AppLayout.isPhone || discussions.selectedDiscussion == nil) },
+                && (!usesDiscussionSheet || discussions.selectedDiscussion == nil) },
             set: { if !$0 { discussions.clearError() } }
         )) {
             if discussions.failedDeletion != nil {
@@ -203,7 +210,7 @@ struct ReadingView: View {
 
     @ViewBuilder
     private func discussionComposerSheet(for composer: ReadingDiscussionComposer) -> some View {
-        if AppLayout.isPhone {
+        if usesCompactLayout {
             ReadingDiscussionComposerView(model: discussions, composer: composer)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
@@ -253,6 +260,18 @@ struct ReadingView: View {
         .onAppear {
             isReaderVisible = true
             pageInput = String(displayedPage)
+        }
+        .onChange(of: discussions.selectedID) { _, selectedID in
+            if selectedID == nil { isDiscussionSheetActive = false }
+            else if let selected = discussions.selectedDiscussion { updateCurrentPage(selected.page) }
+        }
+        .onChange(of: usesTwoPageLayout) { _, showsTwoPages in
+            annotations.finishEditing()
+            isPenWidthPresented = false
+            isTextSizePresented = false
+            if !showsTwoPages, let selected = discussions.selectedDiscussion {
+                updateCurrentPage(selected.page)
+            }
         }
         .onChange(of: displayedPage) { _, page in
             readingPresence.updatePage(page)
@@ -608,14 +627,14 @@ struct ReadingView: View {
             }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
-                if !AppLayout.isPhone, annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
+                if !usesDiscussionSheet, annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion,
                                               keyboardOverlap: discussionKeyboardOverlap)
                         .id(discussion.id)
-                        .frame(width: min(450, max(geometry.size.width - AppLayout.horizontalPadding * 2, 0)),
+                        .frame(width: min(450, max(geometry.size.width - windowLayout.horizontalPadding * 2, 0)),
                                // 위쪽 18pt·아래쪽 12pt 여백을 빼고 키보드 위 공간 안에 맞춘다.
                                height: max(0, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
-                        .padding(.horizontal, AppLayout.horizontalPadding).padding(.top, 18)
+                        .padding(.horizontal, windowLayout.horizontalPadding).padding(.top, 18)
                 }
             }
         }
@@ -627,7 +646,7 @@ struct ReadingView: View {
         .overlay(alignment: .top) {
             if let message = annotations.placementHintMessage {
                 ReadingPlacementHintView(message: message)
-                    .padding(.horizontal, AppLayout.isPhone ? 16 : 0)
+                    .padding(.horizontal, usesCompactLayout ? 16 : 0)
                     .padding(.top, 9)
             }
         }

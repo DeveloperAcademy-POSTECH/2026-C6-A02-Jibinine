@@ -3,6 +3,7 @@ import UIKit
 
 /// 대화·사진·음성 도구를 선택했을 때 3초 동안 본문 위에 표시하는 안내.
 struct ReadingPlacementHintView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     let message: String
 
     var body: some View {
@@ -17,7 +18,7 @@ struct ReadingPlacementHintView: View {
             Text(message)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(.white)
-                .fixedSize(horizontal: !AppLayout.isPhone, vertical: true)
+                .fixedSize(horizontal: !windowLayout.usesCompactLayout, vertical: true)
         }
         .padding(20)
         .background {
