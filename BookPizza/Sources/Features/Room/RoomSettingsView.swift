@@ -14,10 +14,21 @@ struct RoomSettingsView: View {
     @FocusState private var isRoomNameFocused: Bool
     @State private var isConfirmingLeave = false
     @State private var toppingSelection: ToppingSelection?
+    @State private var contentWidth: CGFloat = 0
 
     private let onRoomNameSaved: (String, String) -> Void
     private let onCharacterSaved: (String, String, RoomCardCharacter) -> Void
     private let onRoomLeft: (String) -> Void
+
+    private var actionButtonWidth: CGFloat {
+        let preferredWidth: CGFloat = AppLayout.isPhone ? 112 : 140
+        guard contentWidth > 0 else { return preferredWidth }
+        return min(preferredWidth, max(88, contentWidth * 0.32))
+    }
+
+    private var usesCompactFields: Bool {
+        AppLayout.isPhone || (contentWidth > 0 && contentWidth < 400)
+    }
 
     init(
         viewModel: RoomSettingsViewModel,
@@ -48,6 +59,11 @@ struct RoomSettingsView: View {
             .padding(.top, AppLayout.contentTopPadding(iPad: 48))
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                max(0, geometry.size.width - AppLayout.horizontalPadding * 2)
+            } action: { width in
+                contentWidth = width
+            }
         }
         .deferRoomJoinPushNavigation()
         .scrollDismissesKeyboard(.interactively)
@@ -174,7 +190,7 @@ struct RoomSettingsView: View {
                     }
                 }
                 .buttonStyle(.primary)
-                .frame(width: 140)
+                .frame(width: actionButtonWidth)
                 .disabled(!viewModel.canSaveRoomName)
             }
         }
@@ -254,35 +270,47 @@ struct RoomSettingsView: View {
     private var inviteCodeSection: some View {
         section("방 초대코드") {
             HStack(spacing: 12) {
-                HStack(spacing: 10) {
-                    fieldLabel("초대코드", icon: "invite")
-                    Spacer(minLength: 10)
-                    Text(viewModel.inviteCode ?? "확인할 수 없음")
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
-                }
-                .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
-
-                Button {
-                    viewModel.copyInviteCode { UIPasteboard.general.string = $0 }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image("copy")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 20, height: 20)
-                        Text("복사하기")
-                    }
-                }
-                .buttonStyle(.primary)
-                .frame(width: 140)
-                .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
+                inviteCodeField
+                copyInviteCodeButton
+                    .frame(width: actionButtonWidth)
             }
         }
+    }
+
+    private var inviteCodeField: some View {
+        HStack(spacing: usesCompactFields ? 6 : 10) {
+            fieldLabel("초대코드", icon: "invite")
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Spacer(minLength: usesCompactFields ? 6 : 10)
+            Text(viewModel.inviteCode ?? "확인할 수 없음")
+                .font(Font.Pretendard.body)
+                .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, usesCompactFields ? 16 : 20)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var copyInviteCodeButton: some View {
+        Button {
+            viewModel.copyInviteCode { UIPasteboard.general.string = $0 }
+        } label: {
+            HStack(spacing: 4) {
+                Image("copy")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                Text("복사하기")
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .buttonStyle(.primary)
+        .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
     }
 
     private func saveRoomName() {

@@ -102,7 +102,7 @@ struct RoomCardView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 20, height: 20)
+                    .frame(width: AppLayout.isPhone ? 16 : 20, height: AppLayout.isPhone ? 16 : 20)
                     .foregroundStyle(Color.iconAccent)
                     .accessibilityLabel("모드: \(data.mode.title)")
                     .accessibilityRemoveTraits(.isImage)
