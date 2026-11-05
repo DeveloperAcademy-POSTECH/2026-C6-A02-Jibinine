@@ -72,7 +72,7 @@ struct RoomListView: View {
             )
             .disabled(!viewModel.loadState.hasLoadedContent)
         }
-        .background(RoomListStyle.background.ignoresSafeArea())
+        .background((usesSidebarLayout ? Color.surfaceEmphasized : RoomListStyle.background).ignoresSafeArea())
         .navigationTitle("교환독서")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
         // 투명한 바를 남겨 두면 탭 바가 그 줄에 들어가고, 당겨서 새로고침 스피너도 바 아래에 보인다.
@@ -93,8 +93,11 @@ struct RoomListView: View {
             let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
             let columns = columns(for: contentWidth)
             let cardWidth = max(0, (contentWidth - CGFloat(columns.count - 1) * RoomListStyle.spacing) / CGFloat(columns.count))
-            let controlsLayout = (!usesSidebarLayout && (AppLayout.isPhone ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500))
-                ? AnyLayout(HStackLayout(spacing: AppLayout.isPhone ? 12 : 20))
+            let showsHorizontalControls = usesSidebarLayout
+                ? !dynamicTypeSize.isAccessibilitySize
+                : (AppLayout.isPhone ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500)
+            let controlsLayout = showsHorizontalControls
+                ? AnyLayout(HStackLayout(spacing: usesSidebarLayout ? 8 : (AppLayout.isPhone ? 12 : 20)))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
 
             ScrollView {
@@ -130,11 +133,14 @@ struct RoomListView: View {
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
-                                if usesSidebarLayout {
-                                    sidebarRow(withUnreadState(card))
-                                } else {
-                                    RoomCardView(data: withUnreadState(card), availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
-                                }
+                                RoomCardView(
+                                    data: withUnreadState(card),
+                                    availableWidth: cardWidth,
+                                    onOpenRoom: onOpenRoom,
+                                    onReadBook: onReadBook,
+                                    usesSidebarLayout: usesSidebarLayout,
+                                    isSelected: usesSidebarLayout && selectedRoomID == card.id
+                                )
                             }
                         }
                     }
@@ -165,45 +171,6 @@ struct RoomListView: View {
         return card
     }
 
-    /// 펼친 Duo의 좁은 목록에서는 세부 정보와 읽기 동작을 오른쪽 상세에 맡긴다.
-    private func sidebarRow(_ card: RoomCardDisplayData) -> some View {
-        Button { onOpenRoom(card.id) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(card.name)
-                        .font(Font.Pretendard.headline)
-                        .foregroundStyle(Color.textAccent)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if card.hasUnreadNotifications {
-                        Circle().fill(Color.textAccent).frame(width: 6, height: 6)
-                            .accessibilityLabel("읽지 않은 알림")
-                    }
-                }
-                Text(card.bookTitle)
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
-                HStack(spacing: 8) {
-                    Text(card.status == .finished ? "완독" : "진행 중")
-                    Text("참여자 \(card.members.count)명")
-                }
-                .font(Font.Pretendard.caption)
-                .foregroundStyle(Color.textSecondary)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selectedRoomID == card.id ? Color.surfaceInput : Color.surfaceEmphasized, in: RoundedRectangle(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(selectedRoomID == card.id ? Color.textAccent : .clear, lineWidth: 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selectedRoomID == card.id ? [.isSelected] : [])
-    }
-
     private var statusFilter: some View {
         Menu {
             Picker("방 상태", selection: $viewModel.selectedFilter) {
@@ -218,13 +185,13 @@ struct RoomListView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 18, height: 18)
+                    .frame(width: usesSidebarLayout ? 14 : 18, height: usesSidebarLayout ? 14 : 18)
                     .accessibilityHidden(true)
             }
-            .font(Font.Pretendard.body)
+            .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
             .foregroundStyle(RoomListStyle.accent)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
+            .padding(.horizontal, usesSidebarLayout ? 10 : 12)
+            .frame(minHeight: usesSidebarLayout ? 44 : 48)
             .platformGlassEffect(interactive: true, in: .capsule)
         }
         .buttonStyle(.plain)
@@ -236,19 +203,21 @@ struct RoomListView: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Image("search")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color.iconAccent)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+                if !usesSidebarLayout || viewModel.searchText.isEmpty {
+                    Image("search")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Color.iconAccent)
+                        .frame(width: usesSidebarLayout ? 18 : 24, height: usesSidebarLayout ? 18 : 24)
+                        .accessibilityHidden(true)
+                }
 
                 TextField(
-                    "책 제목 또는 방 이름 검색",
+                    usesSidebarLayout ? "검색" : "책 제목 또는 방 이름 검색",
                     text: $viewModel.searchText
                 )
-                    .font(Font.Pretendard.body)
+                    .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
                     .frame(minWidth: 0)
                     .foregroundStyle(Color.textPrimary)
                     .textInputAutocapitalization(.never)
@@ -256,13 +225,30 @@ struct RoomListView: View {
                     .submitLabel(.search)
                     .focused($isSearchFocused)
                     .accessibilityLabel("책 제목 또는 방 이름 검색")
+
+                if usesSidebarLayout && !viewModel.searchText.isEmpty {
+                    Button {
+                        viewModel.searchText = ""
+                        isSearchFocused = true
+                    } label: {
+                        Image("x")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(Color.iconPrimary)
+                            .frame(width: 14, height: 14)
+                            .frame(width: 24, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("검색어 지우기")
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
+            .padding(.horizontal, usesSidebarLayout ? 10 : 16)
+            .frame(minHeight: usesSidebarLayout ? 44 : 48)
             .frame(maxWidth: .infinity)
             .platformGlassEffect(in: .capsule)
 
-            if !viewModel.searchText.isEmpty {
+            if !usesSidebarLayout && !viewModel.searchText.isEmpty {
                 Button {
                     viewModel.searchText = ""
                     isSearchFocused = true

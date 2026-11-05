@@ -13,20 +13,25 @@ struct RoomCardView: View {
     let availableWidth: CGFloat
     let onOpenRoom: (String) -> Void
     let onReadBook: (String) -> Void
+    var usesSidebarLayout = false
+    var isSelected = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var contentWidth: CGFloat { max(0, availableWidth - 40) }
-    private var bookCoverWidth: CGFloat { AppLayout.isPhone ? 64 : 100 }
+    private var cardPadding: CGFloat { usesSidebarLayout ? 16 : 20 }
+    private var contentWidth: CGFloat { max(0, availableWidth - cardPadding * 2) }
+    private var bookCoverWidth: CGFloat { usesSidebarLayout ? 40 : (AppLayout.isPhone ? 64 : 100) }
     private var showsHorizontalContent: Bool {
         !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: usesSidebarLayout ? 12 : 20) {
             header
 
-            if AppLayout.isPhone {
+            if usesSidebarLayout {
+                sidebarContent
+            } else if AppLayout.isPhone {
                 phoneContent
             } else if showsHorizontalContent {
                 horizontalContent
@@ -34,7 +39,7 @@ struct RoomCardView: View {
                 verticalContent
             }
         }
-        .padding(20)
+        .padding(cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 16)
@@ -48,16 +53,28 @@ struct RoomCardView: View {
                 .accessibilityAction { onOpenRoom(data.id) }
                 .accessibilitySortPriority(9)
         }
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(Color.textAccent, lineWidth: 1)
+            }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .onTapGesture { onOpenRoom(data.id) }
         // 카드 전체 → 내부 정보·버튼 → 다음 카드 전체 순서를 유지한다.
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("방 들어가기")) { onOpenRoom(data.id) }
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
     @ViewBuilder
     private var header: some View {
-        if (AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize) || (!AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize)) {
+        if usesSidebarLayout {
+            HStack(alignment: .center, spacing: 8) {
+                roomName.frame(maxWidth: .infinity, alignment: .leading)
+                statusIndicators
+            }
+        } else if (AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize) || (!AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize)) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
                     roomName.frame(maxWidth: .infinity, alignment: .leading)
@@ -91,7 +108,7 @@ struct RoomCardView: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
-                .frame(width: 24, height: 24)
+                .frame(width: usesSidebarLayout ? 16 : 24, height: usesSidebarLayout ? 16 : 24)
                 .accessibilityLabel("알람: \(data.hasUnreadNotifications ? "있음" : "없음")")
                 .accessibilityRemoveTraits(.isImage)
                 .accessibilitySortPriority(6)
@@ -139,10 +156,10 @@ struct RoomCardView: View {
 
     private var statusBadge: some View {
         Text(statusTitle)
-            .font(Font.Pretendard.label)
+            .font(usesSidebarLayout ? Font.Pretendard.caption3 : Font.Pretendard.label)
             .foregroundStyle(RoomCardStyle.onAccent)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, usesSidebarLayout ? 8 : 12)
+            .padding(.vertical, usesSidebarLayout ? 6 : 8)
             .background(statusColor, in: Capsule())
             .fixedSize()
             .accessibilityLabel("교환독서 상태: \(statusTitle)")
@@ -155,6 +172,21 @@ struct RoomCardView: View {
 
     private var statusColor: Color {
         data.status == .finished ? Color.iconSecondary : Color.iconAccentMuted
+    }
+
+    /// 선택과 식별에 필요한 정보만 남기고, 진도와 읽기 버튼은 오른쪽 상세에서 보여준다.
+    private var sidebarContent: some View {
+        HStack(alignment: .top, spacing: 12) {
+            bookCover
+            VStack(alignment: .leading, spacing: 8) {
+                bookInformation
+                Text("참여자 \(data.members.count)명")
+                    .font(Font.Pretendard.caption3)
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilitySortPriority(4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var phoneContent: some View {
@@ -222,10 +254,10 @@ struct RoomCardView: View {
     private var bookInformation: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.bookTitle)
-                .font(AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title)
+                .font(usesSidebarLayout ? Font.Pretendard.headline : (AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title))
                 .tracking(-0.44)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-            Text(data.bookSubtitle)
+            Text(usesSidebarLayout ? data.bookAuthor : data.bookSubtitle)
                 .font(AppLayout.isPhone ? Font.Pretendard.caption2 : Font.Pretendard.body)
                 .lineLimit(AppLayout.isPhone && !dynamicTypeSize.isAccessibilitySize ? 1 : nil)
         }

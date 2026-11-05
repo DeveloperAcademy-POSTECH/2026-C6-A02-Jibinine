@@ -183,8 +183,12 @@ struct RoomNavigationView: View {
         GeometryReader { geometry in
             HStack(spacing: 0) {
                 if usesSplitLayout {
-                    NavigationStack { roomList }
-                        .frame(width: geometry.size.width / 3)
+                    NavigationStack {
+                        // 오른쪽 화면용 안전 여백이 왼쪽 목록 안에도 중복 적용되지 않게 한다.
+                        roomList.ignoresSafeArea(.container, edges: .trailing)
+                    }
+                    .frame(width: geometry.size.width / 3)
+                    .clipped()
                     Divider()
                 }
                 // 같은 NavigationStack을 유지해 접기/펼치기 중에도 이동 상태를 보존한다.
