@@ -9,6 +9,8 @@ import SwiftUI
 
 /// 표시 데이터만 렌더링하고, 화면 이동은 호출하는 쪽에 맡기는 방 카드.
 struct RoomCardView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     let data: RoomCardDisplayData
     let availableWidth: CGFloat
     let onOpenRoom: (String) -> Void
@@ -20,7 +22,7 @@ struct RoomCardView: View {
 
     private var cardPadding: CGFloat { usesSidebarLayout ? 16 : 20 }
     private var contentWidth: CGFloat { max(0, availableWidth - cardPadding * 2) }
-    private var bookCoverWidth: CGFloat { usesSidebarLayout ? 40 : (AppLayout.isPhone ? 64 : 100) }
+    private var bookCoverWidth: CGFloat { usesSidebarLayout ? 40 : (usesCompactLayout ? 64 : 100) }
     private var showsHorizontalContent: Bool {
         !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
     }
@@ -31,7 +33,7 @@ struct RoomCardView: View {
 
             if usesSidebarLayout {
                 sidebarContent
-            } else if AppLayout.isPhone {
+            } else if usesCompactLayout {
                 phoneContent
             } else if showsHorizontalContent {
                 horizontalContent
@@ -68,7 +70,7 @@ struct RoomCardView: View {
                 roomTitle.frame(maxWidth: .infinity, alignment: .leading)
                 statusIndicators
             }
-        } else if (AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize) || (!AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize)) {
+        } else if (usesCompactLayout && dynamicTypeSize.isAccessibilitySize) || (!usesCompactLayout && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize)) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
                     roomTitle.frame(maxWidth: .infinity, alignment: .leading)
@@ -102,7 +104,7 @@ struct RoomCardView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: AppLayout.isPhone ? 16 : 20, height: AppLayout.isPhone ? 16 : 20)
+                    .frame(width: usesCompactLayout ? 16 : 20, height: usesCompactLayout ? 16 : 20)
                     .foregroundStyle(Color.iconAccent)
                     .accessibilityLabel("모드: \(data.mode.title)")
                     .accessibilityRemoveTraits(.isImage)
@@ -131,7 +133,7 @@ struct RoomCardView: View {
         Text(data.name)
             .font(Font.Pretendard.headline)
             .foregroundStyle(RoomCardStyle.accent)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (AppLayout.isPhone ? 1 : 2))
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (usesCompactLayout ? 1 : 2))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel("방 이름: \(data.name)")
             // 우선순위는 카드 컨테이너 안에서만 적용해 가로·세로 배치의 읽는 순서를 맞춘다.
@@ -275,12 +277,12 @@ struct RoomCardView: View {
     private var bookInformation: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(data.bookTitle)
-                .font(usesSidebarLayout ? Font.Pretendard.headline : (AppLayout.isPhone ? Font.Pretendard.title2 : Font.Pretendard.title))
+                .font(usesSidebarLayout ? Font.Pretendard.headline : (usesCompactLayout ? Font.Pretendard.title2 : Font.Pretendard.title))
                 .tracking(-0.44)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             Text(usesSidebarLayout ? data.bookAuthor : data.bookSubtitle)
-                .font(AppLayout.isPhone ? Font.Pretendard.caption2 : Font.Pretendard.body)
-                .lineLimit(AppLayout.isPhone && !dynamicTypeSize.isAccessibilitySize ? 1 : nil)
+                .font(usesCompactLayout ? Font.Pretendard.caption2 : Font.Pretendard.body)
+                .lineLimit(usesCompactLayout && !dynamicTypeSize.isAccessibilitySize ? 1 : nil)
         }
         .foregroundStyle(RoomCardStyle.primaryText)
         .fixedSize(horizontal: false, vertical: true)
@@ -294,19 +296,19 @@ struct RoomCardView: View {
     private var progressSummary: some View {
         if data.status == .finished {
             RoomPizzaView(roomId: data.id, toppings: teamToppings, progress: 1)
-                .frame(width: AppLayout.isPhone ? 32 : 60, height: AppLayout.isPhone ? 32 : 60)
+                .frame(width: usesCompactLayout ? 32 : 60, height: usesCompactLayout ? 32 : 60)
                 .accessibilityHidden(true)
         } else {
-            let layout = AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize
+            let layout = usesCompactLayout && dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
             layout {
-                RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress, usesInlineLayout: AppLayout.isPhone)
+                RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress, usesInlineLayout: usesCompactLayout)
                     .accessibilitySortPriority(4)
-                RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress, usesInlineLayout: AppLayout.isPhone)
+                RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress, usesInlineLayout: usesCompactLayout)
                     .accessibilitySortPriority(3)
             }
-            .fixedSize(horizontal: !(AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize), vertical: false)
+            .fixedSize(horizontal: !(usesCompactLayout && dynamicTypeSize.isAccessibilitySize), vertical: false)
         }
     }
 

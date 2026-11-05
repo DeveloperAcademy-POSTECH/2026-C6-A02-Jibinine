@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 방 상세의 참여자 목록과 전체·개인 진도. 진도 계산은 호출하는 ViewModel에 맡긴다.
 struct RoomParticipantsView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     let roomId: String
     let members: [RoomDetailDisplayData.Member]
     let overallProgress: Double?
@@ -33,7 +34,7 @@ struct RoomParticipantsView: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
-                if AppLayout.isPhone, let readingPeriodText {
+                if windowLayout.usesCompactLayout, let readingPeriodText {
                     Spacer(minLength: 8)
                     Label(readingPeriodText, systemImage: "flag.fill")
                         .font(Font.Pretendard.caption3)
@@ -45,7 +46,7 @@ struct RoomParticipantsView: View {
 
             if !members.isEmpty {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 44), spacing: AppLayout.isPhone ? 8 : 30, alignment: .top)],
+                    columns: [GridItem(.adaptive(minimum: 44), spacing: windowLayout.usesCompactLayout ? 8 : 30, alignment: .top)],
                     alignment: .leading,
                     spacing: 24
                 ) {
@@ -66,7 +67,7 @@ struct RoomParticipantsView: View {
                         toppings: members.compactMap(\.character),
                         title: "전체 진도",
                         progress: overallProgress,
-                        usesInlineLayout: AppLayout.isPhone
+                        usesInlineLayout: windowLayout.usesCompactLayout
                     )
 
                     RoomProgressView(
@@ -74,7 +75,7 @@ struct RoomParticipantsView: View {
                         toppings: myCharacter.map { [$0] } ?? [],
                         title: "내 진도",
                         progress: myProgress,
-                        usesInlineLayout: AppLayout.isPhone
+                        usesInlineLayout: windowLayout.usesCompactLayout
                     )
                 }
             }
@@ -90,6 +91,7 @@ struct RoomParticipantsView: View {
 }
 
 private struct RoomParticipantButton: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     let roomId: String
     let member: RoomDetailDisplayData.Member
     let progress: Double?
@@ -153,7 +155,7 @@ private struct RoomParticipantButton: View {
             }
         }
         // 모든 참여자의 캐릭터와 이름을 같은 높이로 정렬하고 모자 공간을 확보한다.
-        .padding(.top, AppLayout.isPhone ? 12 : 20)
+        .padding(.top, windowLayout.usesCompactLayout ? 12 : 20)
     }
 }
 

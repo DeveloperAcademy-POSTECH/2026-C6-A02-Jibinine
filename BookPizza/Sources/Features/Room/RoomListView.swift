@@ -59,19 +59,21 @@ struct RoomListView: View {
     }
 
     var body: some View {
-        ZStack {
-            roomListContent
-                .phoneTabHeader("교환독서")
-                .allowsHitTesting(!isAddMenuPresented)
-                .accessibilityHidden(isAddMenuPresented)
+        AppLayoutReader { layout in
+            ZStack {
+                roomListContent(layout: layout)
+                    .phoneTabHeader("교환독서")
+                    .allowsHitTesting(!isAddMenuPresented)
+                    .accessibilityHidden(isAddMenuPresented)
 
-            RoomListAddMenuView(
-                isPresented: $isAddMenuPresented,
-                onCreateRoom: onCreateRoom,
-                onJoinWithCode: onJoinWithCode,
-                usesSidebarLayout: usesSidebarLayout
-            )
-            .disabled(!viewModel.loadState.hasLoadedContent)
+                RoomListAddMenuView(
+                    isPresented: $isAddMenuPresented,
+                    onCreateRoom: onCreateRoom,
+                    onJoinWithCode: onJoinWithCode,
+                    usesSidebarLayout: usesSidebarLayout
+                )
+                .disabled(!viewModel.loadState.hasLoadedContent)
+            }
         }
         .background((usesSidebarLayout ? Color.surfaceEmphasized : RoomListStyle.background).ignoresSafeArea())
         .navigationTitle("교환독서")
@@ -89,16 +91,16 @@ struct RoomListView: View {
         .onDisappear { isAddMenuPresented = false }
     }
 
-    private var roomListContent: some View {
+    private func roomListContent(layout: AppWindowLayout) -> some View {
         GeometryReader { geometry in
-            let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
+            let contentWidth = max(0, geometry.size.width - layout.horizontalPadding * 2)
             let columns = columns(for: contentWidth)
             let cardWidth = max(0, (contentWidth - CGFloat(columns.count - 1) * RoomListStyle.spacing) / CGFloat(columns.count))
             let showsHorizontalControls = usesSidebarLayout
                 ? !dynamicTypeSize.isAccessibilitySize
-                : (AppLayout.isPhone ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500)
+                : (layout.usesCompactLayout ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500)
             let controlsLayout = showsHorizontalControls
-                ? AnyLayout(HStackLayout(spacing: usesSidebarLayout ? 8 : (AppLayout.isPhone ? 12 : 20)))
+                ? AnyLayout(HStackLayout(spacing: usesSidebarLayout ? 8 : (layout.usesCompactLayout ? 12 : 20)))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
 
             ScrollView {
@@ -160,9 +162,9 @@ struct RoomListView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // 플러스 버튼 영역을 먼저 제외해야 안쪽 GeometryReader가 실제 남은 높이를 받는다.
-            Color.clear.frame(height: usesSidebarLayout
-                              ? RoomListAddMenuView.sidebarReservedBottomSpace
-                              : RoomListAddMenuView.reservedBottomSpace)
+            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace(
+                for: layout, usesSidebarLayout: usesSidebarLayout
+            ))
         }
     }
 

@@ -20,6 +20,11 @@ struct AppWindowLayout {
 
     static let compactWidth: CGFloat = 650
     var isCompact: Bool { width < Self.compactWidth }
+    var usesCompactLayout: Bool { AppLayout.isPhone || isCompact }
+
+    func contentTopPadding(iPad: CGFloat) -> CGFloat {
+        usesCompactLayout ? 12 : iPad
+    }
     var horizontalPadding: CGFloat { AppLayout.isPhone || isCompact ? 20 : 32 }
 }
 

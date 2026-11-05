@@ -9,6 +9,8 @@ import SwiftUI
 
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     let data: RoomDetailDisplayData
     let readingIllustrationStage: RoomReadingIllustrationStage?
     let availableWidth: CGFloat
@@ -35,7 +37,7 @@ struct RoomDetailHeaderView: View {
 
     var body: some View {
         Group {
-            if AppLayout.isPhone {
+            if usesCompactLayout {
                 phoneContent
             } else if showsWideContent {
                 wideContent
@@ -146,7 +148,7 @@ struct RoomDetailHeaderView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            if showsSpinningDough && !AppLayout.isPhone {
+            if showsSpinningDough && !usesCompactLayout {
                 // 배치 영역은 유지하고 그림만 아래쪽 기준으로 확대한다.
                 // 버튼을 앞에 그려 손목 끝이 버튼 뒤로 들어가게 한다.
                 DoughSpinView()
@@ -274,8 +276,8 @@ struct RoomDetailHeaderView: View {
             coverImageURL: data.coverImageURL,
             coverAssetName: coverAssetName
         )
-        .frame(width: AppLayout.isPhone ? 56 : 127,
-               height: BookCoverView.height(forWidth: AppLayout.isPhone ? 56 : 127))
+        .frame(width: usesCompactLayout ? 56 : 127,
+               height: BookCoverView.height(forWidth: usesCompactLayout ? 56 : 127))
         .clipped()
     }
 
