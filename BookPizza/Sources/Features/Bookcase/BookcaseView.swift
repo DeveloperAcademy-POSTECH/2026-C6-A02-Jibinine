@@ -291,8 +291,10 @@ private extension BookcaseView {
         if isCompactDuo && !dynamicTypeSize.isAccessibilitySize {
             count = 3
         } else if isExpandedDuo {
-            // 펼친 화면에서는 간격을 포함해 열 수를 계산하고 책 표지를 크게 표시한다.
-            count = max(minimumColumns, Int((availableWidth + spacing) / (preferredWidth + spacing)))
+            // 펼친 화면은 7열로 표시하고, 접근성 큰 글씨에서는 열 수를 줄인다.
+            count = dynamicTypeSize.isAccessibilitySize
+                ? max(minimumColumns, Int((availableWidth + spacing) / (preferredWidth + spacing)))
+                : 7
         } else {
             count = max(minimumColumns, Int(availableWidth / preferredWidth))
         }
