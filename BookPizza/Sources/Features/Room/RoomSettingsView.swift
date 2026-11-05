@@ -152,10 +152,7 @@ struct RoomSettingsView: View {
         @Bindable var viewModel = viewModel
 
         return section("방 이름 수정") {
-            let layout = stacksFields
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-            layout {
+            HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     TextField("방 이름", text: $viewModel.roomName)
                         .font(Font.Pretendard.body)
@@ -196,7 +193,7 @@ struct RoomSettingsView: View {
                     }
                 }
                 .buttonStyle(.primary)
-                .frame(width: stacksFields ? nil : actionButtonWidth)
+                .frame(width: actionButtonWidth)
                 .disabled(!viewModel.canSaveRoomName)
             }
         }
@@ -279,23 +276,21 @@ struct RoomSettingsView: View {
 
     private var inviteCodeSection: some View {
         section("방 초대코드") {
-            let layout = stacksFields
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                : AnyLayout(HStackLayout(spacing: 12))
-            layout {
+            HStack(spacing: 12) {
                 inviteCodeField
                 copyInviteCodeButton
-                    .frame(width: stacksFields ? nil : actionButtonWidth)
+                    .frame(width: actionButtonWidth)
             }
         }
     }
 
     private var inviteCodeField: some View {
-        HStack(spacing: usesCompactFields ? 6 : 10) {
+        let isNarrow = contentWidth > 0 && contentWidth < 300
+        return HStack(spacing: isNarrow ? 2 : (usesCompactFields ? 6 : 10)) {
             fieldLabel("초대코드", icon: "invite")
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-            Spacer(minLength: usesCompactFields ? 6 : 10)
+            Spacer(minLength: isNarrow ? 2 : (usesCompactFields ? 6 : 10))
             Text(viewModel.inviteCode ?? "확인할 수 없음")
                 .font(Font.Pretendard.body)
                 .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
@@ -303,7 +298,7 @@ struct RoomSettingsView: View {
                 .minimumScaleFactor(0.75)
                 .layoutPriority(1)
         }
-        .padding(.horizontal, usesCompactFields ? 16 : 20)
+        .padding(.horizontal, isNarrow ? 10 : (usesCompactFields ? 16 : 20))
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
     }
