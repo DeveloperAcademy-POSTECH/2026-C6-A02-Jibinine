@@ -41,18 +41,20 @@ struct BookPizzaApp: App {
     
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .modifier(DuoDisplaySupport())
-                .environment(session)
-                .environment(\.services, session.services)
-                .task(id: session.currentUser) {
+            AppLayoutReader { _ in
+                RootView()
+                    .modifier(DuoDisplaySupport())
+            }
+            .environment(session)
+            .environment(\.services, session.services)
+            .task(id: session.currentUser) {
+                DiscussionPushService.shared.updateUser(session.currentUser)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
                     DiscussionPushService.shared.updateUser(session.currentUser)
                 }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active {
-                        DiscussionPushService.shared.updateUser(session.currentUser)
-                    }
-                }
+            }
         }
     }
 }
