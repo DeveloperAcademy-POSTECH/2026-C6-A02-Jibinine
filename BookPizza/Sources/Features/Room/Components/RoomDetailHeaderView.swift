@@ -10,6 +10,7 @@ import SwiftUI
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.isDuoDevice) private var isDuoDevice
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     let data: RoomDetailDisplayData
     let readingIllustrationStage: RoomReadingIllustrationStage?
@@ -89,9 +90,9 @@ struct RoomDetailHeaderView: View {
                 .frame(width: illustrationWidth, height: illustrationHeight)
                 .scaleEffect(96 / illustrationWidth)
                 .frame(width: 96, height: illustrationHeight * 96 / illustrationWidth)
-                .offset(y: 20)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                .offset(y: isDuoDevice ? -12 : 20)
+                .allowsHitTesting(isRoomFinished)
+                .accessibilityHidden(!isRoomFinished)
             }
             actionButtons
         }
