@@ -15,7 +15,7 @@ struct ReadingDiscussionTarget: Hashable {
 }
 
 /// "책 읽기" 목적지. 방 ID로 방·책·내 참여 정보를 불러온 뒤 ReadingView를 띄운다.
-/// - 홈·교환독서 탭의 NavigationStack에 push해서 사용 (ReadingView의 뒤로 가기 = pop)
+/// - 홈의 내비게이션 목적지와 교환독서의 전체 화면에서 재사용한다.
 /// - 진도 저장은 ReadingView가 뒤로 갈 때 직접 한다 (Environment의 services 사용)
 struct ReadingDestinationView: View {
     /// ReadingView에 넘길 준비된 데이터
