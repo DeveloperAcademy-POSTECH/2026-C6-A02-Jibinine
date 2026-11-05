@@ -308,12 +308,29 @@ struct ReadingView: View {
     }
 
     private var readerWithToolbar: some View {
-        VStack(spacing: 0) {
-            readerToolbar(layout: usesTrailingTools ? .headerOnly : .top)
-                .padding(.vertical, 6)
-            // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
-            readerCanvas
-                .zIndex(1)
+        GeometryReader { geometry in
+            let hasSideStatusArea = usesTrailingTools && geometry.safeAreaInsets.trailing >= 72
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    readerToolbar(layout: usesTrailingTools ? .headerOnly : .top)
+                        .padding(.vertical, 6)
+                    // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
+                    readerCanvas
+                        .zIndex(1)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if usesTrailingTools {
+                    readerToolbar(layout: .trailing)
+                        .padding(.vertical, 8)
+                        .frame(maxHeight: .infinity)
+                        // Duo의 오른쪽 시계·상태 아이콘 아래에 도구를 배치한다.
+                        .padding(.top, hasSideStatusArea ? 160 : 0)
+                        .frame(width: hasSideStatusArea ? geometry.safeAreaInsets.trailing : 80)
+                }
+            }
+            // 본문은 안전 영역에 두고, 도구 열만 다른 화면의 탭바가 있는 오른쪽 영역으로 확장한다.
+            .ignoresSafeArea(.container, edges: hasSideStatusArea ? .trailing : [])
         }
         // 전체 독서 화면 안에 겹쳐야 툴바 아래에서도 슬라이더 터치를 받을 수 있고 본문 높이도 유지된다.
         .overlayPreferenceValue(ReadingPenWidthAnchorKey.self) { anchor in
@@ -523,22 +540,14 @@ struct ReadingView: View {
             let displaysTwoPages = self.displaysTwoPages(in: size)
 
             VStack(spacing: 16) {
-                HStack(spacing: usesTrailingTools ? 8 : 0) {
-                    readerContent(displaysTwoPages: displaysTwoPages)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
-                        .zIndex(1)
-                        // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
-                        .simultaneousGesture(TapGesture().onEnded {
-                            if isPageInputFocused { isPageInputFocused = false }
-                        }, isEnabled: isPageInputFocused)
-
-                    if usesTrailingTools {
-                        readerToolbar(layout: .trailing)
-                            .padding(.trailing, 12)
-                            .padding(.vertical, 8)
-                    }
-                }
+                readerContent(displaysTwoPages: displaysTwoPages)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
+                    .zIndex(1)
+                    // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
+                    .simultaneousGesture(TapGesture().onEnded {
+                        if isPageInputFocused { isPageInputFocused = false }
+                    }, isEnabled: isPageInputFocused)
 
                 if pageCount > 0 {
                     if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
