@@ -4,9 +4,6 @@ import UIKit
 /// 필기 입력 등 실제 기기에 따라 정해야 하는 정책. 창 크기에 따른 배치는 AppWindowLayout을 사용한다.
 enum AppLayout {
     static var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
-
-    /// 화면 바깥 여백. 카드 내부 여백은 각 컴포넌트가 관리한다.
-    static var horizontalPadding: CGFloat { isPhone ? 20 : 32 }
 }
 
 /// 현재 화면에 주어진 너비로 배치를 정한다. 기기 종류와 독립적이므로 iPad의 작은 창에도 사용할 수 있다.

@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 개인 완독 후 별점과 선택 한줄평을 작성하는 화면.
 struct BookReviewView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Bindable var viewModel: BookReviewViewModel
     let toppings: [RoomCardCharacter]
     let onComplete: (Review) -> Void
@@ -37,7 +38,7 @@ struct BookReviewView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .deferRoomJoinPushNavigation()
-        .padding(.horizontal, AppLayout.horizontalPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.top, 12)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -128,7 +129,7 @@ struct BookReviewView: View {
             .buttonStyle(.plain)
             .disabled(viewModel.isSubmitting)
         }
-        .padding(.horizontal, AppLayout.horizontalPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, 12)
         .background(Color.surfaceCanvas)
     }
