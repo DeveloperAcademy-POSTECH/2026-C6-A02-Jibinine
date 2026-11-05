@@ -11,7 +11,7 @@
     {
       "appearance" : "dark",
       "value" : {
-        "solid" : "srgb:0.46275,0.31765,0.21961,1.00000"
+        "solid" : "srgb:0.16078,0.14118,0.12941,1.00000"
       }
     }
   ],
@@ -87,7 +87,7 @@
       "blend-mode-specializations" : [
         {
           "appearance" : "dark",
-          "value" : "plus-darker"
+          "value" : "normal"
         }
       ],
       "blur-material" : 0.7,
