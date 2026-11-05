@@ -23,7 +23,6 @@ struct ReadingView: View {
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var windowSize: CGSize?
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
@@ -95,7 +94,7 @@ struct ReadingView: View {
 
     private func displaysTwoPages(in size: CGSize) -> Bool {
         ReadingPageDisplayPolicy.displaysTwoPages(
-            in: size, isExpandedDuo: isDuoDevice && !isDuoFolded && horizontalSizeClass == .regular
+            in: size, isExpandedDuo: isDuoDevice && !isDuoFolded
         )
     }
 
@@ -310,10 +309,23 @@ struct ReadingView: View {
     private var readerWithToolbar: some View {
         GeometryReader { geometry in
             let hasSideStatusArea = usesTrailingTools && geometry.safeAreaInsets.trailing >= 72
+            let size = windowSize ?? geometry.size
+            // 펼친 Duo의 세로 상태 표시줄은 오른쪽에만 있으므로, 왼쪽 상단 공간을 헤더로 활용한다.
+            // 헤더가 들어갈 높이가 없는 일반 안전 영역은 그대로 유지한다.
+            let usesTopStatusArea = usesTrailingTools && !isDuoFolded
+                && size.height > size.width && geometry.safeAreaInsets.top >= 68
+            let toolsWidth = hasSideStatusArea ? geometry.safeAreaInsets.trailing : 80
+            let headerTopPadding = usesTopStatusArea
+                ? max(12, (geometry.safeAreaInsets.top - 56) / 2)
+                : (usesTrailingTools ? 24 : 6)
+            let ignoredEdges = (hasSideStatusArea ? Edge.Set.trailing : [])
+                .union(usesTopStatusArea ? .top : [])
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     readerToolbar(layout: usesTrailingTools ? .headerOnly : .top)
-                        .padding(.top, usesTrailingTools ? 24 : 6)
+                        // 오른쪽 도구 열을 포함해 상태 아이콘용 너비를 확보한다.
+                        .padding(.trailing, usesTopStatusArea ? max(0, 144 - toolsWidth) : 0)
+                        .padding(.top, headerTopPadding)
                         .padding(.bottom, 6)
                     // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
                     readerCanvas
@@ -327,11 +339,11 @@ struct ReadingView: View {
                         .frame(maxHeight: .infinity)
                         // Duo의 오른쪽 시계·상태 아이콘 아래에 도구를 배치한다.
                         .padding(.top, hasSideStatusArea ? (isDuoFolded ? 160 : 144) : 0)
-                        .frame(width: hasSideStatusArea ? geometry.safeAreaInsets.trailing : 80)
+                        .frame(width: toolsWidth)
                 }
             }
-            // 본문은 안전 영역에 두고, 도구 열만 다른 화면의 탭바가 있는 오른쪽 영역으로 확장한다.
-            .ignoresSafeArea(.container, edges: hasSideStatusArea ? .trailing : [])
+            // 세로에서는 헤더가 상단 여백을, 가로에서는 도구 열이 오른쪽 여백을 활용한다.
+            .ignoresSafeArea(.container, edges: ignoredEdges)
         }
         // 전체 독서 화면 안에 겹쳐야 툴바 아래에서도 슬라이더 터치를 받을 수 있고 본문 높이도 유지된다.
         .overlayPreferenceValue(ReadingPenWidthAnchorKey.self) { anchor in
