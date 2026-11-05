@@ -36,6 +36,24 @@ enum RoomCardPreviewData {
         characters: [.tomato, .olive, .shrimp, .pineapple, .basil, .mushroom]
     )
 
+    static let voice = make(
+        room: .mockReading,
+        book: Book.mocks[0],
+        memberCount: 4,
+        overallProgress: 0.25,
+        myProgress: 0.4,
+        mode: .voice
+    )
+    static let image = make(
+        room: .mockReading,
+        book: Book.mocks[0],
+        memberCount: 6,
+        overallProgress: 0.75,
+        myProgress: 1,
+        roomName: "함께 천천히 읽으며 생각을 나누는 교환독서 방",
+        mode: .image
+    )
+
     private static func make(
         room: Room,
         book: Book,
@@ -45,7 +63,8 @@ enum RoomCardPreviewData {
         roomName: String? = nil,
         bookTitle: String? = nil,
         characters: [RoomCardCharacter] = RoomCardCharacter.allCases,
-        hasUnreadNotifications: Bool = false
+        hasUnreadNotifications: Bool = false,
+        mode: RoomMode? = nil
     ) -> RoomCardDisplayData {
         RoomCardDisplayData(
             id: room.id,
@@ -59,6 +78,7 @@ enum RoomCardPreviewData {
                 RoomCardDisplayData.Member(id: user.id, nickname: user.nickname, character: character)
             },
             status: room.status,
+            mode: mode ?? room.mode,
             overallProgress: overallProgress,
             myProgress: myProgress,
             readButtonTitle: room.status == .reading ? "책 이어 읽기" : "책 읽기",

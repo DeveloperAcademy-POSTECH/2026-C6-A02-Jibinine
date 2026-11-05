@@ -26,6 +26,7 @@ extension RoomCardDisplayData {
                 .init(id: $0.userId, nickname: $0.nickname, character: $0.character)
             },
             status: detail.status,
+            mode: detail.mode,
             overallProgress: detailViewModel.overallProgress,
             myProgress: detailViewModel.myProgress,
             readButtonTitle: detailViewModel.isMyReadingFinished ? "책 읽기" : "책 이어 읽기",

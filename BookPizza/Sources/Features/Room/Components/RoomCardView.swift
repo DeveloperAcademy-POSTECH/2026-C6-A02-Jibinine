@@ -65,13 +65,13 @@ struct RoomCardView: View {
     private var header: some View {
         if usesSidebarLayout {
             HStack(alignment: .center, spacing: 8) {
-                roomName.frame(maxWidth: .infinity, alignment: .leading)
+                roomTitle.frame(maxWidth: .infinity, alignment: .leading)
                 statusIndicators
             }
         } else if (AppLayout.isPhone && dynamicTypeSize.isAccessibilitySize) || (!AppLayout.isPhone && (contentWidth < 400 || dynamicTypeSize.isAccessibilitySize)) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
-                    roomName.frame(maxWidth: .infinity, alignment: .leading)
+                    roomTitle.frame(maxWidth: .infinity, alignment: .leading)
                     statusIndicators
                 }
                 memberAvatars
@@ -80,16 +80,33 @@ struct RoomCardView: View {
             HStack(alignment: .top, spacing: 12) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
-                        roomName.fixedSize(horizontal: true, vertical: false)
+                        roomTitle.fixedSize(horizontal: true, vertical: false)
                         memberAvatars
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        roomName
+                        roomTitle
                         memberAvatars
                     }
                 }
                 Spacer(minLength: 0)
                 statusIndicators
+            }
+        }
+    }
+
+    private var roomTitle: some View {
+        HStack(spacing: 8) {
+            roomName
+            if let icon = data.mode.iconAssetName {
+                Image(icon)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(Color.iconAccent)
+                    .accessibilityLabel("모드: \(data.mode.title)")
+                    .accessibilityRemoveTraits(.isImage)
+                    .accessibilitySortPriority(7.5)
             }
         }
     }
@@ -373,5 +390,29 @@ private enum RoomCardStyle {
     )
     .frame(width: 565)
     .padding(32)
+    .background(Color.surfaceCanvas)
+}
+
+#Preview("음성·이미지 모드 카드", traits: .sizeThatFitsLayout) {
+    let _ = RoomPreviewFonts.registerIfNeeded()
+
+    VStack(spacing: 20) {
+        RoomCardView(data: RoomCardPreviewData.voice, availableWidth: 350, onOpenRoom: { _ in }, onReadBook: { _ in })
+        RoomCardView(data: RoomCardPreviewData.image, availableWidth: 350, onOpenRoom: { _ in }, onReadBook: { _ in })
+    }
+    .frame(width: 350)
+    .padding(20)
+    .background(Color.surfaceCanvas)
+}
+
+#Preview("듀오 사이드바 · 모드 카드", traits: .sizeThatFitsLayout) {
+    let _ = RoomPreviewFonts.registerIfNeeded()
+
+    VStack(spacing: 16) {
+        RoomCardView(data: RoomCardPreviewData.voice, availableWidth: 320, onOpenRoom: { _ in }, onReadBook: { _ in }, usesSidebarLayout: true)
+        RoomCardView(data: RoomCardPreviewData.image, availableWidth: 320, onOpenRoom: { _ in }, onReadBook: { _ in }, usesSidebarLayout: true)
+    }
+    .frame(width: 320)
+    .padding(20)
     .background(Color.surfaceCanvas)
 }

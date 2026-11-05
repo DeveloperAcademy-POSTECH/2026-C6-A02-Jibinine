@@ -8,7 +8,7 @@
 import SwiftUI
 import UIKit
 
-/// 방 이름·내 토핑·초대코드를 보여주는 방 설정 화면.
+/// 방 이름·모드·내 토핑·초대코드를 보여주는 방 설정 화면.
 struct RoomSettingsView: View {
     @State private var viewModel: RoomSettingsViewModel
     @FocusState private var isRoomNameFocused: Bool
@@ -39,6 +39,7 @@ struct RoomSettingsView: View {
                     .tracking(-0.56)
 
                 roomNameSection
+                modeSection
                 characterSection
                 inviteCodeSection
             }
@@ -176,6 +177,28 @@ struct RoomSettingsView: View {
                 .frame(width: 140)
                 .disabled(!viewModel.canSaveRoomName)
             }
+        }
+    }
+
+    private var modeSection: some View {
+        section("모드 정보") {
+            HStack(spacing: 6) {
+                if let icon = viewModel.mode.iconAssetName {
+                    Image(icon)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .foregroundStyle(Color.iconAccent)
+                        .accessibilityHidden(true)
+                }
+                Text(viewModel.mode.title)
+                    .font(Font.Pretendard.headline)
+                    .foregroundStyle(Color.textAccent)
+            }
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
@@ -348,6 +371,7 @@ private struct RoomSettingsPreview: View {
     }
 
     @State private var scenario = Scenario.group
+    @State private var mode = RoomMode.basic
     @State private var viewModel: RoomSettingsViewModel
     @State private var didLeaveRoom = false
 
@@ -368,24 +392,32 @@ private struct RoomSettingsPreview: View {
                 }
             }
 
-            HStack {
-                Picker("Preview 상태", selection: $scenario) {
-                    ForEach(Scenario.allCases) { Text($0.rawValue).tag($0) }
+            VStack(spacing: 8) {
+                Picker("방 모드", selection: $mode) {
+                    ForEach(RoomMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Button("Preview 초기화", action: resetPreview)
+                .pickerStyle(.segmented)
+
+                HStack {
+                    Picker("Preview 상태", selection: $scenario) {
+                        ForEach(Scenario.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    Button("Preview 초기화", action: resetPreview)
+                }
             }
             .font(Font.Pretendard.caption)
             .padding(12)
         }
         .onChange(of: scenario) { _, _ in resetPreview() }
+        .onChange(of: mode) { _, _ in resetPreview() }
     }
 
     private func resetPreview() {
-        viewModel = Self.makeViewModel(for: scenario)
+        viewModel = Self.makeViewModel(for: scenario, mode: mode)
         didLeaveRoom = false
     }
 
-    private static func makeViewModel(for scenario: Scenario) -> RoomSettingsViewModel {
+    private static func makeViewModel(for scenario: Scenario, mode: RoomMode = .basic) -> RoomSettingsViewModel {
         guard let detail = RoomListPreviewData.detail(for: Room.mockReading.id) else {
             preconditionFailure("방 설정 Preview에 읽는 중 방 정보가 필요합니다.")
         }
@@ -400,6 +432,7 @@ private struct RoomSettingsPreview: View {
         return RoomSettingsViewModel(
             roomId: detail.id,
             roomName: detail.name,
+            mode: mode,
             inviteCode: detail.inviteCode,
             myCharacter: myMember?.character,
             roomService: MockRoomService(rooms: [.mockReading], participants: participants),

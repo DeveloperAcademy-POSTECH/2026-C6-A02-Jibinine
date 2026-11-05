@@ -95,6 +95,7 @@ struct RoomDetailView: View {
                 viewModel: RoomSettingsViewModel(
                     roomId: viewModel.detail.id,
                     roomName: viewModel.detail.name,
+                    mode: viewModel.detail.mode,
                     inviteCode: viewModel.detail.inviteCode,
                     myCharacter: viewModel.myMember?.character,
                     roomService: services.room,

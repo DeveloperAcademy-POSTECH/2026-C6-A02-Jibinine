@@ -27,6 +27,7 @@ enum RoomListPreviewData {
             coverImageURL: card.coverImageURL,
             members: card.members,
             status: card.status,
+            mode: card.mode,
             overallProgress: card.overallProgress,
             myProgress: card.myProgress,
             readButtonTitle: card.readButtonTitle,
@@ -60,6 +61,7 @@ enum RoomListPreviewData {
             code: code,
             status: detail.status,
             startDate: detail.startDate,
+            mode: detail.mode,
             endDate: detail.endDate
         )
         return makeServices(rooms: [room], participants: makeParticipants(for: detail), reviews: detail.reviews)
@@ -119,6 +121,7 @@ enum RoomListPreviewData {
             inviteCode: source.room.code,
             startDate: source.room.startDate,
             status: card.status,
+            mode: card.mode,
             endDate: source.room.endDate,
             bookId: source.book.id,
             bookTitle: card.bookTitle,

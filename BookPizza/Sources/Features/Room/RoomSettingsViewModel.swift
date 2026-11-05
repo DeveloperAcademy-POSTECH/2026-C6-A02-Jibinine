@@ -18,6 +18,7 @@ final class RoomSettingsViewModel {
     }
 
     let roomId: String
+    let mode: RoomMode
     let inviteCode: String?
     private(set) var myCharacter: RoomCardCharacter?
     var roomName: String {
@@ -63,6 +64,7 @@ final class RoomSettingsViewModel {
     init(
         roomId: String,
         roomName: String,
+        mode: RoomMode,
         inviteCode: String?,
         myCharacter: RoomCardCharacter?,
         roomService: any RoomService,
@@ -71,6 +73,7 @@ final class RoomSettingsViewModel {
     ) {
         self.roomId = roomId
         self.roomName = roomName
+        self.mode = mode
         self.inviteCode = inviteCode.flatMap {
             $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
         }

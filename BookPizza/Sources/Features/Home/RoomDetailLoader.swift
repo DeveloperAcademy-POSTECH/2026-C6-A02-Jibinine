@@ -76,6 +76,7 @@ nonisolated struct RoomDetailLoader: Sendable {
             inviteCode: room.code,
             startDate: room.startDate,
             status: room.status,
+            mode: room.mode,
             endDate: room.endDate,
             bookId: book.id,
             bookTitle: book.title,

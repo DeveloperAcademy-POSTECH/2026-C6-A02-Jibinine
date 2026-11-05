@@ -94,6 +94,7 @@ enum HomePreviewData {
             rooms.append(Room(
                 id: card.id, name: card.name, bookId: book.id, hostId: hostId,
                 code: Room.makeCode(), status: card.status, startDate: startDate,
+                mode: card.mode,
                 endDate: card.status == .finished ? completionDate : nil
             ))
             let myProgress = card.myProgress ?? 0
