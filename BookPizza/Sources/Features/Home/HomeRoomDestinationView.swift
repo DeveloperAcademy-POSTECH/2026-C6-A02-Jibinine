@@ -103,6 +103,12 @@ struct HomeRoomDestinationView: View {
                   let detail = roomStore?.detail(for: event.roomId) else { return }
             viewModel.apply(detail)
         }
+        // 상세가 보이는 동안만 참여자 구독 (진도·완독·나가기 실시간 반영)
+        // id가 false가 되면(다른 화면을 위에 띄움, 화면을 떠남) task가 취소되면서 구독도 해제된다 → 안 보일 땐 읽기 비용 없음
+        .task(id: viewModel.loadState == .loaded && isVisible) {
+            guard viewModel.loadState == .loaded, isVisible else { return }
+            await viewModel.observeParticipants { onDetailLoaded($0) }
+        }
         .onAppear {
             isVisible = true
             guard needsRefresh else { return }

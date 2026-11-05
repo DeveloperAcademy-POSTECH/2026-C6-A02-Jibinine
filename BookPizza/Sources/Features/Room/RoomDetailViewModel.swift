@@ -101,6 +101,34 @@ final class RoomDetailViewModel {
         self.detail = detail
     }
 
+    /// 참여자 구독으로 받은 최신 참여자 목록에서 진도·완독만 반영한다
+    /// - 나간 멤버는 목록에서 뺀다 (나가기에는 알림이 없어서 여기서만 알 수 있음)
+    /// - 새 멤버는 닉네임·캐릭터(users 정보)가 필요해서 여기서 추가하지 않는다 → 입장 알림 → 저장소 갱신 경로가 추가
+    /// - Returns: 바뀐 게 있으면 true (없으면 화면·저장소를 건드리지 않게)
+    @discardableResult
+    func applyParticipants(_ participants: [Participant]) -> Bool {
+        let latestByUserId = Dictionary(participants.map { ($0.userId, $0) }, uniquingKeysWith: { first, _ in first })
+        var members = detail.members
+        var changed = false
+
+        let countBefore = members.count
+        members.removeAll { latestByUserId[$0.userId] == nil }
+        if members.count != countBefore { changed = true }
+
+        for index in members.indices {
+            guard let latest = latestByUserId[members[index].userId] else { continue }
+            if members[index].currentPage != latest.currentPage || members[index].finishedAt != latest.finishedAt {
+                members[index].currentPage = latest.currentPage
+                members[index].finishedAt = latest.finishedAt
+                changed = true
+            }
+        }
+
+        guard changed else { return false }
+        detail.members = members
+        return true
+    }
+
     func applyReview(_ review: Review) {
         guard review.bookId == detail.bookId, review.userId == myMember?.userId else { return }
         // 저장 전 시작된 조회가 늦게 끝나더라도 방금 작성한 리뷰를 덮지 않는다.

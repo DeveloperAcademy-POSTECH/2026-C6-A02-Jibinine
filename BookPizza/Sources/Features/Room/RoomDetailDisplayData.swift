@@ -37,9 +37,9 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
         let nickname: String
         /// 이 방에서 선택한 캐릭터. 저장 색상은 공용 RoomCardCharacter 변환 규칙을 사용한다.
         var character: RoomCardCharacter?
-        /// 이 참여자가 마지막으로 읽은 페이지.
-        let currentPage: Int
-        /// Participant.finishedAt과 동일하게 명시적인 완독 처리 시각을 사용한다.
-        let finishedAt: Date?
+        /// 이 참여자가 마지막으로 읽은 페이지. (방 상세의 참여자 구독으로 바뀔 수 있음)
+        var currentPage: Int
+        /// Participant.finishedAt과 동일하게 명시적인 완독 처리 시각을 사용한다. (방 상세의 참여자 구독으로 바뀔 수 있음)
+        var finishedAt: Date?
     }
 }

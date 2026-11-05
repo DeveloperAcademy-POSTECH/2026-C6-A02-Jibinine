@@ -75,6 +75,22 @@ final class HomeRoomDestinationViewModel {
         detailViewModel?.updateDetail(detail)
     }
 
+    /// 상세가 보이는 동안 참여자를 구독해 다른 멤버의 진도·완독·나가기를 바로 반영한다
+    /// - 부른 쪽의 task가 취소되면(화면을 떠남) 스트림이 끝나면서 Firestore 구독도 해제된다
+    /// - onChange: 바뀐 상세 (호출한 쪽이 공용 저장소에 반영). 바뀐 게 없으면 부르지 않는다
+    func observeParticipants(onChange: (RoomDetailDisplayData) -> Void) async {
+        do {
+            for try await participants in loader.roomService.observeParticipants(roomId: roomId) {
+                guard let detailViewModel else { continue }
+                let changed = detailViewModel.applyParticipants(participants)
+                PerformanceSignpost.loadingEvent("RoomParticipantsSnapshot", detail: "room=\(roomId) members=\(participants.count) changed=\(changed)")
+                if changed { onChange(detailViewModel.detail) }
+            }
+        } catch {
+            // 구독이 끊겨도 보이는 상세는 그대로 둔다 (당겨서 새로고침으로 최신화 가능, 다시 보일 때 재구독)
+        }
+    }
+
     private func load() async -> RoomDetailDisplayData? {
         loadState = .loading
         do {

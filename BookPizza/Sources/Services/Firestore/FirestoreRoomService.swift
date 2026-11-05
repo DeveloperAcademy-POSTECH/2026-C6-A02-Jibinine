@@ -94,6 +94,29 @@ nonisolated struct FirestoreRoomService: RoomService {
             .sorted { $0.joinedAt < $1.joinedAt }
     }
 
+    func observeParticipants(roomId: String) -> AsyncThrowingStream<[Participant], Error> {
+        // 최신 값 하나만 남긴다: 화면이 처리하기 전에 여러 번 바뀌면 마지막 상태만 받으면 된다
+        AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let listener = participants
+                .whereField("roomId", isEqualTo: roomId)
+                .addSnapshotListener { snapshot, error in
+                    if let error { continuation.finish(throwing: error); return }
+                    // 기기 캐시에서 먼저 온 값은 건너뛴다: 방금 들어온 멤버가 빠진 옛 목록일 수 있어서 (나간 사람으로 오해)
+                    guard let snapshot, !snapshot.metadata.isFromCache else { return }
+                    do {
+                        let members = try snapshot.documents
+                            .map { try $0.data(as: Participant.self) }
+                            .sorted { $0.joinedAt < $1.joinedAt }
+                        continuation.yield(members)
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+            // 구독하던 쪽이 끝나면(화면을 떠나 task 취소) Firestore 구독도 해제 → 그 뒤로는 읽기 비용 없음
+            continuation.onTermination = { _ in listener.remove() }
+        }
+    }
+
     func fetchDiscussions(roomId: String) async throws -> [Discussion] {
         // 보안 규칙상 방 참여자만 읽을 수 있고, roomId 조건이 꼭 있어야 목록 조회가 허용됨
         try await db.collection(FirestoreCollection.discussions)
