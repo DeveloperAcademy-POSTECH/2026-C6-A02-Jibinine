@@ -11,6 +11,7 @@ import SwiftUI
 struct RoomListView: View {
     @State private var viewModel: RoomListViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isDuoDevice) private var isDuoDevice
     @FocusState private var isSearchFocused: Bool
     @State private var isAddMenuPresented = false
 
@@ -101,7 +102,7 @@ struct RoomListView: View {
                     VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
                         TabScreenTitle("교환독서")
                             // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
-                            .padding(.bottom, AppLayout.isPhone ? 0 : TabScreenLayout.titleSpacing - RoomListStyle.spacing)
+                            .padding(.bottom, AppLayout.isPhone && !isDuoDevice ? 0 : TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
                         controlsLayout {
                             statusFilter

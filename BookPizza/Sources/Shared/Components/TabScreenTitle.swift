@@ -7,10 +7,11 @@
 
 import SwiftUI
 
-/// 스크롤 본문 안의 iPad용 큰 제목. iPhone 로고는 고정 헤더에서 표시한다.
+/// 스크롤 본문 안의 iPad·Duo용 큰 제목. 일반 iPhone 로고는 고정 헤더에서 표시한다.
 /// - 글꼴 · 자간 · 색 · 접근성(제목 표시)을 한 곳에서 관리해서 탭마다 제목 모양이 달라지지 않게 한다
 /// - 사용: TabScreenTitle("마이페이지")
 struct TabScreenTitle: View {
+    @Environment(\.isDuoDevice) private var isDuoDevice
     let title: String
 
     init(_ title: String) {
@@ -18,7 +19,7 @@ struct TabScreenTitle: View {
     }
 
     var body: some View {
-        if !AppLayout.isPhone {
+        if !AppLayout.isPhone || isDuoDevice {
             Text(title)
                 .font(Font.Pretendard.display)
                 .tracking(TabScreenLayout.titleTracking)
@@ -42,7 +43,7 @@ enum TabScreenLayout {
 }
 
 extension View {
-    /// iPhone 메인 화면에서만 로고와 불투명한 배경을 스크롤 영역 밖에 고정한다.
+    /// 일반 iPhone 메인 화면에서 로고와 불투명한 배경을 스크롤 영역 밖에 고정한다.
     func phoneTabHeader(_ title: String) -> some View {
         modifier(PhoneTabHeader(title: title))
     }
@@ -55,11 +56,10 @@ extension View {
 }
 
 private struct TabScreenPadding: ViewModifier {
-    @Environment(\.isDuoDevice) private var isDuoDevice
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, TabScreenLayout.horizontalPadding)
-            .padding(.top, isDuoDevice ? 12 : TabScreenLayout.verticalPadding)
+            .padding(.top, TabScreenLayout.verticalPadding)
             .padding(.bottom, TabScreenLayout.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -71,17 +71,15 @@ private struct PhoneTabHeader: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if AppLayout.isPhone {
+        if AppLayout.isPhone && !isDuoDevice {
             content.safeAreaInset(edge: .top, spacing: 0) {
                 Image("reto-illust-logo")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 40, height: 40)
-                    .frame(maxWidth: .infinity, alignment: isDuoDevice ? .leading : .center)
-                    .padding(.horizontal, isDuoDevice ? 20 : 0)
-                    // Duo는 로고와 본문 사이를 좁히고, 일반 iPhone의 기존 여백은 유지한다.
-                    .padding(.top, isDuoDevice ? 4 : 12)
-                    .padding(.bottom, isDuoDevice ? 8 : 20)
+                    .frame(width: 32, height: 32)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, 12)
+                    .padding(.bottom, 20)
                     .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
                     .accessibilityLabel("RETO, \(title)")
                     .accessibilityAddTraits(.isHeader)
