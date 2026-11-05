@@ -37,6 +37,10 @@ nonisolated protocol RoomService: Sendable {
     /// 방 상세: 참여자 목록과 진도 현황
     func fetchParticipants(roomId: String) async throws -> [Participant]
 
+    /// 방 상세가 보이는 동안: 참여자 목록 실시간 구독 (진도·완독·나가기 반영)
+    /// - 스트림을 끝내면(구독한 task가 취소되면) 구독도 해제된다
+    func observeParticipants(roomId: String) -> AsyncThrowingStream<[Participant], Error>
+
     /// 방 상세 > 대화의 장 미리보기: 이 방의 대화 목록 (한 번 조회)
     /// - 실시간 구독·작성·투표·댓글은 읽기 화면의 ReadingDiscussionService가 담당
     func fetchDiscussions(roomId: String) async throws -> [Discussion]

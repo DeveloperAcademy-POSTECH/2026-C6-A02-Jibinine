@@ -23,6 +23,8 @@ struct RoomDetailView: View {
     private let onRoomNameChanged: (String, String) -> Void
     private let onCharacterChanged: (String, String, RoomCardCharacter) -> Void
     private let onRoomLeft: (String) -> Void
+    /// 당겨서 새로고침. nil이면(프리뷰처럼 직접 넣은 상세) 새로고침을 붙이지 않는다
+    private let onRefresh: (() async -> Void)?
 
     init(
         viewModel: RoomDetailViewModel,
@@ -32,7 +34,8 @@ struct RoomDetailView: View {
         onOpenDiscussion: @escaping (String, Int) -> Void,
         onRoomNameChanged: @escaping (String, String) -> Void = { _, _ in },
         onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void = { _, _, _ in },
-        onRoomLeft: @escaping (String) -> Void
+        onRoomLeft: @escaping (String) -> Void,
+        onRefresh: (() async -> Void)? = nil
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetName = coverAssetName
@@ -42,6 +45,7 @@ struct RoomDetailView: View {
         self.onRoomNameChanged = onRoomNameChanged
         self.onCharacterChanged = onCharacterChanged
         self.onRoomLeft = onRoomLeft
+        self.onRefresh = onRefresh
     }
 
     var body: some View {
@@ -70,6 +74,7 @@ struct RoomDetailView: View {
                 .padding(.vertical, 32)
                 .frame(width: layout.width, alignment: .topLeading)
             }
+            .refreshable(ifAvailable: onRefresh)
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
@@ -288,4 +293,21 @@ private struct RoomDetailPreview: View {
 
 #Preview("방 상세 · 가로", traits: .landscapeRight) {
     RoomDetailPreview()
+}
+
+private extension View {
+    /// 새로고침 동작이 있을 때만 당겨서 새로고침을 붙인다 (nil이면 스피너도 나오지 않음)
+    // @ViewBuilder + if let: 조건에 따라 modifier를 붙이거나 안 붙이는 흔한 방법
+    @ViewBuilder
+    func refreshable(ifAvailable action: (() async -> Void)?) -> some View {
+        if let action {
+            refreshable {
+                // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
+                // 별도 Task는 취소를 이어받지 않으므로 끝까지 불러오고, 그동안 스피너도 유지된다. (HomeView와 같은 방식)
+                await Task { await action() }.value
+            }
+        } else {
+            self
+        }
+    }
 }
