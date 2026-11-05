@@ -14,6 +14,8 @@ struct LoginView: View {
     /// Apple 로그인 전 가입 안내·동의 화면 (이 기기에서 아직 동의하지 않았을 때만)
     @State private var showsAppleConsent = false
 
+    private var logoScale: CGFloat { AppLayout.isPhone ? 2.0 / 3.0 : 1 }
+
     init(viewModel: LoginViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
@@ -25,13 +27,13 @@ struct LoginView: View {
                 Image("reto-illust-logo")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 70, height: 70)
-                    .padding(.bottom, 12)
+                    .frame(width: 70 * logoScale, height: 70 * logoScale)
+                    .padding(.bottom, 12 * logoScale)
                 
                 Image("reto-typo-logo")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 120)
+                    .frame(width: 120 * logoScale)
                     .padding(.bottom, 40)
 
                 inputSection
