@@ -313,7 +313,8 @@ struct ReadingView: View {
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     readerToolbar(layout: usesTrailingTools ? .headerOnly : .top)
-                        .padding(.vertical, 6)
+                        .padding(.top, usesTrailingTools ? 24 : 6)
+                        .padding(.bottom, 6)
                     // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
                     readerCanvas
                         .zIndex(1)
