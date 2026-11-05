@@ -68,6 +68,13 @@ final class HomeRoomDestinationViewModel {
         }
     }
 
+    /// 다른 곳(공용 저장소)에서 이미 받아 온 최신 상세로 바꾼다. 서버에 다시 요청하지 않는다
+    /// - 처음 불러오는 중이면 무시한다 (곧 끝날 처음 조회가 최신 정보를 가져온다)
+    func apply(_ detail: RoomDetailDisplayData) {
+        guard loadState == .loaded, detail.id == roomId else { return }
+        detailViewModel?.updateDetail(detail)
+    }
+
     private func load() async -> RoomDetailDisplayData? {
         loadState = .loading
         do {
