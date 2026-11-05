@@ -82,17 +82,21 @@ struct ReadingToolbar: View {
             Group {
                 if layout == .headerOnly {
                     let readersWidth = activeReaders.isEmpty ? 0 : min(
-                        ReadingActiveReadersView.width(for: activeReaders.count), geometry.size.width / 3
+                        ReadingActiveReadersView.width(for: activeReaders.count), max(42, geometry.size.width / 3 - 56)
                     )
                     HStack(spacing: 16) {
                         bookInfo(titleWidth: max(0, min(preferredTitleWidth,
-                            geometry.size.width - 32 - Metrics.button - 16 - readersWidth
-                                - (activeReaders.isEmpty ? 0 : 16))))
+                            geometry.size.width - 32 - Metrics.button - 16 - 32 - 44 - readersWidth
+                                - (activeReaders.isEmpty ? 0 : 12))))
                         Spacer(minLength: 0)
-                        if !activeReaders.isEmpty {
-                            ScrollView(.horizontal) { activeReadersView }
-                                .scrollIndicators(.hidden)
-                                .frame(width: readersWidth, height: 42)
+                        HStack(spacing: 12) {
+                            if !activeReaders.isEmpty {
+                                ScrollView(.horizontal) { activeReadersView }
+                                    .scrollIndicators(.hidden)
+                                    .frame(width: readersWidth, height: 42)
+                            }
+                            annotationVisibilityButton(usesCompactSize: true)
+                                .disabled(!isReady)
                         }
                     }
                 } else {
@@ -163,9 +167,6 @@ struct ReadingToolbar: View {
     private var verticalToolButtons: some View {
         VStack(spacing: 0) {
             toolButtons
-                .disabled(!isReady)
-            Divider().frame(width: 28).padding(.vertical, 2)
-            annotationVisibilityButton(usesCompactSize: true, usesIndividualGlass: false)
                 .disabled(!isReady)
         }
         .frame(width: 56)
@@ -333,7 +334,7 @@ struct ReadingToolbar: View {
                 .accessibilityHidden(true)
         }
         .buttonStyle(ReadingToolbarButtonStyle(
-            diameter: usesCompactSize ? (layout == .trailing ? 44 : Metrics.toolButton) : Metrics.button,
+            diameter: usesCompactSize ? (layout == .top ? Metrics.toolButton : 44) : Metrics.button,
             isSelected: selected,
             usesGlassBackground: usesIndividualGlass
         ))
