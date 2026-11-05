@@ -49,8 +49,8 @@ private extension GuestRoomView {
                                 .frame(width: Layout.imageWidth, height: Layout.imageHeight)
 
                             Text("로그인이 필요한 페이지입니다.")
-                                .font(Font.Pretendard.headline)
-                                .foregroundStyle(Color.textPrimary)
+                                .font(Font.Pretendard.body)
+                                .foregroundStyle(Color.textSecondary)
                         }
 
                         Button("로그인하기") {
