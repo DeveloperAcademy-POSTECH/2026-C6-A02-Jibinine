@@ -7,7 +7,7 @@ import Foundation
 
 /// 책의 EPUB 원본을 리더가 읽을 수 있는 로컬 파일로 준비한다.
 /// 실제 앱은 Firebase Storage, 프리뷰와 테스트는 로컬 파일 구현을 주입한다.
-nonisolated protocol BookDocumentService: Sendable {
+nonisolated protocol BookDocumentService: Sendable { //함수가 아니라 프로토콜로 한 이유? -->
     func localEPUB(for book: Book) async throws -> URL
 }
 

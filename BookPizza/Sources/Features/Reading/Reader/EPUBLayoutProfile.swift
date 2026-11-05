@@ -28,7 +28,13 @@ struct EPUBLayoutProfile {
             const contentWidth = profile.width - 2 * profile.margin;
             const contentHeight = profile.height - 2 * profile.margin;
             const namespace = "http://www.w3.org/1999/xhtml";
-            const state = { count: 0, error: null, ready: null, column: 0 };
+            const knownCount = window.__bpKnownPageCount;
+            const hasKnownCount = Number.isInteger(knownCount) && knownCount > 0 && knownCount <= 5000;
+            const state = {
+                count: hasKnownCount ? knownCount : 0, error: null, ready: null, column: 0,
+                timings: { stylesMs: 0, fontsMs: 0, imagesMs: 0, framesMs: 0, scanMs: 0, scanCalls: 0,
+                           reusedCount: hasKnownCount ? 1 : 0 }
+            };
             window.__bpLayout = state;
 
             function fail(message) {
@@ -146,18 +152,25 @@ struct EPUBLayoutProfile {
 
                 // 출판사의 페이지 나눔 설정을 앱의 가로 단 나눔으로 바꾼다.
                 // 마지막에 생긴 빈 단은 아래에서 실제 글자·이미지 위치를 측정해 제외한다.
+                const stylesStarted = performance.now();
                 const elements = Array.from(flow.querySelectorAll("*"));
+                const breakValues = ["page", "always", "left", "right", "recto", "verso"];
+                const breakChanges = [];
                 for (const element of elements) {
                     const computed = getComputedStyle(element);
-                    if (!isHidden(element) && (computed.writingMode !== "horizontal-tb" || computed.direction === "rtl")) {
+                    const hidden = computed.display === "none" || computed.visibility === "hidden";
+                    if (!hidden && (computed.writingMode !== "horizontal-tb" || computed.direction === "rtl")) {
                         fail("세로쓰기 또는 오른쪽에서 왼쪽으로 쓰는 본문은 아직 지원하지 않아요.");
                     }
-                    if (["page", "always", "left", "right", "recto", "verso"].includes(computed.breakBefore)) {
-                        element.style.setProperty("break-before", "column", "important");
-                    }
-                    if (["page", "always", "left", "right", "recto", "verso"].includes(computed.breakAfter)) {
-                        element.style.setProperty("break-after", "column", "important");
-                    }
+                    // getComputedStyle은 live 객체이므로 바꿀 값만 먼저 복사한다.
+                    breakChanges.push({ element,
+                        before: breakValues.includes(computed.breakBefore),
+                        after: breakValues.includes(computed.breakAfter) });
+                }
+                // 읽기와 쓰기를 분리해 요소마다 스타일 재계산을 반복하지 않는다.
+                for (const change of breakChanges) {
+                    if (change.before) change.element.style.setProperty("break-before", "column", "important");
+                    if (change.after) change.element.style.setProperty("break-after", "column", "important");
                 }
 
                 // 본문 HTML 파일마다 이미 새 쪽에서 시작하므로,
@@ -171,26 +184,39 @@ struct EPUBLayoutProfile {
                     first.style.setProperty("break-before", "auto", "important");
                     firstContainer = first;
                 }
+                state.timings.stylesMs = performance.now() - stylesStarted;
 
-                if (document.fonts) {
-                    await withTimeout(document.fonts.ready, "폰트");
-                    const failedFonts = Array.from(document.fonts).filter(font => font.status === "error");
-                    if (failedFonts.length) fail("본문 폰트를 불러오지 못했어요. EPUB의 폰트 파일을 확인해 주세요.");
-                }
-
-                await Promise.all(Array.from(flow.querySelectorAll("img")).map(async image => {
-                    image.loading = "eager";
-                    if (!image.complete) {
-                        await withTimeout(new Promise((resolve, reject) => {
-                            image.addEventListener("load", resolve, { once: true });
-                            image.addEventListener("error", () => reject(new Error("본문 이미지를 불러오지 못했어요: " + (image.getAttribute("src") || "이름 없음"))), { once: true });
-                        }), "이미지");
+                // 서로 독립적인 폰트 준비와 이미지 준비를 동시에 기다린다.
+                const prepareFonts = async () => {
+                    const fontsStarted = performance.now();
+                    if (document.fonts) {
+                        await withTimeout(document.fonts.ready, "폰트");
+                        const failedFonts = Array.from(document.fonts).filter(font => font.status === "error");
+                        if (failedFonts.length) fail("본문 폰트를 불러오지 못했어요. EPUB의 폰트 파일을 확인해 주세요.");
                     }
-                    if (!image.naturalWidth || !image.naturalHeight) fail("본문 이미지가 손상됐거나 경로가 잘못됐어요.");
-                    if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
-                }));
+                    state.timings.fontsMs = performance.now() - fontsStarted;
+                };
+
+                const prepareImages = async () => {
+                    const imagesStarted = performance.now();
+                    await Promise.all(Array.from(flow.querySelectorAll("img")).map(async image => {
+                        image.loading = "eager";
+                        if (!image.complete) {
+                            await withTimeout(new Promise((resolve, reject) => {
+                                image.addEventListener("load", resolve, { once: true });
+                                image.addEventListener("error", () => reject(new Error("본문 이미지를 불러오지 못했어요: " + (image.getAttribute("src") || "이름 없음"))), { once: true });
+                            }), "이미지");
+                        }
+                        if (!image.naturalWidth || !image.naturalHeight) fail("본문 이미지가 손상됐거나 경로가 잘못됐어요.");
+                        if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
+                    }));
+                    state.timings.imagesMs = performance.now() - imagesStarted;
+                };
+                await Promise.all([prepareFonts(), prepareImages()]);
+                const framesStarted = performance.now();
                 await nextFrame();
                 await nextFrame();
+                state.timings.framesMs = performance.now() - framesStarted;
 
                 function actualContentCount() {
                     const flowBounds = flow.getBoundingClientRect();
@@ -212,12 +238,12 @@ struct EPUBLayoutProfile {
                     }
 
                     const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
+                    const range = document.createRange();
                     let node;
                     while ((node = walker.nextNode())) {
                         if (!node.nodeValue || !node.nodeValue.trim()) continue;
                         const parent = node.parentElement;
                         if (!parent || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName.toUpperCase()) || isHidden(parent)) continue;
-                        const range = document.createRange();
                         range.selectNodeContents(node);
                         for (const rect of Array.from(range.getClientRects())) inspectRect(rect);
                     }
@@ -236,9 +262,17 @@ struct EPUBLayoutProfile {
                 }
 
                 state.measure = () => {
-                    const count = actualContentCount();
-                    state.count = count;
-                    return count;
+                    // 최초 측정은 한 번만 검사하고, 실제 표시는 문서에서 검증한 쪽수를 쓴다.
+                    // 어느 경로든 폰트·이미지·배치 준비를 마친 뒤에만 호출한다.
+                    if (state.count > 0) return state.count;
+                    const started = performance.now();
+                    try {
+                        state.count = actualContentCount();
+                        return state.count;
+                    } finally {
+                        state.timings.scanCalls += 1;
+                        state.timings.scanMs += performance.now() - started;
+                    }
                 };
                 state.show = column => {
                     const count = state.measure();
