@@ -27,6 +27,7 @@ struct BookCardView: View {
 
     let book: Book
     private let coverAssetName: String?
+    private let compactWidth: CGFloat?
     let isSelected: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
@@ -39,6 +40,7 @@ struct BookCardView: View {
         book: Book,
         coverAssetName: String? = nil,
         isSelected: Bool = false,
+        compactWidth: CGFloat? = nil,
         isWishlisted: Bool = false,
         isWishlistUpdating: Bool = false,
         presentation: Presentation = .bookcase,
@@ -47,6 +49,7 @@ struct BookCardView: View {
     ) {
         self.book = book
         self.coverAssetName = coverAssetName
+        self.compactWidth = compactWidth
         self.isSelected = isSelected
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
@@ -55,19 +58,22 @@ struct BookCardView: View {
         self.onToggleWishlist = onToggleWishlist
     }
 
+    private var cardWidth: CGFloat { compactWidth ?? presentation.cardWidth }
+    private var coverWidth: CGFloat { compactWidth.map { max(1, $0 - 8) } ?? presentation.coverWidth }
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
             selectionButton
 
             if presentation.showsWishlistButton {
                 wishlistButton
-                    .padding(.trailing, presentation.coverHorizontalInset)
+                    .padding(.trailing, (cardWidth - coverWidth) / 2)
             }
         }
-        .padding(.top, presentation.contentTopInset)
+        .padding(.top, (compactWidth == nil ? presentation.contentTopInset : 0))
         .frame(
-            width: presentation.cardWidth,
-            height: presentation.cardHeight,
+            width: cardWidth,
+            height: compactWidth == nil ? presentation.cardHeight : nil,
             alignment: .top
         )
         .background {
@@ -102,7 +108,7 @@ struct BookCardView: View {
             coverAssetName: coverAssetName,
             cornerRadius: Layout.coverCornerRadius
         )
-        .frame(width: presentation.coverWidth, height: presentation.coverHeight)
+        .frame(width: coverWidth, height: BookCoverView.height(forWidth: coverWidth))
         .accessibilityHidden(true)
     }
 
@@ -196,11 +202,6 @@ private extension BookCardView.Presentation {
         case .wishlist, .homeRecommendation: 0
         case .bookcase, .roomSelection: 10
         }
-    }
-
-    /// 카드 안에서 표지 좌우 여백 = 하트를 표지 오른쪽 끝에 맞추기 위한 값
-    var coverHorizontalInset: CGFloat {
-        (cardWidth - coverWidth) / 2
     }
 
     var accessibilityHint: String {

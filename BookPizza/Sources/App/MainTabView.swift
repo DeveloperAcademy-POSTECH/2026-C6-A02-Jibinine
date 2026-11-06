@@ -443,11 +443,12 @@ struct MainTabView: View {
         selectedTab = .exchange
     }
 
-    /// 탭바에 들어가는 아이콘 (텍스트 없이 아이콘만, VoiceOver는 title로 읽음)
+    /// 텍스트는 숨기고 VoiceOver에는 탭 이름을 전달한다.
     private func tabLabel(_ tab: AppTab) -> some View {
         tab.icon(isSelected: selectedTab == tab)
             .accessibilityLabel(tab.title)
     }
+
 }
 
 #Preview {

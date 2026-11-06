@@ -12,16 +12,19 @@ struct GuestRoomView: View {
     @State private var showsAuthenticationAlert = false
 
     var body: some View {
-        ZStack {
-            roomContent
-                .allowsHitTesting(!isAddMenuPresented)
-                .accessibilityHidden(isAddMenuPresented)
+        AppLayoutReader { layout in
+            ZStack {
+                roomContent(layout: layout)
+                    .phoneTabHeader("교환독서")
+                    .allowsHitTesting(!isAddMenuPresented)
+                    .accessibilityHidden(isAddMenuPresented)
 
-            RoomListAddMenuView(
-                isPresented: $isAddMenuPresented,
-                onCreateRoom: showAuthenticationAlert,
-                onJoinWithCode: showAuthenticationAlert
-            )
+                RoomListAddMenuView(
+                    isPresented: $isAddMenuPresented,
+                    onCreateRoom: showAuthenticationAlert,
+                    onJoinWithCode: showAuthenticationAlert
+                )
+            }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("교환독서")
@@ -32,7 +35,7 @@ struct GuestRoomView: View {
 }
 
 private extension GuestRoomView {
-    var roomContent: some View {
+    func roomContent(layout: AppWindowLayout) -> some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.titleSpacing) {
@@ -46,8 +49,8 @@ private extension GuestRoomView {
                                 .frame(width: Layout.imageWidth, height: Layout.imageHeight)
 
                             Text("로그인이 필요한 페이지입니다.")
-                                .font(Font.Pretendard.headline)
-                                .foregroundStyle(Color.textPrimary)
+                                .font(Font.Pretendard.body)
+                                .foregroundStyle(Color.textSecondary)
                         }
 
                         Button("로그인하기") {
@@ -68,7 +71,7 @@ private extension GuestRoomView {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
+            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace(for: layout))
         }
     }
 

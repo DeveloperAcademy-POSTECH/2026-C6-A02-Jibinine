@@ -21,6 +21,14 @@ nonisolated enum RoomMode: String, Codable, CaseIterable, Hashable, Sendable {
         }
     }
 
+    var iconAssetName: String? {
+        switch self {
+        case .basic: nil
+        case .voice: "mic"
+        case .image: "image"
+        }
+    }
+
     var guideDescription: String {
         switch self {
         case .basic: "텍스트, 필기를 포함한 모든 기능을 사용할 수 있어요."

@@ -22,17 +22,18 @@ struct GuestHomeView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
+        AppLayoutReader { layout in
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                     TabScreenTitle("홈")
                     introductionCard
-                    bookRecommendationCard
+                    bookRecommendationCard(usesCompactLayout: AppLayout.isPhone || layout.isCompact)
                 }
                 .tabScreenPadding()
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(width: layout.width, alignment: .topLeading)
             }
         }
+        .phoneTabHeader("홈")
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         .toolbar(.hidden, for: .navigationBar)
@@ -76,28 +77,35 @@ private extension GuestHomeView {
         .background(cardBackground)
     }
 
-    var bookRecommendationCard: some View {
+    func bookRecommendationCard(usesCompactLayout: Bool) -> some View {
         HomeSectionCard(
             title: "어떤 책을 함께 읽어볼까요?",
             iconName: "book",
             iconColor: .iconSecondary,
-            titleColor: .iconSecondary
+            titleColor: .iconSecondary,
+            titleLineLimit: usesCompactLayout ? 1 : nil,
+            titleMinimumScaleFactor: usesCompactLayout ? 0.8 : 1
         ) {
-            Button {
-                selectTab(.bookcase)
-            } label: {
-                HStack(spacing: Layout.accessorySpacing) {
-                    Text("책 전체보기")
-                    Image(systemName: "chevron.right")
-                        .frame(width: Layout.accessoryIconSize, height: Layout.accessoryIconSize)
-                }
-                .font(Font.Pretendard.headline)
-                .foregroundStyle(Color.textAccent)
-            }
-            .buttonStyle(.plain)
+            allBooksButton(usesCompactLayout: usesCompactLayout)
         } content: {
             bookContent
         }
+    }
+
+    func allBooksButton(usesCompactLayout: Bool) -> some View {
+        Button { selectTab(.bookcase) } label: {
+            HStack(spacing: Layout.accessorySpacing) {
+                Text(usesCompactLayout ? "전체보기" : "책 전체보기")
+                Image(systemName: "chevron.right")
+                    .frame(width: usesCompactLayout ? 16 : Layout.accessoryIconSize,
+                           height: usesCompactLayout ? 16 : Layout.accessoryIconSize)
+            }
+            .font(usesCompactLayout ? Font.Pretendard.caption : Font.Pretendard.headline)
+            .foregroundStyle(Color.textAccent)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("책 전체보기")
     }
 
     @ViewBuilder

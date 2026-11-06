@@ -11,21 +11,20 @@ struct MyPageFooterView: View {
     @State private var isShowingMailFallback = false
 
     var body: some View {
-        HStack(spacing: Layout.spacing) {
-            NavigationLink {
-                PolicyDocumentView(title: "이용약관", document: .termsOfService)
-            } label: {
-                Text("이용약관")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Layout.spacing) {
+                links
+                versionLabel
             }
-
-            NavigationLink {
-                PolicyDocumentView(title: "개인정보처리방침", document: .privacyPolicy)
-            } label: {
-                Text("개인정보 처리방침")
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(spacing: 12) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Layout.spacing) { links }
+                        .fixedSize(horizontal: true, vertical: false)
+                    VStack(spacing: 12) { links }
+                }
+                versionLabel
             }
-
-            Button("문의하기", action: openSupportMail)
-            Text("App version \(Self.appVersion)")
         }
         .buttonStyle(.plain)
         .font(Font.Pretendard.caption3)
@@ -40,6 +39,27 @@ struct MyPageFooterView: View {
             Text("아래 주소로 문의해 주세요.\n\(PolicyInfo.contactEmail)")
         }
     }
+    @ViewBuilder
+    private var links: some View {
+        NavigationLink {
+            PolicyDocumentView(title: "이용약관", document: .termsOfService)
+        } label: {
+            Text("이용약관")
+        }
+
+        NavigationLink {
+            PolicyDocumentView(title: "개인정보처리방침", document: .privacyPolicy)
+        } label: {
+            Text("개인정보 처리방침")
+        }
+
+        Button("문의하기", action: openSupportMail)
+    }
+
+    private var versionLabel: some View {
+        Text("App version \(Self.appVersion)")
+    }
+
 }
 
 private extension MyPageFooterView {

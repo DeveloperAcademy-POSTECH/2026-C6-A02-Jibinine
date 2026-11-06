@@ -7,6 +7,27 @@ import SwiftUI
 
 /// 방 생성자·초대 참여자·설정 변경에서 공유하는 토핑 선택 화면
 struct RoomToppingSelectionView: View {
+    private let content: RoomToppingSelectionContent
+
+    init(
+        viewModel: RoomToppingSelectionViewModel,
+        onDismiss: @escaping () -> Void = {},
+        onComplete: @escaping (RoomToppingSelectionViewModel.Completion) -> Void
+    ) {
+        content = RoomToppingSelectionContent(
+            viewModel: viewModel,
+            onDismiss: onDismiss,
+            onComplete: onComplete
+        )
+    }
+
+    var body: some View {
+        AppLayoutReader { _ in content }
+    }
+}
+
+private struct RoomToppingSelectionContent: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @State private var viewModel: RoomToppingSelectionViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -29,8 +50,8 @@ struct RoomToppingSelectionView: View {
                 screenTitle
                 selectionSection
             }
-            .padding(.horizontal, Layout.horizontalPadding)
-            .padding(.top, Layout.topPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
         }
         .deferRoomJoinPushNavigation()
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -135,7 +156,7 @@ struct RoomToppingSelectionView: View {
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canSubmit)
-        .padding(.horizontal, Layout.horizontalPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, Layout.bottomButtonPadding)
         .background(Color.surfaceCanvas)
     }
@@ -143,7 +164,7 @@ struct RoomToppingSelectionView: View {
     private var gridColumns: [GridItem] {
         let columnCount = dynamicTypeSize.isAccessibilitySize ? 2 : 3
         return Array(
-            repeating: GridItem(.flexible(), spacing: Layout.columnSpacing),
+            repeating: GridItem(.flexible(), spacing: !AppLayout.isPhone && windowLayout.isCompact ? 12 : Layout.columnSpacing),
             count: columnCount
         )
     }
@@ -160,10 +181,8 @@ struct RoomToppingSelectionView: View {
     }
 }
 
-private extension RoomToppingSelectionView {
+private extension RoomToppingSelectionContent {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 48
         static let headerToSectionSpacing: CGFloat = 32
         static let descriptionSpacing: CGFloat = 4
         static let descriptionToGridSpacing: CGFloat = 32

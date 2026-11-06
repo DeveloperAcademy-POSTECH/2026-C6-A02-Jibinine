@@ -13,6 +13,7 @@ where
     EmptyContent: View,
     RowContent: View
 {
+    @Environment(\.appWindowLayout) private var windowLayout
     let title: String
     let items: Items
 
@@ -38,7 +39,7 @@ where
                 .tracking(ReviewListLayoutMetrics.displayTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, ReviewListLayoutMetrics.horizontalPadding)
+                .padding(.horizontal, windowLayout.horizontalPadding)
 
             if items.isEmpty {
                 emptyContent
@@ -49,20 +50,18 @@ where
                             rowContent(item)
                         }
                     }
-                    .padding(.horizontal, ReviewListLayoutMetrics.horizontalPadding)
-                    .padding(.bottom, ReviewListLayoutMetrics.horizontalPadding)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
+                    .padding(.bottom, 32)
                 }
             }
         }
-        .padding(.top, ReviewListLayoutMetrics.topPadding)
+        .padding(.top, windowLayout.contentTopPadding(iPad: 24))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
     }
 }
 
 private enum ReviewListLayoutMetrics {
-    static let horizontalPadding: CGFloat = 32
-    static let topPadding: CGFloat = 24
     static let titleSpacing: CGFloat = 32
     static let displayTracking: CGFloat = -0.56
     static let cardSpacing: CGFloat = 12

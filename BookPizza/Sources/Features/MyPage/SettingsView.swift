@@ -10,8 +10,16 @@ import SwiftUI
 /// 마이페이지 설정 화면
 /// - 닉네임 수정 / 앱 알림 설정 / 하단 로그아웃 · 탈퇴하기(→ AccountDeletionView)
 struct SettingsView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(SessionStore.self) private var session
     @State private var viewModel: SettingsViewModel
+
+    private var stacksNicknameFields: Bool { !AppLayout.isPhone && windowLayout.width < 500 }
+
+    private var saveButtonWidth: CGFloat? {
+        guard !stacksNicknameFields else { return nil }
+        return !AppLayout.isPhone && windowLayout.isCompact ? 112 : Layout.saveButtonWidth
+    }
 
     init(viewModel: SettingsViewModel) {
         _viewModel = State(initialValue: viewModel)
@@ -31,8 +39,8 @@ struct SettingsView: View {
                 nicknameSection
                 notificationSection
             }
-            .padding(.horizontal, Layout.horizontalPadding)
-            .padding(.top, Layout.topPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 24))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -74,7 +82,10 @@ struct SettingsView: View {
                 .tracking(Layout.titleTracking)
                 .foregroundStyle(Color.textPrimary)
 
-            HStack(spacing: Layout.nicknameSpacing) {
+            let layout = stacksNicknameFields
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.nicknameSpacing))
+                : AnyLayout(HStackLayout(spacing: Layout.nicknameSpacing))
+            layout {
                 AuthTextField(
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
                     text: $viewModel.nickname,
@@ -97,7 +108,7 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.primary)
-                .frame(width: Layout.saveButtonWidth)
+                .frame(width: saveButtonWidth)
                 .disabled(!viewModel.canSaveNickname)
             }
         }
@@ -168,8 +179,6 @@ struct SettingsView: View {
 
 private extension SettingsView {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 24
         /// 타이틀 · 닉네임 · 알림 사이
         static let sectionSpacing: CGFloat = 32
         static let displayTracking: CGFloat = -0.56

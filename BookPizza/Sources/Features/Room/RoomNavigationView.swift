@@ -14,10 +14,15 @@ struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
     /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰·게스트에서는 nil)
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 홈 탭과 같은 객체, 프리뷰에서는 nil)
     @Environment(RoomStore.self) private var roomStore: RoomStore?
     @Binding private var requestedRoomID: Room.ID?
     @State private var path: [Route] = []
+    /// 독서 화면은 분할 내비게이션 밖에 두어 접기·펼치기에도 같은 세션을 유지한다.
+    @State private var readingPresentation: ReadingPresentation?
+    @State private var readingRoomIDToRefresh: String?
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
     /// 방 만들기 전체 화면 표시 여부
@@ -42,16 +47,12 @@ struct RoomNavigationView: View {
         case detail(roomId: String)
         /// 대화의 장 전체보기 (RoomDiscussionListView)
         case discussions(roomId: String)
-        /// 책 읽기 (ReadingDestinationView). discussion이 있으면 그 대화의 쪽을 펼치고 대화를 연다
-        case reading(roomId: String, discussion: ReadingDiscussionTarget? = nil)
+    }
 
-        var isReading: Bool { readingRoomId != nil }
-
-        /// 책 읽기 화면이면 그 방 ID
-        var readingRoomId: String? {
-            if case let .reading(roomId, _) = self { return roomId }
-            return nil
-        }
+    private struct ReadingPresentation: Identifiable {
+        let id = UUID()
+        let roomID: String
+        let discussion: ReadingDiscussionTarget?
     }
 
     init(
@@ -86,43 +87,25 @@ struct RoomNavigationView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            RoomListView(
-                viewModel: listViewModel,
-                onOpenRoom: { path.append(.detail(roomId: $0)) },
-                onReadBook: openReading,
-                onCreateRoom: { showsCreation = true },
-                onJoinWithCode: { showsJoinWithCode = true },
-                onRefresh: refreshRooms,
-                onRetryLoading: { refreshRequestID = UUID() },
-                unreadRoomIDs: notificationInbox?.unreadRoomIDs
-            )
-            .onAppear {
-                PerformanceSignpost.loadingEvent("RoomListRootAppeared", detail: "state=\(listViewModel.loadState.phase) rooms=\(listViewModel.cards.count) service=\(loadsFromService)")
-            }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case let .detail(roomId):
-                    detailDestination(roomId: roomId)
-                case let .discussions(roomId):
-                    RoomDiscussionListView(roomId: roomId, loader: loader) {
-                        openDiscussion(roomId: roomId, discussionId: $0, page: $1)
-                    }
-                case let .reading(roomId, discussion):
-                    ReadingDestinationView(
-                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
-                    )
-                }
-            }
+        navigationLayout
+        .toolbar(panePath.wrappedValue.isEmpty ? .visible : .hidden, for: .tabBar)
+        .onChange(of: path, initial: true) {
+            selectFirstRoomIfNeeded()
         }
-        .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
-        // 책 읽기에서 돌아오면 진도가 바뀌었으니 읽은 방만 다시 불러온다 (전체 목록은 다시 부르지 않음)
-        .onChange(of: path, initial: true) { oldPath, newPath in
-            guard let roomId = oldPath.last?.readingRoomId, newPath.last?.isReading != true else { return }
-            detailRefreshID = UUID()
-            // 상세로 돌아왔으면 상세가 다시 불러오면서 onDetailLoaded로 저장소도 갱신된다. 아니면 저장소에서 그 방만 갱신
-            guard loadsFromService, newPath.last != .detail(roomId: roomId) else { return }
-            Task { try? await roomStore?.reloadRoom(roomId) }
+        .onChange(of: usesSplitLayout, initial: true) {
+            selectFirstRoomIfNeeded()
+        }
+        .onChange(of: listViewModel.visibleCards.map(\.id), initial: true) {
+            selectFirstRoomIfNeeded()
+        }
+        .fullScreenCover(item: $readingPresentation, onDismiss: finishReadingPresentation) { presentation in
+            NavigationStack {
+                ReadingDestinationView(
+                    roomId: presentation.roomID, userId: userId, services: services,
+                    openingDiscussion: presentation.discussion
+                )
+            }
+            .environment(\.services, services)
         }
         // 방 만들기 → 토핑 선택 → 초대코드. 모달이 닫힌 뒤 방 상세로 이동 (홈과 같은 흐름)
         .fullScreenCover(isPresented: $showsCreation, onDismiss: finishCreationPresentation) {
@@ -143,7 +126,7 @@ struct RoomNavigationView: View {
             userID: userId,
             services: services,
             onEnterRoom: { room in
-                path.append(.detail(roomId: room.id))
+                openRoom(room.id)
             }
         )
         .environment(\.services, services)
@@ -178,6 +161,129 @@ struct RoomNavigationView: View {
         }
     }
 
+    private var usesSplitLayout: Bool {
+        isDuoDevice && horizontalSizeClass == .regular
+    }
+
+    private var selectedRoomID: String? {
+        guard usesSplitLayout else { return nil }
+        switch path.first {
+        case let .detail(roomId), let .discussions(roomId): return roomId
+        case nil: return nil
+        }
+    }
+
+    /// 이동 기록은 접힌 화면 기준으로 보관하고, 펼친 화면의 상세 패널에서만
+    /// 첫 방 상세를 루트로 사용한다. 화면 크기가 바뀌어도 기록 자체는 바꾸지 않는다.
+    private var panePath: Binding<[Route]> {
+        Binding {
+            if usesSplitLayout, case .detail = path.first { return Array(path.dropFirst()) }
+            return path
+        } set: { newPath in
+            if let selectedRoomID {
+                path = [.detail(roomId: selectedRoomID)] + newPath
+            } else {
+                path = newPath
+            }
+        }
+    }
+
+    private var navigationLayout: some View {
+        GeometryReader { geometry in
+            HStack(alignment: .top, spacing: 0) {
+                if usesSplitLayout {
+                    NavigationStack {
+                        // 오른쪽 화면용 안전 여백이 왼쪽 목록 안에도 중복 적용되지 않게 한다.
+                        roomList.ignoresSafeArea(.container, edges: .trailing)
+                    }
+                    .frame(width: geometry.size.width / 3,
+                           height: geometry.size.height + geometry.safeAreaInsets.bottom)
+                    .clipped()
+                    .background(Color.surfaceEmphasized.ignoresSafeArea(.container, edges: .bottom))
+                }
+                // 방 상세의 이동만 담당한다. 독서는 이 스택 밖의 전체 화면에서 유지한다.
+                NavigationStack(path: panePath) {
+                    Group {
+                        if usesSplitLayout {
+                            if let selectedRoomID {
+                                detailDestination(roomId: selectedRoomID)
+                                    .id(selectedRoomID)
+                            } else {
+                                Color.surfaceCanvas.ignoresSafeArea()
+                                    .overlay {
+                                        if !listViewModel.loadState.hasLoadedContent {
+                                            ProgressView()
+                                        }
+                                    }
+                            }
+                        } else {
+                            roomList
+                        }
+                    }
+                    .navigationDestination(for: Route.self, destination: routeDestination)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .leading) {
+                    if usesSplitLayout {
+                        // 경계 왼쪽에만 그림자를 그려 패널 아래에 가로 띠가 생기지 않게 한다.
+                        LinearGradient(colors: [.clear, Color.shadowCard.opacity(0.55)],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 12)
+                            .offset(x: -12)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .zIndex(1)
+            }
+            .frame(height: geometry.size.height, alignment: .top)
+        }
+    }
+
+    private var roomList: some View {
+        RoomListView(
+            viewModel: listViewModel,
+            onOpenRoom: openRoom,
+            onReadBook: openReading,
+            onCreateRoom: { showsCreation = true },
+            onJoinWithCode: { showsJoinWithCode = true },
+            onRefresh: refreshRooms,
+            onRetryLoading: { refreshRequestID = UUID() },
+            unreadRoomIDs: notificationInbox?.unreadRoomIDs,
+            usesSidebarLayout: usesSplitLayout,
+            selectedRoomID: selectedRoomID
+        )
+        .onAppear {
+            PerformanceSignpost.loadingEvent("RoomListRootAppeared", detail: "state=\(listViewModel.loadState.phase) rooms=\(listViewModel.cards.count) service=\(loadsFromService)")
+        }
+    }
+
+    @ViewBuilder
+    private func routeDestination(_ route: Route) -> some View {
+        switch route {
+        case let .detail(roomId):
+            detailDestination(roomId: roomId)
+        case let .discussions(roomId):
+            RoomDiscussionListView(roomId: roomId, loader: loader) {
+                openDiscussion(roomId: roomId, discussionId: $0, page: $1)
+            }
+        }
+    }
+
+    /// 펼친 화면에서는 첫 방을 바로 보여주되, 사용자가 선택한 방과 독서 중인 화면은 유지한다.
+    private func selectFirstRoomIfNeeded() {
+        guard usesSplitLayout, path.isEmpty, let roomId = listViewModel.visibleCards.first?.id else { return }
+        path = [.detail(roomId: roomId)]
+    }
+
+    private func openRoom(_ roomId: String) {
+        if usesSplitLayout {
+            path = [.detail(roomId: roomId)]
+        } else {
+            path.append(.detail(roomId: roomId))
+        }
+    }
+
     @ViewBuilder
     private func detailDestination(roomId: String) -> some View {
         if loadsFromService {
@@ -193,7 +299,8 @@ struct RoomNavigationView: View {
                 onRoomNameChanged: { listViewModel.updateRoomName(roomId: $0, name: $1) },
                 onCharacterChanged: { listViewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
                 onRoomLeft: handleRoomLeft,
-                backButtonTitle: "목록으로 돌아가기"
+                backButtonTitle: "목록으로 돌아가기",
+                onBack: splitReturnAction
             )
             .id("\(roomId)#\(detailRefreshID)")
         } else if let sourceDetail = detailForRoom?(roomId), sourceDetail.id == roomId {
@@ -217,7 +324,7 @@ struct RoomNavigationView: View {
                 Text("방 정보를 찾을 수 없어요.")
                     .font(Font.Pretendard.title2)
             } actions: {
-                Button("목록으로 돌아가기") { path.removeAll() }
+                Button("목록으로 돌아가기") { returnToRoomList() }
                     .font(Font.Pretendard.headline)
             }
             .foregroundStyle(Color.textSecondary)
@@ -228,13 +335,40 @@ struct RoomNavigationView: View {
         }
     }
 
+    private var splitReturnAction: (() -> Void)? {
+        guard usesSplitLayout else { return nil }
+        return { returnToRoomList() }
+    }
+
+    private func returnToRoomList() {
+        path.removeAll()
+    }
+
     private func openReading(_ roomId: String) {
-        path.append(.reading(roomId: roomId))
+        presentReading(roomId: roomId)
     }
 
     /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다
     private func openDiscussion(roomId: String, discussionId: String, page: Int) {
-        path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
+        presentReading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page))
+    }
+
+    private func presentReading(roomId: String, discussion: ReadingDiscussionTarget? = nil) {
+        guard readingPresentation == nil else { return }
+        readingRoomIDToRefresh = roomId
+        readingPresentation = ReadingPresentation(roomID: roomId, discussion: discussion)
+    }
+
+    private func finishReadingPresentation() {
+        guard let roomId = readingRoomIDToRefresh else { return }
+        readingRoomIDToRefresh = nil
+        detailRefreshID = UUID()
+        // 상세로 돌아오면 상세가 다시 불러오고, 그 외에는 읽은 방만 저장소에서 갱신한다.
+        let returnsToDetail = usesSplitLayout
+            ? selectedRoomID == roomId && panePath.wrappedValue.isEmpty
+            : path.last == .detail(roomId: roomId)
+        guard loadsFromService, !returnsToDetail else { return }
+        Task { try? await roomStore?.reloadRoom(roomId) }
     }
 
     /// - forceReload: 당겨서 새로고침처럼 무조건 전체를 다시 불러올 때 true
@@ -278,7 +412,7 @@ struct RoomNavigationView: View {
         // 모달이 완전히 닫힌 뒤 상세로 이동해 두 화면의 전환이 겹치지 않게 한다.
         if let roomId = createdRoomIdToOpen {
             createdRoomIdToOpen = nil
-            path.append(.detail(roomId: roomId))
+            openRoom(roomId)
         } else {
             // 만든 뒤 X로 닫았을 수도 있으니 목록을 다시 불러온다
             refreshRequestID = UUID()
@@ -297,7 +431,9 @@ struct RoomNavigationView: View {
     private func handleRoomLeft(_ roomId: String) {
         listViewModel.removeRoom(roomId: roomId)
         // 요청이 끝나기 전에 다른 방으로 이동했을 수 있다. 해당 방을 보고 있을 때만 목록으로 돌아간다.
-        if path.last == .detail(roomId: roomId) {
+        if selectedRoomID == roomId {
+            path.removeAll()
+        } else if path.last == .detail(roomId: roomId) {
             path.removeAll()
         }
     }

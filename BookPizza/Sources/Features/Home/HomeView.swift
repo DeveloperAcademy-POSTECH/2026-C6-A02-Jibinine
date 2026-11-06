@@ -9,6 +9,8 @@ import SwiftUI
 
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.isDuoFolded) private var isDuoFolded
     @State private var viewModel: HomeViewModel
     @State private var isNotificationMenuPresented = false
     private let coverAssetNameForRoom: (String) -> String?
@@ -50,8 +52,8 @@ struct HomeView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
+        AppLayoutReader { layout in
+            let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
@@ -69,14 +71,14 @@ struct HomeView: View {
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
                         )
-                        readingSupplementarySections(availableWidth: contentWidth)
+                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
                     } else if !viewModel.completedRooms.isEmpty {
                         HomeReadingEmptyCard(
                             availableWidth: contentWidth,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
                         )
-                        readingSupplementarySections(availableWidth: contentWidth)
+                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
                     } else {
                         HomeEmptyStateView(
                             availableWidth: contentWidth,
@@ -92,7 +94,7 @@ struct HomeView: View {
                 }
                 .tabScreenPadding()
                 // 자식의 최소 너비가 아니라 현재 창을 기준으로 전체 스크롤 콘텐츠의 폭을 정한다.
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(width: layout.width, alignment: .topLeading)
             }
             .refreshable {
                 // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
@@ -100,6 +102,7 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
+        .phoneTabHeader("홈")
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
@@ -107,38 +110,46 @@ struct HomeView: View {
         // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
         .onTapGesture { isNotificationMenuPresented = false }
         .onDisappear { isNotificationMenuPresented = false }
     }
 
-    private func readingSupplementarySections(availableWidth: CGFloat) -> some View {
-        let showsColumns = availableWidth >= 650
+    private func readingSupplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
+        let showsColumns = availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
+        let pizzaColumnWidth = isDuoDevice ? min(330, (availableWidth - 32) / 2) : 330
         // 자식 뷰는 그대로 두고, 창에 두 카드가 들어가는지에 따라 쌓는 방향만 바꾼다.
         let layout = showsColumns
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
 
         return layout {
+            if AppLayout.isPhone || usesCompactLayout { notificationsSection }
             HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
                 HomeCompletedPizzasView(
                     rooms: viewModel.completedRooms,
                     onOpenRoom: onOpenRoom
                 )
             }
-            .frame(maxWidth: showsColumns ? 330 : .infinity)
+            .frame(maxWidth: showsColumns ? pizzaColumnWidth : .infinity)
 
-            HomeNotificationsView(
-                notifications: viewModel.notifications,
-                contentHeight: 413,
-                isMenuPresented: $isNotificationMenuPresented,
-                onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-                onClearAll: viewModel.clearAllNotifications,
-                onOpenNotification: onOpenNotification
-            )
+            if !AppLayout.isPhone && !usesCompactLayout { notificationsSection }
         }
     }
+
+    private var notificationsSection: some View {
+        HomeNotificationsView(
+            notifications: viewModel.notifications,
+            contentHeight: 413,
+            isMenuPresented: $isNotificationMenuPresented,
+            onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
+            onClearAll: viewModel.clearAllNotifications,
+            onOpenNotification: onOpenNotification
+        )
+    }
+
 }
 
 private struct HomePreview: View {

@@ -7,17 +7,39 @@ import SwiftUI
 
 /// 검색어 입력과 검색 기준 선택을 조합한 책 검색 컨트롤
 struct BookSearchControlsView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     @Binding var searchText: String
     @Binding var searchField: BookSearchField
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        HStack(spacing: Layout.controlSpacing) {
+        HStack(spacing: usesCompactLayout ? 12 : Layout.controlSpacing) {
             searchFieldView
 
-            cancelButton
-
-            searchScopeControl
+            if usesCompactLayout {
+                Menu {
+                    Picker("검색 기준", selection: $searchField) {
+                        Text("제목").tag(BookSearchField.title)
+                        Text("작가").tag(BookSearchField.author)
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(searchField == .title ? "제목" : "작가")
+                        Image(systemName: "chevron.down").font(.caption)
+                    }
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textAccent)
+                    .padding(.horizontal, 12)
+                    .frame(height: Layout.controlHeight)
+                    .platformGlassEffect(interactive: true, in: Capsule())
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("검색 기준")
+            } else {
+                cancelButton
+                searchScopeControl
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -37,6 +59,15 @@ struct BookSearchControlsView: View {
                 .focused($isSearchFocused)
                 .submitLabel(.search)
                 .accessibilityLabel("책 검색")
+            if usesCompactLayout && !searchText.isEmpty {
+                Button(action: cancelSearch) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.textSecondary)
+                        .frame(minWidth: 32, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("검색어 지우기")
+            }
         }
         .padding(.horizontal, Layout.searchHorizontalPadding)
         .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)

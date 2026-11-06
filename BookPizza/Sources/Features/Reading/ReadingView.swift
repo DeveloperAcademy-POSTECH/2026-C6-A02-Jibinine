@@ -18,10 +18,14 @@ struct ReadingView: View {
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @StateObject private var discussions: ReadingDiscussionsViewModel
     @StateObject private var readingPresence = ReadingPresenceViewModel(service: FirestoreReadingPresenceService())
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.isDuoFolded) private var isDuoFolded
     @State private var windowSize: CGSize?
+    @State private var isDiscussionSheetActive = false
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
     @State private var isReaderVisible = false
@@ -88,6 +92,17 @@ struct ReadingView: View {
     private var pageCount: Int { epubLoader.document?.pageCount ?? 0 }
 
     private var isSavingProgress: Bool { progressViewModel.isSaving }
+    private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
+    // 좁은 창에서 연 시트는 창을 다시 넓혀도 닫지 않아 댓글 초안을 유지한다.
+    private var usesDiscussionSheet: Bool { usesCompactLayout || isDiscussionSheetActive }
+    private var usesTwoPageLayout: Bool { displaysTwoPages(in: windowSize ?? .zero) }
+    private var usesTrailingTools: Bool { AppLayout.isPhone && isDuoDevice }
+
+    private func displaysTwoPages(in size: CGSize) -> Bool {
+        ReadingPageDisplayPolicy.displaysTwoPages(
+            in: CGSize(width: min(size.width, windowLayout.width), height: size.height), isExpandedDuo: isDuoDevice && !isDuoFolded
+        )
+    }
 
     // 저장된 0은 '아직 읽지 않음'이므로 화면에서는 1쪽 표시
     private var displayedPage: Int {
@@ -132,13 +147,42 @@ struct ReadingView: View {
         )) { placement in
             attachmentComposer(for: placement)
         }
-        .sheet(item: Binding(get: { discussions.composer }, set: { if $0 == nil { discussions.cancelComposing() } })) { composer in
-            ReadingDiscussionComposerView(model: discussions, composer: composer)
-                .frame(idealWidth: min(max((windowSize?.width ?? 834) - 64, 320), 1100),
-                       idealHeight: max((windowSize?.height ?? 834) - 32, 400))
-                .presentationSizing(.fitted)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+        .sheet(item: Binding(
+            // 작성 중에는 창 크기가 바뀌어도 시트를 띄운 위치를 옮기지 않는다.
+            get: { isDiscussionSheetActive && discussions.selectedDiscussion != nil ? nil : discussions.composer },
+            set: { if $0 == nil { discussions.cancelComposing() } }
+        )) { composer in
+            discussionComposerSheet(for: composer)
+        }
+        .sheet(isPresented: Binding(
+            get: { usesDiscussionSheet && annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil
+                && (discussions.composer == nil || isDiscussionSheetActive) },
+            set: { if !$0 { isDiscussionSheetActive = false; discussions.close() } }
+        )) {
+            if let discussion = discussions.selectedDiscussion {
+                ReadingDiscussionCardView(model: discussions, discussion: discussion)
+                    .id(discussion.id)
+                    .onAppear { isDiscussionSheetActive = true }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.surfaceCanvas)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .sheet(item: Binding(
+                        get: { discussions.composer },
+                        set: { if $0 == nil { discussions.cancelComposing() } }
+                    )) { composer in
+                        discussionComposerSheet(for: composer)
+                    }
+                    .alert("대화를 처리하지 못했어요", isPresented: Binding(
+                        get: { discussions.errorMessage != nil && discussions.composer == nil },
+                        set: { if !$0 { discussions.clearError() } }
+                    )) {
+                        if discussions.failedDeletion != nil {
+                            Button("다시 시도") { Task { await discussions.retryDeletion() } }
+                        }
+                        Button("확인", role: .cancel) { discussions.clearError() }
+                    } message: { Text(discussions.errorMessage ?? "") }
+            }
         }
         .alert("페이지를 확인해 주세요", isPresented: $showsPageError) {
             Button("확인", role: .cancel) {}
@@ -155,7 +199,8 @@ struct ReadingView: View {
             Text(progressViewModel.errorMessage ?? "")
         }
         .alert("대화를 처리하지 못했어요", isPresented: Binding(
-            get: { discussions.errorMessage != nil && discussions.composer == nil },
+            get: { discussions.errorMessage != nil && discussions.composer == nil
+                && (!usesDiscussionSheet || discussions.selectedDiscussion == nil) },
             set: { if !$0 { discussions.clearError() } }
         )) {
             if discussions.failedDeletion != nil {
@@ -165,8 +210,18 @@ struct ReadingView: View {
         } message: { Text(discussions.errorMessage ?? "") }
     }
 
+    private func discussionComposerSheet(for composer: ReadingDiscussionComposer) -> some View {
+        // 같은 작성 화면의 크기만 바꿔 제목·본문·투표 초안과 포커스를 유지한다.
+        ReadingDiscussionComposerView(model: discussions, composer: composer)
+            .frame(idealWidth: usesCompactLayout ? nil : min(max((windowSize?.width ?? 834) - 64, 320), 1100),
+                   idealHeight: usesCompactLayout ? nil : max((windowSize?.height ?? 834) - 32, 400))
+            .presentationSizing(ReadingDiscussionComposerSizing(isCompact: usesCompactLayout))
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+    }
+
     // 본문·툴바·시트의 타입 검사를 나눠 긴 body 전체를 한 번에 추론하지 않게 한다.
-    private var readerWithLifecycle: some View {
+    private var readerWithDocumentLifecycle: some View {
         readerWithToolbar
         // 별도 파일을 넘기지 않으면 선택한 책의 Storage EPUB을 준비한다.
         .task(id: [book.id, book.epubStoragePath, documentURL?.absoluteString]) {
@@ -201,6 +256,26 @@ struct ReadingView: View {
         .onAppear {
             isReaderVisible = true
             pageInput = String(displayedPage)
+        }
+    }
+
+    private var readerWithLifecycle: some View {
+        readerWithDocumentLifecycle
+        .onChange(of: discussions.selectedID) { _, selectedID in
+            if selectedID == nil { isDiscussionSheetActive = false }
+            else if let selected = discussions.selectedDiscussion { updateCurrentPage(selected.page) }
+        }
+        .onChange(of: discussions.composer?.id) { _, _ in
+            // 오른쪽 쪽에서 작성하던 대화도 한 쪽 배치로 바뀌면 같은 쪽을 유지한다.
+            if let composer = discussions.composer { updateCurrentPage(composer.discussion.page) }
+        }
+        .onChange(of: usesTwoPageLayout) { _, showsTwoPages in
+            annotations.finishEditing()
+            isPenWidthPresented = false
+            isTextSizePresented = false
+            if !showsTwoPages, let selected = discussions.selectedDiscussion {
+                updateCurrentPage(selected.page)
+            }
         }
         .onChange(of: displayedPage) { _, page in
             readingPresence.updatePage(page)
@@ -255,12 +330,43 @@ struct ReadingView: View {
     }
 
     private var readerWithToolbar: some View {
-        VStack(spacing: 0) {
-            readerToolbar
-                .padding(.vertical, 6)
-            // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
-            readerCanvas
-                .zIndex(1)
+        GeometryReader { geometry in
+            let hasSideStatusArea = usesTrailingTools && geometry.safeAreaInsets.trailing >= 72
+            let size = windowSize ?? geometry.size
+            // 펼친 Duo의 세로 상태 표시줄은 오른쪽에만 있으므로, 왼쪽 상단 공간을 헤더로 활용한다.
+            // 헤더가 들어갈 높이가 없는 일반 안전 영역은 그대로 유지한다.
+            let usesTopStatusArea = usesTrailingTools && !isDuoFolded
+                && size.height > size.width && geometry.safeAreaInsets.top >= 68
+            let toolsWidth = hasSideStatusArea ? geometry.safeAreaInsets.trailing : 80
+            let headerTopPadding = usesTopStatusArea
+                ? max(12, (geometry.safeAreaInsets.top - 56) / 2)
+                : (usesTrailingTools ? 24 : 6)
+            let ignoredEdges = (hasSideStatusArea ? Edge.Set.trailing : [])
+                .union(usesTopStatusArea ? .top : [])
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    readerToolbar(layout: usesTrailingTools ? .headerOnly : .top)
+                        // 오른쪽 도구 열을 포함해 상태 아이콘용 너비를 확보한다.
+                        .padding(.trailing, usesTopStatusArea ? max(0, 144 - toolsWidth) : 0)
+                        .padding(.top, headerTopPadding)
+                        .padding(.bottom, 6)
+                    // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
+                    readerCanvas
+                        .zIndex(1)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if usesTrailingTools {
+                    readerToolbar(layout: .trailing)
+                        .padding(.vertical, 8)
+                        .frame(maxHeight: .infinity)
+                        // Duo의 오른쪽 시계·상태 아이콘 아래에 도구를 배치한다.
+                        .padding(.top, hasSideStatusArea ? (isDuoFolded ? 160 : 144) : 0)
+                        .frame(width: toolsWidth)
+                }
+            }
+            // 세로에서는 헤더가 상단 여백을, 가로에서는 도구 열이 오른쪽 여백을 활용한다.
+            .ignoresSafeArea(.container, edges: ignoredEdges)
         }
         // 전체 독서 화면 안에 겹쳐야 툴바 아래에서도 슬라이더 터치를 받을 수 있고 본문 높이도 유지된다.
         .overlayPreferenceValue(ReadingPenWidthAnchorKey.self) { anchor in
@@ -279,11 +385,11 @@ struct ReadingView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var readerToolbar: some View {
+    private func readerToolbar(layout: ReadingToolbar.Layout) -> some View {
         ReadingToolbar(
             title: book.title,
             roomMode: annotations.roomMode,
-            currentPageLabel: pageLabel(displaysTwoPages: windowSize.map { $0.width > $0.height } ?? false),
+            currentPageLabel: pageLabel(displaysTwoPages: displaysTwoPages(in: windowSize ?? .zero)),
             totalPageCount: pageCount,
             isReady: annotations.roomMode != nil && epubLoader.document != nil && !isSavingProgress,
             areAnnotationsVisible: annotations.areAnnotationsVisible,
@@ -344,7 +450,12 @@ struct ReadingView: View {
                 isPenWidthPresented = false
                 isTextSizePresented = false
                 selectedActiveReaderID = selectedActiveReaderID == id ? nil : id
-            }
+            },
+            layout: layout,
+            canUndo: annotations.canUndo && !isSavingProgress,
+            canRedo: annotations.canRedo && !isSavingProgress,
+            onUndo: { performHistoryAction(undoing: true) },
+            onRedo: { performHistoryAction(undoing: false) }
         )
     }
 
@@ -362,10 +473,8 @@ struct ReadingView: View {
                         color: Color(annotations.color.annotationUIColor)
                     )
                     .frame(width: width)
-                    .position(
-                        x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
-                        y: buttonFrame.maxY + 8 + ReadingPenWidthControl.height / 2
-                    )
+                    .position(toolControlPosition(button: buttonFrame, width: width,
+                                                  height: ReadingPenWidthControl.height, in: geometry.size))
                 }
             }
         }
@@ -385,13 +494,21 @@ struct ReadingView: View {
                         color: Color(annotations.color.annotationUIColor)
                     )
                     .frame(width: width)
-                    .position(
-                        x: min(max(buttonFrame.midX, horizontalInset + width / 2), geometry.size.width - horizontalInset - width / 2),
-                        y: buttonFrame.maxY + 8 + ReadingTextSizeControl.height / 2
-                    )
+                    .position(toolControlPosition(button: buttonFrame, width: width,
+                                                  height: ReadingTextSizeControl.height, in: geometry.size))
                 }
             }
         }
+    }
+
+    /// 오른쪽 도구의 설정 패널은 버튼 왼쪽에 열어 막대와 화면 아래로 넘치지 않게 한다.
+    private func toolControlPosition(button: CGRect, width: CGFloat, height: CGFloat, in size: CGSize) -> CGPoint {
+        let x = usesTrailingTools ? button.minX - 8 - width / 2 : button.midX
+        let y = usesTrailingTools ? button.midY : button.maxY + 8 + height / 2
+        return CGPoint(
+            x: min(max(x, 16 + width / 2), size.width - 16 - width / 2),
+            y: usesTrailingTools ? min(max(y, 8 + height / 2), size.height - 8 - height / 2) : y
+        )
     }
 
     private var activePresenceScope: ReadingPresenceScope? {
@@ -457,11 +574,12 @@ struct ReadingView: View {
         GeometryReader { geometry in
             // 키보드 때문에 줄어든 본문 높이가 아니라 창 크기로 한 쪽/두 쪽을 결정한다.
             let size = windowSize ?? geometry.size
-            let displaysTwoPages = size.width > size.height
+            let displaysTwoPages = self.displaysTwoPages(in: size)
 
             VStack(spacing: 16) {
                 readerContent(displaysTwoPages: displaysTwoPages)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(width: geometry.size.width)
+                    .frame(maxHeight: .infinity)
                     // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
                     .zIndex(1)
                     // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
@@ -471,7 +589,7 @@ struct ReadingView: View {
 
                 if pageCount > 0 {
                     if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
-                        ReadingReflectionControls(onNext: {
+                        ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools, onNext: {
                             isPageInputFocused = false
                             annotations.finishEditing()
                             annotations.stopAudio()
@@ -482,10 +600,14 @@ struct ReadingView: View {
                         .padding(.bottom, 12)
                     } else {
                         pageControls(displaysTwoPages: displaysTwoPages)
+                            .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
+                            .padding(.trailing, usesTrailingTools ? 12 : 0)
                             .padding(.bottom, 12)
                     }
                 }
             }
+            // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.
+            .frame(width: geometry.size.width, height: geometry.size.height)
             // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
             .overlay(alignment: .top) {
                 annotationStatus.background(.background)
@@ -501,7 +623,7 @@ struct ReadingView: View {
                 ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
             }
             .overlay(alignment: .topTrailing) {
-                if epubLoader.document != nil {
+                if !usesTrailingTools, epubLoader.document != nil {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
                         canRedo: annotations.canRedo && !isSavingProgress,
@@ -513,14 +635,14 @@ struct ReadingView: View {
             }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
             .overlay(alignment: discussionAlignment(displaysTwoPages: displaysTwoPages)) {
-                if annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
+                if !usesDiscussionSheet, annotations.areAnnotationsVisible, let discussion = discussions.selectedDiscussion {
                     ReadingDiscussionCardView(model: discussions, discussion: discussion,
                                               keyboardOverlap: discussionKeyboardOverlap)
                         .id(discussion.id)
-                        .frame(width: min(450, max(geometry.size.width - 64, 0)),
+                        .frame(width: min(450, max(geometry.size.width - windowLayout.horizontalPadding * 2, 0)),
                                // 위쪽 18pt·아래쪽 12pt 여백을 빼고 키보드 위 공간 안에 맞춘다.
                                height: max(0, min(695, geometry.size.height - discussionKeyboardOverlap - 30)))
-                        .padding(.horizontal, 32).padding(.top, 18)
+                        .padding(.horizontal, windowLayout.horizontalPadding).padding(.top, 18)
                 }
             }
         }
@@ -531,7 +653,9 @@ struct ReadingView: View {
         }
         .overlay(alignment: .top) {
             if let message = annotations.placementHintMessage {
-                ReadingPlacementHintView(message: message).padding(.top, 9)
+                ReadingPlacementHintView(message: message)
+                    .padding(.horizontal, usesCompactLayout ? 16 : 0)
+                    .padding(.top, 9)
             }
         }
         // 본문·메모의 캔버스 크기는 유지하고, 텍스트 입력의 키보드 회피는 리더 내부에서 위치만 보정한다.
@@ -749,7 +873,7 @@ struct ReadingView: View {
             .disabled(pageCount <= 0)
     }
 
-    /// 가로에서는 같은 펼침에 속하는 쪽을 '1–2', '3–4'처럼 표시한다.
+    /// 두 쪽 표시에서는 같은 펼침에 속하는 쪽을 '1–2', '3–4'처럼 표시한다.
     private func pageLabel(displaysTwoPages: Bool) -> String {
         guard displaysTwoPages, pageCount > 0 else {
             return String(displayedPage)
@@ -760,11 +884,11 @@ struct ReadingView: View {
         return first == last ? String(first) : "\(first)–\(last)"
     }
 
-    /// 세로는 한 쪽, 가로는 펼침 시작 쪽을 기준으로 두 쪽씩 이동한다.
+    /// 한 쪽 표시는 한 쪽씩, 두 쪽 표시는 펼침 시작 쪽을 기준으로 두 쪽씩 이동한다.
     private func adjacentPage(by direction: Int, displaysTwoPages: Bool) -> Int? {
         guard pageCount > 0 else { return nil }
 
-        // 가로는 현재 펼침의 시작 쪽수(1, 3, 5, ...)에서 이전/다음 펼침으로 이동.
+        // 두 쪽 표시는 현재 펼침의 시작 쪽수(1, 3, 5, ...)에서 이전/다음 펼침으로 이동.
         let firstPage = displaysTwoPages
             ? displayedPage - (displayedPage - 1) % 2
             : displayedPage
@@ -865,6 +989,18 @@ struct ReadingView: View {
     }
 }
 
+
+/// 시트 크기 정책만 교체하고 작성 화면의 SwiftUI 식별성은 유지한다.
+private nonisolated struct ReadingDiscussionComposerSizing: PresentationSizing {
+    let isCompact: Bool
+
+    func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        if isCompact {
+            return AutomaticPresentationSizing.automatic.proposedSize(for: root, context: context)
+        }
+        return FittedPresentationSizing.fitted.proposedSize(for: root, context: context)
+    }
+}
 
 #Preview("세로", traits: .portrait) {
     NavigationStack {

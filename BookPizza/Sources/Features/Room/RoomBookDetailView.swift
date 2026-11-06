@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 책장의 상세 모달을 한 권으로 재사용하는 방 상세의 목적지.
 struct RoomBookDetailView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openRoom) private var openRoom
     @State private var viewModel: RoomBookDetailViewModel
@@ -164,7 +165,7 @@ struct RoomBookDetailView: View {
             .foregroundStyle(Color.textPrimary)
             .padding(32)
             .background(Color.surfaceCanvas, in: RoundedRectangle(cornerRadius: 24))
-            .padding(.horizontal, 32)
+            .padding(.horizontal, windowLayout.horizontalPadding)
         }
     }
 }

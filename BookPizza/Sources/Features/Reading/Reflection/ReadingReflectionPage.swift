@@ -47,7 +47,15 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         let size = view.bounds.size
         guard size.width > 0, size.height > 0, previousSize != size else { return }
         previousSize = size
-        let pageFrame = pagePlacement.frame(pageSize: layout.pageSize, in: view.bounds)
+        let availableBounds: CGRect
+        switch pagePlacement {
+        case .centered:
+            availableBounds = view.bounds.insetBy(dx: min(16, size.width / 4),
+                                                 dy: min(12, size.height / 4))
+        case .leading, .trailing:
+            availableBounds = view.bounds
+        }
+        let pageFrame = pagePlacement.frame(pageSize: layout.pageSize, in: availableBounds)
         let scale = pageFrame.width / layout.width
         pageContainer.bounds = CGRect(origin: .zero, size: layout.pageSize)
         pageContainer.center = CGPoint(x: pageFrame.midX, y: pageFrame.midY)
@@ -84,19 +92,52 @@ private struct ReadingReflectionHeading: View {
 
 /// 소감이 보이는 마지막 펼침에서만 다음 단계를 확인한다. 리뷰 화면 연결은 여기서 하지 않는다.
 struct ReadingReflectionControls<Pages: View>: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    var pagesOnTrailingEdge = false
     let onNext: () -> Void
     @ViewBuilder let pages: () -> Pages
 
     var body: some View {
-        HStack {
-            Color.clear.frame(width: 140, height: 52).accessibilityHidden(true)
-            Spacer(minLength: 0)
-            pages()
-            Spacer(minLength: 0)
-            Button("다음으로", action: onNext)
-                .buttonStyle(.primary)
-                .frame(width: 140)
+        Group {
+            if AppLayout.isPhone {
+                VStack(spacing: 12) {
+                    nextButton
+                    pages()
+                }
+                .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    horizontalControls
+                    VStack(alignment: .trailing, spacing: 12) {
+                        pages()
+                            .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
+                        nextButton
+                    }
+                }
+            }
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, windowLayout.horizontalPadding)
+    }
+
+    private var horizontalControls: some View {
+        HStack {
+            if pagesOnTrailingEdge {
+                nextButton
+                Spacer(minLength: 8)
+                pages()
+            } else {
+                Color.clear.frame(width: 140, height: 52).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                pages()
+                Spacer(minLength: 0)
+                nextButton
+            }
+        }
+    }
+
+    private var nextButton: some View {
+        Button("다음으로", action: onNext)
+            .buttonStyle(.primary)
+            .frame(width: 140)
     }
 }

@@ -39,43 +39,45 @@ struct BookDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                BookDetailHeaderView(
-                    book: viewModel.book,
-                    coverAssetName: coverAssetName,
-                    averageRating: viewModel.averageRating,
-                    reviewCount: viewModel.reviewCount,
-                    completedReadingCount: viewModel.completedReadingCount,
-                    isGuest: viewModel.isGuest,
-                    isWishlisted: isWishlisted,
-                    isWishlistUpdating: isWishlistUpdating,
-                    onToggleWishlist: onToggleWishlist,
-                    onStartExchangeReading: onStartExchangeReading,
-                    onPreviewBook: onPreviewBook
-                )
-
-                BookDescriptionView(summary: viewModel.book.summary)
-
-                if viewModel.isGuest {
-                    GuestBookReviewSectionView {
-                        onShowAllReviews([])
-                    }
-                } else {
-                    BookReviewSectionView(
-                        reviewItems: viewModel.reviewItems,
-                        loadState: viewModel.loadState,
-                        onRetry: {
-                            await viewModel.retryLoading()
-                        },
-                        onShowAllReviews: {
-                            onShowAllReviews(viewModel.reviewItems)
-                        }
+        AppLayoutReader { layout in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                    BookDetailHeaderView(
+                        book: viewModel.book,
+                        coverAssetName: coverAssetName,
+                        averageRating: viewModel.averageRating,
+                        reviewCount: viewModel.reviewCount,
+                        completedReadingCount: viewModel.completedReadingCount,
+                        isGuest: viewModel.isGuest,
+                        isWishlisted: isWishlisted,
+                        isWishlistUpdating: isWishlistUpdating,
+                        onToggleWishlist: onToggleWishlist,
+                        onStartExchangeReading: onStartExchangeReading,
+                        onPreviewBook: onPreviewBook
                     )
+
+                    BookDescriptionView(summary: viewModel.book.summary)
+
+                    if viewModel.isGuest {
+                        GuestBookReviewSectionView {
+                            onShowAllReviews([])
+                        }
+                    } else {
+                        BookReviewSectionView(
+                            reviewItems: viewModel.reviewItems,
+                            loadState: viewModel.loadState,
+                            onRetry: {
+                                await viewModel.retryLoading()
+                            },
+                            onShowAllReviews: {
+                                onShowAllReviews(viewModel.reviewItems)
+                            }
+                        )
+                    }
                 }
+                .padding(.horizontal, layout.horizontalPadding)
+                .padding(.vertical, layout.usesCompactLayout ? 16 : 32)
             }
-            .padding(.horizontal, Layout.horizontalPadding)
-            .padding(.vertical, Layout.verticalPadding)
         }
         .background(Color.surfaceCanvas)
         .navigationTitle("책 상세보기")
@@ -90,8 +92,6 @@ struct BookDetailView: View {
 private extension BookDetailView {
     enum Layout {
         static let sectionSpacing: CGFloat = 32
-        static let horizontalPadding: CGFloat = 32
-        static let verticalPadding: CGFloat = 32
     }
 }
 

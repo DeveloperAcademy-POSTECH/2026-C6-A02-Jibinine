@@ -10,6 +10,7 @@ import SwiftUI
 /// 마이페이지 탭
 /// - 프로필(닉네임) / 책 위시리스트 / 내가 쓴 리뷰 / 하단 약관 링크
 struct MyPageView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     /// 마이페이지에서 이동하는 화면
     enum Route: Hashable {
         case settings
@@ -48,6 +49,7 @@ struct MyPageView: View {
                     .frame(minHeight: geometry.size.height, alignment: .top)
                 }
             }
+            .phoneTabHeader("마이페이지")
             .background(Color.surfaceCanvas)
             .toolbar(.hidden, for: .navigationBar)
             .minimalNavigationBackButtonTitle()
@@ -185,8 +187,8 @@ struct MyPageView: View {
         .scrollIndicators(.hidden)
         // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 높이로 고정. 프레임 고정 안하면 Spacer()가 세로 공간도 다 먹음
         .frame(height: BookCardView.wishlistHeight)
-        .contentMargins(.horizontal, TabScreenLayout.horizontalPadding, for: .scrollContent)
-        .padding(.horizontal, -TabScreenLayout.horizontalPadding)
+        .contentMargins(.horizontal, windowLayout.horizontalPadding, for: .scrollContent)
+        .padding(.horizontal, -windowLayout.horizontalPadding)
     }
     
     // MARK: - 내가 쓴 리뷰

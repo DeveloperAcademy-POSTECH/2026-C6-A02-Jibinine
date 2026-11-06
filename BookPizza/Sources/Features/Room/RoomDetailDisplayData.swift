@@ -16,6 +16,7 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     /// 참여자 입장일이 아닌 방 생성일 = 교환독서 시작일.
     let startDate: Date
     let status: RoomStatus
+    let mode: RoomMode
     let endDate: Date?
     let bookId: String
     let bookTitle: String

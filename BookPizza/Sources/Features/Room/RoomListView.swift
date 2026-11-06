@@ -11,6 +11,7 @@ import SwiftUI
 struct RoomListView: View {
     @State private var viewModel: RoomListViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isDuoDevice) private var isDuoDevice
     @FocusState private var isSearchFocused: Bool
     @State private var isAddMenuPresented = false
 
@@ -24,6 +25,8 @@ struct RoomListView: View {
     /// 안 읽은 알림이 있는 방 (앱 알림함 기준). 카드의 종을 켠다
     /// - nil이면(프리뷰처럼 알림함이 없을 때) 카드 데이터에 들어 있는 값을 그대로 쓴다
     private let unreadRoomIDs: Set<String>?
+    private let usesSidebarLayout: Bool
+    private let selectedRoomID: String?
 
     init(
         viewModel: RoomListViewModel,
@@ -33,7 +36,9 @@ struct RoomListView: View {
         onJoinWithCode: @escaping () -> Void = {},
         onRefresh: @escaping () async -> Void = {},
         onRetryLoading: @escaping () -> Void = {},
-        unreadRoomIDs: Set<String>? = nil
+        unreadRoomIDs: Set<String>? = nil,
+        usesSidebarLayout: Bool = false,
+        selectedRoomID: String? = nil
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenRoom = onOpenRoom
@@ -43,6 +48,8 @@ struct RoomListView: View {
         self.onRefresh = onRefresh
         self.onRetryLoading = onRetryLoading
         self.unreadRoomIDs = unreadRoomIDs
+        self.usesSidebarLayout = usesSidebarLayout
+        self.selectedRoomID = selectedRoomID
     }
 
     /// 데이터 연결 전 빈 목록을 단독으로 표시할 때 사용한다.
@@ -52,25 +59,30 @@ struct RoomListView: View {
     }
 
     var body: some View {
-        ZStack {
-            roomListContent
-                .allowsHitTesting(!isAddMenuPresented)
-                .accessibilityHidden(isAddMenuPresented)
+        AppLayoutReader { layout in
+            ZStack {
+                roomListContent(layout: layout)
+                    .phoneTabHeader("교환독서")
+                    .allowsHitTesting(!isAddMenuPresented)
+                    .accessibilityHidden(isAddMenuPresented)
 
-            RoomListAddMenuView(
-                isPresented: $isAddMenuPresented,
-                onCreateRoom: onCreateRoom,
-                onJoinWithCode: onJoinWithCode
-            )
-            .disabled(!viewModel.loadState.hasLoadedContent)
+                RoomListAddMenuView(
+                    isPresented: $isAddMenuPresented,
+                    onCreateRoom: onCreateRoom,
+                    onJoinWithCode: onJoinWithCode,
+                    usesSidebarLayout: usesSidebarLayout
+                )
+                .disabled(!viewModel.loadState.hasLoadedContent)
+            }
         }
-        .background(RoomListStyle.background.ignoresSafeArea())
+        .background((usesSidebarLayout ? Color.surfaceEmphasized : RoomListStyle.background).ignoresSafeArea())
         .navigationTitle("교환독서")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
         // 투명한 바를 남겨 두면 탭 바가 그 줄에 들어가고, 당겨서 새로고침 스피너도 바 아래에 보인다.
         // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
         .onChange(of: isAddMenuPresented) { _, isPresented in
@@ -79,13 +91,16 @@ struct RoomListView: View {
         .onDisappear { isAddMenuPresented = false }
     }
 
-    private var roomListContent: some View {
+    private func roomListContent(layout: AppWindowLayout) -> some View {
         GeometryReader { geometry in
-            let contentWidth = max(0, geometry.size.width - TabScreenLayout.horizontalPadding * 2)
+            let contentWidth = max(0, geometry.size.width - layout.horizontalPadding * 2)
             let columns = columns(for: contentWidth)
             let cardWidth = max(0, (contentWidth - CGFloat(columns.count - 1) * RoomListStyle.spacing) / CGFloat(columns.count))
-            let controlsLayout = contentWidth >= 500
-                ? AnyLayout(HStackLayout(spacing: 20))
+            let showsHorizontalControls = usesSidebarLayout
+                ? !dynamicTypeSize.isAccessibilitySize
+                : (layout.usesCompactLayout ? !dynamicTypeSize.isAccessibilitySize : contentWidth >= 500)
+            let controlsLayout = showsHorizontalControls
+                ? AnyLayout(HStackLayout(spacing: usesSidebarLayout ? 8 : (layout.usesCompactLayout ? 12 : 20)))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
 
             ScrollView {
@@ -93,7 +108,7 @@ struct RoomListView: View {
                     VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
                         TabScreenTitle("교환독서")
                             // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
-                            .padding(.bottom, TabScreenLayout.titleSpacing - RoomListStyle.spacing)
+                            .padding(.bottom, AppLayout.isPhone && !isDuoDevice ? 0 : TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
                         controlsLayout {
                             statusFilter
@@ -121,7 +136,14 @@ struct RoomListView: View {
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
-                                RoomCardView(data: withUnreadState(card), availableWidth: cardWidth, onOpenRoom: onOpenRoom, onReadBook: onReadBook)
+                                RoomCardView(
+                                    data: withUnreadState(card),
+                                    availableWidth: cardWidth,
+                                    onOpenRoom: onOpenRoom,
+                                    onReadBook: onReadBook,
+                                    usesSidebarLayout: usesSidebarLayout,
+                                    isSelected: usesSidebarLayout && selectedRoomID == card.id
+                                )
                             }
                         }
                     }
@@ -140,7 +162,9 @@ struct RoomListView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // 플러스 버튼 영역을 먼저 제외해야 안쪽 GeometryReader가 실제 남은 높이를 받는다.
-            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace)
+            Color.clear.frame(height: RoomListAddMenuView.reservedBottomSpace(
+                for: layout, usesSidebarLayout: usesSidebarLayout
+            ))
         }
     }
 
@@ -166,13 +190,13 @@ struct RoomListView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 18, height: 18)
+                    .frame(width: usesSidebarLayout ? 14 : 18, height: usesSidebarLayout ? 14 : 18)
                     .accessibilityHidden(true)
             }
-            .font(Font.Pretendard.body)
+            .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
             .foregroundStyle(RoomListStyle.accent)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
+            .padding(.horizontal, usesSidebarLayout ? 10 : 12)
+            .frame(minHeight: usesSidebarLayout ? 44 : 48)
             .platformGlassEffect(interactive: true, in: .capsule)
         }
         .buttonStyle(.plain)
@@ -184,19 +208,21 @@ struct RoomListView: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Image("search")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color.iconAccent)
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
+                if !usesSidebarLayout || viewModel.searchText.isEmpty {
+                    Image("search")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(Color.iconAccent)
+                        .frame(width: usesSidebarLayout ? 18 : 24, height: usesSidebarLayout ? 18 : 24)
+                        .accessibilityHidden(true)
+                }
 
                 TextField(
-                    "책 제목 또는 방 이름 검색",
+                    usesSidebarLayout ? "검색" : "책 제목 또는 방 이름 검색",
                     text: $viewModel.searchText
                 )
-                    .font(Font.Pretendard.body)
+                    .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
                     .frame(minWidth: 0)
                     .foregroundStyle(Color.textPrimary)
                     .textInputAutocapitalization(.never)
@@ -204,13 +230,30 @@ struct RoomListView: View {
                     .submitLabel(.search)
                     .focused($isSearchFocused)
                     .accessibilityLabel("책 제목 또는 방 이름 검색")
+
+                if usesSidebarLayout && !viewModel.searchText.isEmpty {
+                    Button {
+                        viewModel.searchText = ""
+                        isSearchFocused = true
+                    } label: {
+                        Image("x")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(Color.iconPrimary)
+                            .frame(width: 14, height: 14)
+                            .frame(width: 24, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("검색어 지우기")
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
+            .padding(.horizontal, usesSidebarLayout ? 10 : 16)
+            .frame(minHeight: usesSidebarLayout ? 44 : 48)
             .frame(maxWidth: .infinity)
             .platformGlassEffect(in: .capsule)
 
-            if !viewModel.searchText.isEmpty {
+            if !usesSidebarLayout && !viewModel.searchText.isEmpty {
                 Button {
                     viewModel.searchText = ""
                     isSearchFocused = true
@@ -250,7 +293,7 @@ struct RoomListView: View {
 
     private func columns(for contentWidth: CGFloat) -> [GridItem] {
         let twoColumnWidth = RoomListStyle.minimumCardWidth * 2 + RoomListStyle.spacing
-        let count = !dynamicTypeSize.isAccessibilitySize && contentWidth >= twoColumnWidth ? 2 : 1
+        let count = !usesSidebarLayout && !dynamicTypeSize.isAccessibilitySize && contentWidth >= twoColumnWidth ? 2 : 1
         return Array(repeating: GridItem(.flexible(minimum: 0), spacing: RoomListStyle.spacing, alignment: .top), count: count)
     }
 }

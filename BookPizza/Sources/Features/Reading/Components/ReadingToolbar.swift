@@ -3,6 +3,10 @@ import UIKit
 
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: View {
+    enum Layout {
+        case top, headerOnly, trailing
+    }
+
     let title: String
     var roomMode: RoomMode? = .basic
     let currentPageLabel: String
@@ -27,6 +31,11 @@ struct ReadingToolbar: View {
     var activeReaders: [ReadingActiveReader] = []
     var selectedActiveReaderID: String? = nil
     var onSelectActiveReader: (String) -> Void = { _ in }
+    var layout: Layout = .top
+    var canUndo = false
+    var canRedo = false
+    var onUndo: () -> Void = {}
+    var onRedo: () -> Void = {}
 
     private enum Metrics {
         static let button: CGFloat = 50
@@ -59,36 +68,108 @@ struct ReadingToolbar: View {
         return max(80, ceil(max(titleWidth, pageWidth)))
     }
 
+    @ViewBuilder
     var body: some View {
+        if layout == .trailing {
+            trailingTools
+        } else {
+            topBar
+        }
+    }
+
+    private var topBar: some View {
         GeometryReader { geometry in
-            ViewThatFits(in: .horizontal) {
-                // 실제로 배정된 너비에 도구가 모두 들어갈 때만 전체 버튼을 표시한다.
-                HStack(spacing: 24) {
-                    bookInfo(titleWidth: preferredTitleWidth)
-                    Spacer(minLength: 0)
-                    HStack(spacing: 20) {
-                        if !activeReaders.isEmpty { activeReadersView }
-                        tools
+            Group {
+                if layout == .headerOnly {
+                    let readersWidth = activeReaders.isEmpty ? 0 : min(
+                        ReadingActiveReadersView.width(for: activeReaders.count), max(42, geometry.size.width / 3 - 56)
+                    )
+                    HStack(spacing: 16) {
+                        bookInfo(titleWidth: max(0, min(preferredTitleWidth,
+                            geometry.size.width - 32 - Metrics.button - 16 - 32 - 44 - readersWidth
+                                - (activeReaders.isEmpty ? 0 : 12))))
+                        Spacer(minLength: 0)
+                        HStack(spacing: 12) {
+                            if !activeReaders.isEmpty {
+                                ScrollView(.horizontal) { activeReadersView }
+                                    .scrollIndicators(.hidden)
+                                    .frame(width: readersWidth, height: 42)
+                            }
+                            annotationVisibilityButton(usesCompactSize: true)
+                                .disabled(!isReady)
+                        }
                     }
-                }
-                HStack(spacing: 16) {
-                    bookInfo(titleWidth: max(0, min(preferredTitleWidth, geometry.size.width - 164
-                        - min(ReadingActiveReadersView.width(for: activeReaders.count), max(42, geometry.size.width - 196))
-                        - (activeReaders.isEmpty ? 0 : 16))))
-                    Spacer(minLength: 0)
-                    if !activeReaders.isEmpty {
-                        // 아주 좁은 창에서도 도구 메뉴를 밀어내지 않고 모든 참여자를 확인할 수 있다.
-                        ScrollView(.horizontal) { activeReadersView }
-                            .scrollIndicators(.hidden)
-                            .frame(width: min(ReadingActiveReadersView.width(for: activeReaders.count),
-                                              max(42, geometry.size.width - 196)), height: 42)
-                    }
-                    toolsMenu
+                } else {
+                    horizontalToolbar(availableWidth: geometry.size.width)
                 }
             }
             .padding(.horizontal, 16)
         }
         .frame(height: Metrics.button)
+    }
+
+    private func horizontalToolbar(availableWidth: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            // 실제로 배정된 너비에 도구가 모두 들어갈 때만 전체 버튼을 표시한다.
+            HStack(spacing: 24) {
+                bookInfo(titleWidth: preferredTitleWidth)
+                Spacer(minLength: 0)
+                HStack(spacing: 20) {
+                    if !activeReaders.isEmpty { activeReadersView }
+                    tools
+                }
+            }
+            HStack(spacing: 16) {
+                bookInfo(titleWidth: max(0, min(preferredTitleWidth, availableWidth - 164
+                    - min(ReadingActiveReadersView.width(for: activeReaders.count), max(42, availableWidth - 196))
+                    - (activeReaders.isEmpty ? 0 : 16))))
+                Spacer(minLength: 0)
+                if !activeReaders.isEmpty {
+                    // 아주 좁은 창에서도 도구 메뉴를 밀어내지 않고 모든 참여자를 확인할 수 있다.
+                    ScrollView(.horizontal) { activeReadersView }
+                        .scrollIndicators(.hidden)
+                        .frame(width: min(ReadingActiveReadersView.width(for: activeReaders.count),
+                                          max(42, availableWidth - 196)), height: 42)
+                }
+                toolsMenu
+            }
+        }
+    }
+
+    /// 화면 높이가 부족할 때는 스크롤해 모든 도구를 사용할 수 있다.
+    private var trailingTools: some View {
+        VStack(spacing: 12) {
+            ViewThatFits(in: .vertical) {
+                verticalToolButtons
+                    .fixedSize(horizontal: false, vertical: true)
+                ScrollView(.vertical) {
+                    verticalToolButtons
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            .padding(.vertical, 6)
+            .frame(width: 56)
+            .platformGlassEffect(interactive: true, in: .capsule)
+            // 자주 쓰는 실행 취소/다시 실행은 도구 목록을 스크롤해도 고정한다.
+            ReadingHistoryControls(canUndo: canUndo, canRedo: canRedo, onUndo: onUndo, onRedo: onRedo,
+                                   axis: .vertical, usesGlassBackground: false)
+                .frame(width: 56)
+                .platformGlassEffect(interactive: true, in: .capsule)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("실행 취소와 다시 실행")
+        }
+        .frame(width: 56)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("읽기 도구")
+    }
+
+    private var verticalToolButtons: some View {
+        VStack(spacing: 0) {
+            toolButtons
+                .disabled(!isReady)
+        }
+        .frame(width: 56)
     }
 
     private var activeReadersView: some View {
@@ -131,44 +212,55 @@ struct ReadingToolbar: View {
     private var tools: some View {
         HStack(spacing: Metrics.groupGap) {
             HStack(spacing: Metrics.buttonGap) {
-                Group {
-                    if roomMode == .basic {
-                        iconButton("draw", label: "펜 필기", selected: isDrawToolSelected,
-                                   usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
-                            .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
-                        iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
-                                   usesCompactSize: true, usesIndividualGlass: false, action: onErase)
-                        iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
-                                   usesCompactSize: true, usesIndividualGlass: false, action: onText)
-                            .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
-                    }
-                    if roomMode == .basic || roomMode == .image {
-                        iconButton("image", label: "사진 메모", selected: isImageToolSelected,
-                                   usesCompactSize: true, usesIndividualGlass: false, action: onImage)
-                    }
-                    if roomMode == .basic || roomMode == .voice {
-                        iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
-                                   usesCompactSize: true, usesIndividualGlass: false, action: onAudio)
-                    }
-                }
-                .disabled(!areAnnotationsVisible)
-
-                iconButton("touch", label: "읽기 모드, 페이지 넘기기",
-                           selected: isReadToolSelected,
-                           usesCompactSize: true, usesIndividualGlass: false, action: onRead)
-                iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
-                           usesCompactSize: true, usesIndividualGlass: false, action: onDiscussion)
-                    .disabled(!areAnnotationsVisible)
+                toolButtons
             }
             .modifier(ReadingToolbarGroupStyle())
 
-            iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                       label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
-                       selected: areAnnotationsVisible, action: onToggleAnnotations)
-                .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
+            annotationVisibilityButton()
         }
         .fixedSize(horizontal: true, vertical: false)
         .disabled(!isReady)
+    }
+
+    @ViewBuilder
+    private var toolButtons: some View {
+        Group {
+            if roomMode == .basic {
+                iconButton("draw", label: "펜 필기", selected: isDrawToolSelected,
+                           usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
+                    .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
+                iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
+                           usesCompactSize: true, usesIndividualGlass: false, action: onErase)
+                iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
+                           usesCompactSize: true, usesIndividualGlass: false, action: onText)
+                    .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
+            }
+            if roomMode == .basic || roomMode == .image {
+                iconButton("image", label: "사진 메모", selected: isImageToolSelected,
+                           usesCompactSize: true, usesIndividualGlass: false, action: onImage)
+            }
+            if roomMode == .basic || roomMode == .voice {
+                iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
+                           usesCompactSize: true, usesIndividualGlass: false, action: onAudio)
+            }
+        }
+        .disabled(!areAnnotationsVisible)
+
+        iconButton("touch", label: "읽기 모드, 페이지 넘기기",
+                   selected: isReadToolSelected,
+                   usesCompactSize: true, usesIndividualGlass: false, action: onRead)
+        iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
+                   usesCompactSize: true, usesIndividualGlass: false, action: onDiscussion)
+            .disabled(!areAnnotationsVisible)
+    }
+
+    private func annotationVisibilityButton(usesCompactSize: Bool = false,
+                                            usesIndividualGlass: Bool = true) -> some View {
+        iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
+                   label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+                   selected: areAnnotationsVisible, usesCompactSize: usesCompactSize,
+                   usesIndividualGlass: usesIndividualGlass, action: onToggleAnnotations)
+            .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
     }
 
     private var isReadToolSelected: Bool {
@@ -242,7 +334,7 @@ struct ReadingToolbar: View {
                 .accessibilityHidden(true)
         }
         .buttonStyle(ReadingToolbarButtonStyle(
-            diameter: usesCompactSize ? Metrics.toolButton : Metrics.button,
+            diameter: usesCompactSize ? (layout == .top ? Metrics.toolButton : 44) : Metrics.button,
             isSelected: selected,
             usesGlassBackground: usesIndividualGlass
         ))

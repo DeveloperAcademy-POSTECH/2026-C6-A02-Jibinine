@@ -30,6 +30,8 @@ struct HomeRoomDestinationView: View {
     let onRoomLeft: (String) -> Void
     /// 불러오기 화면의 돌아가기 버튼 문구 (교환독서 탭에서는 "목록으로 돌아가기")
     let backButtonTitle: String
+    /// 분할 화면의 상세는 스택 루트이므로 dismiss 대신 선택을 해제한다.
+    let onBack: (() -> Void)?
 
     init(
         roomId: String,
@@ -42,7 +44,8 @@ struct HomeRoomDestinationView: View {
         onRoomNameChanged: @escaping (String, String) -> Void,
         onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void,
         onRoomLeft: @escaping (String) -> Void,
-        backButtonTitle: String = "홈으로 돌아가기"
+        backButtonTitle: String = "홈으로 돌아가기",
+        onBack: (() -> Void)? = nil
     ) {
         _viewModel = State(initialValue: HomeRoomDestinationViewModel(roomId: roomId, loader: loader))
         self.coverAssetNameForBook = coverAssetNameForBook
@@ -54,6 +57,7 @@ struct HomeRoomDestinationView: View {
         self.onCharacterChanged = onCharacterChanged
         self.onRoomLeft = onRoomLeft
         self.backButtonTitle = backButtonTitle
+        self.onBack = onBack
     }
 
     var body: some View {
@@ -157,8 +161,10 @@ struct HomeRoomDestinationView: View {
                 Text("방 정보를 불러오는 중이에요.")
                     .font(Font.Pretendard.body)
             }
-            Button(backButtonTitle) { dismiss() }
-                .font(Font.Pretendard.headline)
+            Button(backButtonTitle) {
+                if let onBack { onBack() } else { dismiss() }
+            }
+            .font(Font.Pretendard.headline)
         }
         .foregroundStyle(Color.textSecondary)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -43,7 +43,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             drawingCanvas.backgroundColor = .clear
             drawingCanvas.isOpaque = false
             drawingCanvas.overrideUserInterfaceStyle = .light
-            drawingCanvas.drawingPolicy = .pencilOnly
+            drawingCanvas.drawingPolicy = AppLayout.isPhone ? .anyInput : .pencilOnly
             // 프리뷰에는 실제 Pencil이 없으므로 마우스 입력도 허용한다.
             if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
                 drawingCanvas.drawingPolicy = .anyInput

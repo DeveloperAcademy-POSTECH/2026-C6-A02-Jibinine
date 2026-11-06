@@ -10,6 +10,7 @@ import SwiftUI
 /// 회원가입·비밀번호 찾기·프로필 설정 화면 공통 레이아웃
 /// - 상단 큰 제목 + 내용 + 하단에 고정된 메인 버튼
 struct AuthFormScaffold<Content: View>: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     let title: String
     /// 제목 위에 보여줄 캐릭터/일러스트 에셋 이름 (없으면 생략)
     var headerImage: String?
@@ -36,8 +37,8 @@ struct AuthFormScaffold<Content: View>: View {
 
                 content
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 24)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 24))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -53,7 +54,7 @@ struct AuthFormScaffold<Content: View>: View {
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.bottom, 12)
             .background(Color.surfaceCanvas)
         }

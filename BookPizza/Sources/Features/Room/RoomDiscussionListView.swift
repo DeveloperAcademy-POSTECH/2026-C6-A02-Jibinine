@@ -12,6 +12,7 @@ import SwiftUI
 /// - 보고 있는 동안: 당겨서 새로고침, 이 방에 새 대화의 장·댓글 알림이 오면 자동으로 다시 불러온다
 /// - 카드를 누르면 onOpenDiscussion(대화 ID, 쪽) → 읽기 화면에서 그 쪽을 펼치고 대화를 연다
 struct RoomDiscussionListView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     private enum LoadState {
         case loading, loaded, failed
     }
@@ -47,8 +48,8 @@ struct RoomDiscussionListView: View {
 
                 content
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 48)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }

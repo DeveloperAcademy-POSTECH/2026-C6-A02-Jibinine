@@ -7,6 +7,31 @@ import SwiftUI
 
 /// 방 정보 입력과 교환독서 책 선택 화면
 struct RoomCreationView: View {
+    private let form: RoomCreationForm
+
+    init(
+        viewModel: RoomCreationViewModel,
+        coverAssetNames: [Book.ID: String] = [:],
+        onBack: @escaping () -> Void = {},
+        onProceed: @escaping (String, Book, RoomMode) -> Void
+    ) {
+        form = RoomCreationForm(
+            viewModel: viewModel,
+            coverAssetNames: coverAssetNames,
+            onBack: onBack,
+            onProceed: onProceed
+        )
+    }
+
+    var body: some View {
+        AppLayoutReader { _ in form }
+    }
+}
+
+private struct RoomCreationForm: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: RoomCreationViewModel
     @State private var isModeGuidePresented = false
 
@@ -32,15 +57,25 @@ struct RoomCreationView: View {
                 screenTitle
                 formContent
             }
-            .padding(.horizontal, Layout.horizontalPadding)
-            .padding(.top, Layout.topPadding)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             nextButton
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
-        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .ignoresSafeArea(.keyboard, edges: windowLayout.usesCompactLayout ? [] : .bottom)
+        .overlayPreferenceValue(RoomModeGuideAnchorKey.self) { anchor in
+            if isModeGuidePresented, let anchor {
+                GeometryReader { geometry in
+                    RoomModeGuideOverlay(anchor: geometry[anchor], containerSize: geometry.size) {
+                        isModeGuidePresented = false
+                    }
+                }
+                .accessibilityAddTraits(.isModal)
+            }
+        }
         .task { await viewModel.loadIfNeeded() }
         .onDisappear(perform: viewModel.cancelPendingTasks)
         .navigationBarBackButtonHidden(true)
@@ -65,7 +100,10 @@ struct RoomCreationView: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-            HStack(alignment: .top, spacing: Layout.fieldSpacing) {
+            let layout = (AppLayout.isPhone && !(isDuoDevice && horizontalSizeClass == .regular)) || (!AppLayout.isPhone && windowLayout.isCompact)
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.fieldSpacing))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: Layout.fieldSpacing))
+            layout {
                 roomNameSection
                     .frame(maxWidth: .infinity)
 
@@ -104,21 +142,7 @@ struct RoomCreationView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("교환독서 모드 안내")
-                .overlay(alignment: .top) {
-                    if isModeGuidePresented {
-                        RoomModeGuideView()
-                            .offset(y: Layout.modeGuideVerticalOffset)
-                            .transition(
-                                .opacity.combined(
-                                    with: .scale(
-                                        scale: 0.98,
-                                        anchor: .top
-                                    )
-                                )
-                            )
-                            .zIndex(1)
-                    }
-                }
+                .anchorPreference(key: RoomModeGuideAnchorKey.self, value: .bounds) { $0 }
                 .zIndex(2)
             }
             .zIndex(2)
@@ -219,7 +243,7 @@ struct RoomCreationView: View {
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canProceed)
-        .padding(.horizontal, Layout.horizontalPadding)
+        .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, Layout.bottomButtonPadding)
         .background(Color.surfaceCanvas)
     }
@@ -234,10 +258,8 @@ struct RoomCreationView: View {
 
 // MARK: - Room Creation Layout
 
-private extension RoomCreationView {
+private extension RoomCreationForm {
     enum Layout {
-        static let horizontalPadding: CGFloat = 32
-        static let topPadding: CGFloat = 48
         static let titleToContentSpacing: CGFloat = 32
         static let sectionSpacing: CGFloat = 32
         static let fieldSpacing: CGFloat = 32
@@ -249,14 +271,53 @@ private extension RoomCreationView {
         static let controlCornerRadius: CGFloat = 16
         static let modeInfoIconSize: CGFloat = 20
         static let modeChevronSize: CGFloat = 24
-        static let modeGuideVerticalOffset: CGFloat = modeInfoIconSize + 4
         static let bottomButtonPadding: CGFloat = 12
     }
 }
 
 // MARK: - Room Mode Guide
 
+private struct RoomModeGuideOverlay: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    @State private var naturalHeight: CGFloat = 180
+    let anchor: CGRect
+    let containerSize: CGSize
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let width = min(356, max(0, containerSize.width - 40))
+        let placement = RoomModeGuidePlacement(
+            anchor: anchor, container: containerSize,
+            preferredSize: CGSize(width: width, height: naturalHeight),
+            centersHorizontally: windowLayout.usesCompactLayout
+        )
+
+        ZStack(alignment: .topLeading) {
+            Button(action: onDismiss) {
+                Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("모드 안내 닫기")
+
+            // 어느 쪽에도 전체 안내가 들어가지 않으면 더 넓은 쪽에서 스크롤한다.
+            ScrollView {
+                RoomModeGuideView(width: width, opensAbove: placement.opensAbove)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { naturalHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: placement.frame.width, height: placement.frame.height)
+            .position(x: placement.frame.midX, y: placement.frame.midY)
+        }
+        .frame(width: containerSize.width, height: containerSize.height)
+        .accessibilityAction(.escape, onDismiss)
+    }
+}
+
 private struct RoomModeGuideView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    var width: CGFloat = 356
+    var opensAbove = false
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
             HStack(spacing: Layout.titleSpacing) {
@@ -291,7 +352,8 @@ private struct RoomModeGuideView: View {
                         Text(mode.guideDescription)
                             .font(Font.Pretendard.bodySmall)
                             .foregroundStyle(Color.textPrimary)
-                            .lineLimit(1)
+                            .lineLimit(windowLayout.usesCompactLayout ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: windowLayout.usesCompactLayout)
                             .minimumScaleFactor(0.8)
                             .layoutPriority(1)
                     }
@@ -300,28 +362,35 @@ private struct RoomModeGuideView: View {
         }
         // 카드 내부 콘텐츠 영역
         .frame(
-            width: Layout.width - Layout.padding * 2,
-            height: Layout.height - Layout.padding * 2,
+            width: width - Layout.padding * 2,
+            height: windowLayout.usesCompactLayout ? nil : Layout.height - Layout.padding * 2,
             alignment: .center
         )
         // 카드 내부 16pt 패딩
         .padding(Layout.padding)
         // 직사각형 카드 크기 고정
         .frame(
-            width: Layout.width,
-            height: Layout.height
+            width: width,
+            height: windowLayout.usesCompactLayout ? nil : Layout.height
         )
         // 화살표 영역 별도 확보
-        .padding(.top, Layout.arrowHeight)
+        .padding(.top, windowLayout.usesCompactLayout || opensAbove ? 0 : Layout.arrowHeight)
+        .padding(.bottom, !windowLayout.usesCompactLayout && opensAbove ? Layout.arrowHeight : 0)
         // 카드와 화살표를 하나의 Shape으로 렌더링
         .background {
-            ModeGuideBackground(
-                cornerRadius: Layout.cornerRadius,
-                arrowWidth: Layout.arrowWidth,
-                arrowHeight: Layout.arrowHeight,
-                arrowCornerRadius: Layout.arrowCornerRadius
-            )
-            .fill(Color.surfaceEmphasized)
+            if windowLayout.usesCompactLayout {
+                RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                    .fill(Color.surfaceEmphasized)
+            } else {
+                ModeGuideBackground(
+                    cornerRadius: Layout.cornerRadius,
+                    arrowWidth: Layout.arrowWidth,
+                    arrowHeight: Layout.arrowHeight,
+                    arrowCornerRadius: Layout.arrowCornerRadius
+                )
+                .rotation(.degrees(opensAbove ? 180 : 0))
+                .fill(Color.surfaceEmphasized)
+            }
         }
         .shadow(
             color: Color.black.opacity(0.12),
@@ -391,7 +460,6 @@ private struct ModeGuideBackground: Shape {
 private extension RoomModeGuideView {
     enum Layout {
         // 직사각형 카드 크기
-        static let width: CGFloat = 356
         static let height: CGFloat = 145
 
         // 카드 내부 여백 및 모서리
@@ -454,5 +522,12 @@ private extension RoomModeGuideView {
             coverAssetNames: Book.mockCoverAssetNames,
             onProceed: { _, _, _ in }
         )
+    }
+}
+
+private struct RoomModeGuideAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }

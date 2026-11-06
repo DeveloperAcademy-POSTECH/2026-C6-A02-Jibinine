@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 생성·수정에서 같은 입력 화면을 사용한다. 투표가 시작되면 항목만 잠그고 제목·내용은 편집한다.
 struct ReadingDiscussionComposerView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @ObservedObject var model: ReadingDiscussionsViewModel
     let composer: ReadingDiscussionComposer
     @State private var title: String
@@ -80,7 +81,7 @@ struct ReadingDiscussionComposerView: View {
             .foregroundStyle(Color.textPrimary)
             .tint(Color.iconAccent)
             .scrollContentBackground(.hidden)
-            .contentMargins(.horizontal, 32, for: .scrollContent)
+            .contentMargins(.horizontal, windowLayout.horizontalPadding, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
             .listSectionSpacing(16)
             .background(Color.surfaceCanvas)

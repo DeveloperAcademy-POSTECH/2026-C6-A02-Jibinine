@@ -8,16 +8,30 @@
 import SwiftUI
 import UIKit
 
-/// 방 이름·내 토핑·초대코드를 보여주는 방 설정 화면.
+/// 방 이름·모드·내 토핑·초대코드를 보여주는 방 설정 화면.
 struct RoomSettingsView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @State private var viewModel: RoomSettingsViewModel
     @FocusState private var isRoomNameFocused: Bool
     @State private var isConfirmingLeave = false
     @State private var toppingSelection: ToppingSelection?
+    @State private var contentWidth: CGFloat = 0
 
     private let onRoomNameSaved: (String, String) -> Void
     private let onCharacterSaved: (String, String, RoomCardCharacter) -> Void
     private let onRoomLeft: (String) -> Void
+
+    private var actionButtonWidth: CGFloat {
+        let preferredWidth: CGFloat = windowLayout.usesCompactLayout ? 112 : 140
+        guard contentWidth > 0 else { return preferredWidth }
+        return min(preferredWidth, max(88, contentWidth * 0.32))
+    }
+
+    private var stacksFields: Bool { !AppLayout.isPhone && windowLayout.width < 500 }
+
+    private var usesCompactFields: Bool {
+        windowLayout.usesCompactLayout || (contentWidth > 0 && contentWidth < 400)
+    }
 
     init(
         viewModel: RoomSettingsViewModel,
@@ -39,14 +53,20 @@ struct RoomSettingsView: View {
                     .tracking(-0.56)
 
                 roomNameSection
+                modeSection
                 characterSection
                 inviteCodeSection
             }
             .foregroundStyle(Color.textPrimary)
-            .padding(.horizontal, 32)
-            .padding(.top, 48)
+            .padding(.horizontal, windowLayout.horizontalPadding)
+            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                max(0, geometry.size.width - windowLayout.horizontalPadding * 2)
+            } action: { width in
+                contentWidth = width
+            }
         }
         .deferRoomJoinPushNavigation()
         .scrollDismissesKeyboard(.interactively)
@@ -59,7 +79,7 @@ struct RoomSettingsView: View {
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textError)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .padding(.horizontal, windowLayout.horizontalPadding)
                         .padding(.top, 8)
                 }
 
@@ -74,7 +94,7 @@ struct RoomSettingsView: View {
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .padding(.vertical, 12)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
@@ -85,7 +105,7 @@ struct RoomSettingsView: View {
         .overlay(alignment: .bottom) {
             if let feedback = viewModel.feedback {
                 FeedbackToastView(message: feedback.message)
-                    .padding(.horizontal, 32)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
                     // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
                     .padding(.bottom, 56)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -173,18 +193,43 @@ struct RoomSettingsView: View {
                     }
                 }
                 .buttonStyle(.primary)
-                .frame(width: 140)
+                .frame(width: actionButtonWidth)
                 .disabled(!viewModel.canSaveRoomName)
             }
+        }
+    }
+
+    private var modeSection: some View {
+        section("모드 정보") {
+            HStack(spacing: 6) {
+                if let icon = viewModel.mode.iconAssetName {
+                    Image(icon)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .foregroundStyle(Color.iconAccent)
+                        .accessibilityHidden(true)
+                }
+                Text(viewModel.mode.title)
+                    .font(Font.Pretendard.headline)
+                    .foregroundStyle(Color.textAccent)
+            }
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
     private var characterSection: some View {
         section("내 토핑 바꾸기") {
             HStack(spacing: 12) {
-                HStack(spacing: 10) {
+                let fieldLayout = stacksFields
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                fieldLayout {
                     fieldLabel("현재 내 토핑", icon: "pizza")
-                    Spacer(minLength: 10)
+                    if !stacksFields { Spacer(minLength: 10) }
 
                     if let character = viewModel.myCharacter {
                         HStack(spacing: 6) {
@@ -203,8 +248,9 @@ struct RoomSettingsView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: 52)
+                .padding(.vertical, stacksFields ? 8 : 0)
                 .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
 
                 Button(action: openToppingSelection) {
@@ -231,35 +277,48 @@ struct RoomSettingsView: View {
     private var inviteCodeSection: some View {
         section("방 초대코드") {
             HStack(spacing: 12) {
-                HStack(spacing: 10) {
-                    fieldLabel("초대코드", icon: "invite")
-                    Spacer(minLength: 10)
-                    Text(viewModel.inviteCode ?? "확인할 수 없음")
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
-                }
-                .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
-
-                Button {
-                    viewModel.copyInviteCode { UIPasteboard.general.string = $0 }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image("copy")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 20, height: 20)
-                        Text("복사하기")
-                    }
-                }
-                .buttonStyle(.primary)
-                .frame(width: 140)
-                .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
+                inviteCodeField
+                copyInviteCodeButton
+                    .frame(width: actionButtonWidth)
             }
         }
+    }
+
+    private var inviteCodeField: some View {
+        let isNarrow = contentWidth > 0 && contentWidth < 300
+        return HStack(spacing: isNarrow ? 2 : (usesCompactFields ? 6 : 10)) {
+            fieldLabel("초대코드", icon: "invite")
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Spacer(minLength: isNarrow ? 2 : (usesCompactFields ? 6 : 10))
+            Text(viewModel.inviteCode ?? "확인할 수 없음")
+                .font(Font.Pretendard.body)
+                .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, isNarrow ? 10 : (usesCompactFields ? 16 : 20))
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var copyInviteCodeButton: some View {
+        Button {
+            viewModel.copyInviteCode { UIPasteboard.general.string = $0 }
+        } label: {
+            HStack(spacing: 4) {
+                Image("copy")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                Text("복사하기")
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .buttonStyle(.primary)
+        .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
     }
 
     private func saveRoomName() {
@@ -348,6 +407,7 @@ private struct RoomSettingsPreview: View {
     }
 
     @State private var scenario = Scenario.group
+    @State private var mode = RoomMode.basic
     @State private var viewModel: RoomSettingsViewModel
     @State private var didLeaveRoom = false
 
@@ -368,24 +428,32 @@ private struct RoomSettingsPreview: View {
                 }
             }
 
-            HStack {
-                Picker("Preview 상태", selection: $scenario) {
-                    ForEach(Scenario.allCases) { Text($0.rawValue).tag($0) }
+            VStack(spacing: 8) {
+                Picker("방 모드", selection: $mode) {
+                    ForEach(RoomMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                Button("Preview 초기화", action: resetPreview)
+                .pickerStyle(.segmented)
+
+                HStack {
+                    Picker("Preview 상태", selection: $scenario) {
+                        ForEach(Scenario.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    Button("Preview 초기화", action: resetPreview)
+                }
             }
             .font(Font.Pretendard.caption)
             .padding(12)
         }
         .onChange(of: scenario) { _, _ in resetPreview() }
+        .onChange(of: mode) { _, _ in resetPreview() }
     }
 
     private func resetPreview() {
-        viewModel = Self.makeViewModel(for: scenario)
+        viewModel = Self.makeViewModel(for: scenario, mode: mode)
         didLeaveRoom = false
     }
 
-    private static func makeViewModel(for scenario: Scenario) -> RoomSettingsViewModel {
+    private static func makeViewModel(for scenario: Scenario, mode: RoomMode = .basic) -> RoomSettingsViewModel {
         guard let detail = RoomListPreviewData.detail(for: Room.mockReading.id) else {
             preconditionFailure("방 설정 Preview에 읽는 중 방 정보가 필요합니다.")
         }
@@ -400,6 +468,7 @@ private struct RoomSettingsPreview: View {
         return RoomSettingsViewModel(
             roomId: detail.id,
             roomName: detail.name,
+            mode: mode,
             inviteCode: detail.inviteCode,
             myCharacter: myMember?.character,
             roomService: MockRoomService(rooms: [.mockReading], participants: participants),

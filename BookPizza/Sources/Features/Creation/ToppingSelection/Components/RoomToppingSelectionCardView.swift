@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 방 입장과 설정의 토핑 상태 선택 카드
 struct RoomToppingSelectionCardView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     enum State {
         case available
         case selected
@@ -23,7 +24,7 @@ struct RoomToppingSelectionCardView: View {
                 Image(character.assetName)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: Layout.characterSize, height: Layout.characterSize)
+                    .frame(width: (windowLayout.usesCompactLayout ? 40 : 80), height: (windowLayout.usesCompactLayout ? 40 : 80))
                     .saturation(state == .unavailable ? 0 : 1)
                     .colorMultiply(
                         state == .unavailable
@@ -33,7 +34,7 @@ struct RoomToppingSelectionCardView: View {
 
                 characterChip
             }
-            .frame(maxWidth: .infinity, minHeight: Layout.cardHeight)
+            .frame(maxWidth: .infinity, minHeight: (windowLayout.usesCompactLayout ? 112 : 174))
             .background(selectionBackground, in: .rect(cornerRadius: Layout.cornerRadius))
             .contentShape(.rect(cornerRadius: Layout.cornerRadius))
         }
@@ -114,8 +115,6 @@ struct RoomToppingSelectionCardView: View {
 
 private extension RoomToppingSelectionCardView {
     enum Layout {
-        static let cardHeight: CGFloat = 174
-        static let characterSize: CGFloat = 80
         static let contentSpacing: CGFloat = 12
         static let cornerRadius: CGFloat = 16
         static let chipSpacing: CGFloat = 4

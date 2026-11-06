@@ -7,6 +7,9 @@ import SwiftUI
 
 /// 실제 독서 기록과 분리해 EPUB 본문을 렌더링 기준 최대 5쪽까지 보여 준다.
 struct BookPreviewView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.isDuoFolded) private var isDuoFolded
     @Environment(\.dismiss) private var dismiss
     @StateObject private var documentLoader = EPUBDocumentLoader()
     @State private var currentPageIndex = 0
@@ -28,7 +31,10 @@ struct BookPreviewView: View {
 
     private var displaysTwoPages: Bool {
         guard let windowSize else { return false }
-        return windowSize.width > windowSize.height
+        return ReadingPageDisplayPolicy.displaysTwoPages(
+            in: CGSize(width: min(windowSize.width, windowLayout.width), height: windowSize.height),
+            isExpandedDuo: isDuoDevice && !isDuoFolded
+        )
     }
 
     private var previewPageCount: Int {
@@ -70,7 +76,7 @@ private extension BookPreviewView {
                 if let onStartExchangeReading {
                     ToolbarItem(placement: .primaryAction) {
                         Button(action: onStartExchangeReading) {
-                            Text("이 책으로 교환독서 시작하기")
+                            Text(windowLayout.isCompact && !AppLayout.isPhone ? "교환독서 시작" : "이 책으로 교환독서 시작하기")
                                 .font(Font.Pretendard.headline)
                                 .foregroundStyle(Color.textOnAccent)
                                 .lineLimit(1)
@@ -112,7 +118,7 @@ private extension BookPreviewView {
 
                 pageIndicator
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.bottom, 20)
         } else if let errorMessage = documentLoader.errorMessage {
             ContentUnavailableView {

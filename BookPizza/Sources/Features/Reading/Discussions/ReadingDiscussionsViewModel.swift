@@ -13,6 +13,8 @@ struct ReadingDiscussionComposer: Identifiable {
 final class ReadingDiscussionsViewModel: ObservableObject {
     @Published private(set) var discussions: [Discussion] = []
     @Published private(set) var members: [String: ReadingDiscussionMember] = [:]
+    /// 카드와 시트 사이로 옮겨도 입력 중인 댓글을 유지한다. 화면을 닫으면 비운다.
+    @Published var commentDraft = ""
     @Published private(set) var selectedID: String?
     @Published private(set) var comments: [DiscussionComment] = []
     @Published private(set) var composer: ReadingDiscussionComposer?
@@ -66,7 +68,10 @@ final class ReadingDiscussionsViewModel: ObservableObject {
         let token = UUID()
         observationID = token
         if let selected = selectedDiscussion, scope?.pageKeys.contains(selected.pageKey) != true { close() }
-        discussions = []
+        // 창 크기 변경으로 구독 범위만 바뀐 경우, 여전히 보이는 대화는 새 응답까지 유지한다.
+        discussions = discussions.filter { discussion in
+            scope?.editionID == discussion.editionID && scope?.pageKeys.contains(discussion.pageKey) == true
+        }
         guard let scope else { return }
         subscription = service.observe(scope: scope, viewerID: userID) { [weak self] result in
             guard let self, self.observationID == token else { return }
@@ -170,7 +175,7 @@ final class ReadingDiscussionsViewModel: ObservableObject {
     }
 
     func close() {
-        selectedID = nil; comments = []
+        selectedID = nil; comments = []; commentDraft = ""
         commentSubscription = nil; commentObservationID = UUID()
     }
 

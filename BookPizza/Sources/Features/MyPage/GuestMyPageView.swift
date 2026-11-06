@@ -22,6 +22,7 @@ struct GuestMyPageView: View {
                 .frame(minHeight: geometry.size.height, alignment: .top)
             }
         }
+        .phoneTabHeader("마이페이지")
         .background(Color.surfaceCanvas)
         .toolbar(.hidden, for: .navigationBar)
     }

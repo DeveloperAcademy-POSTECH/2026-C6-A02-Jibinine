@@ -135,7 +135,7 @@ private extension BookDetailPresentationView {
     /// 가로·세로 방향 분기 없는 Figma 시트 크기 계산
     func sheetSize(in containerSize: CGSize) -> CGSize {
         let availableWidth = max(
-            containerSize.width - Layout.minimumOuterMargin * 2,
+            containerSize.width - AppWindowLayout(width: containerSize.width).horizontalPadding * 2,
             0
         )
 
@@ -196,8 +196,12 @@ private extension BookDetailPresentationView {
             .scrollPosition(id: $visibleBookID, anchor: .center)
             .scrollDisabled(books.count < 2)
             .frame(height: sheetSize.height)
-            .onAppear {
-                applyInitialPosition(with: scrollProxy)
+            .defaultScrollAnchor(.center, for: .sizeChanges)
+            .task(id: sheetSize) {
+                // LazyHStack의 새 시트 너비가 반영된 뒤 현재 책을 다시 중앙에 맞춘다.
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                alignVisibleBook(with: scrollProxy)
             }
             .onChange(of: visibleBookID) { _, newBookID in
                 guard didApplyInitialPosition,
@@ -211,16 +215,16 @@ private extension BookDetailPresentationView {
         }
     }
 
-    /// 선택된 책을 최초 상세 페이지 중앙에 배치
-    func applyInitialPosition(with scrollProxy: ScrollViewProxy) {
-        guard !didApplyInitialPosition else { return }
+    /// 최초 선택과 창 크기 변경 모두 현재 책을 유지한 채 중앙에 배치한다.
+    func alignVisibleBook(with scrollProxy: ScrollViewProxy) {
+        let targetID = didApplyInitialPosition ? (visibleBookID ?? initialBookID) : initialBookID
 
         var transaction = Transaction()
         transaction.disablesAnimations = true
 
         withTransaction(transaction) {
-            scrollProxy.scrollTo(initialBookID, anchor: .center)
-            visibleBookID = initialBookID
+            scrollProxy.scrollTo(targetID, anchor: .center)
+            visibleBookID = targetID
         }
 
         didApplyInitialPosition = true
@@ -366,8 +370,6 @@ private extension BookDetailPresentationView {
 
         static let sheetWidthRatio: CGFloat = 0.8
         static let sheetHeightRatio: CGFloat = 0.85
-
-        static let minimumOuterMargin: CGFloat = 32
         static let minimumTopMargin: CGFloat = 64
 
         static let pageSpacing: CGFloat = 24

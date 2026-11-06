@@ -9,6 +9,9 @@ import SwiftUI
 
 /// 책장 탭
 struct BookcaseView: View {
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openRoom) private var openRoom
     @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
 
@@ -101,6 +104,7 @@ struct BookcaseView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let layout = AppWindowLayout(width: geometry.size.width)
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     VStack(alignment: .leading, spacing: 32) {
@@ -120,12 +124,8 @@ struct BookcaseView: View {
                         }
                     }
 
-                    bookcaseContent
-                        .frame(
-                            maxHeight: isShowingEmptySearchResults
-                                ? .infinity
-                                : nil
-                        )
+                    bookcaseContent(availableWidth: max(0, geometry.size.width - layout.horizontalPadding * 2), usesCompactLayout: layout.usesCompactLayout)
+                        .frame(maxHeight: isShowingEmptySearchResults ? .infinity : nil)
                 }
                 .tabScreenPadding()
                 // 검색 결과가 없으면 검색 영역 아래 남은 높이를 채워 안내를 중앙에 놓는다.
@@ -140,7 +140,9 @@ struct BookcaseView: View {
                     alignment: .topLeading
                 )
             }
+            .environment(\.appWindowLayout, layout)
         }
+        .phoneTabHeader("책장")
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
@@ -362,7 +364,7 @@ private extension BookcaseView {
 
     /// ViewModel 상태 기반 책장 콘텐츠 분기
     @ViewBuilder
-    var bookcaseContent: some View {
+    func bookcaseContent(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         switch viewModel.loadState {
         case .idle, .loading:
             BookcaseStateView(state: .loading)
@@ -375,13 +377,13 @@ private extension BookcaseView {
             }
 
         case .loaded:
-            loadedContent
+            loadedContent(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
         }
     }
 
     /// 초기 조회 완료 이후 검색 상태 분기
     @ViewBuilder
-    var loadedContent: some View {
+    func loadedContent(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         switch viewModel.searchState {
         case .searching:
             BookcaseStateView(state: .searching)
@@ -395,15 +397,35 @@ private extension BookcaseView {
             if viewModel.isSearchResultEmpty {
                 BookcaseStateView(state: .searchEmpty)
             } else {
-                bookGrid
+                bookGrid(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
             }
         }
     }
 
     /// 조회와 검색 결과를 표시하는 적응형 카드 목록
-    var bookGrid: some View {
-        LazyVGrid(
-            columns: Layout.columns,
+    func bookGrid(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
+        let isCompactDuo = isDuoDevice && horizontalSizeClass == .compact
+        let isExpandedDuo = AppLayout.isPhone && isDuoDevice && horizontalSizeClass == .regular
+        let minimumColumns = dynamicTypeSize.isAccessibilitySize ? 2 : 4
+        let preferredWidth: CGFloat = isExpandedDuo || dynamicTypeSize.isAccessibilitySize ? 160 : 90
+        let spacing: CGFloat = isExpandedDuo ? 16 : (usesCompactLayout ? 8 : Layout.horizontalSpacing)
+        let count: Int
+        if isCompactDuo && !dynamicTypeSize.isAccessibilitySize {
+            count = 3
+        } else if isExpandedDuo {
+            // 펼친 화면은 7열로 표시하고, 접근성 큰 글씨에서는 열 수를 줄인다.
+            count = dynamicTypeSize.isAccessibilitySize
+                ? max(minimumColumns, Int((availableWidth + spacing) / (preferredWidth + spacing)))
+                : 7
+        } else {
+            count = max(minimumColumns, Int(availableWidth / preferredWidth))
+        }
+        let cardWidth = max(1, (availableWidth - CGFloat(count - 1) * spacing) / CGFloat(count))
+        let columns = usesCompactLayout
+            ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: count)
+            : Layout.columns
+        return LazyVGrid(
+            columns: columns,
             alignment: .leading,
             spacing: Layout.verticalSpacing
         ) {
@@ -412,6 +434,7 @@ private extension BookcaseView {
                     book: book,
                     coverAssetName: coverAssetNames[book.id],
                     isSelected: selectedBookID == book.id,
+                    compactWidth: usesCompactLayout ? cardWidth : nil,
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                     onSelect: {

@@ -2,11 +2,13 @@ import SwiftUI
 import UIKit
 
 struct ReadingDiscussionCardView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     @ObservedObject var model: ReadingDiscussionsViewModel
     let discussion: Discussion
     var keyboardOverlap: CGFloat = 0
-    @State private var commentInput = ""
+    @State private var isScreenKeyboardVisible = false
     @State private var confirmsDeletion = false
+    @State private var conversationContentHeight: CGFloat = 0
     @State private var commentScrollRequest = 0
     @State private var isAwaitingSentComment = false
     @State private var commentToDelete: DiscussionComment?
@@ -15,7 +17,7 @@ struct ReadingDiscussionCardView: View {
     private enum ScrollTarget { static let latestComment = "discussion-comments-bottom" }
     private var isCommentBusy: Bool { model.isSendingComment || model.isDeletingComment }
     // 외장 키보드의 작은 단축키 막대는 화면 키보드로 간주하지 않는다.
-    private var shouldFollowLatestComment: Bool { isCommentFocused && keyboardOverlap > 100 }
+    private var shouldFollowLatestComment: Bool { isCommentFocused && (isScreenKeyboardVisible || keyboardOverlap > 100) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +30,14 @@ struct ReadingDiscussionCardView: View {
                 .layoutPriority(1)
         }
         .background(Color.surfaceCard)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+            guard windowLayout.usesCompactLayout,
+                  let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            isScreenKeyboardVisible = frame.height > 100
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isScreenKeyboardVisible = false
+        }
         .clipped()
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
@@ -64,6 +74,7 @@ struct ReadingDiscussionCardView: View {
                         }
                         Color.clear.frame(height: 1).id(ScrollTarget.latestComment)
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { conversationContentHeight = $0 }
                     // 키보드·포커스가 바뀌어도 원글을 아래로 재정렬하지 않는다.
                     // 최신 댓글 표시는 콘텐츠 정렬 변경 대신 스크롤 이동으로만 처리한다.
                     .frame(minHeight: viewport.size.height, alignment: .top)
@@ -74,16 +85,21 @@ struct ReadingDiscussionCardView: View {
                 // 스크롤 중 측정한 높이로 배경 레이아웃을 다시 바꾸지 않는다.
                 .background(Color.surfaceCard)
                 .onChange(of: shouldFollowLatestComment) { _, followsLatest in
-                    if followsLatest { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if followsLatest && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
                 }
                 // 키보드 애니메이션·입력창 줄 수 변화로 줄어든 영역에서도 마지막 댓글을 유지한다.
                 .onChange(of: viewport.size) { _, _ in
-                    if shouldFollowLatestComment { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                    if shouldFollowLatestComment && canScrollToLatest(in: viewport.size.height) { proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom) }
+                }
+                .onChange(of: conversationContentHeight) { _, _ in
+                    if windowLayout.usesCompactLayout && shouldFollowLatestComment && canScrollToLatest(in: viewport.size.height) {
+                        proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
+                    }
                 }
                 .onChange(of: model.visibleComments.last?.id) { _, _ in
                     let receivedSentComment = isAwaitingSentComment
                         && model.visibleComments.last?.authorId == model.userID
-                    if shouldFollowLatestComment || receivedSentComment {
+                    if (shouldFollowLatestComment || receivedSentComment) && canScrollToLatest(in: viewport.size.height) {
                         proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
                     }
                     if receivedSentComment { isAwaitingSentComment = false }
@@ -91,10 +107,16 @@ struct ReadingDiscussionCardView: View {
                 // 화면 키보드가 없어도 내가 보낸 댓글은 최신 위치로 이동한다.
                 // 구독 반영이 전송 완료보다 빠른 경우에도 입력창 정리 후 한 번 더 맞춘다.
                 .onChange(of: commentScrollRequest) { _, _ in
-                    proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
+                    if canScrollToLatest(in: viewport.size.height) {
+                        proxy.scrollTo(ScrollTarget.latestComment, anchor: .bottom)
+                    }
                 }
             }
         }
+    }
+
+    private func canScrollToLatest(in viewportHeight: CGFloat) -> Bool {
+        !windowLayout.usesCompactLayout || conversationContentHeight > viewportHeight + 1
     }
 
     private func commentRow(_ comment: DiscussionComment) -> some View {
@@ -247,7 +269,7 @@ struct ReadingDiscussionCardView: View {
 
     private var commentComposer: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            TextField("댓글 달기", text: $commentInput, axis: .vertical)
+            TextField("댓글 달기", text: $model.commentDraft, axis: .vertical)
                 .focused($isCommentFocused)
                 .font(Font.Pretendard.body).foregroundStyle(Color.textPrimary)
                 .tint(Color.iconAccent).lineLimit(1...3)
@@ -257,13 +279,13 @@ struct ReadingDiscussionCardView: View {
                 // 전송 중 입력창을 비활성화하면 포커스·키보드 높이가 흔들릴 수 있다.
                 .disabled(model.isDeletingComment || model.isDeleting)
             Button {
-                let text = commentInput
+                let text = model.commentDraft
                 isAwaitingSentComment = true
                 Task {
                     let saved = await model.sendComment(text, discussionID: discussion.id)
                     guard model.selectedID == discussion.id else { return }
                     if saved {
-                        if commentInput == text { commentInput = "" }
+                        if model.commentDraft == text { model.commentDraft = "" }
                         commentScrollRequest += 1
                     } else {
                         isAwaitingSentComment = false
@@ -276,8 +298,8 @@ struct ReadingDiscussionCardView: View {
             .buttonStyle(.borderedProminent).buttonBorderShape(.circle).controlSize(.large)
             .tint(Color.actionPrimaryBackground)
             .frame(minWidth: 52, minHeight: 52)
-            .disabled(commentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                      || commentInput.count > 2000
+            .disabled(model.commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                      || model.commentDraft.count > 2000
                       || isCommentBusy || model.isDeleting || model.members[model.userID] == nil)
             .accessibilityLabel("댓글 보내기")
         }

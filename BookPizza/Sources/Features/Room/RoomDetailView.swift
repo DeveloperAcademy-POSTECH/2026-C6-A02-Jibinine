@@ -49,8 +49,8 @@ struct RoomDetailView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let contentWidth = max(0, geometry.size.width - 64)
+        AppLayoutReader { layout in
+            let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
@@ -68,11 +68,11 @@ struct RoomDetailView: View {
                         onWriteReview: openReview
                     )
 
-                    supplementarySections(availableWidth: contentWidth)
+                    supplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.usesCompactLayout)
                 }
-                .padding(.horizontal, 32)
+                .padding(.horizontal, layout.horizontalPadding)
                 .padding(.vertical, 32)
-                .frame(width: geometry.size.width, alignment: .topLeading)
+                .frame(width: layout.width, alignment: .topLeading)
             }
             .refreshable(ifAvailable: onRefresh)
         }
@@ -100,6 +100,7 @@ struct RoomDetailView: View {
                 viewModel: RoomSettingsViewModel(
                     roomId: viewModel.detail.id,
                     roomName: viewModel.detail.name,
+                    mode: viewModel.detail.mode,
                     inviteCode: viewModel.detail.inviteCode,
                     myCharacter: viewModel.myMember?.character,
                     roomService: services.room,
@@ -140,7 +141,7 @@ struct RoomDetailView: View {
         }
     }
 
-    private func supplementarySections(availableWidth: CGFloat) -> some View {
+    private func supplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         let showsColumns = availableWidth >= 600
         let layout = showsColumns
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
@@ -154,7 +155,8 @@ struct RoomDetailView: View {
                 myProgress: viewModel.myProgress,
                 myCharacter: viewModel.myMember?.character,
                 showsProgress: viewModel.showsProgress,
-                progressForMember: { viewModel.progress(for: $0) }
+                progressForMember: { viewModel.progress(for: $0) },
+                readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil
             )
             .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
 

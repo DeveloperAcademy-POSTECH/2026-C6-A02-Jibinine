@@ -9,6 +9,9 @@ import SwiftUI
 
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     let data: RoomDetailDisplayData
     let readingIllustrationStage: RoomReadingIllustrationStage?
     let availableWidth: CGFloat
@@ -35,13 +38,64 @@ struct RoomDetailHeaderView: View {
 
     var body: some View {
         Group {
-            if showsWideContent {
+            if usesCompactLayout {
+                phoneContent
+            } else if showsWideContent {
                 wideContent
             } else {
                 compactContent
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var phoneContent: some View {
+        VStack(spacing: 20) {
+            HStack(alignment: .top, spacing: 12) {
+                bookCover
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(data.name)
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textAccent)
+                        .lineLimit(2)
+                    Button(action: onOpenBook) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .center, spacing: 4) {
+                                Text(data.bookTitle)
+                                    .font(Font.Pretendard.headline)
+                                    .lineLimit(2)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .fixedSize()
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(data.bookSubtitle)
+                                .font(Font.Pretendard.caption2)
+                                .lineLimit(2)
+                        }
+                        .foregroundStyle(Color.textPrimary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, 108)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                // 본문 높이를 유지하면서 읽기 버튼 오른쪽 위에 배치한다.
+                Group {
+                    if showsSpinningDough { DoughSpinView() }
+                    else { pizzaIllustration }
+                }
+                .frame(width: illustrationWidth, height: illustrationHeight)
+                .scaleEffect(96 / illustrationWidth)
+                .frame(width: 96, height: illustrationHeight * 96 / illustrationWidth)
+                .offset(y: isDuoDevice ? -12 : 20)
+                .allowsHitTesting(isRoomFinished)
+                .accessibilityHidden(!isRoomFinished)
+            }
+            actionButtons
+        }
     }
 
     private var wideContent: some View {
@@ -95,7 +149,7 @@ struct RoomDetailHeaderView: View {
             }
         }
         .background(alignment: .topTrailing) {
-            if showsSpinningDough {
+            if showsSpinningDough && !usesCompactLayout {
                 // 배치 영역은 유지하고 그림만 아래쪽 기준으로 확대한다.
                 // 버튼을 앞에 그려 손목 끝이 버튼 뒤로 들어가게 한다.
                 DoughSpinView()
@@ -223,7 +277,8 @@ struct RoomDetailHeaderView: View {
             coverImageURL: data.coverImageURL,
             coverAssetName: coverAssetName
         )
-        .frame(width: 127, height: BookCoverView.height(forWidth: 127))
+        .frame(width: usesCompactLayout ? 56 : 127,
+               height: BookCoverView.height(forWidth: usesCompactLayout ? 56 : 127))
         .clipped()
     }
 
