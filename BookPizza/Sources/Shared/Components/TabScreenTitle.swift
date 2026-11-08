@@ -13,9 +13,11 @@ import SwiftUI
 struct TabScreenTitle: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
     let title: String
+    private let anchorsAccessibilityTitle: Bool
 
-    init(_ title: String) {
+    init(_ title: String, anchorsAccessibilityTitle: Bool = false) {
         self.title = title
+        self.anchorsAccessibilityTitle = anchorsAccessibilityTitle
     }
 
     var body: some View {
@@ -25,6 +27,7 @@ struct TabScreenTitle: View {
                 .tracking(TabScreenLayout.titleTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
         }
     }
 }
@@ -42,14 +45,33 @@ enum TabScreenLayout {
 
 extension View {
     /// 일반 iPhone 메인 화면에서 로고와 불투명한 배경을 스크롤 영역 밖에 고정한다.
-    func phoneTabHeader(_ title: String) -> some View {
-        modifier(PhoneTabHeader(title: title))
+    func phoneTabHeader(_ title: String, anchorsAccessibilityTitle: Bool = false) -> some View {
+        modifier(PhoneTabHeader(title: title, anchorsAccessibilityTitle: anchorsAccessibilityTitle))
     }
 
     /// 메인 탭 화면 내용에 공통 여백 적용 (좌우 · 위아래) + 가로 전체 폭 사용
     /// - AppLayoutReader를 적용한 화면은 좁은 창에서 좌우 여백을 20으로 줄인다.
     func tabScreenPadding() -> some View {
         modifier(TabScreenPadding())
+    }
+
+    @ViewBuilder
+    fileprivate func tabScreenTitleAccessibilityAnchor(_ isEnabled: Bool) -> some View {
+        if isEnabled {
+            accessibilityHidden(true)
+                .anchorPreference(key: TabScreenTitleAccessibilityAnchor.self, value: .bounds) { $0 }
+        } else {
+            self
+        }
+    }
+}
+
+/// 화면에 보이는 제목의 위치를 상위 접근성 그룹에서 사용할 때 전달한다.
+struct TabScreenTitleAccessibilityAnchor: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
 
@@ -68,6 +90,7 @@ private struct TabScreenPadding: ViewModifier {
 private struct PhoneTabHeader: ViewModifier {
     @Environment(\.isDuoDevice) private var isDuoDevice
     let title: String
+    let anchorsAccessibilityTitle: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -83,6 +106,7 @@ private struct PhoneTabHeader: ViewModifier {
                     .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
                     .accessibilityLabel("RETO, \(title)")
                     .accessibilityAddTraits(.isHeader)
+                    .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
             }
         } else {
             content

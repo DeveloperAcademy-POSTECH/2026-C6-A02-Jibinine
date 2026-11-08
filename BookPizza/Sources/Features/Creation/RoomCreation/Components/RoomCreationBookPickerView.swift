@@ -9,23 +9,23 @@ import SwiftUI
 struct RoomCreationBookPickerView: View {
     @Bindable var viewModel: RoomCreationViewModel
     private let coverAssetNames: [Book.ID: String]
+    private let rotorNamespace: Namespace.ID?
     
     /// 실제 앱은 원격 표지, Preview는 주입받은 목업 Asset 사용
     init(
         viewModel: RoomCreationViewModel,
-        coverAssetNames: [Book.ID: String] = [:]
+        coverAssetNames: [Book.ID: String] = [:],
+        rotorNamespace: Namespace.ID? = nil
     ) {
         _viewModel = Bindable(viewModel)
         self.coverAssetNames = coverAssetNames
+        self.rotorNamespace = rotorNamespace
     }
     
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
             HStack {
-                Text("책 고르기")
-                    .font(Font.Pretendard.title2)
-                    .tracking(-0.36)
-                    .foregroundStyle(Color.textPrimary)
+                sectionTitle
                 
                 Spacer()
                 if viewModel.bookSelectionPolicy == .editable {
@@ -43,6 +43,24 @@ struct RoomCreationBookPickerView: View {
                     searchSelectionContent
                 }
             }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var sectionTitle: some View {
+        let title = Text("책 고르기")
+            .font(Font.Pretendard.title2)
+            .tracking(-0.36)
+            .foregroundStyle(Color.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+
+        if let rotorNamespace {
+            title
+                .accessibilityHint("방 만들기 단계 로터로 다음 버튼에 이동할 수 있어요.")
+                .accessibilityRotorEntry(id: RoomCreationRotorStop.bookPicker, in: rotorNamespace)
+        } else {
+            title
         }
     }
     
