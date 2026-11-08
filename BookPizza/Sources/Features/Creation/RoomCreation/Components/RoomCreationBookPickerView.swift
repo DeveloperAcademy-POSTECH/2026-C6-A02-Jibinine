@@ -33,6 +33,8 @@ struct RoomCreationBookPickerView: View {
                     searchModeButton
                 }
             }
+            // 검색 버튼이 사라져도 아래 요소가 올라오지 않도록 버튼 높이만큼 고정
+            .frame(minHeight: Layout.searchModeButtonSize)
             
             if viewModel.bookSelectionPolicy == .locked {
                 selectedBookRow
@@ -60,7 +62,7 @@ struct RoomCreationBookPickerView: View {
                 .foregroundStyle(.accent)
         }
         .buttonStyle(.plain)
-        .frame(width: 48, height: 48)
+        .frame(width: Layout.searchModeButtonSize, height: Layout.searchModeButtonSize)
         .contentShape(Circle())
         .platformGlassEffect(interactive: true, in: Circle())
         .accessibilityLabel("책 검색")
@@ -288,6 +290,7 @@ private extension RoomCreationBookPickerView {
         static let searchContentSpacing: CGFloat = 12
         static let searchResultsHeight: CGFloat = 226
         static let shadowRadius: CGFloat = 20
+        static let searchModeButtonSize: CGFloat = 48
     }
 }
 
