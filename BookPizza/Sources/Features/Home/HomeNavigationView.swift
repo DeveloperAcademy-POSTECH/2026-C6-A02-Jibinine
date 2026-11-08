@@ -5,11 +5,14 @@
 //  Created by JISEOK SONG on 10/19/26.
 //
 
+import Accessibility
 import SwiftUI
 
 /// 홈 → 방 상세와 방 만들기 흐름을 조합한다. 다른 담당 화면은 콜백으로 연결한다.
 struct HomeNavigationView: View {
     @State private var viewModel: HomeViewModel
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰에서는 nil)
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 교환독서 탭과 같은 객체, 프리뷰에서는 nil)
@@ -31,6 +34,7 @@ struct HomeNavigationView: View {
     @State private var showsJoinWithCode = false
 
     private let userId: String
+    private let isActive: Bool
     private let coverAssetNameForRoom: (String) -> String?
     private let coverAssetNameForBook: (String) -> String?
 
@@ -54,11 +58,13 @@ struct HomeNavigationView: View {
         viewModel: HomeViewModel,
         userId: String,
         services: AppServices,
+        isActive: Bool = true,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.userId = userId
+        self.isActive = isActive
         // 부모 탭이 다시 그려져도 생성·설정에 사용한 같은 Mock actor들을 유지한다.
         _services = State(initialValue: services)
         self.coverAssetNameForRoom = coverAssetNameForRoom
@@ -194,6 +200,9 @@ struct HomeNavigationView: View {
         .task(id: notificationInbox.map { ObjectIdentifier($0) }) {
             if let notificationInbox { viewModel.connect(notificationInbox) }
         }
+        .onChange(of: notificationInbox?.latestUnreadArrivalIDs ?? []) { _, ids in
+            announceNewNotifications(ids)
+        }
         .alert("알림", isPresented: Binding(
             get: { viewModel.notificationErrorMessage != nil },
             set: { if !$0 { viewModel.notificationErrorMessage = nil } }
@@ -220,6 +229,23 @@ struct HomeNavigationView: View {
         } message: {
             Text("잠시 후 다시 시도해 주세요.")
         }
+    }
+
+    private func announceNewNotifications(_ ids: Set<String>) {
+        guard !ids.isEmpty, isVoiceOverEnabled, scenePhase == .active, isActive,
+              path.isEmpty, !showsCreation, !showsJoinWithCode,
+              let notificationInbox, notificationInbox.userId == userId else { return }
+
+        let arrivals = notificationInbox.notifications.filter { ids.contains($0.id) && !$0.isRead }
+        guard let first = arrivals.first else { return }
+
+        let message = arrivals.count == 1
+            ? "새 알림\n\(first.authorName)\(first.message)\n방 이름: \(first.roomName)"
+            : "새 알림 \(arrivals.count)개가 도착했어요."
+        // 사용자가 탐색 중인 요소의 낭독을 끊지 않도록 안내를 대기열에 넣는다.
+        var announcement = AttributedString(message)
+        announcement.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다
