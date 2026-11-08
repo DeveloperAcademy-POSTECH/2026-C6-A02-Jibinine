@@ -5,6 +5,13 @@
 
 import SwiftUI
 
+enum RoomCreationRotorStop: String, CaseIterable {
+    case roomName = "방 이름"
+    case roomMode = "모드 선택"
+    case bookPicker = "책 고르기"
+    case next = "다음"
+}
+
 /// 방 정보 입력과 교환독서 책 선택 화면
 struct RoomCreationView: View {
     private let form: RoomCreationForm
@@ -34,6 +41,7 @@ private struct RoomCreationForm: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: RoomCreationViewModel
     @State private var isModeGuidePresented = false
+    @Namespace private var rotorNamespace
 
     private let coverAssetNames: [Book.ID: String]
     private let onBack: () -> Void
@@ -63,6 +71,14 @@ private struct RoomCreationForm: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             nextButton
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityRotor("방 만들기 단계") {
+            if !isModeGuidePresented {
+                ForEach(RoomCreationRotorStop.allCases, id: \.self) { stop in
+                    AccessibilityRotorEntry(Text(stop.rawValue), id: stop, in: rotorNamespace)
+                }
+            }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .ignoresSafeArea(.keyboard, edges: windowLayout.usesCompactLayout ? [] : .bottom)
@@ -114,7 +130,8 @@ private struct RoomCreationForm: View {
 
             RoomCreationBookPickerView(
                 viewModel: viewModel,
-                coverAssetNames: coverAssetNames
+                coverAssetNames: coverAssetNames,
+                rotorNamespace: rotorNamespace
             )
         }
     }
@@ -127,6 +144,7 @@ private struct RoomCreationForm: View {
                     .tracking(-0.36)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityRotorEntry(id: RoomCreationRotorStop.roomMode, in: rotorNamespace)
 
                 Button {
                     isModeGuidePresented.toggle()
@@ -214,6 +232,7 @@ private struct RoomCreationForm: View {
                 .tracking(-0.36)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityRotorEntry(id: RoomCreationRotorStop.roomName, in: rotorNamespace)
 
             TextField(
                 "최대 \(RoomCreationViewModel.maximumRoomNameLength)자",
@@ -247,9 +266,18 @@ private struct RoomCreationForm: View {
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canProceed)
+        .accessibilityValue(nextAccessibilityValue)
+        .accessibilityRotorEntry(id: RoomCreationRotorStop.next, in: rotorNamespace)
         .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, Layout.bottomButtonPadding)
         .background(Color.surfaceCanvas)
+    }
+
+    private var nextAccessibilityValue: String {
+        var requirements: [String] = []
+        if viewModel.trimmedRoomName.isEmpty { requirements.append("방 이름을 입력해 주세요.") }
+        if viewModel.selectedBook == nil { requirements.append("책을 선택해 주세요.") }
+        return requirements.joined(separator: " ")
     }
 
     private var roomNameBinding: Binding<String> {
