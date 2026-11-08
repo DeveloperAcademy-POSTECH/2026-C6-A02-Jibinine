@@ -41,7 +41,6 @@ final class BookcaseViewModel {
 
     private(set) var loadState: LoadState = .idle
     private(set) var searchState: SearchState = .idle
-    private(set) var books: [Book] = []
     private(set) var wishlistBookIDs: Set<Book.ID> = []
     private(set) var updatingWishlistBookIDs: Set<Book.ID> = []
     private(set) var feedback: Feedback?
@@ -49,6 +48,21 @@ final class BookcaseViewModel {
     // MARK: - 검색 입력
 
     var searchText = ""
+    /// 국문·영문 필터. 검색어와 별개로 책 목록에 적용
+    var languageFilter: BookLanguageFilter = .all
+
+    /// 검색어와 언어 필터를 모두 반영한 책 목록
+    var books: [Book] {
+        matchedBooks.filter(languageFilter.includes)
+    }
+
+    /// 검색어 없이 언어 필터만으로 결과가 없는 상태
+    var isFilterResultEmpty: Bool {
+        loadState == .loaded
+            && searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !allBooks.isEmpty
+            && books.isEmpty
+    }
 
     /// 검색 결과 없음 화면의 표시 조건
     var isSearchResultEmpty: Bool {
@@ -63,6 +77,8 @@ final class BookcaseViewModel {
     private let bookService: any BookService
     private let userService: (any UserService)?
     @ObservationIgnored private var allBooks: [Book] = []
+    /// 검색어만 반영한 책 목록 (언어 필터 적용 전)
+    private var matchedBooks: [Book] = []
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var searchRevision = 0
 
@@ -144,7 +160,7 @@ final class BookcaseViewModel {
         cancelScheduledSearch()
         searchText = ""
         searchState = .idle
-        books = allBooks
+        matchedBooks = allBooks
     }
 
     /// 검색 실패 이후의 즉시 재시도
@@ -220,12 +236,12 @@ final class BookcaseViewModel {
                 let (fetchedBooks, fetchedUser) = try await (booksRequest, userRequest)
 
                 allBooks = fetchedBooks
-                books = fetchedBooks
+                matchedBooks = fetchedBooks
                 wishlistBookIDs = Set(fetchedUser.wishlistBookIds)
             } else {
                 let fetchedBooks = try await bookService.fetchBooks()
                 allBooks = fetchedBooks
-                books = fetchedBooks
+                matchedBooks = fetchedBooks
                 wishlistBookIDs = []
             }
             loadState = .loaded
@@ -237,7 +253,7 @@ final class BookcaseViewModel {
             await search(revision: revision)
         } catch {
             allBooks = []
-            books = []
+            matchedBooks = []
             searchState = .idle
             loadState = .failed
         }
@@ -277,7 +293,7 @@ final class BookcaseViewModel {
         let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !keyword.isEmpty else {
-            books = allBooks
+            matchedBooks = allBooks
             searchState = .idle
             return
         }
@@ -287,7 +303,7 @@ final class BookcaseViewModel {
         do {
             let results = try await bookService.searchBooks(keyword: keyword)
             guard revision == searchRevision else { return }
-            books = results
+            matchedBooks = results
             searchState = .idle
         } catch is CancellationError {
             return
