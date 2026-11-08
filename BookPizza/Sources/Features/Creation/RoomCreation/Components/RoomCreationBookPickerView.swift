@@ -26,6 +26,7 @@ struct RoomCreationBookPickerView: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 
                 Spacer()
                 if viewModel.bookSelectionPolicy == .editable {
@@ -44,6 +45,7 @@ struct RoomCreationBookPickerView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
     }
     
     /// 검색 진입과 취소에 동일 버튼 적용

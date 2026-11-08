@@ -126,6 +126,7 @@ private struct RoomCreationForm: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
                 Button {
                     isModeGuidePresented.toggle()
@@ -203,6 +204,7 @@ private struct RoomCreationForm: View {
                 minHeight: Layout.controlHeight
             )
         }
+        .accessibilityElement(children: .contain)
     }
 
     private var roomNameSection: some View {
@@ -211,6 +213,7 @@ private struct RoomCreationForm: View {
                 .font(Font.Pretendard.title2)
                 .tracking(-0.36)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
 
             TextField(
                 "최대 \(RoomCreationViewModel.maximumRoomNameLength)자",
@@ -229,6 +232,7 @@ private struct RoomCreationForm: View {
             )
             .accessibilityLabel("방 이름")
         }
+        .accessibilityElement(children: .contain)
     }
 
     private var nextButton: some View {
