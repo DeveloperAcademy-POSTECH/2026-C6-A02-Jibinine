@@ -95,6 +95,7 @@ struct RoomDetailView: View {
                         .frame(width: 24, height: 24)
                 }
                 .accessibilityLabel("방 설정")
+                .accessibilityHint("방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요")
             }
         }
         .navigationDestination(isPresented: $showsSettings) {

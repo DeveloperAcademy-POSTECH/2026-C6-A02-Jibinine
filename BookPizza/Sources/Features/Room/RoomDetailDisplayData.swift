@@ -31,6 +31,8 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     var reviews: [Review]
     /// RoomDetailLoader가 discussions 컬렉션에서 불러와 변환
     let discussions: [RoomDiscussionDisplayData]
+    /// VoiceOver용 서지정보 문장 (Book.bibliographicAccessibilityText). 없으면(프리뷰 등) bookSubtitle을 읽는다
+    var bookAccessibilitySubtitle: String? = nil
 
     nonisolated struct Member: Identifiable {
         let id: String

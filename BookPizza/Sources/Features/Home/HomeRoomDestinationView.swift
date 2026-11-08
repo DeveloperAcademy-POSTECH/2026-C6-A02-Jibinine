@@ -158,6 +158,8 @@ struct HomeRoomDestinationView: View {
                 .buttonStyle(.borderedProminent)
             } else {
                 ProgressView()
+                    // 아래 문구가 무엇을 기다리는지 알려주므로, "진행 중"을 따로 읽지 않는다
+                    .accessibilityHidden(true)
                 Text("방 정보를 불러오는 중이에요.")
                     .font(Font.Pretendard.body)
             }

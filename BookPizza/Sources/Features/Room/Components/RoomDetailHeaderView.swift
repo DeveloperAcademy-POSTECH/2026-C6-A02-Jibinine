@@ -82,7 +82,7 @@ struct RoomDetailHeaderView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .bookButtonAccessibility(title: data.bookTitle, subtitle: data.bookSubtitle)
+                    .bookButtonAccessibility(title: data.bookTitle, subtitle: bookAccessibilitySubtitle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 108)
@@ -281,7 +281,7 @@ struct RoomDetailHeaderView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .bookButtonAccessibility(title: data.bookTitle, subtitle: data.bookSubtitle)
+            .bookButtonAccessibility(title: data.bookTitle, subtitle: bookAccessibilitySubtitle)
         }
     }
 
@@ -353,6 +353,11 @@ struct RoomDetailHeaderView: View {
 
     // MARK: - VoiceOver
 
+    /// 책 정보 버튼에서 제목 다음에 읽을 문장. 예) "한강 지음. 문학동네, 2014년 출판"
+    private var bookAccessibilitySubtitle: String {
+        data.bookAccessibilitySubtitle ?? "작가 및 출판 정보: \(data.bookSubtitle)"
+    }
+
     /// 내 피자(내 진도에 따라 바뀌는 그림)를 VoiceOver로 읽을 내용. 전원 완독 피자박스는 자체 안내를 쓰므로 nil
     /// - 처음 듣는 사람도 바로 이해하도록 진도 퍼센트를 먼저(라벨), 피자 단계는 그다음(값)에 읽는다
     ///   예) "내 진도 70%, 피자 화덕에 굽기 단계"
@@ -374,10 +379,10 @@ private extension View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// 책 정보 버튼. 제목과 저자·출판 정보를 한 번에 읽고, 누르면 책 상세가 열린다는 걸 알려준다 (방 카드와 같은 문구)
+    /// 책 정보 버튼. 제목과 저자·출판 정보를 한 번에 읽고, 누르면 책 상세가 열린다는 걸 알려준다
     /// - Button에 라벨만 덮어쓴다: 화살표 아이콘 이름은 읽지 않고, 두 번 탭하면 버튼 동작은 그대로 실행된다
     func bookButtonAccessibility(title: String, subtitle: String) -> some View {
-        accessibilityLabel("책 제목: \(title). 작가 및 출판 정보: \(subtitle)")
+        accessibilityLabel("책 제목: \(title). \(subtitle)")
             .accessibilityHint("책 상세 정보 보기")
     }
 

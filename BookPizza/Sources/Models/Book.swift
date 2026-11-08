@@ -99,6 +99,25 @@ nonisolated extension Book {
         return components.joined(separator: " · ")
     }
 
+    /// VoiceOver로 읽을 서지정보 문장. 화면용(bibliographicSubtitle)의 "·"와 숫자만 있는 연도를 말로 풀어 쓴다
+    /// - 예) "한강 지음. 문학동네, 2014년 출판" / 출판사가 없으면 "한강 지음. 2014년 출판" / 둘 다 없으면 "한강 지음"
+    var bibliographicAccessibilityText: String {
+        var sentences = ["\(author) 지음"]
+
+        var publication: [String] = []
+        if let publisher = publisher?.trimmingCharacters(in: .whitespacesAndNewlines), !publisher.isEmpty {
+            publication.append(publisher)
+        }
+        if let publishedYear, publishedYear > 0 {
+            publication.append("\(publishedYear)년")
+        }
+        if !publication.isEmpty {
+            sentences.append(publication.joined(separator: ", ") + " 출판")
+        }
+
+        return sentences.joined(separator: ". ")
+    }
+
     /// EPUB의 전체 쪽수를 모르면 0을 반환해 진도를 미확인으로 표시한다.
     /// 종이책 쪽수로 나누면 EPUB의 진도·완독 기준이 달라지므로, 기존 비 EPUB 데이터에만 대체값을 쓴다.
     var progressPageCount: Int {

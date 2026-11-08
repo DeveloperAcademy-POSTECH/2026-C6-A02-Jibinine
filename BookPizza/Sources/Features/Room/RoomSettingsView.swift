@@ -331,6 +331,7 @@ struct RoomSettingsView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("초대코드")
         .accessibilityValue(viewModel.inviteCode.map { Text($0).speechSpellsOutCharacters() } ?? Text("확인할 수 없음"))
+        // speechSpellsOutCharacters: VoiceOver가 단어처럼 이어 읽지 않고 한 글자씩 끊어 읽음
     }
 
     private var copyInviteCodeButton: some View {
