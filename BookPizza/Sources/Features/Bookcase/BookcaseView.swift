@@ -125,12 +125,12 @@ struct BookcaseView: View {
                     }
 
                     bookcaseContent(availableWidth: max(0, geometry.size.width - layout.horizontalPadding * 2), usesCompactLayout: layout.usesCompactLayout)
-                        .frame(maxHeight: isShowingEmptySearchResults ? .infinity : nil)
+                        .frame(maxHeight: isShowingEmptyResults ? .infinity : nil)
                 }
                 .tabScreenPadding()
-                // 검색 결과가 없으면 검색 영역 아래 남은 높이를 채워 안내를 중앙에 놓는다.
+                // 검색·필터 결과가 없으면 검색 영역 아래 남은 높이를 채워 안내를 중앙에 놓는다.
                 .frame(
-                    minHeight: isShowingEmptySearchResults
+                    minHeight: isShowingEmptyResults
                         ? geometry.size.height
                         : nil,
                     alignment: .topLeading
@@ -362,6 +362,12 @@ private extension BookcaseView {
             && viewModel.searchState == .idle
     }
 
+    /// 검색 결과 또는 언어 필터 결과가 비어 안내를 가운데에 놓는 상태
+    var isShowingEmptyResults: Bool {
+        isShowingEmptySearchResults
+            || (viewModel.isFilterResultEmpty && viewModel.searchState == .idle)
+    }
+
     /// ViewModel 상태 기반 책장 콘텐츠 분기
     @ViewBuilder
     func bookcaseContent(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
@@ -396,6 +402,8 @@ private extension BookcaseView {
         case .idle:
             if viewModel.isSearchResultEmpty {
                 BookcaseStateView(state: .searchEmpty)
+            } else if viewModel.isFilterResultEmpty {
+                BookcaseStateView(state: .filterEmpty(viewModel.languageFilter.emptyTitle))
             } else {
                 bookGrid(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
             }
