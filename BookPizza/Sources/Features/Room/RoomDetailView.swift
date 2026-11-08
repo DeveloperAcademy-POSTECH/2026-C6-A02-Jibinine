@@ -152,6 +152,7 @@ struct RoomDetailView: View {
             RoomParticipantsView(
                 roomId: viewModel.detail.id,
                 members: viewModel.detail.members,
+                myMemberId: viewModel.detail.myMemberId,
                 overallProgress: viewModel.overallProgress,
                 myProgress: viewModel.myProgress,
                 myCharacter: viewModel.myMember?.character,
