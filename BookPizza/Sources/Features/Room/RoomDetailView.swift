@@ -57,6 +57,7 @@ struct RoomDetailView: View {
                     RoomDetailHeaderView(
                         data: viewModel.detail,
                         readingIllustrationStage: viewModel.readingIllustrationStage,
+                        myProgress: viewModel.myProgress,
                         availableWidth: contentWidth,
                         readingPeriodText: viewModel.readingPeriodText,
                         readButtonTitle: viewModel.readButtonTitle,

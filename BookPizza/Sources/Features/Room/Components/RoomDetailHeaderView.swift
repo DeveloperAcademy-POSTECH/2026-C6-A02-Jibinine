@@ -14,6 +14,8 @@ struct RoomDetailHeaderView: View {
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     let data: RoomDetailDisplayData
     let readingIllustrationStage: RoomReadingIllustrationStage?
+    /// 내 진도 (0~1). VoiceOver가 피자 단계와 함께 퍼센트로 읽는다
+    let myProgress: Double?
     let availableWidth: CGFloat
     let readingPeriodText: String
     let readButtonTitle: String
@@ -58,6 +60,7 @@ struct RoomDetailHeaderView: View {
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textAccent)
                         .lineLimit(2)
+                        .roomNameAccessibility(data.name)
                     Button(action: onOpenBook) {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .center, spacing: 4) {
@@ -77,6 +80,7 @@ struct RoomDetailHeaderView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .bookButtonAccessibility(title: data.bookTitle, subtitle: data.bookSubtitle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 108)
@@ -92,7 +96,8 @@ struct RoomDetailHeaderView: View {
                 .frame(width: 96, height: illustrationHeight * 96 / illustrationWidth)
                 .offset(y: isDuoDevice ? -12 : 20)
                 .allowsHitTesting(isRoomFinished)
-                .accessibilityHidden(!isRoomFinished)
+                // 전원 완독 피자박스는 자체 버튼 안내를 쓰고, 그 외에는 내 피자 단계를 한 문장으로 읽는다
+                .myPizzaAccessibility(myPizzaAccessibilityContent)
             }
             actionButtons
         }
@@ -108,6 +113,7 @@ struct RoomDetailHeaderView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     pizzaIllustration
+                        .myPizzaAccessibility(myPizzaAccessibilityContent)
                 }
                 .frame(minHeight: 130, alignment: .top)
 
@@ -130,6 +136,7 @@ struct RoomDetailHeaderView: View {
             }
 
             pizzaIllustration
+                .myPizzaAccessibility(myPizzaAccessibilityContent)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             actionButtons
         }
@@ -157,6 +164,8 @@ struct RoomDetailHeaderView: View {
                     .scaleEffect(illustrationContentScale, anchor: .bottom)
                     .offset(y: -illustrationHeight + handButtonOverlap)
                     .allowsHitTesting(false)
+                    // 버튼 뒤에 그린 장식. 내 피자 단계는 pizzaIllustration 자리에서 읽는다
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -173,9 +182,9 @@ struct RoomDetailHeaderView: View {
             switch readingIllustrationStage {
             case .spinningDough:
                 // 화덕과 같은 공간을 확보하고, 실제 그림은 버튼 기준 overlay에 배치한다.
+                // VoiceOver에서는 이 자리에서 내 피자 단계를 읽는다 (myPizzaAccessibility)
                 Color.clear
                     .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
-                    .accessibilityHidden(true)
             case .sauce:
                 DoughSauceView()
                     .frame(width: min(illustrationWidth, availableWidth), height: illustrationHeight)
@@ -226,6 +235,7 @@ struct RoomDetailHeaderView: View {
                     .font(Font.Pretendard.headline)
                     .foregroundStyle(Color.textAccent)
                     .fixedSize(horizontal: false, vertical: true)
+                    .roomNameAccessibility(data.name)
 
                 HStack(alignment: .top, spacing: 6) {
                     Image("flag")
@@ -234,12 +244,15 @@ struct RoomDetailHeaderView: View {
                         .scaledToFit()
                         .foregroundStyle(Color.iconSecondary)
                         .frame(width: 18, height: 18)
+                        .accessibilityHidden(true)
 
                     Text(readingPeriodText)
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("교환독서 기간: \(readingPeriodText)")
             }
 
             Button(action: onOpenBook) {
@@ -266,6 +279,7 @@ struct RoomDetailHeaderView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .bookButtonAccessibility(title: data.bookTitle, subtitle: data.bookSubtitle)
         }
     }
 
@@ -280,6 +294,8 @@ struct RoomDetailHeaderView: View {
         .frame(width: usesCompactLayout ? 56 : 127,
                height: BookCoverView.height(forWidth: usesCompactLayout ? 56 : 127))
         .clipped()
+        // 제목·저자는 옆의 책 정보 버튼에서 읽으므로 표지는 건너뛴다 (방 카드와 같은 방식)
+        .accessibilityHidden(true)
     }
 
     private var readButton: some View {
@@ -290,6 +306,7 @@ struct RoomDetailHeaderView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
 
                 Text(readButtonTitle)
                     .font(Font.Pretendard.headline)
@@ -304,6 +321,8 @@ struct RoomDetailHeaderView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(readButtonTitle)
+        .accessibilityHint("\(data.bookTitle) 책을 펼쳐요")
     }
 
     private var reviewButton: some View {
@@ -314,6 +333,7 @@ struct RoomDetailHeaderView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
 
                 Text("완독 리뷰 남기기")
                     .font(Font.Pretendard.headline)
@@ -325,5 +345,51 @@ struct RoomDetailHeaderView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("완독 리뷰 남기기")
+        .accessibilityHint("이 책의 별점과 리뷰를 남겨요")
+    }
+
+    // MARK: - VoiceOver
+
+    /// 내 피자(내 진도에 따라 바뀌는 그림)를 VoiceOver로 읽을 내용. 전원 완독 피자박스는 자체 안내를 쓰므로 nil
+    /// - 처음 듣는 사람도 바로 이해하도록 진도 퍼센트를 먼저(라벨), 피자 단계는 그다음(값)에 읽는다
+    ///   예) "내 진도 70%, 피자 화덕에 굽기 단계"
+    private var myPizzaAccessibilityContent: (label: String, value: String)? {
+        if isRoomFinished { return nil }
+        if data.members.contains(where: { $0.id == data.myMemberId && $0.finishedAt != nil }) {
+            return ("내 진도 100%", "완독, 접시에 담긴 피자")
+        }
+        guard let readingIllustrationStage, let myProgress else { return ("내 진도 정보 없음", "") }
+        let percent = myProgress.formatted(.percent.precision(.fractionLength(0)))
+        return ("내 진도 \(percent)", "피자 \(readingIllustrationStage.title) 단계")
+    }
+}
+
+private extension View {
+    /// 방 이름을 화면 제목(헤더)으로 읽는다. 헤더로 지정하면 VoiceOver 로터의 "제목"으로 바로 이동할 수 있다
+    func roomNameAccessibility(_ name: String) -> some View {
+        accessibilityLabel("방 이름: \(name)")
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// 책 정보 버튼. 제목과 저자·출판 정보를 한 번에 읽고, 누르면 책 상세가 열린다는 걸 알려준다 (방 카드와 같은 문구)
+    /// - Button에 라벨만 덮어쓴다: 화살표 아이콘 이름은 읽지 않고, 두 번 탭하면 버튼 동작은 그대로 실행된다
+    func bookButtonAccessibility(title: String, subtitle: String) -> some View {
+        accessibilityLabel("책 제목: \(title). 작가 및 출판 정보: \(subtitle)")
+            .accessibilityHint("책 상세 정보 보기")
+    }
+
+    /// 내 피자 그림을 한 요소로 묶어 진도와 단계만 읽는다 (애니메이션 속 손·연기 같은 부분은 읽지 않음)
+    /// - nil이면(전원 완독 피자박스) 그대로 둔다
+    @ViewBuilder
+    func myPizzaAccessibility(_ content: (label: String, value: String)?) -> some View {
+        if let content {
+            accessibilityElement(children: .ignore)
+                .accessibilityLabel(content.label)
+                .accessibilityValue(content.value)
+                .accessibilityHint("진도가 오를수록 피자가 도우, 소스, 토핑, 화덕 순서로 만들어지고, 다 읽으면 완성돼요")
+        } else {
+            self
+        }
     }
 }
