@@ -62,7 +62,7 @@ struct RoomListView: View {
         AppLayoutReader { layout in
             ZStack {
                 roomListContent(layout: layout)
-                    .phoneTabHeader("교환독서")
+                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true)
                     .allowsHitTesting(!isAddMenuPresented)
                     .accessibilityElement(children: .contain)
                     .accessibilityHidden(isAddMenuPresented)
@@ -76,6 +76,24 @@ struct RoomListView: View {
                 .disabled(!viewModel.loadState.hasLoadedContent)
                 // 목록과 메뉴를 같은 계층에서 정렬해 메뉴를 방 카드보다 먼저 탐색한다.
                 .accessibilitySortPriority(1)
+            }
+            .overlayPreferenceValue(TabScreenTitleAccessibilityAnchor.self) { anchor in
+                if let anchor, !isAddMenuPresented {
+                    GeometryReader { geometry in
+                        let frame = geometry[anchor].intersection(CGRect(origin: .zero, size: geometry.size))
+                        if !frame.isEmpty {
+                            // 스크롤되는 제목의 위치를 사용하되, 탐색 순서는 메뉴와 같은 계층에서 정한다.
+                            Color.clear
+                                .frame(width: frame.width, height: frame.height)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(AppLayout.isPhone && !isDuoDevice ? "RETO, 교환독서" : "교환독서")
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilitySortPriority(2)
+                                .position(x: frame.midX, y: frame.midY)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                }
             }
             .accessibilityElement(children: .contain)
         }
@@ -110,7 +128,7 @@ struct RoomListView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: viewModel.visibleCards.isEmpty ? 32 : RoomListStyle.spacing) {
                     VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
-                        TabScreenTitle("교환독서")
+                        TabScreenTitle("교환독서", anchorsAccessibilityTitle: true)
                             // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
                             .padding(.bottom, AppLayout.isPhone && !isDuoDevice ? 0 : TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 
