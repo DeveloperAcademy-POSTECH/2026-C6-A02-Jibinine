@@ -80,6 +80,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .scaledToFit()
                 .foregroundStyle(iconColor)
                 .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
 
             Text(title)
                 .font(Font.Pretendard.headline)
@@ -89,6 +90,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .minimumScaleFactor(stacksAccessibleHeader ? 1 : titleMinimumScaleFactor)
                 .layoutPriority(titleLineLimit == 1 ? 1 : 0)
                 .fixedSize(horizontal: false, vertical: usesCompactLayout)
+                .accessibilityAddTraits(.isHeader)
         }
         .layoutPriority(titleLineLimit == 1 ? 1 : 0)
     }
