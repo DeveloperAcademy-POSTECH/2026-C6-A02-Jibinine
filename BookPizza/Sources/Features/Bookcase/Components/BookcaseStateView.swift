@@ -13,6 +13,15 @@ struct BookcaseStateView: View {
         case loadFailed
         case searchFailed
         case searchEmpty
+        /// 언어 필터 결과 없음 (필터별 안내 문구)
+        case filterEmpty(String)
+
+        var isEmptyResult: Bool {
+            switch self {
+            case .searchEmpty, .filterEmpty: true
+            default: false
+            }
+        }
     }
 
     let state: State
@@ -50,22 +59,30 @@ struct BookcaseStateView: View {
                 )
 
             case .searchEmpty:
-                VStack(spacing: 12) {
-                    Image("firepot")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 100, height: 87.709)
+                emptyResultView(message: "검색 결과가 없어요.")
 
-                    Text("검색 결과가 없어요.")
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: 20)
-                }
-                .multilineTextAlignment(.center)
+            case .filterEmpty(let message):
+                emptyResultView(message: message)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: state == .searchEmpty ? nil : Layout.minimumHeight)
+        .frame(maxWidth: .infinity, minHeight: state.isEmptyResult ? nil : Layout.minimumHeight)
+    }
+
+    /// 검색·필터 결과가 없을 때의 일러스트와 안내 문구
+    private func emptyResultView(message: String) -> some View {
+        VStack(spacing: 12) {
+            Image("firepot")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 100, height: 87.709)
+
+            Text(message)
+                .font(Font.Pretendard.body)
+                .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 20)
+        }
+        .multilineTextAlignment(.center)
     }
 
     /// 완료 시점을 알 수 없는 데이터 작업 표시
@@ -100,4 +117,8 @@ private extension BookcaseStateView {
 
 #Preview("검색 결과 없음") {
     BookcaseStateView(state: .searchEmpty)
+}
+
+#Preview("필터 결과 없음") {
+    BookcaseStateView(state: .filterEmpty(BookLanguageFilter.english.emptyTitle))
 }

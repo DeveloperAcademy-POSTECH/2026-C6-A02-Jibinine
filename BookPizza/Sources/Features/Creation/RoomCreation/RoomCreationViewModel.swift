@@ -35,7 +35,12 @@ final class RoomCreationViewModel {
 
     private(set) var wishlistBooks: [Book] = []
     private(set) var allBooks: [Book] = []
-    private(set) var searchResults: [Book] = []
+    /// 검색어만 반영한 결과 (언어 필터 적용 전)
+    private var matchedSearchResults: [Book] = []
+    /// 검색어와 언어 필터를 모두 반영한 결과
+    var searchResults: [Book] {
+        matchedSearchResults.filter(languageFilter.includes)
+    }
     private(set) var selectedBook: Book?
     private(set) var wishlistLoadState: LoadState = .idle
     private(set) var allBooksLoadState: LoadState = .idle
@@ -46,7 +51,8 @@ final class RoomCreationViewModel {
     let bookSelectionPolicy: BookSelectionPolicy
     var selectionMode: BookSelectionMode = .wishlist
     private(set) var searchText = ""
-    private(set) var searchField: BookSearchField = .title
+    /// 검색 결과에 적용하는 국문·영문 필터
+    var languageFilter: BookLanguageFilter = .all
 
     static let maximumRoomNameLength = 10
 
@@ -187,21 +193,12 @@ final class RoomCreationViewModel {
 
         guard hasSearchKeyword else {
             cancelScheduledSearch()
-            searchResults = []
+            matchedSearchResults = []
             searchState = .idle
             return
         }
 
         scheduleSearch()
-    }
-
-    /// 검색 기준 변경 후 현재 검색어 즉시 재검색
-    func selectSearchField(_ field: BookSearchField) {
-        guard bookSelectionPolicy == .editable else { return }
-        guard searchField != field else { return }
-        searchField = field
-        guard hasSearchKeyword else { return }
-        scheduleSearch(delay: .zero)
     }
 
     func retrySearch() {
@@ -221,7 +218,7 @@ final class RoomCreationViewModel {
     private func cancelSearch() {
         cancelScheduledSearch()
         searchText = ""
-        searchResults = []
+        matchedSearchResults = []
         searchState = .idle
     }
 
@@ -254,15 +251,15 @@ final class RoomCreationViewModel {
         searchState = .searching
 
         do {
-            let books = try await bookService.searchBooks(keyword: keyword, by: searchField)
+            let books = try await bookService.searchBooks(keyword: keyword)
             guard revision == searchRevision else { return }
-            searchResults = books
+            matchedSearchResults = books
             searchState = .idle
         } catch is CancellationError {
             return
         } catch {
             guard revision == searchRevision else { return }
-            searchResults = []
+            matchedSearchResults = []
             searchState = .failed
         }
     }
