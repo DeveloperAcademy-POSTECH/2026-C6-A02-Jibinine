@@ -51,6 +51,7 @@ struct RoomSettingsView: View {
                 Text("방 설정")
                     .font(Font.Pretendard.display)
                     .tracking(-0.56)
+                    .accessibilityAddTraits(.isHeader)
 
                 roomNameSection
                 modeSection
@@ -98,6 +99,8 @@ struct RoomSettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+                // 누르기 전에 결과를 알 수 있게 한다 (leaveRoom이 내 메모·첨부 파일·대화·댓글을 지운 뒤 나감)
+                .accessibilityHint("방을 나가면 내가 남긴 메모와 대화, 댓글이 삭제돼요. 누르면 한 번 더 확인해요")
             }
             .frame(maxWidth: .infinity)
             .background(Color.surfaceCanvas)
@@ -112,6 +115,13 @@ struct RoomSettingsView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+        // 화면 아래에 잠깐 떴다 사라지는 안내·오류는 VoiceOver 포커스가 가지 않아서 들리지 않는다 → 바로 읽어준다
+        .onChange(of: viewModel.feedback?.id) { _, _ in
+            announce(viewModel.feedback?.message)
+        }
+        .onChange(of: viewModel.roomNameErrorMessage) { _, message in announce(message) }
+        .onChange(of: viewModel.toppingErrorMessage) { _, message in announce(message) }
+        .onChange(of: viewModel.leaveErrorMessage) { _, message in announce(message) }
         .task(id: viewModel.feedback?.id) {
             guard let feedback = viewModel.feedback else { return }
             do {
@@ -162,6 +172,8 @@ struct RoomSettingsView: View {
                         .submitLabel(.done)
                         .onSubmit(saveRoomName)
                         .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+                        // 입력값이 있으면 placeholder("방 이름")가 사라져 무슨 칸인지 알 수 없어서 라벨을 고정한다
+                        .accessibilityLabel("방 이름")
                         .padding(.horizontal, 20)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
@@ -195,6 +207,8 @@ struct RoomSettingsView: View {
                 .buttonStyle(.primary)
                 .frame(width: actionButtonWidth)
                 .disabled(!viewModel.canSaveRoomName)
+                // "수정하기"만으로는 무엇을 수정하는지 알기 어려워서 대상을 함께 읽는다
+                .accessibilityLabel(viewModel.isSavingRoomName ? "방 이름 저장 중" : "방 이름 수정하기")
             }
         }
     }
@@ -218,6 +232,10 @@ struct RoomSettingsView: View {
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+            // 모드 이름과 함께 그 모드에서 할 수 있는 일을 읽는다 (예: "음성모드, 오직 음성메모만 사용할 수 있어요.")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("방 모드")
+            .accessibilityValue("\(viewModel.mode.title), \(viewModel.mode.guideDescription)")
         }
     }
 
@@ -237,6 +255,7 @@ struct RoomSettingsView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 28, height: 28)
+                                .accessibilityHidden(true)
                             Text(character.nickname)
                                 .font(Font.Pretendard.headline)
                                 .foregroundStyle(characterTextColor(character))
@@ -252,6 +271,10 @@ struct RoomSettingsView: View {
                 .frame(minHeight: 52)
                 .padding(.vertical, stacksFields ? 8 : 0)
                 .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+                // "현재 내 토핑, 토미"처럼 한 번에 읽는다
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("현재 내 토핑")
+                .accessibilityValue(viewModel.myCharacter?.nickname ?? "토핑 정보 없음")
 
                 Button(action: openToppingSelection) {
                     Image("chevron-right")
@@ -264,6 +287,9 @@ struct RoomSettingsView: View {
                 .frame(width: 52)
                 .clipShape(.circle)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+                // 화살표 아이콘뿐인 버튼이라 이름이 없으면 "chevron-right"로 읽힌다
+                .accessibilityLabel("내 토핑 바꾸기")
+                .accessibilityHint("다른 참여자가 쓰지 않는 토핑 중에서 고를 수 있어요")
             }
 
             if let message = viewModel.toppingErrorMessage {
@@ -301,6 +327,10 @@ struct RoomSettingsView: View {
         .padding(.horizontal, isNarrow ? 10 : (usesCompactFields ? 16 : 20))
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
+        // 초대코드는 단어처럼 읽으면 알아듣기 어려워서 한 글자씩 읽는다 ("A, B, 3, …")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("초대코드")
+        .accessibilityValue(viewModel.inviteCode.map { Text($0).speechSpellsOutCharacters() } ?? Text("확인할 수 없음"))
     }
 
     private var copyInviteCodeButton: some View {
@@ -313,12 +343,15 @@ struct RoomSettingsView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
                 Text("복사하기")
                     .fixedSize(horizontal: true, vertical: false)
             }
         }
         .buttonStyle(.primary)
         .disabled(viewModel.inviteCode == nil || viewModel.isLeavingRoom || viewModel.hasLeftRoom)
+        .accessibilityLabel("초대코드 복사하기")
+        .accessibilityHint("친구에게 보낼 수 있게 초대코드를 복사해요")
     }
 
     private func saveRoomName() {
@@ -367,8 +400,16 @@ struct RoomSettingsView: View {
             Text(title)
                 .font(Font.Pretendard.title2)
                 .tracking(-0.36)
+                // 섹션 제목: 로터의 "머리말"로 방 이름 수정 → 모드 → 토핑 → 초대코드를 바로 이동
+                .accessibilityAddTraits(.isHeader)
             content()
         }
+    }
+
+    /// VoiceOver 사용자에게 안내 문구를 바로 읽어준다 (포커스는 옮기지 않음)
+    private func announce(_ message: String?) {
+        guard let message, !message.isEmpty else { return }
+        AccessibilityNotification.Announcement(message).post()
     }
 
     private func fieldLabel(_ title: String, icon: String) -> some View {
@@ -378,6 +419,7 @@ struct RoomSettingsView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
             Text(title)
                 .font(Font.Pretendard.headline)
         }
