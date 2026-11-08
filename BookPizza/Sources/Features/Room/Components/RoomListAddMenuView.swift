@@ -9,7 +9,14 @@ import SwiftUI
 
 /// 방 목록의 플러스 메뉴. 화면 이동은 선택한 항목의 콜백으로 전달한다.
 struct RoomListAddMenuView: View {
+    private enum AccessibilityTarget {
+        case addButton, createRoom
+    }
+
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.isEnabled) private var isEnabled
+    @AccessibilityFocusState(for: .voiceOver) private var accessibilityFocus: AccessibilityTarget?
     /// 마지막 카드를 플러스 버튼 위까지 스크롤할 수 있도록 확보할 공간.
     static func reservedBottomSpace(for layout: AppWindowLayout, usesSidebarLayout: Bool = false) -> CGFloat {
         let diameter: CGFloat = layout.usesCompactLayout ? 52 : 64
@@ -24,14 +31,12 @@ struct RoomListAddMenuView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if isPresented {
-                Button {
-                    isPresented = false
-                } label: {
+                Button(action: closeMenu) {
                     Color.overlayScrim
                         .ignoresSafeArea()
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("메뉴 닫기")
+                .accessibilityHidden(true)
             }
 
             VStack(alignment: .trailing, spacing: 12) {
@@ -44,25 +49,26 @@ struct RoomListAddMenuView: View {
             .padding(.bottom, usesSidebarLayout ? 12 : 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        .accessibilityAction(.escape) {
-            isPresented = false
-        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, closeMenu)
     }
 
     private var menu: some View {
         VStack(spacing: 8) {
             menuButton(title: "새 방 만들기", icon: "book", action: onCreateRoom)
+                .accessibilityFocused($accessibilityFocus, equals: .createRoom)
             menuButton(title: "초대코드로 참여하기", icon: "invite", action: onJoinWithCode)
         }
         .frame(width: 230)
+        .task {
+            if isVoiceOverEnabled { accessibilityFocus = .createRoom }
+        }
     }
 
     private var addButton: some View {
         Group {
             if windowLayout.usesCompactLayout {
-                Button {
-                    isPresented.toggle()
-                } label: {
+                Button(action: toggleMenu) {
                     Image("plus")
                         .renderingMode(.template)
                         .resizable()
@@ -81,12 +87,12 @@ struct RoomListAddMenuView: View {
         }
         .accessibilityLabel(isPresented ? "방 만들기·참여 메뉴 닫기" : "방 만들기·참여 메뉴 열기")
         .accessibilityValue(isPresented ? "펼쳐짐" : "접힘")
+        .accessibilityFocused($accessibilityFocus, equals: .addButton)
+        .accessibilityHidden(!isEnabled)
     }
 
     private var tabletAddButton: some View {
-        Button {
-            isPresented.toggle()
-        } label: {
+        Button(action: toggleMenu) {
             Image("plus")
                 .renderingMode(.template)
                 .resizable()
@@ -100,6 +106,20 @@ struct RoomListAddMenuView: View {
         .buttonBorderShape(.circle)
         .tint(Color.actionPrimaryBackground)
         .frame(width: 64, height: 64)
+    }
+
+    private func toggleMenu() {
+        if isPresented {
+            closeMenu()
+        } else {
+            isPresented = true
+        }
+    }
+
+    private func closeMenu() {
+        guard isPresented else { return }
+        isPresented = false
+        if isVoiceOverEnabled { accessibilityFocus = .addButton }
     }
 
     private func menuButton(title: String, icon: String, action: @escaping () -> Void) -> some View {

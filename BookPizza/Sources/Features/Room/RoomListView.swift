@@ -64,6 +64,7 @@ struct RoomListView: View {
                 roomListContent(layout: layout)
                     .phoneTabHeader("교환독서")
                     .allowsHitTesting(!isAddMenuPresented)
+                    .accessibilityElement(children: .contain)
                     .accessibilityHidden(isAddMenuPresented)
 
                 RoomListAddMenuView(
@@ -73,7 +74,10 @@ struct RoomListView: View {
                     usesSidebarLayout: usesSidebarLayout
                 )
                 .disabled(!viewModel.loadState.hasLoadedContent)
+                // 목록과 메뉴를 같은 계층에서 정렬해 메뉴를 방 카드보다 먼저 탐색한다.
+                .accessibilitySortPriority(1)
             }
+            .accessibilityElement(children: .contain)
         }
         .background((usesSidebarLayout ? Color.surfaceEmphasized : RoomListStyle.background).ignoresSafeArea())
         .navigationTitle("교환독서")
