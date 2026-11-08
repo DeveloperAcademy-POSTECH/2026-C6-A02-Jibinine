@@ -83,6 +83,24 @@ nonisolated extension Book {
             epubPageCount: nil,
             sourceName: "위키문헌",
             sourceURL: "https://ko.wikisource.org/wiki/%EB%8F%84%EC%8B%9C%EC%99%80_%EC%9C%A0%EB%A0%B9"
+        ),
+        // 국문·영문 필터 확인용 영문 도서
+        Book(
+            id: "book-en-1",
+            title: "The Gift of the Magi",
+            author: "O. Henry",
+            publisher: nil,
+            publishedYear: 1905,
+            pageCount: nil,
+            genre: "단편소설",
+            language: .english,
+            summary: "가난한 젊은 부부 델라와 짐이 크리스마스 선물을 마련하려고 각자 가장 아끼는 것을 내어주며 서로를 향한 사랑을 확인하는 이야기입니다.",
+            isVisible: true,
+            coverImageURL: nil,
+            epubStoragePath: "books/book-en-1/content.epub",
+            epubPageCount: nil,
+            sourceName: "Wikisource",
+            sourceURL: "https://en.wikisource.org/wiki/The_Gift_of_the_Magi"
         )
     ]
 }
