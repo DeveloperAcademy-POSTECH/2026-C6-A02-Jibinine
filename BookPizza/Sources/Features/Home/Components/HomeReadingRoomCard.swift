@@ -55,7 +55,6 @@ struct HomeReadingRoomCard: View {
             .frame(maxWidth: .infinity, minHeight: usesCompactLayout ? nil : 192, alignment: .topLeading)
             .accessibilityElement(children: .contain)
         }
-        .accessibilityElement(children: .contain)
     }
 
     private var compactWindowContent: some View {
@@ -180,22 +179,8 @@ struct HomeReadingRoomCard: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(roomAndBookAccessibilityLabel)
+        .accessibilityLabel(data.accessibilityDetails)
         .accessibilitySortPriority(5)
-    }
-
-    private var roomAndBookAccessibilityLabel: String {
-        let participants = data.members.map(\.nickname).joined(separator: ", ")
-        let participantLabel = data.members.isEmpty
-            ? "참여자: 총 0명"
-            : "참여자: \(participants). 총 \(data.members.count)명"
-        return [
-            participantLabel,
-            "알람: \(data.hasUnreadNotifications ? "있음" : "없음")",
-            "교환독서 상태: 진행 중",
-            "책 제목: \(data.bookTitle)",
-            "작가 및 출판 정보: \(data.bookSubtitle)"
-        ].joined(separator: ". ")
     }
 
     private var progressSummary: some View {

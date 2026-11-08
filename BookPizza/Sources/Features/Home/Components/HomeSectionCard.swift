@@ -65,6 +65,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .fill(Color.surfaceEmphasized)
                 .shadow(color: .shadowCard, radius: 10)
         }
+        .accessibilityElement(children: .contain)
     }
     private var usesCompactLayout: Bool { AppLayout.isPhone || windowLayout.isCompact }
 

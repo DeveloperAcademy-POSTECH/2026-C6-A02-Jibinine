@@ -54,6 +54,7 @@ private extension GuestHomeView {
                 .frame(width: Layout.introductionImageWidth,
                        height: Layout.introductionImageWidth * 370 / 280)
                 .padding(.top, 20)
+                .accessibilityHidden(true)
 
                 VStack(spacing: Layout.messageSpacing) {
                     Text("함께 읽으면 피자 한 판 완성!")

@@ -17,6 +17,7 @@ struct HomeCompletedPizzasView: View {
             VStack(spacing: 24) {
                 RestingDoughView()
                     .frame(width: 110, height: 107)
+                    .accessibilityHidden(true)
 
                 Text("아직 구워진 피자가 없어요.")
                     .font(Font.Pretendard.caption)
@@ -58,6 +59,8 @@ struct HomeCompletedPizzasView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("교환독서 방: \(room.name). \(room.accessibilityDetails)")
+                    .accessibilityHint("방 상세 보기")
                 }
             }
             .padding(.horizontal, 8)
