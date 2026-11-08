@@ -3,6 +3,7 @@
 //  BookPizza
 //
 
+import Accessibility
 import SwiftUI
 
 /// 방 생성자·초대 참여자·설정 변경에서 공유하는 토핑 선택 화면
@@ -30,6 +31,8 @@ private struct RoomToppingSelectionContent: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @State private var viewModel: RoomToppingSelectionViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @AccessibilityFocusState(for: .voiceOver) private var isTitleFocused: Bool
 
     private let onDismiss: () -> Void
     private let onComplete: (RoomToppingSelectionViewModel.Completion) -> Void
@@ -74,7 +77,7 @@ private struct RoomToppingSelectionContent: View {
                         .renderingMode(.template)
                 }
                 .disabled(viewModel.submissionState == .submitting)
-                .accessibilityLabel("닫기")
+                .accessibilityLabel(dismissAccessibilityLabel)
             }
         }
     }
@@ -86,6 +89,11 @@ private struct RoomToppingSelectionContent: View {
         .font(Font.Pretendard.display)
         .tracking(-0.56)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityLabel("\(viewModel.roomName), 토핑 선택. 토핑을 하나 선택한 뒤 \(completeAccessibilityLabel) 버튼을 눌러 주세요.")
+        .accessibilityFocused($isTitleFocused)
+        .task {
+            if isVoiceOverEnabled { isTitleFocused = true }
+        }
     }
 
     private var selectionSection: some View {
@@ -95,6 +103,7 @@ private struct RoomToppingSelectionContent: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityHidden(true)
 
                 Text("선택한 토핑의 색으로 책에 코멘트를 달 수 있어요.\n다른 회원과 중복 선택은 불가능하며, 나중에 설정에서 다시 고를 수 있어요.")
                     .font(Font.Pretendard.caption)
@@ -130,11 +139,22 @@ private struct RoomToppingSelectionContent: View {
                     RoomToppingSelectionCardView(
                         character: character,
                         state: viewModel.state(for: character),
-                        action: { viewModel.select(character) }
+                        action: { selectTopping(character) }
                     )
                 }
             }
+            .disabled(viewModel.submissionState == .submitting)
         }
+    }
+
+    private func selectTopping(_ character: RoomCardCharacter) {
+        let previousSelection = viewModel.selectedCharacter
+        viewModel.select(character)
+        guard isVoiceOverEnabled, previousSelection != viewModel.selectedCharacter else { return }
+
+        let message = viewModel.selectedCharacter.map { "\($0.nickname) 토핑을 선택했어요. \(completeAccessibilityLabel) 버튼으로 진행할 수 있어요." }
+            ?? "토핑 선택을 해제했어요. 완료하려면 토핑을 하나 선택해 주세요."
+        AccessibilityNotification.Announcement(message).post()
     }
 
     private var completeButton: some View {
@@ -156,9 +176,42 @@ private struct RoomToppingSelectionContent: View {
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canSubmit)
+        .accessibilityLabel(completeAccessibilityLabel)
+        .accessibilityValue(completeAccessibilityValue)
         .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, Layout.bottomButtonPadding)
         .background(Color.surfaceCanvas)
+    }
+
+    private var completeAccessibilityLabel: String {
+        switch viewModel.mode {
+        case .create: "방 만들기 완료"
+        case .join: "방 입장하기"
+        case .edit: "토핑 변경 저장"
+        }
+    }
+
+    private var completeAccessibilityValue: String {
+        if viewModel.submissionState == .submitting { return "처리 중" }
+        switch viewModel.loadState {
+        case .idle, .loading:
+            return "토핑 정보를 불러오는 중이에요."
+        case .failed:
+            return "토핑 정보를 다시 불러와야 해요."
+        case .loaded:
+            guard let selectedCharacter = viewModel.selectedCharacter else {
+                return "토핑을 하나 선택해야 해요."
+            }
+            return "선택한 토핑: \(selectedCharacter.nickname)"
+        }
+    }
+
+    private var dismissAccessibilityLabel: String {
+        switch viewModel.mode {
+        case .create: "방 만들기 닫기"
+        case .join: "방 입장 닫기"
+        case .edit: "방 설정으로 돌아가기"
+        }
     }
 
     private var gridColumns: [GridItem] {

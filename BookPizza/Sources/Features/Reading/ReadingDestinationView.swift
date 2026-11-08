@@ -5,6 +5,7 @@
 //  Created by kosoobin on 10/20/26.
 //
 
+import Accessibility
 import SwiftUI
 
 /// 읽기 화면을 열면서 펼칠 대화 (대화의 장 전체보기 → 카드 선택)
@@ -26,13 +27,26 @@ struct ReadingDestinationView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @StateObject private var epubLoader = EPUBDocumentLoader()
     @State private var content: Content?
     @State private var errorMessage: String?
+    @State private var hasAnnouncedOpening = false
+    @AccessibilityFocusState(for: .voiceOver) private var isErrorFocused: Bool
 
     private let roomId: String
     private let userId: String
     private let services: AppServices
     private let openingDiscussion: ReadingDiscussionTarget?
+
+    private var isOpeningBook: Bool {
+        errorMessage == nil && epubLoader.errorMessage == nil && epubLoader.document == nil
+    }
+
+    private var shouldAnnounceOpening: Bool {
+        isOpeningBook && isVoiceOverEnabled && scenePhase == .active && !hasAnnouncedOpening
+    }
 
     init(
         roomId: String,
@@ -52,6 +66,7 @@ struct ReadingDestinationView: View {
                 ReadingView(
                     book: content.book,
                     participant: content.participant,
+                    epubLoader: epubLoader,
                     room: content.room,
                     openingDiscussion: openingDiscussion
                 )
@@ -70,6 +85,21 @@ struct ReadingDestinationView: View {
             guard content == nil else { return }
             await load()
         }
+        .task(id: shouldAnnounceOpening) {
+            await announceOpeningIfNeeded()
+        }
+        .onChange(of: isOpeningBook) { _, isOpening in
+            if !isOpening { hasAnnouncedOpening = false }
+        }
+    }
+
+    private func announceOpeningIfNeeded() async {
+        guard shouldAnnounceOpening else { return }
+        // 방 정보 조회와 EPUB 준비를 하나의 대기로 보고, 빠르게 열리는 책은 건너뛴다.
+        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        guard shouldAnnounceOpening, !Task.isCancelled else { return }
+        hasAnnouncedOpening = true
+        AccessibilityNotification.Announcement(ReadingView.openingStatusMessage).post()
     }
 
     private var placeholder: some View {
@@ -95,6 +125,8 @@ struct ReadingDestinationView: View {
                 if let errorMessage {
                     Text(errorMessage)
                         .font(Font.Pretendard.title2)
+                        .accessibilityFocused($isErrorFocused)
+                        .task { isErrorFocused = true }
 
                     Button("다시 시도") {
                         Task { await load() }
@@ -102,8 +134,9 @@ struct ReadingDestinationView: View {
                     .buttonStyle(.borderedProminent)
                 } else {
                     ProgressView()
+                        .accessibilityHidden(true)
 
-                    Text("책을 펼치는 중이에요.")
+                    Text(ReadingView.openingStatusMessage)
                         .font(Font.Pretendard.body)
                 }
 

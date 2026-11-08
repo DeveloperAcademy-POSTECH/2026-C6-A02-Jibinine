@@ -42,6 +42,7 @@ struct RoomToppingSelectionCardView: View {
         .disabled(state == .unavailable)
         .accessibilityLabel("\(character.nickname) 토핑")
         .accessibilityValue(accessibilityValue)
+        .accessibilityHint(state == .selected ? "다시 선택하면 선택이 해제돼요." : "")
         .accessibilityAddTraits(state == .selected ? .isSelected : [])
     }
 
@@ -107,7 +108,7 @@ struct RoomToppingSelectionCardView: View {
     private var accessibilityValue: String {
         switch state {
         case .available: "선택 가능"
-        case .selected: "선택됨"
+        case .selected: ""
         case .unavailable: "다른 참여자가 사용 중"
         }
     }

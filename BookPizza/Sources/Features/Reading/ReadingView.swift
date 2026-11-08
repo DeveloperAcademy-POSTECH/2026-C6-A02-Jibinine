@@ -12,9 +12,11 @@ import Combine
 /// 독서 화면 전체를 조립한다. 본문 표시, 상단 도구, 페이지 입력, 첨부 화면을 연결한다.
 /// 메모의 편집·저장은 annotations가, EPUB 파일 준비는 epubLoader가 담당한다.
 struct ReadingView: View {
+    static let openingStatusMessage = "책을 펼치는 중이에요."
+
     let book: Book
     let documentURL: URL?
-    @StateObject private var epubLoader = EPUBDocumentLoader()
+    @ObservedObject private var epubLoader: EPUBDocumentLoader
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @StateObject private var discussions: ReadingDiscussionsViewModel
     @StateObject private var readingPresence = ReadingPresenceViewModel(service: FirestoreReadingPresenceService())
@@ -44,17 +46,20 @@ struct ReadingView: View {
     @State private var progressViewModel = ReadingProgressViewModel()
     @State private var discussionKeyboardOverlap: CGFloat = 0
     @FocusState private var isPageInputFocused: Bool
+    @AccessibilityFocusState(for: .voiceOver) private var isDocumentErrorFocused: Bool
     /// 대화의 장 전체보기에서 들어왔을 때 펼칠 쪽과 열 대화 (열고 나면 nil)
     @State private var pendingDiscussion: ReadingDiscussionTarget?
 
     init(
         book: Book,
         participant: Participant,
+        epubLoader: EPUBDocumentLoader,
         room: Room? = nil,
         documentURL: URL? = nil,
         openingDiscussion: ReadingDiscussionTarget? = nil
     ) {
         self.book = book
+        self.epubLoader = epubLoader
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
         _participant = State(initialValue: participant)
@@ -769,6 +774,8 @@ struct ReadingView: View {
         } else if let message = epubLoader.errorMessage {
             ContentUnavailableView {
                 Label("책을 열지 못했어요", systemImage: "book.closed")
+                    .accessibilityFocused($isDocumentErrorFocused)
+                    .task { isDocumentErrorFocused = true }
             } description: {
                 Text(message)
             } actions: {
@@ -784,9 +791,11 @@ struct ReadingView: View {
                 if let controller = epubLoader.preparationController {
                     EPUBPreparationView(controller: controller)
                         .id(ObjectIdentifier(controller))
+                        .accessibilityHidden(true)
                 }
                 Rectangle().fill(.background)
                 ProgressView()
+                    .accessibilityLabel(Self.openingStatusMessage)
             }
         }
     }
@@ -1003,10 +1012,13 @@ private nonisolated struct ReadingDiscussionComposerSizing: PresentationSizing {
 }
 
 #Preview("세로", traits: .portrait) {
+    @Previewable @StateObject var epubLoader = EPUBDocumentLoader()
+
     NavigationStack {
         ReadingView(
             book: .mock,
             participant: Participant(roomId: Room.mock.id, userId: "preview-user", color: .color1),
+            epubLoader: epubLoader,
             room: .mock,
             documentURL: Bundle.main.url(forResource: "Sample", withExtension: "epub")
         )
@@ -1014,10 +1026,13 @@ private nonisolated struct ReadingDiscussionComposerSizing: PresentationSizing {
 }
 
 #Preview("가로", traits: .landscapeLeft) {
+    @Previewable @StateObject var epubLoader = EPUBDocumentLoader()
+
     NavigationStack {
         ReadingView(
             book: .mock,
             participant: Participant(roomId: Room.mock.id, userId: "preview-user", color: .color1),
+            epubLoader: epubLoader,
             room: .mock,
             documentURL: Bundle.main.url(forResource: "Sample", withExtension: "epub")
         )
