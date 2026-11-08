@@ -18,6 +18,8 @@ struct RoomDetailHeaderView: View {
     let myProgress: Double?
     let availableWidth: CGFloat
     let readingPeriodText: String
+    /// VoiceOver용 기간 문장 (완독 방의 "2026/10/25~10/25" 같은 기호를 말로 풀어 읽기)
+    let readingPeriodAccessibilityText: String
     let readButtonTitle: String
     let isRoomFinished: Bool
     let showsReviewButton: Bool
@@ -252,7 +254,7 @@ struct RoomDetailHeaderView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("교환독서 기간: \(readingPeriodText)")
+                .accessibilityLabel("교환독서 기간: \(readingPeriodAccessibilityText)")
             }
 
             Button(action: onOpenBook) {

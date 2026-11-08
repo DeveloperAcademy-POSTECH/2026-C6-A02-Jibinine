@@ -21,6 +21,8 @@ struct RoomParticipantsView: View {
     let progressForMember: (RoomDetailDisplayData.Member) -> Double?
 
     var readingPeriodText: String? = nil
+    /// VoiceOver용 기간 문장 (화면 표기의 "/"·"~"를 말로 풀어 읽기)
+    var readingPeriodAccessibilityText: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -49,7 +51,7 @@ struct RoomParticipantsView: View {
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("교환독서 기간: \(readingPeriodText)")
+                        .accessibilityLabel("교환독서 기간: \(readingPeriodAccessibilityText ?? readingPeriodText)")
                 }
             }
 

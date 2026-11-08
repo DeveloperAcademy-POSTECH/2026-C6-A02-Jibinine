@@ -60,6 +60,7 @@ struct RoomDetailView: View {
                         myProgress: viewModel.myProgress,
                         availableWidth: contentWidth,
                         readingPeriodText: viewModel.readingPeriodText,
+                        readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText,
                         readButtonTitle: viewModel.readButtonTitle,
                         isRoomFinished: viewModel.isRoomFinished,
                         showsReviewButton: viewModel.showsReviewButton,
@@ -158,7 +159,8 @@ struct RoomDetailView: View {
                 myCharacter: viewModel.myMember?.character,
                 showsProgress: viewModel.showsProgress,
                 progressForMember: { viewModel.progress(for: $0) },
-                readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil
+                readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
+                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText
             )
             .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
 
