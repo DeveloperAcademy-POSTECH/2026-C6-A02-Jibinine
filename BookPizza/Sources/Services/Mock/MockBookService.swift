@@ -31,8 +31,8 @@ actor MockBookService: BookService {
         books.filter { ids.contains($0.id) }
     }
 
-    func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book] {
-        visibleBooks.filter { field.matches($0, keyword: keyword) }
+    func searchBooks(keyword: String) async throws -> [Book] {
+        visibleBooks.filter { $0.matches(keyword: keyword) }
     }
 
     func updateEPUBPageCount(bookId: String, storagePath: String, pageCount: Int) async throws {

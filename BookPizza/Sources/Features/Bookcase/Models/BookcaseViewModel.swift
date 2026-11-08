@@ -49,7 +49,6 @@ final class BookcaseViewModel {
     // MARK: - 검색 입력
 
     var searchText = ""
-    var searchField: BookSearchField = .title
 
     /// 검색 결과 없음 화면의 표시 조건
     var isSearchResultEmpty: Bool {
@@ -138,16 +137,6 @@ final class BookcaseViewModel {
         }
 
         scheduleSearch()
-    }
-
-    /// 검색 기준 변경과 즉시 재조회
-    func selectSearchField(_ field: BookSearchField) {
-        guard searchField != field else { return }
-        searchField = field
-
-        // 검색어 또는 전체 목록 준비 전 불필요한 조회 방지
-        guard hasSearchKeyword, loadState == .loaded else { return }
-        scheduleSearch(delay: .zero)
     }
 
     /// 검색 취소와 전체 목록 복원
@@ -296,7 +285,7 @@ final class BookcaseViewModel {
         searchState = .searching
 
         do {
-            let results = try await bookService.searchBooks(keyword: keyword, by: searchField)
+            let results = try await bookService.searchBooks(keyword: keyword)
             guard revision == searchRevision else { return }
             books = results
             searchState = .idle

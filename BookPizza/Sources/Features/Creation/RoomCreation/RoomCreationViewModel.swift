@@ -46,7 +46,6 @@ final class RoomCreationViewModel {
     let bookSelectionPolicy: BookSelectionPolicy
     var selectionMode: BookSelectionMode = .wishlist
     private(set) var searchText = ""
-    private(set) var searchField: BookSearchField = .title
 
     static let maximumRoomNameLength = 10
 
@@ -195,15 +194,6 @@ final class RoomCreationViewModel {
         scheduleSearch()
     }
 
-    /// 검색 기준 변경 후 현재 검색어 즉시 재검색
-    func selectSearchField(_ field: BookSearchField) {
-        guard bookSelectionPolicy == .editable else { return }
-        guard searchField != field else { return }
-        searchField = field
-        guard hasSearchKeyword else { return }
-        scheduleSearch(delay: .zero)
-    }
-
     func retrySearch() {
         guard bookSelectionPolicy == .editable else { return }
         guard hasSearchKeyword else { return }
@@ -254,7 +244,7 @@ final class RoomCreationViewModel {
         searchState = .searching
 
         do {
-            let books = try await bookService.searchBooks(keyword: keyword, by: searchField)
+            let books = try await bookService.searchBooks(keyword: keyword)
             guard revision == searchRevision else { return }
             searchResults = books
             searchState = .idle

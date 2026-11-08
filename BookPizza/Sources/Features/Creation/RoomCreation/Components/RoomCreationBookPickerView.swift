@@ -192,8 +192,7 @@ struct RoomCreationBookPickerView: View {
     private var searchSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
             BookSearchControlsView(
-                searchText: searchTextBinding,
-                searchField: searchFieldBinding
+                searchText: searchTextBinding
             )
             
             Text("검색결과 \(viewModel.searchResultCount)개")
@@ -270,13 +269,6 @@ struct RoomCreationBookPickerView: View {
         Binding(
             get: { viewModel.searchText },
             set: { viewModel.updateSearchText($0) }
-        )
-    }
-    
-    private var searchFieldBinding: Binding<BookSearchField> {
-        Binding(
-            get: { viewModel.searchField },
-            set: { viewModel.selectSearchField($0) }
         )
     }
 }

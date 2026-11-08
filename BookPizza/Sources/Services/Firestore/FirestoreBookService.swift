@@ -30,9 +30,9 @@ nonisolated struct FirestoreBookService: BookService {
         try await books.fetchModels(Book.self, ids: ids)
     }
 
-    func searchBooks(keyword: String, by field: BookSearchField) async throws -> [Book] {
+    func searchBooks(keyword: String) async throws -> [Book] {
         // Firestore는 부분 문자열 검색을 지원하지 않아서, 전체를 받아온 뒤 앱에서 필터링
-        try await fetchBooks().filter { field.matches($0, keyword: keyword) }
+        try await fetchBooks().filter { $0.matches(keyword: keyword) }
     }
 
     func updateEPUBPageCount(bookId: String, storagePath: String, pageCount: Int) async throws {

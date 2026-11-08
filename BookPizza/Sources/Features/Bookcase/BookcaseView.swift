@@ -112,8 +112,7 @@ struct BookcaseView: View {
 
                         VStack(alignment: .leading, spacing: 16) {
                             BookSearchControlsView(
-                                searchText: searchTextBinding,
-                                searchField: searchFieldBinding
+                                searchText: searchTextBinding
                             )
 
                             if isShowingEmptySearchResults {
@@ -459,18 +458,6 @@ private extension BookcaseView {
             },
             set: {
                 viewModel.updateSearchText($0)
-            }
-        )
-    }
-
-    /// 검색 기준과 즉시 재조회 연결
-    var searchFieldBinding: Binding<BookSearchField> {
-        Binding(
-            get: {
-                viewModel.searchField
-            },
-            set: {
-                viewModel.selectSearchField($0)
             }
         )
     }
