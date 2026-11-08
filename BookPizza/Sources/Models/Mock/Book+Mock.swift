@@ -24,6 +24,7 @@ nonisolated extension Book {
             publishedYear: 1927,
             pageCount: nil,
             genre: "아동문학",
+            language: .korean,
             summary: "가난 속에서도 명랑함을 잃지 않는 학생 창남이 자신의 옷을 다른 이와 어머니에게 내어준 사연을 통해 배려와 존엄의 의미를 전하는 이야기입니다.",
             isVisible: true,
             coverImageURL: nil,
@@ -40,6 +41,7 @@ nonisolated extension Book {
             publishedYear: nil,
             pageCount: nil,
             genre: "풍자소설",
+            language: .korean,
             summary: "부와 체면 속에서 평온해 보이는 박주사 집안의 내면을 따라가며 가족 관계에 감춰진 욕망과 균열을 풍자적으로 드러내는 작품입니다.",
             isVisible: true,
             coverImageURL: nil,
@@ -56,6 +58,7 @@ nonisolated extension Book {
             publishedYear: nil,
             pageCount: nil,
             genre: "심리소설",
+            language: .korean,
             summary: "병상에 누운 인물이 죽음의 공포와 무력감을 통과하며 다시 창작과 삶의 가능성을 붙잡으려는 내면을 실험적인 문체로 그린 작품입니다.",
             isVisible: true,
             coverImageURL: nil,
@@ -72,6 +75,7 @@ nonisolated extension Book {
             publishedYear: 1928,
             pageCount: nil,
             genre: "사회소설",
+            language: .korean,
             summary: "도시의 화려함 뒤에서 잠자리조차 얻지 못한 노동자와 빈민의 삶을 마주한 화자가 누가 진짜 유령인지 되묻는 사회 고발적 단편입니다.",
             isVisible: true,
             coverImageURL: nil,
@@ -79,6 +83,24 @@ nonisolated extension Book {
             epubPageCount: nil,
             sourceName: "위키문헌",
             sourceURL: "https://ko.wikisource.org/wiki/%EB%8F%84%EC%8B%9C%EC%99%80_%EC%9C%A0%EB%A0%B9"
+        ),
+        // 국문·영문 필터 확인용 영문 도서
+        Book(
+            id: "book-en-1",
+            title: "The Gift of the Magi",
+            author: "O. Henry",
+            publisher: nil,
+            publishedYear: 1905,
+            pageCount: nil,
+            genre: "단편소설",
+            language: .english,
+            summary: "가난한 젊은 부부 델라와 짐이 크리스마스 선물을 마련하려고 각자 가장 아끼는 것을 내어주며 서로를 향한 사랑을 확인하는 이야기입니다.",
+            isVisible: true,
+            coverImageURL: nil,
+            epubStoragePath: "books/book-en-1/content.epub",
+            epubPageCount: nil,
+            sourceName: "Wikisource",
+            sourceURL: "https://en.wikisource.org/wiki/The_Gift_of_the_Magi"
         )
     ]
 }

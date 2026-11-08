@@ -24,7 +24,11 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     
     /// 장르 목록이 확정되면 enum으로 교체
     let genre: String
-    
+
+    /// 책 본문 언어
+    /// 기존 Firestore 문서에 필드가 없는 경우를 호환하기 위해 선택값으로 유지한다. (없으면 국문)
+    let language: BookLanguage?
+
     /// 책 소개
     let summary: String
 
@@ -70,6 +74,11 @@ nonisolated extension Book {
     /// `isVisible` 필드가 없던 기존 책은 기존 동작처럼 목록에 노출한다.
     var isVisibleInCatalog: Bool {
         isVisible ?? true
+    }
+
+    /// `language` 필드가 없던 기존 책은 국문으로 처리한다.
+    var resolvedLanguage: BookLanguage {
+        language ?? .korean
     }
 
     /// 측정한 EPUB 경로가 현재 책의 경로와 같은지 확인한 뒤 전체 쪽수를 반영한다.

@@ -34,6 +34,9 @@ const OPTIONAL_INTEGER_FIELDS = [
   "pageCount",
   "epubPageCount",
 ];
+// 앱의 BookLanguage rawValue와 같아야 한다. 값이 없으면 국문으로 저장한다.
+const BOOK_LANGUAGES = ["ko", "en"];
+const DEFAULT_BOOK_LANGUAGE = "ko";
 
 function printUsage() {
   console.log(`Usage:
@@ -122,6 +125,15 @@ function validateOptionalInteger(book, field) {
   }
 }
 
+function validateLanguage(book) {
+  const value = book.language;
+  if (value !== null && value !== undefined && !BOOK_LANGUAGES.includes(value)) {
+    throw new Error(
+      `${book.id}.language must be one of ${BOOK_LANGUAGES.join(", ")} or null.`,
+    );
+  }
+}
+
 function validateURL(book, field) {
   const value = book[field];
   if (value === null || value === undefined) {
@@ -149,6 +161,7 @@ function makeBookDocument(book) {
   for (const field of OPTIONAL_INTEGER_FIELDS) {
     validateOptionalInteger(book, field);
   }
+  validateLanguage(book);
   validateURL(book, "coverImageURL");
   validateURL(book, "sourceURL");
 
@@ -163,6 +176,7 @@ function makeBookDocument(book) {
   for (const field of REQUIRED_STRING_FIELDS) {
     document[field] = book[field].trim();
   }
+  document.language = book.language ?? DEFAULT_BOOK_LANGUAGE;
   for (const field of OPTIONAL_STRING_FIELDS) {
     const value = book[field];
     if (typeof value === "string" && value.trim().length > 0) {
