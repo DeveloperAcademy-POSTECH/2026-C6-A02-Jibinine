@@ -11,6 +11,8 @@ struct BookSearchControlsView: View {
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     @Binding var searchText: String
     @Binding var languageFilter: BookLanguageFilter
+    /// 검색 닫기 동작. 있으면 취소 버튼을 모든 크기에서 보여 주고 검색 화면을 닫는다 (방 만들기)
+    var onClose: (() -> Void)? = nil
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -20,7 +22,7 @@ struct BookSearchControlsView: View {
 
             searchFieldView
 
-            if !usesCompactLayout {
+            if onClose != nil || !usesCompactLayout {
                 cancelButton
             }
         }
@@ -59,7 +61,10 @@ struct BookSearchControlsView: View {
 
     /// 검색 취소와 전체 목록 복원용 시스템 버튼
     private var cancelButton: some View {
-        Button(action: cancelSearch) {
+        Button {
+            cancelSearch()
+            onClose?()
+        } label: {
             Image("x")
                 .renderingMode(.template)
                 .scaledToFit()
@@ -69,7 +74,7 @@ struct BookSearchControlsView: View {
         .frame(width: Layout.controlHeight, height: Layout.controlHeight)
         .contentShape(Circle())
         .platformGlassEffect(interactive: true, in: Circle())
-        .accessibilityLabel("검색 취소")
+        .accessibilityLabel(onClose == nil ? "검색 취소" : "검색 닫기")
     }
 
     /// 교환독서 목록의 상태 필터와 같은 형태의 국문·영문 필터

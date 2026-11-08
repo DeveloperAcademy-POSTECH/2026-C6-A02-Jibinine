@@ -28,7 +28,8 @@ struct RoomCreationBookPickerView: View {
                     .foregroundStyle(Color.textPrimary)
                 
                 Spacer()
-                if viewModel.bookSelectionPolicy == .editable {
+                // 검색 중에는 검색창 옆 닫기 버튼으로 나가므로 머리 버튼을 숨긴다
+                if viewModel.bookSelectionPolicy == .editable && viewModel.selectionMode != .search {
                     searchModeButton
                 }
             }
@@ -46,12 +47,12 @@ struct RoomCreationBookPickerView: View {
         }
     }
     
-    /// 검색 진입과 취소에 동일 버튼 적용
+    /// 검색 진입 버튼 (닫기는 검색창 옆 닫기 버튼)
     private var searchModeButton: some View {
         Button {
-            viewModel.setSearchPresented(viewModel.selectionMode != .search)
+            viewModel.setSearchPresented(true)
         } label: {
-            Image(viewModel.selectionMode == .search ? "x" : "search")
+            Image("search")
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
@@ -62,7 +63,7 @@ struct RoomCreationBookPickerView: View {
         .frame(width: 48, height: 48)
         .contentShape(Circle())
         .platformGlassEffect(interactive: true, in: Circle())
-        .accessibilityLabel(viewModel.selectionMode == .search ? "검색 닫기" : "책 검색")
+        .accessibilityLabel("책 검색")
     }
     
     private var wishlistSelectionContent: some View {
@@ -193,7 +194,8 @@ struct RoomCreationBookPickerView: View {
         VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
             BookSearchControlsView(
                 searchText: searchTextBinding,
-                languageFilter: $viewModel.languageFilter
+                languageFilter: $viewModel.languageFilter,
+                onClose: { viewModel.setSearchPresented(false) }
             )
             
             Text("검색결과 \(viewModel.searchResultCount)개")
