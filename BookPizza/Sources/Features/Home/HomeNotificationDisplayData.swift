@@ -46,6 +46,19 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
         guard let page else { return context }
         return "\(context) · \(page)쪽"
     }
+
+    var accessibilityLabel: String {
+        var details = [authorName + message, "방 이름: \(roomName)"]
+        if kind != .roomJoined {
+            if !comment.isEmpty {
+                let contentTitle = kind == .discussionCreated ? "대화의 장 제목" : "댓글 내용"
+                details.append("\(contentTitle): \(comment)")
+            }
+            details.append("책 제목: \(bookTitle)")
+            if let page { details.append("페이지: \(page)쪽") }
+        }
+        return details.joined(separator: "\n")
+    }
 }
 
 nonisolated extension HomeNotificationDisplayData {

@@ -9,6 +9,10 @@ import SwiftUI
 
 /// 전체 방의 알림 목록. 현재 선택한 방으로 필터링하지 않는다.
 struct HomeNotificationsView: View {
+    private enum AccessibilityTarget {
+        case menuButton, markAllAsRead
+    }
+
     let notifications: [HomeNotificationDisplayData]
     let contentHeight: CGFloat
     @Binding var isMenuPresented: Bool
@@ -17,6 +21,7 @@ struct HomeNotificationsView: View {
     var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
     @State private var notificationContentHeight: CGFloat = 0
     @State private var isConfirmingDelete = false
+    @AccessibilityFocusState(for: .voiceOver) private var accessibilityFocus: AccessibilityTarget?
 
     var body: some View {
         HomeSectionCard(title: "알림", iconName: "bell", accessory: {
@@ -30,8 +35,12 @@ struct HomeNotificationsView: View {
                         .scaledToFit()
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
+                        .accessibilityHidden(true)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("알림 메뉴")
+                .accessibilityValue(isMenuPresented ? "펼쳐짐" : "접힘")
+                .accessibilityFocused($accessibilityFocus, equals: .menuButton)
             }
         }) {
             if notifications.isEmpty {
@@ -42,13 +51,14 @@ struct HomeNotificationsView: View {
                     .frame(height: contentHeight)
             } else {
                 notificationList
+                    .accessibilityHidden(isMenuPresented)
             }
         }
         .overlay(alignment: .topTrailing) {
             if isMenuPresented, !notifications.isEmpty {
                 VStack(spacing: 0) {
                     Button {
-                        isMenuPresented = false
+                        closeMenu()
                         onMarkAllAsRead()
                     } label: {
                         Text("모두 읽기")
@@ -56,6 +66,7 @@ struct HomeNotificationsView: View {
                             .foregroundStyle(Color.textPrimary)
                             .frame(width: 120, height: 52)
                     }
+                    .accessibilityFocused($accessibilityFocus, equals: .markAllAsRead)
 
                     Divider()
                         .overlay(Color.borderList)
@@ -75,10 +86,14 @@ struct HomeNotificationsView: View {
                 .buttonStyle(.plain)
                 .padding(.top, 46)
                 .padding(.trailing, 20)
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(.escape, closeMenu)
+                .task { accessibilityFocus = .markAllAsRead }
             }
         }
+        .accessibilityElement(children: .contain)
         .alert("알림을 모두 지울까요?", isPresented: $isConfirmingDelete) {
-            Button("취소", role: .cancel) {}
+            Button("취소", role: .cancel) { accessibilityFocus = .menuButton }
             Button("지우기", role: .destructive) {
                 onClearAll()
             }
@@ -97,6 +112,11 @@ struct HomeNotificationsView: View {
         }
     }
 
+    private func closeMenu() {
+        isMenuPresented = false
+        accessibilityFocus = .menuButton
+    }
+
     private var notificationList: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -106,6 +126,9 @@ struct HomeNotificationsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(notification.accessibilityLabel)
+                    .accessibilityValue(notification.isRead ? "읽음 상태: 읽음" : "읽음 상태: 읽지 않음")
+                    .accessibilityHint(notification.kind == .roomJoined ? "방 상세 보기" : "대화의 장 보기")
                     .padding(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
 
                     if notification.id != notifications.last?.id {
@@ -136,6 +159,7 @@ private struct HomeNotificationRow: View {
                 .scaledToFit()
                 .foregroundStyle(Color.iconAccent)
                 .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
