@@ -98,6 +98,7 @@ struct HomeEmptyStateView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 110, height: 107)
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 20) {
                         Text("함께 읽으면 피자 한 판 완성!")
@@ -141,6 +142,7 @@ struct HomeEmptyStateView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 99, height: 87)
+                    .accessibilityHidden(true)
 
                 Text("진행 중인 교환독서가 없어요.")
                     .font(Font.Pretendard.caption)
@@ -158,6 +160,7 @@ struct HomeEmptyStateView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
             Text(title)
                 .lineLimit(1)
         }

@@ -7,9 +7,14 @@ nonisolated enum HomeNotificationDestination: Equatable, Sendable {
     case discussion(roomId: String, discussionId: String, page: Int)
 }
 
+nonisolated struct HomeNotificationSnapshot: Sendable {
+    let notifications: [HomeNotification]
+    let isFromCache: Bool
+}
+
 @MainActor
 protocol HomeNotificationService {
-    func observe(userId: String) -> AsyncThrowingStream<[HomeNotification], Error>
+    func observe(userId: String) -> AsyncThrowingStream<HomeNotificationSnapshot, Error>
     func markRead(userId: String, ids: [String]) async throws
     func destination(userId: String, notification: HomeNotificationDisplayData) async throws -> HomeNotificationDestination
 }
@@ -39,11 +44,12 @@ final class FirestoreHomeNotificationService: HomeNotificationService, RoomJoinP
         guard Auth.auth().currentUser?.uid == userId else { throw HomeNotificationError.unavailable }
     }
 
-    func observe(userId: String) -> AsyncThrowingStream<[HomeNotification], Error> {
+    func observe(userId: String) -> AsyncThrowingStream<HomeNotificationSnapshot, Error> {
         AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             do { try requireUser(userId) }
             catch { continuation.finish(throwing: error); return }
-            let listener = collection(userId).order(by: "createdAt", descending: true).addSnapshotListener { snapshot, error in
+            let query = collection(userId).order(by: "createdAt", descending: true)
+            let listener = query.addSnapshotListener(includeMetadataChanges: true) { snapshot, error in
                 if let error { continuation.finish(throwing: error); return }
                 guard let snapshot else { return }
                 do {
@@ -54,9 +60,10 @@ final class FirestoreHomeNotificationService: HomeNotificationService, RoomJoinP
                         }
                         return value
                     }
-                    continuation.yield(values.sorted {
+                    let sorted = values.sorted {
                         $0.createdAt == $1.createdAt ? $0.id < $1.id : $0.createdAt > $1.createdAt
-                    })
+                    }
+                    continuation.yield(HomeNotificationSnapshot(notifications: sorted, isFromCache: snapshot.metadata.isFromCache))
                 } catch { continuation.finish(throwing: error) }
             }
             continuation.onTermination = { _ in listener.remove() }

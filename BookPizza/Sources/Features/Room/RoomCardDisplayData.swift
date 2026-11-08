@@ -39,6 +39,21 @@ nonisolated struct RoomCardDisplayData: Identifiable {
         return members.first { $0.id == myMemberId }?.character
     }
 
+    /// 홈의 진행 중 카드와 완독 피자에서 같은 순서로 읽는 방·책 정보.
+    var accessibilityDetails: String {
+        let participants = members.map(\.nickname).joined(separator: ", ")
+        let participantLabel = members.isEmpty
+            ? "참여자: 총 0명"
+            : "참여자: \(participants). 총 \(members.count)명"
+        return [
+            participantLabel,
+            "알람: \(hasUnreadNotifications ? "있음" : "없음")",
+            "교환독서 상태: \(status == .finished ? "완독" : "진행 중")",
+            "책 제목: \(bookTitle)",
+            "작가 및 출판 정보: \(bookSubtitle)"
+        ].joined(separator: ". ")
+    }
+
     init(
         id: String,
         name: String,

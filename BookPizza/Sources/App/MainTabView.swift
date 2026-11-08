@@ -127,7 +127,8 @@ struct MainTabView: View {
                     HomeNavigationView(
                         viewModel: HomeViewModel(),
                         userId: currentUser.id,
-                        services: session.services
+                        services: session.services,
+                        isActive: selectedTab == .home && bookDetailOverlay.content == nil
                     )
                 } else {
                     NavigationStack {

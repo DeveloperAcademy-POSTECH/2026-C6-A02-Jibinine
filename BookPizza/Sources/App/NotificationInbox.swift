@@ -24,6 +24,8 @@ final class NotificationInbox {
     private(set) var latestRoomJoinedEvent: RoomJoinedEvent?
     /// 가장 최근에 새로 도착한 대화의 장·댓글 알림 (열려 있는 방 상세가 이 값이 바뀌면 상세를 다시 불러온다)
     private(set) var latestDiscussionActivityEvent: DiscussionActivityEvent?
+    /// 이번 구독 갱신에서 새로 들어온 미읽음 알림 (홈 VoiceOver 안내용)
+    private(set) var latestUnreadArrivalIDs: Set<String> = []
     /// 지금까지 받은 알림 ID. 처음 받은 목록(기존 알림)은 "새 알림"으로 보지 않기 위한 기준
     /// - nil: 아직 첫 목록을 받기 전
     @ObservationIgnored private var knownNotificationIDs: Set<String>? // 지금까지 본 알림 ID
@@ -52,11 +54,22 @@ final class NotificationInbox {
         loadErrorMessage = nil
         // 다시 구독하면 첫 목록부터 다시 기준을 잡는다
         knownNotificationIDs = nil
+        latestUnreadArrivalIDs = []
+        var knownServerIDs: Set<String>?
         do {
-            for try await values in service.observe(userId: userId) { // 스트림에서 값이 올 때까지 기다렸다가(await), 오면 반복문을 실행하고 다시 기다림. 스트림이 끝나지 않는 한 이 반복문은 계속 살아있어서 구독하는 동안 끝나지 않는 함수임.
+            for try await snapshot in service.observe(userId: userId) {
                 try Task.checkCancellation()
+                let values = snapshot.notifications
                 notifications = values.map { HomeNotificationDisplayData(notification: $0) }
                 detectNewNotifications(in: values)
+                if !snapshot.isFromCache {
+                    // 캐시에서 빠져 있던 기존 알림을 읽지 않도록 첫 서버 목록을 기준으로 삼는다.
+                    if let knownServerIDs {
+                        let arrivalIDs = Set(values.filter { !$0.isRead && !knownServerIDs.contains($0.id) }.map(\.id))
+                        if !arrivalIDs.isEmpty { latestUnreadArrivalIDs = arrivalIDs }
+                    }
+                    knownServerIDs = Set(values.map(\.id))
+                }
             }
         } catch {
             if !Task.isCancelled {

@@ -21,6 +21,7 @@ struct HomeReadingEmptyCard: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 114, height: 100)
+                        .accessibilityHidden(true)
 
                     Text("진행 중인 교환독서가 없어요.")
                         .font(Font.Pretendard.caption)
@@ -58,6 +59,7 @@ struct HomeReadingEmptyCard: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
             Text(title)
                 .lineLimit(1)
         }

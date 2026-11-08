@@ -39,7 +39,9 @@ struct HomeReadingRoomCard: View {
         }) {
             VStack(alignment: .leading, spacing: 16) {
                 if stacksRoomPicker {
-                    roomPicker.frame(maxWidth: .infinity, alignment: .trailing)
+                    roomPicker
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilitySortPriority(6)
                 }
 
                 if usesCompactLayout {
@@ -51,6 +53,7 @@ struct HomeReadingRoomCard: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: usesCompactLayout ? nil : 192, alignment: .topLeading)
+            .accessibilityElement(children: .contain)
         }
     }
 
@@ -118,11 +121,13 @@ struct HomeReadingRoomCard: View {
                 actionLabel(data.readButtonTitle, iconName: "book")
             }
             .buttonStyle(HomeReadingActionButtonStyle(isPrimary: true))
+            .accessibilitySortPriority(2)
 
             Button { onOpenRoom(data.id) } label: {
                 actionLabel("방 들어가기", iconName: "room")
             }
             .buttonStyle(HomeReadingActionButtonStyle(isPrimary: false))
+            .accessibilitySortPriority(1)
         }
     }
 
@@ -148,12 +153,15 @@ struct HomeReadingRoomCard: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(Color.textSecondary)
             .frame(maxWidth: usesCompactLayout ? (dynamicTypeSize.isAccessibilitySize ? .infinity : min(112, contentWidth * 0.34)) : 240, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("교환독서 방: \(data.name)")
+        .accessibilityHint("진행 중인 교환독서 방을 선택할 수 있어요.")
     }
 
     private var bookInformation: some View {
@@ -170,6 +178,9 @@ struct HomeReadingRoomCard: View {
         .foregroundStyle(Color.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(data.accessibilityDetails)
+        .accessibilitySortPriority(5)
     }
 
     private var progressSummary: some View {
@@ -184,6 +195,7 @@ struct HomeReadingRoomCard: View {
                 progress: data.overallProgress,
                 usesInlineLayout: usesCompactLayout
             )
+            .accessibilitySortPriority(4)
             RoomProgressView(
                 roomId: data.id,
                 toppings: data.myCharacter.map { [$0] } ?? [],
@@ -191,6 +203,7 @@ struct HomeReadingRoomCard: View {
                 progress: data.myProgress,
                 usesInlineLayout: usesCompactLayout
             )
+            .accessibilitySortPriority(3)
         }
         .fixedSize(horizontal: !(usesCompactLayout && dynamicTypeSize.isAccessibilitySize), vertical: false)
     }
@@ -207,6 +220,7 @@ struct HomeReadingRoomCard: View {
         .clipped()
         .shadow(color: .shadowBookButton, radius: 10, x: 0, y: 4)
         .id(data.bookId)
+        .accessibilityHidden(true)
     }
 
     private func actionLabel(_ title: String, iconName: String) -> some View {
@@ -216,6 +230,7 @@ struct HomeReadingRoomCard: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
             Text(title)
                 .lineLimit(usesCompactLayout && dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
