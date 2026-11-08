@@ -11,24 +11,17 @@ struct BookSearchControlsView: View {
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     @Binding var searchText: String
     @Binding var languageFilter: BookLanguageFilter
-    /// 필터 위치. 책장은 교환독서 목록처럼 검색창 앞에 둔다
-    var filterPlacement: FilterPlacement = .trailing
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         HStack(spacing: usesCompactLayout ? 12 : Layout.controlSpacing) {
-            if filterPlacement == .leading {
-                languageFilterMenu
-            }
+            // 교환독서 목록처럼 필터를 검색창 앞에 둔다
+            languageFilterMenu
 
             searchFieldView
 
             if !usesCompactLayout {
                 cancelButton
-            }
-
-            if filterPlacement == .trailing {
-                languageFilterMenu
             }
         }
         .frame(maxWidth: .infinity)
@@ -113,13 +106,6 @@ struct BookSearchControlsView: View {
     private func cancelSearch() {
         searchText = ""
         isSearchFocused = false
-    }
-}
-
-extension BookSearchControlsView {
-    enum FilterPlacement {
-        case leading
-        case trailing
     }
 }
 

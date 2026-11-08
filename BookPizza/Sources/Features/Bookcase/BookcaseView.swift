@@ -113,8 +113,7 @@ struct BookcaseView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             BookSearchControlsView(
                                 searchText: searchTextBinding,
-                                languageFilter: $viewModel.languageFilter,
-                                filterPlacement: .leading
+                                languageFilter: $viewModel.languageFilter
                             )
 
                             if isShowingEmptySearchResults {
