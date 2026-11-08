@@ -5,11 +5,12 @@
 
 import SwiftUI
 
-/// 제목과 작가를 함께 찾는 책 검색 컨트롤
+/// 제목과 작가를 함께 찾는 검색창과 국문·영문 필터를 조합한 책 검색 컨트롤
 struct BookSearchControlsView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     @Binding var searchText: String
+    @Binding var languageFilter: BookLanguageFilter
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -19,6 +20,8 @@ struct BookSearchControlsView: View {
             if !usesCompactLayout {
                 cancelButton
             }
+
+            languageFilterMenu
         }
         .frame(maxWidth: .infinity)
     }
@@ -68,6 +71,36 @@ struct BookSearchControlsView: View {
         .accessibilityLabel("검색 취소")
     }
 
+    /// 교환독서 목록의 상태 필터와 같은 형태의 국문·영문 필터
+    private var languageFilterMenu: some View {
+        Menu {
+            Picker("언어", selection: $languageFilter) {
+                ForEach(BookLanguageFilter.allCases) { filter in
+                    Text(filter.title).tag(filter)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(languageFilter.title)
+                Image("chevron-down")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Layout.chevronSize, height: Layout.chevronSize)
+                    .accessibilityHidden(true)
+            }
+            .font(Font.Pretendard.body)
+            .foregroundStyle(Color.textAccent)
+            .padding(.horizontal, Layout.filterHorizontalPadding)
+            .frame(minHeight: Layout.controlHeight)
+            .platformGlassEffect(interactive: true, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel("언어 필터")
+        .accessibilityValue(languageFilter.title)
+    }
+
     /// 검색어 초기화와 키보드 포커스 해제
     private func cancelSearch() {
         searchText = ""
@@ -81,14 +114,18 @@ private extension BookSearchControlsView {
         static let controlSpacing: CGFloat = 20
         static let searchContentSpacing: CGFloat = 12
         static let searchHorizontalPadding: CGFloat = 16
+        static let filterHorizontalPadding: CGFloat = 12
+        static let chevronSize: CGFloat = 18
     }
 }
 
 #Preview {
     @Previewable @State var searchText = ""
+    @Previewable @State var languageFilter: BookLanguageFilter = .all
 
     BookSearchControlsView(
-        searchText: $searchText
+        searchText: $searchText,
+        languageFilter: $languageFilter
     )
     .padding(32)
 }

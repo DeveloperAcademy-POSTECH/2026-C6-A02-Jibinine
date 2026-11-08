@@ -192,7 +192,8 @@ struct RoomCreationBookPickerView: View {
     private var searchSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
             BookSearchControlsView(
-                searchText: searchTextBinding
+                searchText: searchTextBinding,
+                languageFilter: $viewModel.languageFilter
             )
             
             Text("검색결과 \(viewModel.searchResultCount)개")
