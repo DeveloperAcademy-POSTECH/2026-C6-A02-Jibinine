@@ -54,10 +54,13 @@ struct MyPageFooterView: View {
         }
 
         Button("문의하기", action: openSupportMail)
+            .accessibilityHint("메일 앱에서 문의 메일을 작성해요")
     }
 
     private var versionLabel: some View {
         Text("App version \(Self.appVersion)")
+            // 영어 문구와 숫자가 섞이면 끊어 읽어서, 한국어 문장으로 읽는다
+            .accessibilityLabel("앱 버전 \(Self.appVersion)")
     }
 
 }
