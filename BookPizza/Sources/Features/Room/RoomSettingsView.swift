@@ -72,7 +72,8 @@ struct RoomSettingsView: View {
         .deferRoomJoinPushNavigation()
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // 방 이름 입력 중에도 방 나가기 버튼이 키보드 위로 따라 올라오지 않게 한다
+        .keyboardStableBottomBar(spacing: 0) {
             VStack(spacing: 0) {
                 if let message = viewModel.leaveErrorMessage {
                     // 확인창이 닫히는 중에도 실패 안내가 유실되지 않도록 화면에 남긴다.

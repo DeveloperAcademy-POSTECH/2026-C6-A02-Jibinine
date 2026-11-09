@@ -12,6 +12,9 @@ import SwiftUI
 struct WishlistView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.selectTab) private var selectTab
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let viewModel: MyPageViewModel
     @State private var detailSelection: WishlistBookDetailSelection?
 
@@ -52,19 +55,36 @@ struct WishlistView: View {
 
     /// 책 카드 그리드 (마이페이지와 같은 .wishlist 카드, 책장과 같은 열 규칙으로 화면 너비에 맞춰 열 개수 자동)
     private var bookGrid: some View {
-        ScrollView {
-            LazyVGrid(columns: Layout.columns, alignment: .leading, spacing: Layout.rowSpacing) {
+        let usesCompactLayout = windowLayout.usesCompactLayout
+        // 좁은 화면은 책장과 같은 열 수·카드 너비를 사용한다
+        let metrics = BookGridMetrics(
+            availableWidth: max(0, windowLayout.width - windowLayout.horizontalPadding * 2),
+            usesCompactLayout: usesCompactLayout,
+            isDuoDevice: isDuoDevice,
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize
+        )
+        let columns = usesCompactLayout
+            ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: metrics.spacing, alignment: .top), count: metrics.count)
+            : Layout.columns
+
+        return ScrollView {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: Layout.rowSpacing) {
                 ForEach(viewModel.wishlistBooks) { book in
                     BookCardView(
                         book: book,
+                        compactWidth: usesCompactLayout ? metrics.cardWidth : nil,
                         isWishlisted: true,
                         isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                         presentation: .wishlist,
                         onSelect: {
-                            detailSelection = WishlistBookDetailSelection(
-                                books: viewModel.wishlistBooks,
-                                initialBookID: book.id
-                            )
+                            // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
+                            withoutAnimation {
+                                detailSelection = WishlistBookDetailSelection(
+                                    books: viewModel.wishlistBooks,
+                                    initialBookID: book.id
+                                )
+                            }
                         },
                         onToggleWishlist: {
                             Task { await viewModel.toggleWishlist(book) }

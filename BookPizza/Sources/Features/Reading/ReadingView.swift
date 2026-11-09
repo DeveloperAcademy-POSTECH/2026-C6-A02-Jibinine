@@ -33,6 +33,8 @@ struct ReadingView: View {
     @State private var isReaderVisible = false
     @State private var selectedActiveReaderID: String?
     @State private var presencePopoverSize = CGSize(width: 200, height: 66)
+    /// 아이폰 소감 페이지에서 다음으로 버튼을 쪽 이동 컨트롤 바로 위에 두기 위한 컨트롤 높이
+    @State private var pageControlsHeight: CGFloat = 0
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
     // 페이지 이동 즉시 갱신하고, 뒤로갈 때 전체 쪽수와 마지막 읽은 위치를 저장한다.
     @State private var participant: Participant
@@ -593,26 +595,40 @@ struct ReadingView: View {
                     }, isEnabled: isPageInputFocused)
 
                 if pageCount > 0 {
-                    if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
-                        ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools, onNext: {
-                            isPageInputFocused = false
-                            annotations.finishEditing()
-                            annotations.stopAudio()
-                            showsCompletionConfirmation = true
-                        }) {
-                            pageControls(displaysTwoPages: displaysTwoPages)
-                        }
-                        .padding(.bottom, 12)
-                    } else {
-                        pageControls(displaysTwoPages: displaysTwoPages)
-                            .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
-                            .padding(.trailing, usesTrailingTools ? 12 : 0)
+                    Group {
+                        if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
+                            ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools,
+                                                      onNext: requestReadingCompletion) {
+                                pageControls(displaysTwoPages: displaysTwoPages)
+                            }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageControlsHeight = $0 }
                             .padding(.bottom, 12)
+                        } else {
+                            pageControls(displaysTwoPages: displaysTwoPages)
+                                .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
+                                .padding(.trailing, usesTrailingTools ? 12 : 0)
+                                .padding(.bottom, 12)
+                        }
                     }
+                    // 화면 전체는 키보드를 무시하므로, 쪽수 입력 중에만 쪽 이동 컨트롤을 키보드 위로 올려 입력칸이 보이게 한다.
+                    // 본문 높이는 그대로 두고 컨트롤만 옮기며, 올라간 컨트롤이 본문 아래에 가려지지 않게 위 레이어로 올린다.
+                    .offset(y: isPageInputFocused ? -discussionKeyboardOverlap : 0)
+                    .zIndex(isPageInputFocused ? 2 : 0)
+                    .animation(.easeOut(duration: 0.25), value: isPageInputFocused ? discussionKeyboardOverlap : 0)
                 }
             }
             // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.
             .frame(width: geometry.size.width, height: geometry.size.height)
+            // 아이폰 소감 페이지: 본문 높이를 줄이지 않도록 다음으로 버튼을 본문 위 레이어에 올린다.
+            .overlay(alignment: usesTrailingTools ? .bottomTrailing : .bottom) {
+                // 쪽수 입력 중에는 쪽 이동 컨트롤이 키보드 위로 올라가므로 겹치지 않게 잠시 숨긴다.
+                if AppLayout.isPhone, pageCount > 0, !participant.isFinished, !isPageInputFocused,
+                   isReflectionVisible(displaysTwoPages: displaysTwoPages) {
+                    ReadingReflectionNextButton(action: requestReadingCompletion)
+                        .padding(.horizontal, windowLayout.horizontalPadding)
+                        .padding(.bottom, pageControlsHeight + 12 + 12)
+                }
+            }
             // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
             .overlay(alignment: .top) {
                 annotationStatus.background(.background)
@@ -635,6 +651,8 @@ struct ReadingView: View {
                         onUndo: { performHistoryAction(undoing: true) },
                         onRedo: { performHistoryAction(undoing: false) }
                     )
+                    // 실시간 현황 말풍선이 겹쳐 있을 때 말풍선을 누르면 실행 취소가 같이 눌리지 않게 한다
+                    .allowsHitTesting(selectedActiveReaderID == nil)
                     .padding(.top, 6).padding(.trailing, 16)
                 }
             }
@@ -751,6 +769,14 @@ struct ReadingView: View {
         let range = document.pageSequence.visibleRange(containing: displayedPage, displaysTwoPages: displaysTwoPages)
         return AnnotationScope(roomId: participant.roomId, bookId: book.id, editionID: document.editionID,
                                pageKeys: range.map { document.annotationPageKey(at: $0) })
+    }
+
+    /// 소감 페이지의 다음으로: 작성 중인 메모를 마무리하고 완독 확인을 띄운다.
+    private func requestReadingCompletion() {
+        isPageInputFocused = false
+        annotations.finishEditing()
+        annotations.stopAudio()
+        showsCompletionConfirmation = true
     }
 
     private func isReflectionVisible(displaysTwoPages: Bool) -> Bool {

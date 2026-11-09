@@ -63,6 +63,11 @@ struct BookCardView: View {
 
     private var cardWidth: CGFloat { compactWidth ?? presentation.cardWidth }
     private var coverWidth: CGFloat { compactWidth.map { max(1, $0 - 8) } ?? presentation.coverWidth }
+    /// 좁은 화면 카드에서 선택 배경이 표지·제목에 붙지 않도록 위아래에 둘 여백 (좌우 여백 4와 맞춤)
+    /// - 선택 배경이 없는 위시리스트·추천 카드는 여백 없이 그대로 둔다
+    private var compactSelectionInset: CGFloat {
+        presentation.contentTopInset > 0 ? Layout.compactSelectionInset : 0
+    }
 
     var body: some View {
         if presentation.showsWishlistButton {
@@ -85,7 +90,8 @@ struct BookCardView: View {
         // 정렬 우선순위가 카드 안에서만 적용되도록 카드를 하나의 묶음으로 만든다
         // (묶지 않으면 우선순위가 화면 전체 기준이 되어 다른 카드의 하트보다도 앞서게 된다)
         .accessibilityElement(children: .contain)
-        .padding(.top, (compactWidth == nil ? presentation.contentTopInset : 0))
+        .padding(.top, compactWidth == nil ? presentation.contentTopInset : compactSelectionInset)
+        .padding(.bottom, compactWidth == nil ? 0 : compactSelectionInset)
         .frame(
             width: cardWidth,
             height: compactWidth == nil ? presentation.cardHeight : nil,
@@ -167,6 +173,8 @@ struct BookCardView: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
+        // 좁은 화면에서는 제목·작가도 표지와 같은 좌우 여백 안에 두어 선택 배경 끝에 붙지 않게 한다
+        .padding(.horizontal, compactWidth != nil && compactSelectionInset > 0 ? (cardWidth - coverWidth) / 2 : 0)
     }
 }
 
@@ -174,6 +182,7 @@ private extension BookCardView {
     enum Layout {
         static let coverCornerRadius: CGFloat = 8
         static let selectionCornerRadius: CGFloat = 16
+        static let compactSelectionInset: CGFloat = 6
         static let contentSpacing: CGFloat = 12
         static let informationSpacing: CGFloat = 2
         static let minimumHitArea: CGFloat = 44

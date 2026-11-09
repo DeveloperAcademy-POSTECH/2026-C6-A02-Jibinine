@@ -154,6 +154,8 @@ struct ReadingToolbar: View {
             // 자주 쓰는 실행 취소/다시 실행은 도구 목록을 스크롤해도 고정한다.
             ReadingHistoryControls(canUndo: canUndo, canRedo: canRedo, onUndo: onUndo, onRedo: onRedo,
                                    axis: .vertical, usesGlassBackground: false)
+                // 실시간 현황 말풍선이 열려 있을 때는 실행 취소가 같이 눌리지 않게 한다
+                .allowsHitTesting(selectedActiveReaderID == nil)
                 .frame(width: 56)
                 .platformGlassEffect(interactive: true, in: .capsule)
                 .accessibilityElement(children: .contain)

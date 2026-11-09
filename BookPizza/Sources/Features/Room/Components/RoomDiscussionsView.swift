@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 방 상세 오른쪽의 대화의 장 미리보기. 정렬·표시 개수는 ViewModel에서 결정한다.
 struct RoomDiscussionsView: View {
+    @Environment(\.appWindowLayout) private var windowLayout
     let discussions: [RoomDiscussionDisplayData]
     let onOpenAllDiscussions: () -> Void
     let onOpenDiscussion: (RoomDiscussionDisplayData) -> Void
@@ -50,7 +51,8 @@ struct RoomDiscussionsView: View {
                 Text("아직 대화의 장이 없어요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 392)
+                    // 좁은 화면에서는 빈 영역이 화면 밖까지 이어지지 않도록 높이를 줄여 문구가 카드 가운데에 보이게 한다
+                    .frame(maxWidth: .infinity, minHeight: windowLayout.usesCompactLayout ? Layout.compactEmptyHeight : Layout.contentMinHeight)
             } else {
                 VStack(spacing: 16) {
                     ForEach(discussions) { discussion in
@@ -59,7 +61,7 @@ struct RoomDiscussionsView: View {
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 392, alignment: .top)
+                .frame(maxWidth: .infinity, minHeight: Layout.contentMinHeight, alignment: .top)
             }
         }
         .padding(20)
@@ -71,5 +73,12 @@ struct RoomDiscussionsView: View {
         }
         // 참여자 섹션처럼 하나의 묶음으로: 제목 → 전체보기 → 대화 카드를 다 읽은 뒤에 다음으로 넘어간다
         .accessibilityElement(children: .contain)
+    }
+}
+
+private extension RoomDiscussionsView {
+    enum Layout {
+        static let contentMinHeight: CGFloat = 392
+        static let compactEmptyHeight: CGFloat = 160
     }
 }

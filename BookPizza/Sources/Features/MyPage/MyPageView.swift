@@ -20,6 +20,9 @@ struct MyPageView: View {
     
     @Environment(SessionStore.self) private var session
     @Environment(\.selectTab) private var selectTab
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: MyPageViewModel
     /// 마이페이지 안의 이동 경로. 화면과 같은 위치에서 관리해 iPadOS 18의 중복 push를 피한다.
     @State private var path: [Route] = []
@@ -170,19 +173,34 @@ struct MyPageView: View {
     
     /// 위시리스트 책 가로 스크롤 (화면 오른쪽 끝까지 이어지도록 좌우 여백 밖으로 확장)
     private var wishlistScroller: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: Layout.bookSpacing) {
+        // 좁은 화면은 책장과 같은 카드 너비·간격을 사용한다
+        let compactMetrics: BookGridMetrics? = windowLayout.usesCompactLayout
+            ? BookGridMetrics(
+                availableWidth: max(0, windowLayout.width - windowLayout.horizontalPadding * 2),
+                usesCompactLayout: true,
+                isDuoDevice: isDuoDevice,
+                horizontalSizeClass: horizontalSizeClass,
+                dynamicTypeSize: dynamicTypeSize
+            )
+            : nil
+
+        return ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: compactMetrics?.spacing ?? Layout.bookSpacing) {
                 ForEach(viewModel.wishlistBooks) { book in
                     BookCardView(
                         book: book,
+                        compactWidth: compactMetrics?.cardWidth,
                         isWishlisted: true,
                         isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                         presentation: .wishlist,
                         onSelect: {
-                            detailSelection = WishlistBookDetailSelection(
-                                books: viewModel.wishlistBooks,
-                                initialBookID: book.id
-                            )
+                            // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
+                            withoutAnimation {
+                                detailSelection = WishlistBookDetailSelection(
+                                    books: viewModel.wishlistBooks,
+                                    initialBookID: book.id
+                                )
+                            }
                         },
                         onToggleWishlist: {
                             Task { await viewModel.toggleWishlist(book) }
@@ -193,7 +211,9 @@ struct MyPageView: View {
         }
         .scrollIndicators(.hidden)
         // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 높이로 고정. 프레임 고정 안하면 Spacer()가 세로 공간도 다 먹음
-        .frame(height: BookCardView.wishlistHeight)
+        // 좁은 화면 카드는 너비에 따라 높이가 정해져서 내용 높이에 맞춘다
+        .frame(height: compactMetrics == nil ? BookCardView.wishlistHeight : nil)
+        .fixedSize(horizontal: false, vertical: compactMetrics != nil)
         .contentMargins(.horizontal, windowLayout.horizontalPadding, for: .scrollContent)
         .padding(.horizontal, -windowLayout.horizontalPadding)
     }

@@ -38,20 +38,23 @@ struct RoomDiscussionListView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
-                Text("대화의 장")
-                    .font(Font.Pretendard.display)
-                    .tracking(-0.56)
-                    .foregroundStyle(Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    Text("대화의 장")
+                        .font(Font.Pretendard.display)
+                        .tracking(-0.56)
+                        .foregroundStyle(Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
 
-                content
+                    content
+                }
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .padding(.top, windowLayout.contentTopPadding(iPad: 48))
+                .padding(.bottom, 32)
+                // 대화가 없을 때 안내 문구가 남은 화면의 가운데에 오도록 최소 높이 = 화면 높이
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .topLeading)
             }
-            .padding(.horizontal, windowLayout.horizontalPadding)
-            .padding(.top, windowLayout.contentTopPadding(iPad: 48))
-            .padding(.bottom, 32)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .refreshable {
             // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
@@ -86,7 +89,7 @@ struct RoomDiscussionListView: View {
         switch loadState {
         case .loading where discussions.isEmpty:
             ProgressView()
-                .frame(maxWidth: .infinity, minHeight: 200)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // 기본으로는 "진행 중"만 읽혀서 무엇을 기다리는지 알려준다
                 .accessibilityLabel("대화를 불러오는 중이에요")
         case .failed where discussions.isEmpty:
@@ -97,13 +100,13 @@ struct RoomDiscussionListView: View {
                 Button("다시 시도") { reloadID = UUID() }
                     .buttonStyle(.borderedProminent)
             }
-            .frame(maxWidth: .infinity, minHeight: 200)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         default:
             if discussions.isEmpty {
                 Text("아직 대화의 장이 없어요.")
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 200)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 LazyVStack(spacing: 16) {
                     ForEach(discussions) { discussion in

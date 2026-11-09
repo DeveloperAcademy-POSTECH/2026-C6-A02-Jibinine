@@ -54,26 +54,38 @@ private struct WishlistBookDetailCover: ViewModifier {
                 item: $selection,
                 onDismiss: presentPendingDestinationIfNeeded
             ) { selection in
-                BookDetailPresentationView(
-                    books: selection.books,
-                    initialBookID: selection.visibleBookID,
-                    userID: viewModel.userId,
-                    services: session.services,
-                    isWishlisted: { viewModel.isWishlisted($0) },
-                    isWishlistUpdating: { viewModel.isUpdatingWishlist($0) },
-                    onToggleWishlist: { book in
-                        Task { await viewModel.toggleWishlist(book) }
-                    },
-                    onStartExchangeReading: prepareRoomCreation,
-                    onPreviewBook: prepareBookPreview,
-                    onShowAllReviews: { book, reviewItems in
-                        prepareReviewList(for: book, reviewItems: reviewItems)
-                    },
-                    onVisibleBookChange: updateVisibleBook,
-                    onDismiss: { self.selection = nil }
-                )
-                .myPageFeedbackToast(viewModel)
-                .presentationBackground(.clear)
+                // 배경은 바로 덮고 시트만 올라오게 한다 (책장 상세와 같은 방식)
+                BookDetailCoverContainer(onDismissed: { self.selection = nil }) { dismissSheet in
+                    BookDetailPresentationView(
+                        books: selection.books,
+                        initialBookID: selection.visibleBookID,
+                        userID: viewModel.userId,
+                        services: session.services,
+                        isWishlisted: { viewModel.isWishlisted($0) },
+                        isWishlistUpdating: { viewModel.isUpdatingWishlist($0) },
+                        onToggleWishlist: { book in
+                            Task { await viewModel.toggleWishlist(book) }
+                        },
+                        onStartExchangeReading: { book in
+                            pendingRoomCreationBook = book
+                            dismissSheet()
+                        },
+                        onPreviewBook: { book in
+                            pendingPreviewBook = book
+                            dismissSheet()
+                        },
+                        onShowAllReviews: { book, reviewItems in
+                            pendingReviewListPresentation = ReviewListPresentation(
+                                bookID: book.id,
+                                reviewItems: reviewItems
+                            )
+                            dismissSheet()
+                        },
+                        onVisibleBookChange: updateVisibleBook,
+                        onDismiss: dismissSheet
+                    )
+                    .myPageFeedbackToast(viewModel)
+                }
             }
             .fullScreenCover(item: $reviewListPresentation) { presentation in
                 NavigationStack {
@@ -114,30 +126,6 @@ private struct WishlistBookDetailCover: ViewModifier {
     /// 상세 화면의 수평 페이징과 선택 상태를 동기화한다.
     private func updateVisibleBook(_ bookID: Book.ID) {
         selection = selection?.updatingVisibleBookID(bookID)
-    }
-
-    /// 리뷰 정보를 보관하고 먼저 책 상세를 닫는다.
-    private func prepareReviewList(
-        for book: Book,
-        reviewItems: [BookDetailViewModel.ReviewItem]
-    ) {
-        pendingReviewListPresentation = ReviewListPresentation(
-            bookID: book.id,
-            reviewItems: reviewItems
-        )
-        selection = nil
-    }
-
-    /// 현재 보이는 책을 방 생성 대상으로 보관하고 먼저 책 상세를 닫는다.
-    private func prepareRoomCreation(for book: Book) {
-        pendingRoomCreationBook = book
-        selection = nil
-    }
-
-    /// 상세 커버를 먼저 닫아 전체 화면 미리보기와 중첩되지 않게 한다.
-    private func prepareBookPreview(for book: Book) {
-        pendingPreviewBook = book
-        selection = nil
     }
 
     /// 책 상세가 완전히 닫힌 뒤 대기 중인 다음 화면을 연다.
