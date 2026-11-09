@@ -36,10 +36,13 @@ Options:
   --execute                      Upload after validation; omitted means dry-run
   --confirm-project <projectId>  Required with --execute
   --firebase-tools-dir <path>    firebase-tools package directory override
+  --replace <id,id,...>          Replace these books' EPUBs when the stored file differs
   --help                         Show this help
 
 The default mode validates local files only. It does not authenticate or make
-network requests. Execute mode never overwrites an existing Storage object.`);
+network requests. Execute mode never overwrites an existing Storage object,
+except for the book ids named with --replace, and only if that object did not
+change after it was inspected.`);
 }
 
 function parseArguments(argv) {
@@ -66,6 +69,11 @@ function parseArguments(argv) {
       case "--firebase-tools-dir":
         options.firebaseToolsDirectory = argv[++index];
         break;
+      case "--replace":
+        options.replaceIDs = new Set(
+          (argv[++index] ?? "").split(",").map((id) => id.trim()).filter(Boolean),
+        );
+        break;
       case "--help":
       case "-h":
         options.help = true;
@@ -83,6 +91,7 @@ function parseArguments(argv) {
     throw new Error("--execute requires --confirm-project.");
   }
 
+  options.replaceIDs ??= new Set();
   return options;
 }
 
@@ -364,7 +373,7 @@ function createMultipartBody(item) {
   };
 }
 
-async function uploadMultipart(client, bucket, item) {
+async function uploadMultipart(client, bucket, item, generation = "0") {
   const { boundary, metadata, content } = createMultipartBody(item);
   const prefix = Buffer.concat([
     Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`),
@@ -386,7 +395,8 @@ async function uploadMultipart(client, bucket, item) {
     path: `/upload/storage/v1/b/${encodeURIComponent(bucket)}/o`,
     queryParams: {
       uploadType: "multipart",
-      ifGenerationMatch: "0",
+      // "0"은 새 객체만 허용한다. 기존 generation이면 확인 후 바뀌지 않은 경우에만 교체한다.
+      ifGenerationMatch: generation,
     },
     responseType: "json",
     headers: {
@@ -397,12 +407,13 @@ async function uploadMultipart(client, bucket, item) {
   });
 }
 
-async function executeUpload(manifest, plan, firebaseToolsDirectory) {
+async function executeUpload(manifest, plan, firebaseToolsDirectory, replaceIDs) {
   const client = await createStorageClient(
     manifest.firebaseProjectID,
     firebaseToolsDirectory,
   );
   let uploaded = 0;
+  let replaced = 0;
   let skipped = 0;
 
   for (const item of plan) {
@@ -413,9 +424,15 @@ async function executeUpload(manifest, plan, firebaseToolsDirectory) {
     );
     if (existing) {
       if (!matchesLocalFile(existing, item)) {
-        throw new Error(
-          `Existing object differs and will not be overwritten: ${item.objectPath}`,
-        );
+        if (!replaceIDs.has(item.id)) {
+          throw new Error(
+            `Existing object differs and will not be overwritten: ${item.objectPath}`,
+          );
+        }
+        await uploadMultipart(client, manifest.storageBucket, item, existing.generation);
+        replaced += 1;
+        console.log(`[replaced] ${item.objectPath}`);
+        continue;
       }
       skipped += 1;
       console.log(`[skip] ${item.objectPath}`);
@@ -443,7 +460,9 @@ async function executeUpload(manifest, plan, firebaseToolsDirectory) {
     }
   }
 
-  console.log(`Upload complete: ${uploaded} uploaded, ${skipped} unchanged.`);
+  console.log(
+    `Upload complete: ${uploaded} uploaded, ${replaced} replaced, ${skipped} unchanged.`,
+  );
 }
 
 async function main() {
@@ -484,7 +503,7 @@ async function main() {
   const firebaseToolsDirectory = await findFirebaseToolsDirectory(
     options.firebaseToolsDirectory,
   );
-  await executeUpload(manifest, plan, firebaseToolsDirectory);
+  await executeUpload(manifest, plan, firebaseToolsDirectory, options.replaceIDs);
 }
 
 main().catch((error) => {
