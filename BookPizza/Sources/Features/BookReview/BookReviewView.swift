@@ -42,7 +42,8 @@ struct BookReviewView: View {
         .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.top, 12)
         .background(Color.surfaceCanvas.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // 리뷰 입력 중에도 하단 버튼이 키보드 위로 따라 올라오지 않게 한다
+        .keyboardStableBottomBar(spacing: 0) {
             actions
         }
         .toolbar(.hidden, for: .navigationBar, .tabBar)
