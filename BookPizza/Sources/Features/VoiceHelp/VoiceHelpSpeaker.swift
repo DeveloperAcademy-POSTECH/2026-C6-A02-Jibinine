@@ -29,14 +29,24 @@ final class VoiceHelpSpeaker: NSObject {
 
     /// 문장을 읽고, 다 읽을 때까지 기다린다
     /// - 부른 Task가 취소되면(화면을 떠남 등) 바로 돌아온다
+    /// - VoiceOver가 화면 이동·다른 요소를 읽느라 안내가 중간에 끊기면, 잠깐 쉬었다가 처음부터 다시 읽는다 (최대 3번)
+    ///   (앱을 막 켰을 때 VoiceOver가 탭 바·툴바를 읽으면서 첫 안내를 덮어버리는 문제)
     func speak(_ text: String) async {
         guard !Task.isCancelled else { return }
-        if UIAccessibility.isVoiceOverRunning {
-            await announceWithVoiceOver(text)
-        } else {
+        guard UIAccessibility.isVoiceOverRunning else {
             await speakWithSynthesizer(text)
+            return
+        }
+        for attempt in 0..<Self.maximumAnnouncementAttempts {
+            guard !Task.isCancelled else { return }
+            if attempt > 0 {
+                try? await Task.sleep(for: .seconds(1)) // VoiceOver가 하던 말을 마칠 시간을 준다
+            }
+            if await announceWithVoiceOver(text) { return }
         }
     }
+
+    private static let maximumAnnouncementAttempts = 3
 
     /// 읽고 있는 말을 멈춘다 (음성 합성만 멈출 수 있다. VoiceOver 안내는 시스템이 관리)
     func stop() {
@@ -66,9 +76,10 @@ final class VoiceHelpSpeaker: NSObject {
     /// VoiceOver로 문장을 읽고, VoiceOver가 다 읽었다고 알려줄 때까지 기다린다
     /// - 우선순위 high: 사용자가 화면을 만져도 중간에 끊기지 않게
     /// - 끝났다는 알림(announcementDidFinishNotification)이 오지 않는 경우를 대비해 넉넉한 제한 시간을 둔다
-    private func announceWithVoiceOver(_ text: String) async {
+    /// - Returns: 끝까지 읽었으면 true, 다른 말에 끊겼으면 false (제한 시간·취소는 다시 읽지 않도록 true)
+    private func announceWithVoiceOver(_ text: String) async -> Bool {
         let waiter = AnnouncementWaiter(text: text)
-        await withTaskCancellationHandler {
+        return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 waiter.start(continuation: continuation)
 
@@ -135,7 +146,7 @@ extension VoiceHelpSpeaker: AVSpeechSynthesizerDelegate {
 @MainActor
 private final class AnnouncementWaiter {
     private let text: String
-    private var continuation: CheckedContinuation<Void, Never>?
+    private var continuation: CheckedContinuation<Bool, Never>?
     private var observer: NSObjectProtocol?
     private var finished = false
 
@@ -143,9 +154,9 @@ private final class AnnouncementWaiter {
         self.text = text
     }
 
-    func start(continuation: CheckedContinuation<Void, Never>) {
+    func start(continuation: CheckedContinuation<Bool, Never>) {
         guard !finished else {
-            continuation.resume()
+            continuation.resume(returning: true)
             return
         }
         self.continuation = continuation
@@ -156,21 +167,24 @@ private final class AnnouncementWaiter {
         ) { [weak self] notification in
             // 다른 화면이 보낸 안내가 끝난 알림은 무시하고, 내가 보낸 문장이 끝났을 때만 이어간다
             let finishedText = notification.userInfo?[UIAccessibility.announcementStringValueUserInfoKey] as? String
+            // 끝까지 읽었는지(true) 다른 말에 끊겼는지(false). 값이 없으면 끝까지 읽은 것으로 본다
+            let wasSuccessful = (notification.userInfo?[UIAccessibility.announcementWasSuccessfulUserInfoKey] as? NSNumber)?.boolValue ?? true
             MainActor.assumeIsolated {
                 guard let self, finishedText == self.text else { return }
-                self.finish()
+                self.finish(successful: wasSuccessful)
             }
         }
     }
 
-    func finish() {
+    /// - successful: false면 "끊겨서 다시 읽어야 함". 제한 시간·취소로 끝낼 때는 기본값 true (계속 반복하지 않게)
+    func finish(successful: Bool = true) {
         guard !finished else { return }
         finished = true
         if let observer {
             NotificationCenter.default.removeObserver(observer)
         }
         observer = nil
-        continuation?.resume()
+        continuation?.resume(returning: successful)
         continuation = nil
     }
 }
