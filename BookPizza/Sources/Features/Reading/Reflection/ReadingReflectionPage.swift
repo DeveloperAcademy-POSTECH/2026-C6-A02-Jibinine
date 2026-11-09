@@ -100,11 +100,14 @@ struct ReadingReflectionControls<Pages: View>: View {
     var body: some View {
         Group {
             if AppLayout.isPhone {
-                VStack(spacing: 12) {
-                    nextButton
-                    pages()
-                }
-                .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
+                // 버튼이 쪽 이동 컨트롤 위에 쌓이면 본문 높이가 줄어 소감 페이지가 작아진다.
+                // 쪽 이동 컨트롤만 자리를 차지하고, 버튼은 그 위에 겹쳐 책을 넘길 때와 같은 크기를 유지한다.
+                pages()
+                    .frame(maxWidth: .infinity, alignment: pagesOnTrailingEdge ? .trailing : .center)
+                    .overlay(alignment: pagesOnTrailingEdge ? .topTrailing : .top) {
+                        nextButton
+                            .alignmentGuide(.top) { $0[.bottom] + 12 }
+                    }
             } else {
                 ViewThatFits(in: .horizontal) {
                     horizontalControls
@@ -139,5 +142,4 @@ struct ReadingReflectionControls<Pages: View>: View {
         Button("다음으로", action: onNext)
             .buttonStyle(.primary)
             .frame(width: 140)
-    }
-}
+    }}

@@ -603,6 +603,8 @@ struct ReadingView: View {
                             pageControls(displaysTwoPages: displaysTwoPages)
                         }
                         .padding(.bottom, 12)
+                        // 아이폰에서는 다음으로 버튼이 본문 위에 겹치므로 본문보다 위에 그려 터치를 받게 한다.
+                        .zIndex(2)
                     } else {
                         pageControls(displaysTwoPages: displaysTwoPages)
                             .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
