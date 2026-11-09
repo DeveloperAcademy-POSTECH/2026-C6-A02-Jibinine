@@ -70,7 +70,9 @@ struct ProfileSetupView: View {
                 AuthTextField(
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
                     text: $viewModel.nickname,
-                    maxLength: ProfileSetupViewModel.nicknameMaxLength
+                    maxLength: ProfileSetupViewModel.nicknameMaxLength,
+                    fieldName: "닉네임",
+                    fieldHint: "최대 \(ProfileSetupViewModel.nicknameMaxLength)자"
                 )
                 .textContentType(.name)
             }

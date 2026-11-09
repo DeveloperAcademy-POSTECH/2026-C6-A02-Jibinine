@@ -29,10 +29,14 @@ struct AuthFormScaffold<Content: View>: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 50, height: 50, alignment: .leading)
+                            // 장식 일러스트: 에셋 이름(reto-illust-logo)이 읽히지 않게
+                            .accessibilityHidden(true)
                     }
                     Text(title)
                         .font(Font.Pretendard.display)
                         .foregroundStyle(Color.textPrimary)
+                        // 화면 제목: 들어오면 "비밀번호 찾기, 머리말"처럼 어느 화면인지 먼저 알 수 있게
+                        .accessibilityAddTraits(.isHeader)
                 }
 
                 content
@@ -54,6 +58,8 @@ struct AuthFormScaffold<Content: View>: View {
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
+            // 처리 중에는 스피너만 있어서 버튼 이름이 사라진다
+            .accessibilityLabel(isLoading ? "처리 중" : buttonTitle)
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.bottom, 12)
             .background(Color.surfaceCanvas)
@@ -65,6 +71,8 @@ struct AuthFormScaffold<Content: View>: View {
 struct AuthFieldSection<Content: View>: View {
     let title: String
     var errorMessage: String?
+    /// false면 VoiceOver에서 소제목을 읽지 않는다 (안의 입력칸 이름과 같아서 두 번 듣게 될 때)
+    var readsTitle = true
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -72,6 +80,7 @@ struct AuthFieldSection<Content: View>: View {
             Text(title)
                 .font(Font.Pretendard.title2)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityHidden(!readsTitle)
 
             VStack(alignment: .leading, spacing: 12) {
                 content

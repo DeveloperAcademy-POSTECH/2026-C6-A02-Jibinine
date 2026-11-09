@@ -15,24 +15,38 @@ struct AuthTextField: View {
     @Binding var text: String
     var isSecure: Bool = false
     var maxLength: Int? = nil
+    /// VoiceOver로 읽을 칸 이름. placeholder가 예시("example@ex.com")일 때 지정한다 (없으면 placeholder를 읽음)
+    var fieldName: String? = nil
+    /// VoiceOver 힌트: 입력 규칙 등 (예: "영문, 숫자 포함 8자 이상")
+    var fieldHint: String? = nil
 
     @State private var isTextVisible = false
 
     var body: some View {
         HStack(spacing: 8) {
             Group {
+                // prompt(placeholder)를 입력칸에 넘기면 VoiceOver가 "라벨, placeholder"로 같은 말을 두 번 읽는다
+                // → placeholder는 아래 overlay로 직접 그리고(VoiceOver에서는 숨김), 입력칸에는 라벨만 둔다
                 if isSecure && !isTextVisible {
-                    SecureField("", text: $text, prompt: prompt)
+                    SecureField("", text: $text)
                 } else {
-                    TextField("", text: $text, prompt: prompt)
+                    TextField("", text: $text)
+                }
+            }
+            .overlay(alignment: .leading) {
+                if text.isEmpty {
+                    prompt
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
             .font(Font.Pretendard.body)
             .foregroundStyle(Color.textPrimary)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            // 제목이 ""이라, 글자를 입력하면 placeholder가 사라져 무슨 칸인지 들리지 않는다 → placeholder를 라벨로 고정
-            .accessibilityLabel(placeholder)
+            // 제목이 ""이라 라벨이 없으면 무슨 칸인지 들리지 않는다 → 칸 이름을 라벨로 고정
+            .accessibilityLabel(fieldName ?? placeholder)
+            .accessibilityHint(fieldHint ?? "")
 
             if isSecure {
                 Button {
@@ -40,6 +54,7 @@ struct AuthTextField: View {
                 } label: {
                     Image(isTextVisible ? "eye-on" : "eye-off")
                         .renderingMode(.template)
+                        .accessibilityHidden(true)
                         .foregroundStyle(Color.iconSecondary)
                         .frame(width: 24, height: 24)
                 }
