@@ -31,12 +31,17 @@ struct LoginView: View {
                         .scaledToFit()
                         .frame(width: 70 * logoScale, height: 70 * logoScale)
                         .padding(.bottom, 12 * logoScale)
+                        .accessibilityHidden(true)
                 
+                    // 글자 로고를 화면 제목으로 읽는다 (에셋 이름 대신 앱 이름 + 화면 이름)
                     Image("reto-typo-logo")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 120 * logoScale)
                         .padding(.bottom, 40)
+                        .accessibilityLabel("RETO 로그인")
+                        .accessibilityRemoveTraits(.isImage)
+                        .accessibilityAddTraits(.isHeader)
 
                     inputSection
                         .padding(.bottom, 20)
@@ -46,6 +51,9 @@ struct LoginView: View {
                     }
                     .buttonStyle(.primary)
                     .disabled(!viewModel.canSignIn)
+                    .accessibilityLabel(viewModel.isLoading ? "로그인 중" : "로그인")
+                    // 흐리게 표시된 이유를 알려준다 (입력 전에는 누를 수 없음)
+                    .accessibilityHint(viewModel.canSignIn || viewModel.isLoading ? "" : "이메일 주소와 비밀번호를 입력하면 누를 수 있어요")
 
                     divider
                         .padding(.vertical, 40)
@@ -127,6 +135,7 @@ struct LoginView: View {
             HStack(spacing: 10) {
                 Image(systemName: "apple.logo")
                     .font(.system(size: 18))
+                    .accessibilityHidden(true)
                 Text("Apple로 계속하기")
                     .font(Font.Pretendard.headline)
             }
@@ -136,6 +145,7 @@ struct LoginView: View {
             .background(.black, in: RoundedRectangle(cornerRadius: 16))
         }
         .disabled(viewModel.isLoading)
+        .accessibilityHint("Apple 계정으로 로그인해요. 처음이면 가입 안내와 약관 동의부터 진행해요")
     }
 
     // MARK: - 회원가입 / 비밀번호 찾기
@@ -146,9 +156,11 @@ struct LoginView: View {
             NavigationLink("회원가입") {
                 EmailSignUpConsentStep(authService: session.services.auth)
             }
+            .accessibilityHint("이메일로 가입해요. 약관 동의, 이메일 인증, 닉네임 설정 순서로 진행해요")
             NavigationLink("비밀번호 찾기") {
                 PasswordResetView(viewModel: PasswordResetViewModel(authService: session.services.auth))
             }
+            .accessibilityHint("가입한 이메일로 비밀번호 재설정 메일을 받아요")
         }
         .font(Font.Pretendard.caption)
         .foregroundStyle(Color.textPrimary)

@@ -37,7 +37,8 @@ struct PasswordResetView: View {
                         .foregroundStyle(Color.textSecondary)
                 }
 
-                AuthTextField(placeholder: "example@ex.com", text: $viewModel.email)
+                // placeholder가 예시 주소라 그대로 읽으면 무슨 칸인지 알 수 없다
+                AuthTextField(placeholder: "example@ex.com", text: $viewModel.email, fieldName: "이메일 주소")
                     .keyboardType(.emailAddress)
                     .textContentType(.username)
             }

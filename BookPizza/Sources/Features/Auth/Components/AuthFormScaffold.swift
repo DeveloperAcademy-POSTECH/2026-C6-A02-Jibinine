@@ -17,6 +17,8 @@ struct AuthFormScaffold<Content: View>: View {
     let buttonTitle: String
     var isButtonEnabled = true
     var isLoading = false
+    /// VoiceOver 힌트: 버튼이 흐리게 표시될 때 무엇을 해야 누를 수 있는지 (없으면 생략)
+    var buttonHint: String? = nil
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -29,10 +31,14 @@ struct AuthFormScaffold<Content: View>: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 50, height: 50, alignment: .leading)
+                            // 장식 일러스트: 에셋 이름(reto-illust-logo)이 읽히지 않게
+                            .accessibilityHidden(true)
                     }
                     Text(title)
                         .font(Font.Pretendard.display)
                         .foregroundStyle(Color.textPrimary)
+                        // 화면 제목: 들어오면 "비밀번호 찾기, 머리말"처럼 어느 화면인지 먼저 알 수 있게
+                        .accessibilityAddTraits(.isHeader)
                 }
 
                 content
@@ -54,6 +60,9 @@ struct AuthFormScaffold<Content: View>: View {
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
+            // 처리 중에는 스피너만 있어서 버튼 이름이 사라진다
+            .accessibilityLabel(isLoading ? "처리 중" : buttonTitle)
+            .accessibilityHint(isButtonEnabled || isLoading ? "" : (buttonHint ?? ""))
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.bottom, 12)
             .background(Color.surfaceCanvas)
@@ -65,6 +74,8 @@ struct AuthFormScaffold<Content: View>: View {
 struct AuthFieldSection<Content: View>: View {
     let title: String
     var errorMessage: String?
+    /// false면 VoiceOver에서 소제목을 읽지 않는다 (안의 입력칸 이름과 같아서 두 번 듣게 될 때)
+    var readsTitle = true
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -72,6 +83,7 @@ struct AuthFieldSection<Content: View>: View {
             Text(title)
                 .font(Font.Pretendard.title2)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityHidden(!readsTitle)
 
             VStack(alignment: .leading, spacing: 12) {
                 content
@@ -80,6 +92,8 @@ struct AuthFieldSection<Content: View>: View {
                     Text(errorMessage)
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textError)
+                        // 화면에서는 빨간색으로 오류임을 알 수 있지만, 소리로는 색을 알 수 없어서 "오류"를 붙인다
+                        .accessibilityLabel("오류: \(errorMessage)")
                 }
             }
         }

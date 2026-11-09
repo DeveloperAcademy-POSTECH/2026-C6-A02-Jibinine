@@ -64,12 +64,18 @@ struct BookCardView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             selectionButton
+                // VoiceOver 순서: 책(제목·작가)을 먼저 듣고 하트로 넘어가게 한다
+                // (하트가 표지 오른쪽 위에 있어서, 위치 순서대로면 하트가 먼저 읽힌다)
+                .accessibilitySortPriority(1)
 
             if presentation.showsWishlistButton {
                 wishlistButton
                     .padding(.trailing, (cardWidth - coverWidth) / 2)
             }
         }
+        // 정렬 우선순위가 카드 안에서만 적용되도록 카드를 하나의 묶음으로 만든다
+        // (묶지 않으면 우선순위가 화면 전체 기준이 되어 다른 카드의 하트보다도 앞서게 된다)
+        .accessibilityElement(children: .contain)
         .padding(.top, (compactWidth == nil ? presentation.contentTopInset : 0))
         .frame(
             width: cardWidth,

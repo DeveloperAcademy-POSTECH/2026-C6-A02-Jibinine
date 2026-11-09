@@ -23,6 +23,12 @@ private struct MyPageFeedbackToast: ViewModifier {
                 }
             }
             .animation(.easeInOut(duration: Layout.animationDuration), value: viewModel.feedback?.id)
+            // 토스트는 화면 아래에 잠깐 떴다 사라져서 VoiceOver 포커스가 가지 않는다 → 문구를 바로 읽어준다
+            // (예: 위시리스트에서 뺐을 때 "위시리스트에서 제거되었어요.")
+            .onChange(of: viewModel.feedback?.id) { _, _ in
+                guard let message = viewModel.feedback?.message else { return }
+                AccessibilityNotification.Announcement(message).post()
+            }
             // 새 토스트가 뜰 때마다(id가 바뀔 때마다) 이전 대기는 취소되고 다시 2초 대기
             .task(id: viewModel.feedback?.id) {
                 guard let feedback = viewModel.feedback else { return }
