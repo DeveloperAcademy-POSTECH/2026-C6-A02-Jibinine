@@ -74,10 +74,10 @@ private struct RoomCreationForm: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityRotor("방 만들기 단계") {
-            if !isModeGuidePresented {
-                ForEach(RoomCreationRotorStop.allCases, id: \.self) { stop in
-                    AccessibilityRotorEntry(Text(stop.rawValue), id: stop, in: rotorNamespace)
-                }
+            // 로터 빌더 안에서 if를 쓰면 Optional 타입이 생겨 실행 중 타입 조회에 실패(크래시)한다
+            // → 조건은 목록 쪽에 두고, 빌더에는 ForEach 하나만 둔다
+            ForEach(isModeGuidePresented ? [] : RoomCreationRotorStop.allCases, id: \.self) { stop in
+                AccessibilityRotorEntry(Text(stop.rawValue), id: stop, in: rotorNamespace)
             }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
