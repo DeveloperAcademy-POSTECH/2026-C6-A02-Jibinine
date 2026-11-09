@@ -102,6 +102,8 @@ struct BookDetailPresentationView: View {
             presentationContent(in: proxy.size)
         }
         .deferRoomJoinPushNavigation()
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape, onDismiss)
     }
 }
@@ -315,8 +317,10 @@ private extension BookDetailPresentationView {
         }
         .contentShape(.rect)
         .simultaneousGesture(dismissalGesture)
-        .accessibilityLabel("책 상세보기 닫기 영역")
-        .accessibilityHint("아래로 쓸어내리면 책 상세보기가 닫힘")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("책 상세보기 닫기")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onDismiss)
     }
 
     /// 헤더를 아래로 당겨 상세 화면을 닫는 동작

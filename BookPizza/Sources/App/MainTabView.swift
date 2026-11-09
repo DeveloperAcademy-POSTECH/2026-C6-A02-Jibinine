@@ -197,6 +197,7 @@ struct MainTabView: View {
         }
         // 하위 책장 화면에서 최상위 상세 오버레이를 요청할 수 있도록 전달
         .environment(bookDetailOverlay)
+        .accessibilityHidden(bookDetailOverlay.content != nil)
         // 시스템 TabBar보다 상위 계층에 책 상세 화면 배치
         .overlay {
             bookDetailOverlayView
