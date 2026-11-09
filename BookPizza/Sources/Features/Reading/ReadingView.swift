@@ -595,26 +595,34 @@ struct ReadingView: View {
                     }, isEnabled: isPageInputFocused)
 
                 if pageCount > 0 {
-                    if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
-                        ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools,
-                                                  onNext: requestReadingCompletion) {
-                            pageControls(displaysTwoPages: displaysTwoPages)
-                        }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageControlsHeight = $0 }
-                        .padding(.bottom, 12)
-                    } else {
-                        pageControls(displaysTwoPages: displaysTwoPages)
-                            .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
-                            .padding(.trailing, usesTrailingTools ? 12 : 0)
+                    Group {
+                        if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
+                            ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools,
+                                                      onNext: requestReadingCompletion) {
+                                pageControls(displaysTwoPages: displaysTwoPages)
+                            }
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageControlsHeight = $0 }
                             .padding(.bottom, 12)
+                        } else {
+                            pageControls(displaysTwoPages: displaysTwoPages)
+                                .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
+                                .padding(.trailing, usesTrailingTools ? 12 : 0)
+                                .padding(.bottom, 12)
+                        }
                     }
+                    // 화면 전체는 키보드를 무시하므로, 쪽수 입력 중에만 쪽 이동 컨트롤을 키보드 위로 올려 입력칸이 보이게 한다.
+                    // 본문 높이는 그대로 두고 컨트롤만 옮기며, 올라간 컨트롤이 본문 아래에 가려지지 않게 위 레이어로 올린다.
+                    .offset(y: isPageInputFocused ? -discussionKeyboardOverlap : 0)
+                    .zIndex(isPageInputFocused ? 2 : 0)
+                    .animation(.easeOut(duration: 0.25), value: isPageInputFocused ? discussionKeyboardOverlap : 0)
                 }
             }
             // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.
             .frame(width: geometry.size.width, height: geometry.size.height)
             // 아이폰 소감 페이지: 본문 높이를 줄이지 않도록 다음으로 버튼을 본문 위 레이어에 올린다.
             .overlay(alignment: usesTrailingTools ? .bottomTrailing : .bottom) {
-                if AppLayout.isPhone, pageCount > 0, !participant.isFinished,
+                // 쪽수 입력 중에는 쪽 이동 컨트롤이 키보드 위로 올라가므로 겹치지 않게 잠시 숨긴다.
+                if AppLayout.isPhone, pageCount > 0, !participant.isFinished, !isPageInputFocused,
                    isReflectionVisible(displaysTwoPages: displaysTwoPages) {
                     ReadingReflectionNextButton(action: requestReadingCompletion)
                         .padding(.horizontal, windowLayout.horizontalPadding)
