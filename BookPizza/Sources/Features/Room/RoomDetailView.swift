@@ -122,7 +122,9 @@ struct RoomDetailView: View {
             )
         }
         .fullScreenCover(item: $selectedBookDetail) { selection in
-            RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
+            RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services) {
+                selectedBookDetail = nil
+            }
         }
         .fullScreenCover(item: $selectedReview) { selection in
             BookReviewView(
@@ -206,7 +208,10 @@ struct RoomDetailView: View {
             showsMissingUserAlert = true
             return
         }
-        selectedBookDetail = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
+        // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
+        withoutAnimation {
+            selectedBookDetail = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
+        }
     }
 }
 
