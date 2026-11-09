@@ -55,7 +55,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         heading.didMove(toParent: self)
         pageContainer.addSubview(annotationOverlay)
         memoSummaryButton.isHidden = true
-        memoSummaryButton.accessibilityHint = "두 번 탭하면 메모 목록을 엽니다."
+        memoSummaryButton.accessibilityHint = "두 번 탭하면 메모를 확인합니다."
         memoSummaryButton.addTarget(self, action: #selector(openPageMemos), for: .touchUpInside)
         pageContainer.addSubview(memoSummaryButton)
         if let headingView = heading.view {

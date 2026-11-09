@@ -7,10 +7,29 @@ import UIKit
 import ReadiumShared
 import WebKit
 
+@MainActor
+enum ReadingVoiceOverPageContinuation {
+    case content(UIView)
+    case waiting
+    case pageEnd
+}
+
+@MainActor
+protocol ReadingVoiceOverMemoNavigation: AnyObject {
+    func readingMemosDidOpen()
+    func continuationAfterMemos(from owner: UIViewController) -> ReadingVoiceOverPageContinuation
+    func focusPageNavigationAfterMemos()
+}
+
 /// WebKit 레이아웃은 항상 기준 크기. 화면 크기가 바뀔 때 본문을 재배치하지 않고 축소/확대만 함.
 @MainActor
 final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, ReadingPagePositioning, ReadingPageReadiness {
     var onPageReadinessChanged: ((Bool) -> Void)?
+    var onReadingContentUnavailable: (() -> Void)?
+    var isReadyForVoiceOver: Bool {
+        isPageReady && (!UIAccessibility.isVoiceOverRunning || paragraphMemos?.hasReadingSnapshot != false)
+    }
+    var readingAccessibilityElements: [ReadingPageAccessibilityElement] { paragraphMemos?.readingElements ?? [] }
     private(set) var isPageReady = false {
         didSet { onPageReadinessChanged?(isPageReady) }
     }
@@ -56,9 +75,23 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         webView.navigationDelegate = self
         if !server.isFixedLayout, page != nil, let annotations, let annotationPageKey {
             let coordinator = ReadingParagraphMemoCoordinator(owner: self, model: annotations,
-                                                             pageKey: annotationPageKey, webView: webView)
+                                                             pageKey: annotationPageKey, webView: webView,
+                                                             readingContainer: pageContainer)
             coordinator.onGroupingChanged = { [weak self] grouped in
                 self?.annotationOverlay?.usesGroupedVoiceOverMemos = grouped
+            }
+            coordinator.onReadingElementsChanged = { [weak self] elements in
+                guard let self else { return }
+                let managesReading = UIAccessibility.isVoiceOverRunning && self.paragraphMemos != nil
+                self.webView.accessibilityElementsHidden = managesReading
+                if let elements {
+                    var ordered: [Any] = elements
+                    if let overlay = self.annotationOverlay { ordered.append(overlay) }
+                    self.pageContainer.accessibilityElements = ordered
+                } else if managesReading {
+                    self.pageContainer.accessibilityElements = self.annotationOverlay.map { [$0] } ?? []
+                } else { self.pageContainer.accessibilityElements = nil }
+                if self.isPageReady { self.onPageReadinessChanged?(true) }
             }
             paragraphMemos = coordinator
         }
@@ -98,6 +131,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         startInitialPreparationIfNeeded()
+        if paragraphMemos != nil, UIAccessibility.isVoiceOverRunning { webView.accessibilityElementsHidden = true }
         paragraphMemos?.setVisible(true)
     }
 
@@ -119,6 +153,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                 guard self.initialTaskID == identifier else { return }
                 self.errorLabel.text = "페이지를 표시하지 못했어요."
                 self.errorLabel.isHidden = false
+                self.onReadingContentUnavailable?()
             }
             if self.initialTaskID == identifier { self.initialPreparationTask = nil }
         }
@@ -137,66 +172,104 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     }
 
     /// 좌우 로딩 순서와 관계없이 현재 보이는 첫 페이지에만 초기 초점을 요청한다.
-    func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) {
+    func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool,
+                                      willFocusContent: @escaping @MainActor () -> Void,
+                                      completion: @escaping @MainActor (Bool) -> Void) {
         voiceOverFocusTask?.cancel()
         let identifier = requestID
         voiceOverFocusTask = Task { @MainActor [weak self] in
+            var didFocus = false
+            defer { completion(didFocus) }
+            guard let self, self.isPageReady, UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+            // 저장된 쪽이라는 이유만으로 안내하지 않는다. 첫 문단이 이전 단에서 이어지는지 먼저 확인한다.
+            let nativeStart = self.readingAccessibilityElements.first
+            let start: Any?
+            if nativeStart != nil { start = nil }
+            else {
+                start = try? await self.webView.callAsyncJavaScript(Self.focusFirstReadingParagraphScript,
+                                                                  arguments: ["focus": false], in: nil, contentWorld: .defaultClient)
+            }
+            guard !Task.isCancelled, self.requestID == identifier, UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+            let continuesParagraph = nativeStart?.continuesFromPreviousPage
+                ?? ((start as? [String: Any])?["continuesFromPreviousPage"] as? Bool == true)
+            if continuesParagraph, let announcement {
+                var didAnnounce = false
+                for attempt in 0..<2 {
+                    guard !Task.isCancelled, UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+                    if await ReadingVoiceOverAnnouncement().speak(announcement, while: isCurrent) {
+                        didAnnounce = true
+                        break
+                    }
+                    if attempt == 0 {
+                        do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+                    }
+                }
+                // 중단·시간 초과는 완료가 아니다. 본문 초점으로 안내를 덮어쓰지 않는다.
+                guard didAnnounce else { return }
+            }
+            guard !Task.isCancelled, self.requestID == identifier, UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+            if continuesParagraph, announcement != nil { nativeStart?.useResumeTextOnce() }
+            willFocusContent()
+            if let nativeStart {
+                didFocus = await ReadingVoiceOverFocus.post(to: nativeStart, announcement: nil, while: isCurrent)
+                return
+            }
+            // WKWebView의 DOM 초점도 실제 첫 문단에 맞춘다. 본문 전체나 화면 좌표를 초점으로 쓰지 않는다.
+            _ = try? await self.webView.callAsyncJavaScript(Self.focusFirstReadingParagraphScript,
+                                                           arguments: ["focus": true], in: nil, contentWorld: .defaultClient)
+            var focusRequests = 0
             // HTML 준비 직후에는 WebKit의 접근성 요소가 아직 생성되지 않았을 수 있다.
-            for attempt in 0..<4 {
+            for attempt in 0..<40 {
                 await Task.yield()
-                guard let self, !Task.isCancelled, self.requestID == identifier,
+                guard !Task.isCancelled, self.requestID == identifier,
                       self.isPageReady, self.viewIfLoaded?.window != nil,
                       UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
                 self.view.layoutIfNeeded()
                 if let first = self.firstVisibleReadingElement() {
-                    ReadingVoiceOverFocus.post(to: first, announcement: announcement, while: isCurrent)
-                    return
+                    focusRequests += 1
+                    didFocus = await ReadingVoiceOverFocus.post(to: first, announcement: nil, while: isCurrent)
+                    if didFocus || focusRequests >= 3 { return }
                 }
-                if attempt < 3 {
+                if attempt < 39 {
                     do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-                } else {
-                    // 내부 요소를 얻지 못해도 사라진 로딩 위치가 아닌 본문으로 초점을 돌린다.
-                    ReadingVoiceOverFocus.post(to: self.webView, announcement: announcement, while: isCurrent)
                 }
             }
+            // 웹뷰 컨테이너로 대체하면 VoiceOver가 화면의 뒤로가기부터 선택할 수 있어 요청하지 않는다.
         }
     }
+
+    static let focusFirstReadingParagraphScript = #"""
+    const viewport = document.getElementById("bp-viewport");
+    const root = document.getElementById("bp-flow") || document.body;
+    const bounds = (viewport || document.documentElement).getBoundingClientRect();
+    const selector = "p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption";
+    const candidates = [...root.querySelectorAll(selector)];
+    for (const element of candidates) {
+        if (element.querySelector(selector) || element.closest('[aria-hidden="true"], [hidden]') || !element.textContent.trim()) continue;
+        const style = getComputedStyle(element);
+        if (style.visibility === "hidden" || style.display === "none") continue;
+        const rects = [...element.getClientRects()];
+        const visible = rects.some(rect =>
+            Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left) > 1 &&
+            Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top) > 1);
+        if (!visible) continue;
+        const continuesFromPreviousPage = (window.__bpLayout?.column || 0) > 0 &&
+            rects.some(rect => rect.left < bounds.left - 1);
+        if (focus) {
+            if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
+            element.focus({ preventScroll: true });
+        }
+        return { continuesFromPreviousPage, text: element.textContent.trim() };
+    }
+    return null;
+    """#
 
     /// 현재 페이지에 보이는 웹 본문 요소 중 위쪽·왼쪽에 있는 것을 찾는다.
     /// 화면 밖의 단, 툴바, 필기 레이어는 대상에 포함하지 않는다.
     private func firstVisibleReadingElement() -> NSObject? {
+        if let first = readingAccessibilityElements.first { return first }
         let viewport = webView.accessibilityFrame.intersection(pageContainer.accessibilityFrame)
-        guard !viewport.isNull, !viewport.isEmpty else { return nil }
-        var visited = Set<ObjectIdentifier>()
-        var candidates: [(element: NSObject, frame: CGRect)] = []
-        func visit(_ element: NSObject, depth: Int) {
-            guard depth < 32, visited.count < 2048,
-                  visited.insert(ObjectIdentifier(element)).inserted,
-                  !element.accessibilityElementsHidden else { return }
-            if let view = element as? UIView, view.isHidden || view.alpha <= 0.01 { return }
-            var children = (element.accessibilityElements ?? []).compactMap { $0 as? NSObject }
-            if children.isEmpty {
-                let count = element.accessibilityElementCount()
-                if count > 0, count != NSNotFound {
-                    children = (0..<min(count, 512)).compactMap { element.accessibilityElement(at: $0) as? NSObject }
-                }
-            }
-            if children.isEmpty, let view = element as? UIView { children = view.subviews }
-            let previousCount = candidates.count
-            for child in children { visit(child, depth: depth + 1) }
-            // 내부 본문 요소를 얻었다면 이를 담은 컨테이너 자체를 선택하지 않는다.
-            guard candidates.count == previousCount, element !== webView,
-                  element.isAccessibilityElement,
-                  !(element.accessibilityLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            let frame = element.accessibilityFrame.intersection(viewport)
-            guard !frame.isNull, frame.width > 1, frame.height > 1 else { return }
-            candidates.append((element, frame))
-        }
-        visit(webView, depth: 0)
-        return candidates.min {
-            if abs($0.frame.minY - $1.frame.minY) > 2 { return $0.frame.minY < $1.frame.minY }
-            return $0.frame.minX < $1.frame.minX
-        }?.element
+        return ReadingVoiceOverFocus.firstReadingElement(in: webView, viewport: viewport)
     }
 
     override func viewDidLayoutSubviews() {
@@ -380,7 +453,8 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     /// 읽기용 WebView에서만 접근성 속성을 보완한다. EPUB 원본·본문 텍스트는 수정하지 않는다.
     private func finishWithAccessibleContent(_ count: Int, identifier: UUID) {
-        guard UIAccessibility.isVoiceOverRunning, initialPage != nil else {
+        // 표시 후 VoiceOver를 켜도 장식 문자에 초점이 가지 않도록 읽기 페이지에는 항상 적용한다.
+        guard initialPage != nil else {
             finish(.success(count))
             return
         }
@@ -395,13 +469,16 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     static let voiceOverContentScript = #"""
     function isPlaceholderOnly(value) {
         const text = (value || "").trim();
-        return text.length > 0 && /^[\s\uFFFD\u25A0\u25A1\u25A2\u25A3\u25AF\u2588]+$/u.test(text);
+        // 🙝🙟(Ornamental Dingbats)는 EPUB의 문단 구분 장식이며, 지원하지 않는 폰트에서는 □□로 보인다.
+        return text.length > 0 && /^[\s\uFFFD\uFFFC\u25A0\u25A1\u25A2\u25A3\u25AF\u2588\u{1F650}-\u{1F67F}]+$/u.test(text);
     }
     // 문장과 섞인 기호나 명시적인 접근성 이름이 있는 요소는 건드리지 않는다.
     for (const element of document.querySelectorAll("p, span, div, h1, h2, h3, h4, h5, h6, li, figcaption")) {
-        if (element.children.length || element.hasAttribute("aria-label") || element.hasAttribute("aria-labelledby")) continue;
+        if (element.hasAttribute("aria-label") || element.hasAttribute("aria-labelledby")) continue;
         if (element.hasAttribute("role") || element.hasAttribute("tabindex") ||
             element.closest("a, button, input, textarea, select, [contenteditable='true']")) continue;
+        // 장식이 span/em 등으로 감싸져 있어도 건너뛰되, 의미 있는 이미지·컨트롤은 보존한다.
+        if (element.querySelector("img, svg, a, button, input, textarea, select, [aria-label], [aria-labelledby], [role], [tabindex]")) continue;
         if (isPlaceholderOnly(element.textContent)) element.setAttribute("aria-hidden", "true");
     }
     for (const image of document.images) {
@@ -436,6 +513,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         else {
             errorLabel.text = "페이지를 다시 열어 주세요."
             errorLabel.isHidden = false
+            onReadingContentUnavailable?()
         }
     }
 
@@ -449,17 +527,130 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
 @MainActor
 enum ReadingVoiceOverFocus {
-    static func post(to element: Any, announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) {
-        guard UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
-        UIAccessibility.post(notification: .screenChanged, argument: element)
-        guard let announcement else { return }
-        // 본문 초점을 바꾸지 않고, 현재 발화를 끊지 않는 안내를 한 번 추가한다.
-        DispatchQueue.main.async {
-            guard UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
-            let message = NSAttributedString(string: announcement, attributes: [
-                .accessibilitySpeechQueueAnnouncement: NSNumber(value: true)
-            ])
-            UIAccessibility.post(notification: .announcement, argument: message)
+    /// 전달받은 본문 안에서만 탐색한다. 툴바·메모·버튼·웹뷰 컨테이너는 선택하지 않는다.
+    static func firstReadingElement(in root: UIView, viewport: CGRect) -> NSObject? {
+        guard !viewport.isNull, !viewport.isEmpty else { return nil }
+        var visited = Set<ObjectIdentifier>()
+        var candidates: [(element: NSObject, frame: CGRect)] = []
+        func visit(_ element: NSObject, depth: Int) {
+            guard depth < 32, visited.count < 2048,
+                  visited.insert(ObjectIdentifier(element)).inserted,
+                  !element.accessibilityElementsHidden, !(element is AnnotationOverlayView) else { return }
+            if let view = element as? UIView, view.isHidden || view.alpha <= 0.01 { return }
+            var children = (element.accessibilityElements ?? []).compactMap { $0 as? NSObject }
+            if children.isEmpty {
+                let count = element.accessibilityElementCount()
+                if count > 0, count != NSNotFound {
+                    children = (0..<min(count, 512)).compactMap { element.accessibilityElement(at: $0) as? NSObject }
+                }
+            }
+            if children.isEmpty, let view = element as? UIView { children = view.subviews }
+            let previousCount = candidates.count
+            for child in children { visit(child, depth: depth + 1) }
+            let traits = element.accessibilityTraits
+            let isReadingContent = traits.contains(.staticText) || traits.contains(.header)
+                || traits.contains(.image) || traits.contains(.link)
+            guard candidates.count == previousCount, element !== root,
+                  element.isAccessibilityElement, isReadingContent, !traits.contains(.button),
+                  !(element.accessibilityLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            let frame = element.accessibilityFrame.intersection(viewport)
+            guard !frame.isNull, frame.width > 1, frame.height > 1 else { return }
+            candidates.append((element, frame))
         }
+        visit(root, depth: 0)
+        return candidates.min {
+            if abs($0.frame.minY - $1.frame.minY) > 2 { return $0.frame.minY < $1.frame.minY }
+            return $0.frame.minX < $1.frame.minX
+        }?.element
+    }
+
+    @discardableResult
+    static func post(to element: NSObject, announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) async -> Bool {
+        guard !Task.isCancelled, UIAccessibility.isVoiceOverRunning, isCurrent() else { return false }
+        if let announcement {
+            _ = await ReadingVoiceOverAnnouncement().speak(announcement, while: isCurrent)
+        }
+        guard !Task.isCancelled, UIAccessibility.isVoiceOverRunning, isCurrent() else { return false }
+        // 새 읽기 화면의 시작이다. 메모에서 돌아올 때 쓰는 layoutChanged와 구분한다.
+        return await ReadingVoiceOverInitialFocus().move(to: element, while: isCurrent)
+    }
+}
+
+/// 초점 요청을 보냈다는 이유만으로 완료하지 않고, VoiceOver가 본문을 선택했는지 확인한다.
+@MainActor
+private final class ReadingVoiceOverInitialFocus {
+    private var continuation: CheckedContinuation<Bool, Never>?
+    private var observer: NSObjectProtocol?
+    private var timeout: Task<Void, Never>?
+    private var target: NSObject?
+    private var isCurrent: (@MainActor () -> Bool)?
+
+    func move(to target: NSObject, while isCurrent: @escaping @MainActor () -> Bool) async -> Bool {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard !Task.isCancelled, UIAccessibility.isVoiceOverRunning, isCurrent() else {
+                    continuation.resume(returning: false)
+                    return
+                }
+                if Self.matches(UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject, target) {
+                    continuation.resume(returning: true)
+                    return
+                }
+                self.continuation = continuation
+                self.target = target
+                self.isCurrent = isCurrent
+                observer = NotificationCenter.default.addObserver(
+                    forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main
+                ) { [weak self] notification in
+                    // .main 큐에서 받은 UIKit 객체를 다른 작업으로 넘기지 않고 그 자리에서 확인한다.
+                    MainActor.assumeIsolated {
+                        guard let self, self.isCurrent?() == true, let target = self.target,
+                              Self.matches(notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? NSObject, target) else { return }
+                        self.finish(true)
+                    }
+                }
+                timeout = Task { @MainActor [weak self] in
+                    for _ in 0..<20 {
+                        do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                        guard !Task.isCancelled, UIAccessibility.isVoiceOverRunning, isCurrent() else {
+                            self?.finish(false)
+                            return
+                        }
+                        if Self.matches(UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject, target) {
+                            self?.finish(true)
+                            return
+                        }
+                    }
+                    self?.finish(false)
+                }
+                UIAccessibility.post(notification: .screenChanged, argument: target)
+            }
+        } onCancel: { [weak self] in
+            Task { @MainActor [weak self] in self?.finish(false) }
+        }
+    }
+
+    private static func matches(_ focused: NSObject?, _ target: NSObject) -> Bool {
+        guard let focused else { return false }
+        if focused === target || focused.isEqual(target) { return true }
+        // WebKit가 동일한 문단의 접근성 객체를 새로 만들 수 있어 이름과 위치도 함께 비교한다.
+        let label = (target.accessibilityLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let frame = target.accessibilityFrame
+        let overlap = frame.intersection(focused.accessibilityFrame)
+        return !label.isEmpty && label == (focused.accessibilityLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            && !overlap.isNull && frame.width > 1 && frame.height > 1
+            && overlap.width * overlap.height >= frame.width * frame.height * 0.8
+    }
+
+    private func finish(_ succeeded: Bool) {
+        guard let continuation else { return }
+        self.continuation = nil
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
+        timeout?.cancel()
+        timeout = nil
+        target = nil
+        isCurrent = nil
+        continuation.resume(returning: succeeded)
     }
 }

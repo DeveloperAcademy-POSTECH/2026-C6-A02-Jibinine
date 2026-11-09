@@ -113,7 +113,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         } else {
             accessibilityLabel = "음성 메모"
             accessibilityHint = nil
-            audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor
+            audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor.withAlphaComponent(0.95)
             timeLabel.textColor = color
             timeLabel.text = AnnotationTime.label(attachment.duration ?? 0, padsMinutes: true)
             let isPlaying = model.playingAudioID == id

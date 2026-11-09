@@ -23,6 +23,15 @@ nonisolated struct ReadingParagraphMemo: Identifiable, Equatable {
         }
     }
 
+    /// 목록의 항목에 초점이 오면 별도 탭 없이 작성자와 전체 내용을 읽는다.
+    /// 음성은 길이를 안내하고 사용자가 재생을 선택하도록 둔다.
+    var accessibilityReadingLabel: String {
+        switch kind {
+        case .text, .discussion: "\(accessibilityLabel). \(body)"
+        case .audio: accessibilityLabel
+        }
+    }
+
     var durationLabel: String {
         let seconds = Int(min(max(duration ?? 0, 0), 86_400).rounded())
         return seconds >= 60 ? "\(seconds / 60)분 \(seconds % 60)초" : "\(seconds)초"

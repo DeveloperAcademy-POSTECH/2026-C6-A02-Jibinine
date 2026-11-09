@@ -14,7 +14,10 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     let annotations: ReadingAnnotationsViewModel?
     var displaysTwoPages = false
     var animatesPageChanges = true
-    var announcesResumedReading = false
+    var focusesReadingStart = false
+    var onCurlStateChange: (Bool) -> Void = { _ in }
+    var onVoiceOverPageEnd: () -> Void = {}
+    var onReadingStartFinished: () -> Void = {}
 
     init(
         document: EPUBReadingDocument,
@@ -22,7 +25,10 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         annotations: ReadingAnnotationsViewModel,
         displaysTwoPages: Bool = false,
         animatesPageChanges: Bool = true,
-        announcesResumedReading: Bool = false
+        focusesReadingStart: Bool = false,
+        onCurlStateChange: @escaping (Bool) -> Void = { _ in },
+        onVoiceOverPageEnd: @escaping () -> Void = {},
+        onReadingStartFinished: @escaping () -> Void = {}
     ) {
         self.document = document
         _currentPageIndex = currentPageIndex
@@ -30,7 +36,10 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         self.annotations = annotations
         self.displaysTwoPages = displaysTwoPages
         self.animatesPageChanges = animatesPageChanges
-        self.announcesResumedReading = announcesResumedReading
+        self.focusesReadingStart = focusesReadingStart
+        self.onCurlStateChange = onCurlStateChange
+        self.onVoiceOverPageEnd = onVoiceOverPageEnd
+        self.onReadingStartFinished = onReadingStartFinished
     }
 
     init(
@@ -59,13 +68,22 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             pageCount: pageCount,
             selectedPageIndex: min(currentPageIndex, max(pageCount - 1, 0)),
             displaysTwoPages: displaysTwoPages,
-            announcesResumedReading: announcesResumedReading && mode == .reading,
+            focusesReadingStart: focusesReadingStart && mode == .reading,
             makePage: { [document, mode, annotations] index in
                 document.pageController(at: index, mode: mode, annotations: annotations)
             }
         )
         controller.onPageTurn = { [weak coordinator = context.coordinator] index in
             coordinator?.parent.currentPageIndex = index
+        }
+        controller.onCurlStateChange = { [weak coordinator = context.coordinator] turning in
+            coordinator?.publishCurlState(turning)
+        }
+        controller.onVoiceOverPageEnd = { [weak coordinator = context.coordinator] in
+            coordinator?.publishPageEndFocus()
+        }
+        controller.onReadingStartFinished = { [weak coordinator = context.coordinator] in
+            coordinator?.publishReadingStartFinished()
         }
 
         if let annotations {
@@ -127,16 +145,45 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         _ controller: EPUBZoomReaderController,
         coordinator: Coordinator
     ) {
+        coordinator.stop()
         controller.stopPaging()
     }
 
     final class Coordinator {
         var parent: EPUBReaderView
         var pageRequests: EPUBPageRequestTracker
+        private var isActive = true
+        private var curlStateRevision = 0
 
         init(parent: EPUBReaderView) {
             self.parent = parent
             pageRequests = EPUBPageRequestTracker(pageIndex: parent.currentPageIndex)
+        }
+
+        func publishCurlState(_ turning: Bool) {
+            curlStateRevision += 1
+            let revision = curlStateRevision
+            // 버튼으로 페이지를 바꾸면 SwiftUI 갱신 도중 호출될 수 있어 다음 순서에 반영한다.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive, self.curlStateRevision == revision else { return }
+                self.parent.onCurlStateChange(turning)
+            }
+        }
+
+        func stop() { isActive = false; curlStateRevision += 1 }
+
+        func publishPageEndFocus() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive else { return }
+                self.parent.onVoiceOverPageEnd()
+            }
+        }
+
+        func publishReadingStartFinished() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive else { return }
+                self.parent.onReadingStartFinished()
+            }
         }
     }
 }

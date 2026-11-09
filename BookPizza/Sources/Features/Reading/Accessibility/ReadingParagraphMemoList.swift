@@ -1,14 +1,27 @@
+import Combine
 import SwiftUI
+import UIKit
+
+/// 시트가 완전히 열린 뒤에만 첫 메모로 초점을 옮겨 기본 제목 초점에 덮이지 않게 한다.
+@MainActor
+final class ReadingParagraphMemoPresentation: ObservableObject {
+    @Published var isPresented = false
+}
 
 /// 목록 안에서 텍스트는 읽기 전용으로, 음성은 기존 재생 기능으로 확인한다.
 /// 대화의 장은 목록을 닫은 다음 기존 카드/시트로 연결한다.
 struct ReadingParagraphMemoList: View {
     @ObservedObject var model: ReadingAnnotationsViewModel
+    @ObservedObject var presentation: ReadingParagraphMemoPresentation
     let pageKey: String
     let memoIDs: [String]
     let onClose: () -> Void
     let onOpenDiscussion: (String) -> Void
     @State private var selectedTextID: String?
+    @State private var hasFocusedFirstMemo = false
+    @AccessibilityFocusState(for: .voiceOver) private var focusedItem: Focus?
+
+    private enum Focus: Hashable { case memo(String), empty }
 
     private var items: [ReadingParagraphMemo] {
         let current = Dictionary(uniqueKeysWithValues: ReadingParagraphMemoSource.items(model: model, pageKey: pageKey).map { ($0.id, $0) })
@@ -20,6 +33,7 @@ struct ReadingParagraphMemoList: View {
             List {
                 if items.isEmpty {
                     Text("이 위치에 남아 있는 메모가 없어요.")
+                        .accessibilityFocused($focusedItem, equals: .empty)
                 }
                 ForEach(items) { memo in
                     Button {
@@ -42,15 +56,20 @@ struct ReadingParagraphMemoList: View {
                         .foregroundStyle(Color.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .accessibilityLabel(memo.accessibilityLabel)
+                    .accessibilityLabel(memo.accessibilityReadingLabel)
                     .accessibilityValue(memo.kind == .audio ? audioStatus(memo) : "")
                     .accessibilityHint(hint(memo))
+                    .accessibilityFocused($focusedItem, equals: .memo(memo.id))
                 }
             }
             .navigationTitle("메모 \(items.count)개")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("닫기", action: onClose) }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("닫기", action: onClose)
+                        .accessibilityLabel("메모 목록 닫기")
+                        .accessibilityHint("두 손가락으로 Z 모양을 그려도 닫을 수 있습니다.")
+                }
             }
             .navigationDestination(isPresented: Binding(
                 get: { selectedTextID != nil }, set: { if !$0 { selectedTextID = nil } }
@@ -64,6 +83,16 @@ struct ReadingParagraphMemoList: View {
                 .navigationBarTitleDisplayMode(.inline)
             }
         }
+        .task(id: presentation.isPresented) {
+            guard presentation.isPresented, !hasFocusedFirstMemo, UIAccessibility.isVoiceOverRunning else { return }
+            hasFocusedFirstMemo = true
+            focusedItem = items.first.map { .memo($0.id) } ?? .empty
+        }
+        .accessibilityAction(.escape) {
+            // 상세 내용을 보고 있으면 목록으로, 목록에서는 원래 문단으로 돌아간다.
+            if selectedTextID != nil { selectedTextID = nil }
+            else { onClose() }
+        }
     }
 
     private func audioStatus(_ memo: ReadingParagraphMemo) -> String {
@@ -73,7 +102,7 @@ struct ReadingParagraphMemoList: View {
 
     private func hint(_ memo: ReadingParagraphMemo) -> String {
         switch memo.kind {
-        case .text: "두 번 탭하면 내용을 확인합니다."
+        case .text: "두 번 탭하면 내용을 별도 화면에서 확인합니다."
         case .audio: model.playingAudioID == memo.sourceID || model.loadingAudioID == memo.sourceID
             ? "두 번 탭하면 중지합니다." : "두 번 탭하면 재생합니다."
         case .discussion: "두 번 탭하면 대화의 장을 엽니다."

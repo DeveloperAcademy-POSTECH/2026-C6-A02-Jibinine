@@ -74,7 +74,7 @@ nonisolated enum ReadingParagraphMemoScript {
             paragraph.button = button;
         }
         const label = (paragraph.fallback ? "이 페이지에 메모 " : "이 문단 주변에 메모 ") + ids.length +
-            "개가 있습니다. 두 번 탭하면 메모 목록을 엽니다.";
+            "개가 있습니다. 두 번 탭하면 메모를 확인합니다.";
         button.setAttribute("aria-label", label);
         const last = paragraph.fragments[paragraph.fragments.length - 1];
         const origin = (button.offsetParent || document.documentElement).getBoundingClientRect();
@@ -85,12 +85,30 @@ nonisolated enum ReadingParagraphMemoScript {
     return result;
     """#
 
-    static let restoreFocus = #"""
+    /// 목록을 연 문단 다음에 있는 실제 본문으로 이동한다. 안내 버튼이 삭제돼도 문단 위치는 유지한다.
+    static let focusNextParagraph = #"""
     const state = window.__bpParagraphMemos;
-    const button = state && state.paragraphs.find(paragraph => paragraph.id === groupID)?.button;
-    if (!button || !button.isConnected) return null;
-    button.focus({ preventScroll: true });
-    const rect = button.getBoundingClientRect();
-    return { label: button.getAttribute("aria-label"), x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+    const viewport = document.getElementById("bp-viewport");
+    if (!state || !viewport || state.column !== window.__bpLayout.column) return null;
+    const index = state.paragraphs.findIndex(paragraph => paragraph.id === groupID);
+    if (index < 0) return null;
+    const bounds = viewport.getBoundingClientRect();
+    for (const paragraph of state.paragraphs.slice(index + 1)) {
+        const element = paragraph.element;
+        if (paragraph.fallback || !element.isConnected || element.closest('[aria-hidden="true"]')) continue;
+        const style = getComputedStyle(element);
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const rects = Array.from(element.getClientRects()).map(rect => ({
+            x: Math.max(rect.left, bounds.left), y: Math.max(rect.top, bounds.top),
+            width: Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left),
+            height: Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top)
+        })).filter(rect => rect.width > 1 && rect.height > 1);
+        if (!rects.length) continue;
+        // 책의 스크롤이나 단 위치는 바꾸지 않고 다음 문단에만 초점을 둔다.
+        if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
+        if (document.activeElement !== element) element.focus({ preventScroll: true });
+        return { kind: "paragraph", text: element.textContent.trim(), rects };
+    }
+    return { kind: "pageEnd" };
     """#
 }

@@ -9,9 +9,12 @@ import SwiftUI
 /// EPUB 페이지의 내용과 관계없이 한 장 또는 두 장의 종이를 넘기는 컨테이너.
 /// 문서나 한 화면의 쪽 수가 바뀌면 새 인스턴스로 교체한다.
 final class EPUBPageCurlController: UIPageViewController,
-    UIPageViewControllerDataSource, UIPageViewControllerDelegate {
+    UIPageViewControllerDataSource, UIPageViewControllerDelegate, ReadingVoiceOverMemoNavigation {
 
     var onPageTurn: ((Int) -> Void)?
+    var onCurlStateChange: ((Bool) -> Void)?
+    var onVoiceOverPageEnd: (() -> Void)?
+    var onReadingStartFinished: (() -> Void)?
 
     private let logicalPageCount: Int
     private let displaysTwoPages: Bool
@@ -24,8 +27,15 @@ final class EPUBPageCurlController: UIPageViewController,
     private var gestureStartRevision: UInt?
     private var pagingEnabled = true
     private var memberProgressMarkers: [Int: [ReadingMemberProgressMarker]] = [:]
-    private var needsInitialVoiceOverFocus = true
+    private var needsInitialVoiceOverFocus = false
+    private var hasAppeared = false
+    private var initialFocusPending = false
+    private var initialFocusRequestID = UUID()
     private let initialVoiceOverAnnouncement: String?
+    private var voiceOverObservers: [NSObjectProtocol] = []
+    private var pendingVoiceOverPageIndex: Int?
+    private var isAtReadingTail = false
+    private lazy var nextReadingPage = ReadingPageAccessibilityElement(id: "next-reading-spread", kind: "pageBoundary", container: view!)
 
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
         guard memberProgressMarkers != markers else { return }
@@ -39,7 +49,7 @@ final class EPUBPageCurlController: UIPageViewController,
         pageCount: Int,
         selectedPageIndex: Int,
         displaysTwoPages: Bool,
-        announcesResumedReading: Bool = false,
+        focusesReadingStart: Bool = false,
         makePage: @escaping (Int) -> UIViewController
     ) {
         logicalPageCount = max(pageCount, 0)
@@ -48,7 +58,8 @@ final class EPUBPageCurlController: UIPageViewController,
             max(logicalPageCount - 1, 0)
         )
         self.displaysTwoPages = displaysTwoPages
-        initialVoiceOverAnnouncement = announcesResumedReading ? "이전 페이지부터 이어 읽습니다." : nil
+        needsInitialVoiceOverFocus = focusesReadingStart && self.selectedPageIndex > 0
+        initialVoiceOverAnnouncement = focusesReadingStart ? "이전 페이지부터 이어 읽습니다." : nil
         self.makePage = makePage
 
         super.init(
@@ -65,6 +76,8 @@ final class EPUBPageCurlController: UIPageViewController,
         delegate = self
         dataSource = logicalPageCount > 0 ? self : nil
         view.backgroundColor = .white
+        view.accessibilityElementsHidden = needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning
+        observeVoiceOverNavigation()
         synchronizePages(animated: false)
         disableTapToTurn()
         focusInitialReadingStartIfNeeded()
@@ -77,7 +90,34 @@ final class EPUBPageCurlController: UIPageViewController,
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         disableTapToTurn()
-        focusInitialReadingStartIfNeeded()
+        // 자식의 본문 준비가 먼저 끝나도, 내비게이션 전환이 뒤로가기로 초점을 덮지 않게 기다린다.
+        hasAppeared = false
+        pendingVoiceOverPageIndex = nil
+        view.accessibilityElementsHidden = needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning
+        let identifier = UUID()
+        initialFocusRequestID = identifier
+        let finishAppearance: () -> Void = { [weak self] in
+            guard let self, self.isActive, self.initialFocusRequestID == identifier,
+                  self.viewIfLoaded?.window != nil else { return }
+            self.hasAppeared = true
+            self.refreshVoiceOverOrder()
+            self.focusInitialReadingStartIfNeeded()
+        }
+        if let transitionCoordinator, transitionCoordinator.isAnimated,
+           transitionCoordinator.animate(alongsideTransition: nil, completion: { context in
+               if !context.isCancelled { finishAppearance() }
+           }) { return }
+        DispatchQueue.main.async(execute: finishAppearance)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        hasAppeared = false
+        initialFocusRequestID = UUID()
+        initialFocusPending = false
+        pendingVoiceOverPageIndex = nil
+        isAtReadingTail = false
+        view.accessibilityElementsHidden = false
     }
 
     func showPage(at index: Int, animated: Bool) {
@@ -85,6 +125,11 @@ final class EPUBPageCurlController: UIPageViewController,
         let target = min(max(index, 0), max(logicalPageCount - 1, 0))
         // 네이티브 드래그가 이미 표시한 쪽수를 Binding으로 돌려받은 것은 이동 명령이 아니다.
         guard target != selectedPageIndex else { return }
+        if let pending = pendingVoiceOverPageIndex, pending != target {
+            pendingVoiceOverPageIndex = nil
+            isAtReadingTail = false
+            view.accessibilityElementsHidden = false
+        }
         selectedPageIndex = target
         selectionRevision &+= 1
 
@@ -95,7 +140,17 @@ final class EPUBPageCurlController: UIPageViewController,
 
     func stopPaging() {
         isActive = false
+        initialFocusRequestID = UUID()
+        initialFocusPending = false
         onPageTurn = nil
+        onCurlStateChange?(false)
+        onCurlStateChange = nil
+        onVoiceOverPageEnd = nil
+        onReadingStartFinished = nil
+        pendingVoiceOverPageIndex = nil
+        for observer in voiceOverObservers { NotificationCenter.default.removeObserver(observer) }
+        voiceOverObservers.removeAll()
+        viewIfLoaded?.accessibilityElementsHidden = false
         dataSource = nil
         delegate = nil
         gestureStartRevision = nil
@@ -151,6 +206,7 @@ final class EPUBPageCurlController: UIPageViewController,
         }
 
         isTurning = true
+        if shouldAnimate { onCurlStateChange?(true) }
         setViewControllers(
             controllers,
             direction: direction,
@@ -158,10 +214,13 @@ final class EPUBPageCurlController: UIPageViewController,
         ) { [weak self] _ in
             guard let self, self.isActive else { return }
             self.isTurning = false
+            self.onCurlStateChange?(false)
             self.prunePages()
             self.disableTapToTurn()
             self.synchronizePages(animated: false)
             self.focusInitialReadingStartIfNeeded()
+            self.refreshVoiceOverOrder()
+            self.finishVoiceOverPageTurnIfReady()
         }
     }
 
@@ -171,23 +230,212 @@ final class EPUBPageCurlController: UIPageViewController,
         let placement: ReadingPagePlacement = displaysTwoPages
             ? (index.isMultiple(of: 2) ? .trailing : .leading) : .centered
         let page = EPUBCurlLeafController(logicalIndex: index, content: content, placement: placement)
-        page.onContentReady = { [weak self] in self?.focusInitialReadingStartIfNeeded() }
+        page.onContentReady = { [weak self] in
+            self?.refreshVoiceOverOrder()
+            self?.focusInitialReadingStartIfNeeded()
+            self?.finishVoiceOverPageTurnIfReady()
+        }
+        page.onContentUnavailable = { [weak self] in
+            guard let self else { return }
+            let isInitialTarget = self.needsInitialVoiceOverFocus && self.selectedPageIndex == index
+            let isPendingTarget = self.pendingVoiceOverPageIndex.map {
+                index >= $0 && index < min($0 + self.pagesPerSpread, self.logicalPageCount)
+            } ?? false
+            // 화면 밖에 미리 만든 쪽의 실패가 현재 안내나 책장 넘김을 취소하지 않게 한다.
+            if isInitialTarget || isPendingTarget { self.finishReadingStartWithoutFocus() }
+        }
         page.setMemberProgressMarkers(memberProgressMarkers[index] ?? [])
         pages[index] = page
         return page
     }
 
     private func focusInitialReadingStartIfNeeded() {
-        guard needsInitialVoiceOverFocus, UIAccessibility.isVoiceOverRunning,
-              isActive, !isTurning, viewIfLoaded?.window != nil,
-              let first = visibleSpreadStart, let page = pages[first] else { return }
-        if page.focusReadingStartForVoiceOver(announcement: initialVoiceOverAnnouncement, while: { [weak self] in
+        guard needsInitialVoiceOverFocus, !initialFocusPending, canFocusInitialReading, UIAccessibility.isVoiceOverRunning,
+              let first = visibleSpreadStart, let page = pages[selectedPageIndex] else { return }
+        // 저장된 쪽이 오른쪽이면 그 쪽에서 시작한다. 항상 펼침의 왼쪽으로 돌아가지 않는다.
+        let readingPageIndex = selectedPageIndex
+        let identifier = UUID()
+        initialFocusRequestID = identifier
+        initialFocusPending = true
+        let started = page.focusReadingStartForVoiceOver(announcement: initialVoiceOverAnnouncement, while: { [weak self] in
             guard let self else { return false }
-            return self.isActive && !self.isTurning && self.viewIfLoaded?.window != nil
-                && self.visibleSpreadStart == first
-        }) {
-            needsInitialVoiceOverFocus = false
+            return self.initialFocusRequestID == identifier && self.canFocusInitialReading
+                && self.visibleSpreadStart == first && self.selectedPageIndex == readingPageIndex
+        }, willFocusContent: { [weak self] in
+            self?.view.accessibilityElementsHidden = false
+        }, completion: { [weak self] _ in
+            guard let self, self.isActive, self.initialFocusRequestID == identifier else { return }
+            self.initialFocusPending = false
+            // 제한된 초점 시도가 끝났으면 도구 탐색을 다시 허용하고, 늦은 콜백이 독서를 되감지 않게 한다.
+            self.needsInitialVoiceOverFocus = false
+            self.view.accessibilityElementsHidden = false
+            self.onReadingStartFinished?()
+        })
+        if !started { initialFocusPending = false }
+    }
+
+    private var canFocusInitialReading: Bool {
+        guard isActive, hasAppeared, !isTurning, viewIfLoaded?.window != nil else { return false }
+        var ancestor: UIViewController? = self
+        while let current = ancestor {
+            if current.presentedViewController != nil { return false }
+            ancestor = current.parent
         }
+        return true
+    }
+
+    func readingMemosDidOpen() {
+        // 메모를 열었다면 이미 본문을 탐색 중이다. 초기 초점 작업이 복귀 위치를 덮지 않게 끝낸다.
+        needsInitialVoiceOverFocus = false
+        initialFocusRequestID = UUID()
+        initialFocusPending = false
+        view.accessibilityElementsHidden = false
+        onReadingStartFinished?()
+    }
+
+    private var visibleReadingPages: [EPUBCurlLeafController] {
+        (viewControllers ?? []).compactMap { $0 as? EPUBCurlLeafController }
+            .filter { $0.logicalIndex < logicalPageCount }.sorted { $0.logicalIndex < $1.logicalIndex }
+    }
+
+    private func finishReadingStartWithoutFocus() {
+        initialFocusRequestID = UUID()
+        initialFocusPending = false
+        needsInitialVoiceOverFocus = false
+        pendingVoiceOverPageIndex = nil
+        view.accessibilityElementsHidden = false
+        onReadingStartFinished?()
+    }
+
+    private func observeVoiceOverNavigation() {
+        nextReadingPage.readingText = "다음 페이지 넘기기"
+        nextReadingPage.onActivate = { [weak self] in self?.turnNextPageForVoiceOver() ?? false }
+        voiceOverObservers.append(NotificationCenter.default.addObserver(
+            forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            MainActor.assumeIsolated {
+                guard let focused = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? NSObject else { return }
+                self?.handleVoiceOverFocus(focused)
+            }
+        })
+        voiceOverObservers.append(NotificationCenter.default.addObserver(
+            forName: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.isAtReadingTail = false
+                if !UIAccessibility.isVoiceOverRunning { self?.finishReadingStartWithoutFocus() }
+                else if self?.needsInitialVoiceOverFocus == true { self?.view.accessibilityElementsHidden = true }
+                self?.refreshVoiceOverOrder()
+                self?.focusInitialReadingStartIfNeeded()
+            }
+        })
+    }
+
+    private func handleVoiceOverFocus(_ focused: NSObject) {
+        guard isActive, UIAccessibility.isVoiceOverRunning else { return }
+        guard canFocusInitialReading else { isAtReadingTail = false; return }
+        if focused === nextReadingPage {
+            // 툴바에서 역방향으로 들어온 경계는 자동 이동시키지 않는다.
+            let shouldAdvance = isAtReadingTail
+            isAtReadingTail = false
+            if shouldAdvance {
+                let revision = selectionRevision
+                let spread = visibleSpreadStart
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.selectionRevision == revision, self.visibleSpreadStart == spread,
+                          (UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject) === self.nextReadingPage else { return }
+                    _ = self.turnNextPageForVoiceOver()
+                }
+            }
+            return
+        }
+        let pages = visibleReadingPages
+        if let native = focused as? ReadingPageAccessibilityElement {
+            isAtReadingTail = native === pages.last?.readingAccessibilityElements.last
+        } else if let last = pages.last, containsAccessibilityElement(focused, in: last.view) {
+            // 본문 뒤의 사진 메모·쪽 가장자리 표시도 탐색할 수 있게 유지한다.
+            if last.readingAccessibilityElements.isEmpty { isAtReadingTail = true }
+        } else { isAtReadingTail = false }
+    }
+
+    private func containsAccessibilityElement(_ element: NSObject, in root: UIView) -> Bool {
+        var current: NSObject? = element
+        var seen = Set<ObjectIdentifier>()
+        while let object = current, seen.insert(ObjectIdentifier(object)).inserted, seen.count < 32 {
+            if let candidate = object as? UIView, candidate === root || candidate.isDescendant(of: root) { return true }
+            if let accessible = object as? UIAccessibilityElement { current = accessible.accessibilityContainer as? NSObject }
+            else if let view = object as? UIView { current = view.superview }
+            else { break }
+        }
+        // WebKit·SwiftUI 프록시는 공개 container가 없을 수 있어 현재 쪽의 실제 프레임도 확인한다.
+        let frame = element.accessibilityFrame
+        let overlap = frame.intersection(root.accessibilityFrame)
+        return !overlap.isNull && frame.width > 1 && frame.height > 1
+            && overlap.width * overlap.height >= frame.width * frame.height * 0.8
+    }
+
+    private func refreshVoiceOverOrder() {
+        guard isActive else { return }
+        guard UIAccessibility.isVoiceOverRunning else { view.accessibilityElements = nil; return }
+        let pages = visibleReadingPages
+        var ordered: [Any] = pages.compactMap(\.viewIfLoaded)
+        if let first = visibleSpreadStart, first + pagesPerSpread < logicalPageCount,
+           pages.allSatisfy(\.isReadyForVoiceOver) {
+            ordered.append(nextReadingPage)
+        }
+        view.accessibilityElements = ordered
+        nextReadingPage.accessibilityFrameInContainerSpace = CGRect(x: max(0, view.bounds.maxX - 44),
+                                                                   y: max(0, view.bounds.maxY - 44), width: 44, height: 44)
+    }
+
+    @discardableResult
+    private func turnNextPageForVoiceOver() -> Bool {
+        guard UIAccessibility.isVoiceOverRunning, canFocusInitialReading, pagingEnabled,
+              pendingVoiceOverPageIndex == nil, let first = visibleSpreadStart,
+              first + pagesPerSpread < logicalPageCount else { return false }
+        let next = first + pagesPerSpread
+        isAtReadingTail = false
+        pendingVoiceOverPageIndex = next
+        view.accessibilityElementsHidden = true
+        showPage(at: next, animated: true)
+        // setViewControllers는 사용자 드래그 delegate를 호출하지 않으므로 진도와 메모 구독도 한 번 갱신한다.
+        onPageTurn?(next)
+        return true
+    }
+
+    private func finishVoiceOverPageTurnIfReady() {
+        guard let target = pendingVoiceOverPageIndex, canFocusInitialReading,
+              visibleSpreadStart == target, visibleReadingPages.allSatisfy(\.isReadyForVoiceOver),
+              let first = pages[target] else { return }
+        pendingVoiceOverPageIndex = nil
+        view.accessibilityElementsHidden = false
+        refreshVoiceOverOrder()
+        _ = first.focusReadingStartForVoiceOver(announcement: nil, while: { [weak self] in
+            guard let self else { return false }
+            return self.canFocusInitialReading && self.visibleSpreadStart == target
+        }, willFocusContent: {}, completion: { _ in })
+    }
+
+    func continuationAfterMemos(from owner: UIViewController) -> ReadingVoiceOverPageContinuation {
+        guard isActive, hasAppeared, !isTurning else { return .waiting }
+        var ancestor: UIViewController? = owner
+        var currentLeaf: EPUBCurlLeafController?
+        while let current = ancestor, current !== self {
+            if let leaf = current as? EPUBCurlLeafController { currentLeaf = leaf }
+            ancestor = current.parent
+        }
+        guard ancestor === self, let currentLeaf else { return .pageEnd }
+        // 가로 펼침의 왼쪽 끝이라면 아직 보이는 오른쪽 페이지의 본문부터 이어 읽는다.
+        guard let next = viewControllers?.compactMap({ $0 as? EPUBCurlLeafController })
+            .first(where: { $0.logicalIndex == currentLeaf.logicalIndex + 1 }),
+              next.logicalIndex < logicalPageCount else { return .pageEnd }
+        guard let content = next.readingContentView, content.window != nil else { return .waiting }
+        return .content(content)
+    }
+
+    func focusPageNavigationAfterMemos() {
+        guard isActive, hasAppeared, !isTurning else { return }
+        onVoiceOverPageEnd?()
     }
 
     private func prunePages() {
@@ -232,6 +480,7 @@ final class EPUBPageCurlController: UIPageViewController,
     ) {
         guard isActive else { return }
         isTurning = true
+        onCurlStateChange?(true)
         gestureStartRevision = selectionRevision
     }
 
@@ -255,21 +504,31 @@ final class EPUBPageCurlController: UIPageViewController,
         gestureStartRevision = nil
         // Binding 반영 중 SwiftUI가 재진입해도 네이티브 전환 도중 새 애니메이션을 시작하지 않는다.
         isTurning = false
+        onCurlStateChange?(false)
         guard isActive else { return }
         prunePages()
         synchronizePages(animated: false)
+        refreshVoiceOverOrder()
     }
 }
 
 /// 읽기 컨트롤러를 담고, 원본 본문과 무관한 논리 쪽 번호를 보존하는 종이.
 private final class EPUBCurlLeafController: UIViewController {
     var onContentReady: (() -> Void)?
+    var onContentUnavailable: (() -> Void)?
     let logicalIndex: Int
     private let content: UIViewController?
     private let placement: ReadingPagePlacement
     private let spineDivider = UIView()
     private var memberMarkers: [ReadingMemberProgressMarker] = []
     private var pageReady = true
+    var readingContentView: UIView? { isReadyForVoiceOver ? content?.viewIfLoaded : nil }
+    var isReadyForVoiceOver: Bool {
+        pageReady && (content as? EPUBHTMLPageController)?.isReadyForVoiceOver != false
+    }
+    var readingAccessibilityElements: [ReadingPageAccessibilityElement] {
+        (content as? EPUBHTMLPageController)?.readingAccessibilityElements ?? []
+    }
     // 한 쪽으로 볼 때도 왼쪽에 표시하고, 두 쪽에서는 각 페이지의 바깥쪽에 표시한다.
     private var indexSide: ReadingMemberProgressIndexView.Side { placement == .leading ? .right : .left }
     private lazy var indexHost = UIHostingController(
@@ -308,6 +567,7 @@ private final class EPUBCurlLeafController: UIViewController {
         spineDivider.isHidden = placement == .centered
         view.addSubview(spineDivider)
         guard let content else { return }
+        (content as? EPUBHTMLPageController)?.onReadingContentUnavailable = { [weak self] in self?.onContentUnavailable?() }
         (content as? ReadingPagePositioning)?.pagePlacement = placement
         if let loadingPage = content as? ReadingPageReadiness {
             pageReady = loadingPage.isPageReady
@@ -337,16 +597,26 @@ private final class EPUBCurlLeafController: UIViewController {
         indexHost.view.isHidden = memberMarkers.isEmpty || !pageReady
         view.addSubview(indexHost.view)
         indexHost.didMove(toParent: self)
+        view.accessibilityElements = [content.view!, indexHost.view!]
         view.accessibilityLabel = "\(logicalIndex + 1)쪽"
     }
 
-    func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) -> Bool {
-        guard pageReady, let content, let contentView = content.viewIfLoaded,
+    func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool,
+                                      willFocusContent: @escaping @MainActor () -> Void,
+                                      completion: @escaping @MainActor (Bool) -> Void) -> Bool {
+        guard isReadyForVoiceOver, let content, let contentView = content.viewIfLoaded,
               contentView.window != nil else { return false }
         if let html = content as? EPUBHTMLPageController {
-            html.focusReadingStartForVoiceOver(announcement: announcement, while: isCurrent)
+            html.focusReadingStartForVoiceOver(announcement: announcement, while: isCurrent,
+                                              willFocusContent: willFocusContent, completion: completion)
         } else {
-            ReadingVoiceOverFocus.post(to: contentView, announcement: announcement, while: isCurrent)
+            willFocusContent()
+            guard let first = ReadingVoiceOverFocus.firstReadingElement(in: contentView,
+                                                                       viewport: contentView.accessibilityFrame) else { return false }
+            Task { @MainActor in
+                // 소감 페이지에는 앞쪽에서 이어지는 본문 문단이 없다.
+                completion(await ReadingVoiceOverFocus.post(to: first, announcement: nil, while: isCurrent))
+            }
         }
         return true
     }
