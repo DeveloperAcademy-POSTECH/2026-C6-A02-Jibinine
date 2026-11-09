@@ -69,12 +69,14 @@ struct BookReviewView: View {
             ReviewCompletionPizzaView(toppings: toppings)
                 .frame(width: isDuoFolded ? 176 : 220,
                        height: isDuoFolded ? 232 : 290)
+                .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 Text("완독을 축하합니다!")
                     .font(Font.Pretendard.display)
                     .tracking(-0.56)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
                 Text("책에 대한 별점과 한줄평을 남겨 주세요.")
                     .font(Font.Pretendard.body)
@@ -99,6 +101,7 @@ struct BookReviewView: View {
         .frame(height: 40, alignment: .topLeading)
         .padding(20)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityLabel("한줄평, 선택 입력")
     }
 
     private var actions: some View {
@@ -111,7 +114,9 @@ struct BookReviewView: View {
             } label: {
                 if viewModel.isSubmitting {
                     HStack(spacing: 8) {
-                        ProgressView().tint(Color.textOnAccent)
+                        ProgressView()
+                            .tint(Color.textOnAccent)
+                            .accessibilityHidden(true)
                         Text("저장 중...")
                     }
                 } else {
@@ -120,6 +125,9 @@ struct BookReviewView: View {
             }
             .buttonStyle(.primary)
             .disabled(!viewModel.canComplete)
+            .accessibilityLabel("리뷰 작성 완료")
+            .accessibilityValue(viewModel.isSubmitting ? "저장 중" : "")
+            .accessibilityHint(viewModel.rating == nil ? "별점을 먼저 선택해 주세요." : "")
 
             Button("나중에 할게요") {
                 isContentFocused = false
@@ -130,6 +138,7 @@ struct BookReviewView: View {
             .frame(height: 20)
             .buttonStyle(.plain)
             .disabled(viewModel.isSubmitting)
+            .accessibilityHint("입력 내용을 저장하지 않고 닫아요.")
         }
         .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, 12)
