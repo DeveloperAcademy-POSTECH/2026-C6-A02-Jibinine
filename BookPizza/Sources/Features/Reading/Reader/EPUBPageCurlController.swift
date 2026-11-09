@@ -24,6 +24,7 @@ final class EPUBPageCurlController: UIPageViewController,
     private var gestureStartRevision: UInt?
     private var pagingEnabled = true
     private var memberProgressMarkers: [Int: [ReadingMemberProgressMarker]] = [:]
+    private var needsInitialVoiceOverFocus = true
 
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
         guard memberProgressMarkers != markers else { return }
@@ -63,6 +64,7 @@ final class EPUBPageCurlController: UIPageViewController,
         view.backgroundColor = .white
         synchronizePages(animated: false)
         disableTapToTurn()
+        focusInitialReadingStartIfNeeded()
     }
 
     required init?(coder: NSCoder) {
@@ -72,6 +74,7 @@ final class EPUBPageCurlController: UIPageViewController,
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         disableTapToTurn()
+        focusInitialReadingStartIfNeeded()
     }
 
     func showPage(at index: Int, animated: Bool) {
@@ -155,6 +158,7 @@ final class EPUBPageCurlController: UIPageViewController,
             self.prunePages()
             self.disableTapToTurn()
             self.synchronizePages(animated: false)
+            self.focusInitialReadingStartIfNeeded()
         }
     }
 
@@ -164,9 +168,23 @@ final class EPUBPageCurlController: UIPageViewController,
         let placement: ReadingPagePlacement = displaysTwoPages
             ? (index.isMultiple(of: 2) ? .trailing : .leading) : .centered
         let page = EPUBCurlLeafController(logicalIndex: index, content: content, placement: placement)
+        page.onContentReady = { [weak self] in self?.focusInitialReadingStartIfNeeded() }
         page.setMemberProgressMarkers(memberProgressMarkers[index] ?? [])
         pages[index] = page
         return page
+    }
+
+    private func focusInitialReadingStartIfNeeded() {
+        guard needsInitialVoiceOverFocus, UIAccessibility.isVoiceOverRunning,
+              isActive, !isTurning, viewIfLoaded?.window != nil,
+              let first = visibleSpreadStart, let page = pages[first] else { return }
+        if page.focusReadingStartForVoiceOver(while: { [weak self] in
+            guard let self else { return false }
+            return self.isActive && !self.isTurning && self.viewIfLoaded?.window != nil
+                && self.visibleSpreadStart == first
+        }) {
+            needsInitialVoiceOverFocus = false
+        }
     }
 
     private func prunePages() {
@@ -242,6 +260,7 @@ final class EPUBPageCurlController: UIPageViewController,
 
 /// 읽기 컨트롤러를 담고, 원본 본문과 무관한 논리 쪽 번호를 보존하는 종이.
 private final class EPUBCurlLeafController: UIViewController {
+    var onContentReady: (() -> Void)?
     let logicalIndex: Int
     private let content: UIViewController?
     private let placement: ReadingPagePlacement
@@ -295,6 +314,7 @@ private final class EPUBCurlLeafController: UIViewController {
                 self.pageReady = ready
                 self.spineDivider.isHidden = self.placement == .centered || !ready
                 self.indexHost.view.isHidden = !ready || self.memberMarkers.isEmpty
+                if ready { self.onContentReady?() }
             }
         }
 
@@ -315,6 +335,16 @@ private final class EPUBCurlLeafController: UIViewController {
         view.addSubview(indexHost.view)
         indexHost.didMove(toParent: self)
         view.accessibilityLabel = "\(logicalIndex + 1)쪽"
+    }
+
+    func focusReadingStartForVoiceOver(while isCurrent: @escaping @MainActor () -> Bool) -> Bool {
+        guard pageReady, let content, content.viewIfLoaded?.window != nil else { return false }
+        if let html = content as? EPUBHTMLPageController {
+            html.focusReadingStartForVoiceOver(while: isCurrent)
+        } else {
+            UIAccessibility.post(notification: .screenChanged, argument: content.view)
+        }
+        return true
     }
 
     override func viewDidLayoutSubviews() {

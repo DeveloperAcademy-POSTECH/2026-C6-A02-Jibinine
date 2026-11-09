@@ -40,6 +40,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     private var didPrepareInitialPage = false
     private var lastLayoutSize: CGSize?
     private var fixedViewport: CGSize?
+    private var voiceOverFocusTask: Task<Void, Never>?
 
     init(server: EPUBResourceServer, layout: EPUBLayoutProfile, page: (Link, Int)? = nil,
          annotations: ReadingAnnotationsViewModel? = nil, annotationPageKey: String? = nil) {
@@ -61,10 +62,13 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         container.backgroundColor = .white
         container.clipsToBounds = true
         pageContainer.clipsToBounds = true
+        pageContainer.accessibilityElementsHidden = true
         pageContainer.addSubview(webView)
         if let annotationOverlay { pageContainer.addSubview(annotationOverlay) }
         container.addSubview(pageContainer)
         loadingCover.backgroundColor = .white
+        loadingCover.accessibilityElementsHidden = true
+        spinner.isAccessibilityElement = false
         loadingCover.addSubview(spinner)
         spinner.startAnimating()
         container.addSubview(loadingCover)
@@ -112,11 +116,76 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        voiceOverFocusTask?.cancel()
+        voiceOverFocusTask = nil
         guard initialPage != nil else { return }
         initialTaskID = UUID()
         initialPreparationTask?.cancel()
         initialPreparationTask = nil
         if !didPrepareInitialPage { cancelPreparation() }
+    }
+
+    /// 좌우 로딩 순서와 관계없이 현재 보이는 첫 페이지에만 초기 초점을 요청한다.
+    func focusReadingStartForVoiceOver(while isCurrent: @escaping @MainActor () -> Bool) {
+        voiceOverFocusTask?.cancel()
+        let identifier = requestID
+        voiceOverFocusTask = Task { @MainActor [weak self] in
+            // HTML 준비 직후에는 WebKit의 접근성 요소가 아직 생성되지 않았을 수 있다.
+            for attempt in 0..<4 {
+                await Task.yield()
+                guard let self, !Task.isCancelled, self.requestID == identifier,
+                      self.isPageReady, self.viewIfLoaded?.window != nil,
+                      UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+                self.view.layoutIfNeeded()
+                if let first = self.firstVisibleReadingElement() {
+                    UIAccessibility.post(notification: .screenChanged, argument: first)
+                    return
+                }
+                if attempt < 3 {
+                    do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                } else {
+                    // 내부 요소를 얻지 못해도 사라진 로딩 위치가 아닌 본문으로 초점을 돌린다.
+                    UIAccessibility.post(notification: .screenChanged, argument: self.webView)
+                }
+            }
+        }
+    }
+
+    /// 현재 페이지에 보이는 웹 본문 요소 중 위쪽·왼쪽에 있는 것을 찾는다.
+    /// 화면 밖의 단, 툴바, 필기 레이어는 대상에 포함하지 않는다.
+    private func firstVisibleReadingElement() -> NSObject? {
+        let viewport = webView.accessibilityFrame.intersection(pageContainer.accessibilityFrame)
+        guard !viewport.isNull, !viewport.isEmpty else { return nil }
+        var visited = Set<ObjectIdentifier>()
+        var candidates: [(element: NSObject, frame: CGRect)] = []
+        func visit(_ element: NSObject, depth: Int) {
+            guard depth < 32, visited.count < 2048,
+                  visited.insert(ObjectIdentifier(element)).inserted,
+                  !element.accessibilityElementsHidden else { return }
+            if let view = element as? UIView, view.isHidden || view.alpha <= 0.01 { return }
+            var children = (element.accessibilityElements ?? []).compactMap { $0 as? NSObject }
+            if children.isEmpty {
+                let count = element.accessibilityElementCount()
+                if count > 0, count != NSNotFound {
+                    children = (0..<min(count, 512)).compactMap { element.accessibilityElement(at: $0) as? NSObject }
+                }
+            }
+            if children.isEmpty, let view = element as? UIView { children = view.subviews }
+            let previousCount = candidates.count
+            for child in children { visit(child, depth: depth + 1) }
+            // 내부 본문 요소를 얻었다면 이를 담은 컨테이너 자체를 선택하지 않는다.
+            guard candidates.count == previousCount, element !== webView,
+                  element.isAccessibilityElement,
+                  !(element.accessibilityLabel ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            let frame = element.accessibilityFrame.intersection(viewport)
+            guard !frame.isNull, frame.width > 1, frame.height > 1 else { return }
+            candidates.append((element, frame))
+        }
+        visit(webView, depth: 0)
+        return candidates.min {
+            if abs($0.frame.minY - $1.frame.minY) > 2 { return $0.frame.minY < $1.frame.minY }
+            return $0.frame.minX < $1.frame.minX
+        }?.element
     }
 
     override func viewDidLayoutSubviews() {
@@ -165,6 +234,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         cancelPreparation()
         loadViewIfNeeded()
         isPageReady = false
+        pageContainer.accessibilityElementsHidden = true
         let url = try server.url(for: link)
         let identifier = UUID()
         requestID = identifier
@@ -209,6 +279,8 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     /// 이전 로딩과 대기 중인 작업을 함께 끝내, 책 변경·페이지 이탈 때 결과가 섞이지 않게 한다.
     func cancelPreparation() {
+        voiceOverFocusTask?.cancel()
+        voiceOverFocusTask = nil
         requestID = UUID()
         timeout?.cancel()
         timeout = nil
@@ -226,6 +298,8 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         timeout = nil
         if case .success = result {
             loadingCover.isHidden = true
+            // 쪽수 측정용 WebView는 화면 뒤에 붙어 있어도 VoiceOver에는 노출하지 않는다.
+            pageContainer.accessibilityElementsHidden = initialPage == nil
             isPageReady = true
         }
         pending.resume(with: result)
