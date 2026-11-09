@@ -38,7 +38,31 @@ struct MyReviewCardView: View {
         .padding(Layout.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    /// VoiceOver로 읽을 문장
+    /// - 예) "소년이 온다, 한강 지음. 별점 5점 만점에 4.5점. 리뷰: 오래 남는 책이에요."
+    /// - children: .combine으로 이어 읽으면 "4.0점"처럼 소수점을 그대로 읽어서, 문장을 직접 만든다
+    private var accessibilityText: String {
+        var sentences: [String] = []
+
+        let title = item.book?.title ?? "알 수 없는 책"
+        if let author = item.book?.author {
+            sentences.append("\(title), \(author) 지음")
+        } else {
+            sentences.append(title)
+        }
+
+        // 0.5점 단위라 4.0은 "4점", 4.5는 "4.5점"으로 읽는다
+        let rating = item.review.rating.formatted(.number.precision(.fractionLength(0...1)))
+        sentences.append("별점 5점 만점에 \(rating)점")
+
+        if style == .full, !item.review.content.isEmpty {
+            sentences.append("리뷰: \(item.review.content)")
+        }
+        return sentences.joined(separator: ". ")
     }
 
     /// 책 제목 + 저자 (책 정보를 못 찾으면 대체 문구)

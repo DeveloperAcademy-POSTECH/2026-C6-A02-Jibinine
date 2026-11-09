@@ -82,6 +82,9 @@ struct BookCardView: View {
                     .padding(.trailing, (cardWidth - coverWidth) / 2)
             }
         }
+        // 정렬 우선순위가 카드 안에서만 적용되도록 카드를 하나의 묶음으로 만든다
+        // (묶지 않으면 우선순위가 화면 전체 기준이 되어 다른 카드의 하트보다도 앞서게 된다)
+        .accessibilityElement(children: .contain)
         .padding(.top, (compactWidth == nil ? presentation.contentTopInset : 0))
         .frame(
             width: cardWidth,

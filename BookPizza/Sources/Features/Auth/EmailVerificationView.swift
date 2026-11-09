@@ -27,6 +27,9 @@ struct EmailVerificationView: View {
                     Text("회원가입")
                         .font(Font.Pretendard.display)
                         .foregroundStyle(Color.textPrimary)
+                        // 회원가입 화면과 제목이 같아서, 지금 단계를 함께 읽는다
+                        .accessibilityLabel("회원가입, 이메일 인증")
+                        .accessibilityAddTraits(.isHeader)
 
                     Spacer(minLength: 24)
                     guideSection
@@ -55,6 +58,7 @@ struct EmailVerificationView: View {
                     Image(systemName: "chevron.left")
                 }
                 .accessibilityLabel("회원가입 취소")
+                .accessibilityHint("방금 만든 계정을 지우고 로그인 화면으로 돌아가요")
             }
         }
         .onAppear {
@@ -98,6 +102,8 @@ struct EmailVerificationView: View {
                     .foregroundStyle(Color.textSecondary)
             }
             .multilineTextAlignment(.center)
+            // 안내 두 줄을 한 번에 읽는다
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -117,6 +123,8 @@ struct EmailVerificationView: View {
             }
             .buttonStyle(.primary)
             .disabled(viewModel.isChecking)
+            .accessibilityLabel(viewModel.isChecking ? "인증 확인 중" : "인증 완료")
+            .accessibilityHint("메일의 링크를 누른 뒤 눌러 주세요. 메일 앱에서 돌아오면 자동으로 확인해요")
 
             Button(
                 viewModel.resendCooldown > 0
@@ -127,6 +135,12 @@ struct EmailVerificationView: View {
             }
             .buttonStyle(.secondary)
             .disabled(viewModel.resendCooldown > 0)
+            // 괄호 속 숫자 대신 언제 다시 보낼 수 있는지 말로 읽는다
+            .accessibilityLabel(
+                viewModel.resendCooldown > 0
+                    ? "메일 재전송, \(viewModel.resendCooldown)초 후에 다시 보낼 수 있어요"
+                    : "메일 재전송"
+            )
         }
         .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.bottom, 12)

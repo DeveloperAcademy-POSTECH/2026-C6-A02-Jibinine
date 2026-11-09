@@ -131,10 +131,13 @@ struct MyPageView: View {
                         .scaledToFit()
                         .frame(width: Layout.penIconSize, height: Layout.penIconSize)
                         .foregroundStyle(Color.iconSecondary)
+                        .accessibilityHidden(true)
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(viewModel.nickname), 설정")
+            .accessibilityLabel("닉네임: \(viewModel.nickname), 설정")
+            // 톱니바퀴만 보고는 무엇이 있는지 알 수 없어서 설정 화면의 내용을 미리 알려준다
+            .accessibilityHint("닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요")
         }
     }
     
@@ -146,12 +149,16 @@ struct MyPageView: View {
                 MyPageSectionHeader(title: "책 위시리스트")
             }
             .buttonStyle(.plain)
+            // 섹션 제목이자 전체보기 버튼: 몇 권인지 먼저 듣고, 누르면 전체 목록이 열린다는 걸 알려준다
+            .accessibilityLabel("책 위시리스트 \(viewModel.wishlistBooks.count)권")
+            .accessibilityHint("위시리스트 전체보기")
             
             if viewModel.wishlistBooks.isEmpty {
                 MyPageEmptyView(
                     message: "위시리스트가 비어 있어요.",
                     imageName: "pizza-heart-broken",
-                    buttonTitle: "책 살펴보기"
+                    buttonTitle: "책 살펴보기",
+                    buttonHint: "책장 탭으로 이동해요"
                 ) {
                     selectTab(.bookcase)
                 }
@@ -199,6 +206,8 @@ struct MyPageView: View {
                 MyPageSectionHeader(title: "내가 쓴 리뷰")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("내가 쓴 리뷰 \(viewModel.reviewItems.count)개")
+            .accessibilityHint("리뷰 전체보기")
             
             if viewModel.reviewItems.isEmpty {
                 MyPageEmptyView(message: "작성한 리뷰가 없어요.")

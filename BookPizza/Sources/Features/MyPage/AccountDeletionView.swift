@@ -37,6 +37,8 @@ struct AccountDeletionView: View {
                 viewModel.requestDeletion()
             }
             .buttonStyle(.primary)
+            // 이 버튼이 바로 탈퇴는 아니라는 걸 알려준다 (확인창 → 본인 확인 → 탈퇴)
+            .accessibilityHint("누르면 탈퇴를 한 번 더 확인해요")
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.vertical, Layout.bottomButtonPadding)
             .background(Color.surfaceCanvas)
@@ -46,6 +48,7 @@ struct AccountDeletionView: View {
             if viewModel.isProcessing {
                 ProgressView()
                     .controlSize(.large)
+                    .accessibilityLabel("탈퇴 처리 중")
             }
         }
         // 탈퇴 확인 (Apple 계정): 확인 후 Apple 로그인으로 본인 확인

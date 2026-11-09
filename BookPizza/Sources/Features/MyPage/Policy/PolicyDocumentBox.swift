@@ -34,6 +34,7 @@ struct PolicyDocumentContent: View {
                 Text(document.title)
                     .font(Font.Pretendard.title2)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
             }
 
             policyText(document.introduction)
@@ -43,6 +44,8 @@ struct PolicyDocumentContent: View {
                     Text(section.title)
                         .font(Font.Pretendard.headline)
                         .foregroundStyle(Color.textPrimary)
+                        // 긴 문서에서 로터 "머리말"로 항목(제1조, 수집 항목 등) 사이를 바로 이동할 수 있게
+                        .accessibilityAddTraits(.isHeader)
 
                     policyText(section.body)
                 }

@@ -22,6 +22,8 @@ struct WishlistView: View {
                 .tracking(Layout.displayTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                // 목록을 넘기기 전에 몇 권인지 먼저 듣게 한다 (하트를 빼면 바로 줄어든 개수로 읽힘)
+                .accessibilityLabel("책 위시리스트 \(viewModel.wishlistBooks.count)권")
                 .padding(.horizontal, windowLayout.horizontalPadding)
 
             if viewModel.wishlistBooks.isEmpty {
@@ -39,6 +41,7 @@ struct WishlistView: View {
                     selectTab(.bookcase)
                 }
                 .buttonStyle(.primary)
+                .accessibilityHint("책장 탭으로 이동해요")
                 .padding(.horizontal, windowLayout.horizontalPadding)
                 .padding(.bottom, Layout.bottomButtonPadding)
             }
