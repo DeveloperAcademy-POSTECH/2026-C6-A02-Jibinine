@@ -60,9 +60,14 @@ final class VoiceCommandListener {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true // 말하는 도중에도 결과를 받아 "도움말"이 들리는 즉시 반응
+        // 지금 받을 명령의 표현을 미리 알려준다 → "도움말", "그만" 같은 짧은 말을 더 잘 알아듣는다
+        request.contextualStrings = allowed.flatMap(\.spokenPhrases)
+        // 긴 받아쓰기가 아니라 짧은 대답이라는 힌트
+        request.taskHint = .confirmation
         if recognizer.supportsOnDeviceRecognition {
             request.requiresOnDeviceRecognition = true // 가능하면 음성을 서버로 보내지 않고 기기 안에서 인식
         }
+        VoiceHelpLog.debug("듣기 시작 \(allowed) / 온디바이스: \(request.requiresOnDeviceRecognition)")
 
         do {
             try startAudio(feeding: request)
@@ -93,6 +98,7 @@ final class VoiceCommandListener {
         }
 
         stop()
+        VoiceHelpLog.debug("듣기 결과: \(result)")
         return result
     }
 
@@ -182,6 +188,7 @@ private final class ListeningSession {
     /// 음성 인식이 글자를 줄 때마다 불린다
     // 명령 인식 / 제한 시간 / 취소 / 인식 종료 중 먼저 오는 하나로 딱 한 번만 결과를 리턴
     func receive(transcript: String?, isFinal: Bool, failed: Bool) {
+        if let transcript { VoiceHelpLog.debug("들린 말: \"\(transcript)\"\(isFinal ? " (끝)" : "")") }
         if let transcript, let command = VoiceHelpCommand.match(transcript, allowed: allowed) {
             finish(.command(command))
         } else if isFinal || failed {

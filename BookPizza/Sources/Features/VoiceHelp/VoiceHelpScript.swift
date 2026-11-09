@@ -88,13 +88,25 @@ nonisolated enum VoiceHelpCommand: CaseIterable, Sendable {
     /// "그만" → 설명 종료
     case stop
 
-    /// 이 명령으로 알아들을 말들 (띄어쓰기는 무시하고 비교한다)
+    /// 이 명령으로 알아들을 말들 (띄어쓰기는 무시하고, 포함되어 있으면 인정)
+    /// - 짧은 말은 인식기가 조금씩 다르게 적는 경우가 많아서 앞부분·비슷한 표기도 함께 받는다
+    ///   예) "도움말" → "도움 말", "도움", "더 듣기" → "더드기", "더 들어"
     var keywords: [String] {
         switch self {
-        case .help: ["도움말", "사용법"]
+        case .help: ["도움", "도음말", "사용법"]
         // "다음"은 넣지 않는다: VoiceOver가 읽는 "다음 페이지" 같은 말에 잘못 반응할 수 있어서
-        case .more: ["더듣기", "더들을래", "계속"]
-        case .stop: ["그만", "그만하기", "그만듣기", "됐어", "멈춰"]
+        case .more: ["더듣", "더드", "더들", "더드끼", "터듣기", "더듣끼", "계속"]
+        case .stop: ["그만", "그마", "됐어", "멈춰", "멈춤"]
+        }
+    }
+
+    /// 음성 인식기에 "이런 말이 나올 수 있어요"라고 미리 알려줄 표현 (실제로 말하는 형태)
+    /// - SFSpeechRecognitionRequest.contextualStrings에 넣으면 짧은 단어를 더 잘 알아듣는다ㄱ
+    var spokenPhrases: [String] {
+        switch self {
+        case .help: ["도움말"]
+        case .more: ["더 듣기", "계속"]
+        case .stop: ["그만", "그만하기"]
         }
     }
 
