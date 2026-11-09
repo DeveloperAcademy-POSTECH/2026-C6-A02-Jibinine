@@ -635,6 +635,8 @@ struct ReadingView: View {
                         onUndo: { performHistoryAction(undoing: true) },
                         onRedo: { performHistoryAction(undoing: false) }
                     )
+                    // 실시간 현황 말풍선이 겹쳐 있을 때 말풍선을 누르면 실행 취소가 같이 눌리지 않게 한다
+                    .allowsHitTesting(selectedActiveReaderID == nil)
                     .padding(.top, 6).padding(.trailing, 16)
                 }
             }
