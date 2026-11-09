@@ -72,6 +72,7 @@ struct RoomBookDetailView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+        .bookDetailCoverScrim { dismiss() }
         // 책을 고정한 방 만들기. 생성 완료 후에는 새 방 상세로 이동한다.
         .fullScreenCover(
             item: $roomCreationBook,
@@ -136,8 +137,10 @@ struct RoomBookDetailView: View {
 
     private var loadingContent: some View {
         ZStack {
-            Color.overlayScrim
+            // 배경 Scrim은 bookDetailCoverScrim이 깔고, 여기서는 빈 곳 탭만 받는다
+            Color.clear
                 .ignoresSafeArea()
+                .contentShape(.rect)
                 .onTapGesture { dismiss() }
 
             VStack(spacing: 24) {

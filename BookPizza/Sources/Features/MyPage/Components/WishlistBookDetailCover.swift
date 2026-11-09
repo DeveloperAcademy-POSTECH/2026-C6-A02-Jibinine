@@ -73,7 +73,7 @@ private struct WishlistBookDetailCover: ViewModifier {
                     onDismiss: { self.selection = nil }
                 )
                 .myPageFeedbackToast(viewModel)
-                .presentationBackground(.clear)
+                .bookDetailCoverScrim { self.selection = nil }
             }
             .fullScreenCover(item: $reviewListPresentation) { presentation in
                 NavigationStack {

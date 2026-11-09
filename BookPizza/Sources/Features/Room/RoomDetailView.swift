@@ -123,7 +123,6 @@ struct RoomDetailView: View {
         }
         .fullScreenCover(item: $selectedBookDetail) { selection in
             RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services)
-                .presentationBackground(.clear)
         }
         .fullScreenCover(item: $selectedReview) { selection in
             BookReviewView(

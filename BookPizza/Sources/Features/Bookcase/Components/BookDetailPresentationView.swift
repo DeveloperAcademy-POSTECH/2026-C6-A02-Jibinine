@@ -394,6 +394,21 @@ private extension BookDetailPresentationView {
     }
 }
 
+extension View {
+    /// 전체 화면(fullScreenCover)으로 띄운 책 상세에도 책장 오버레이와 같은 배경 Scrim을 깐다.
+    /// - 빈 배경을 누르면 닫힌다.
+    func bookDetailCoverScrim(onDismiss: @escaping () -> Void) -> some View {
+        background {
+            Color.overlayScrim
+                .ignoresSafeArea()
+                .contentShape(.rect)
+                .onTapGesture(perform: onDismiss)
+                .accessibilityHidden(true)
+        }
+        .presentationBackground(.clear)
+    }
+}
+
 #Preview {
     BookDetailPresentationView(
         books: Book.mocks,
