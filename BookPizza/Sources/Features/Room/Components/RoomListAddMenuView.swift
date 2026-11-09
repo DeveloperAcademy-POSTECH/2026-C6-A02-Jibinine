@@ -49,6 +49,8 @@ struct RoomListAddMenuView: View {
             .padding(.bottom, usesSidebarLayout ? 12 : 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        // 검색어 입력 중에도 + 버튼이 키보드 위로 따라 올라오지 않게 한다
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, closeMenu)
     }
