@@ -23,7 +23,9 @@ struct SignUpView: View {
             title: "회원가입",
             buttonTitle: "다음",
             isButtonEnabled: viewModel.canSignUp,
-            isLoading: viewModel.isLoading
+            isLoading: viewModel.isLoading,
+            // 흐리게 표시된 이유: 오류가 있으면 그 문구, 없으면 남은 입력을 알려준다
+            buttonHint: viewModel.emailError ?? viewModel.passwordError ?? "이메일 주소와 비밀번호를 모두 입력해 주세요"
         ) {
             Task { await signUp() }
         } content: {

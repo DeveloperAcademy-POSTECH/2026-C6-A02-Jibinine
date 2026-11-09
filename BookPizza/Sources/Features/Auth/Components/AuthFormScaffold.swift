@@ -17,6 +17,8 @@ struct AuthFormScaffold<Content: View>: View {
     let buttonTitle: String
     var isButtonEnabled = true
     var isLoading = false
+    /// VoiceOver 힌트: 버튼이 흐리게 표시될 때 무엇을 해야 누를 수 있는지 (없으면 생략)
+    var buttonHint: String? = nil
     let action: () -> Void
     @ViewBuilder let content: Content
 
@@ -60,6 +62,7 @@ struct AuthFormScaffold<Content: View>: View {
             .disabled(!isButtonEnabled || isLoading)
             // 처리 중에는 스피너만 있어서 버튼 이름이 사라진다
             .accessibilityLabel(isLoading ? "처리 중" : buttonTitle)
+            .accessibilityHint(isButtonEnabled || isLoading ? "" : (buttonHint ?? ""))
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.bottom, 12)
             .background(Color.surfaceCanvas)
@@ -89,6 +92,8 @@ struct AuthFieldSection<Content: View>: View {
                     Text(errorMessage)
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textError)
+                        // 화면에서는 빨간색으로 오류임을 알 수 있지만, 소리로는 색을 알 수 없어서 "오류"를 붙인다
+                        .accessibilityLabel("오류: \(errorMessage)")
                 }
             }
         }

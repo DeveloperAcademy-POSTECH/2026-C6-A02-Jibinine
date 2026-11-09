@@ -37,6 +37,7 @@ struct ProfileSetupView: View {
                     Image(systemName: "chevron.left")
                 }
                 .accessibilityLabel("로그인 화면으로 돌아가기")
+                .accessibilityHint("로그아웃돼요. 다시 로그인하면 닉네임 설정부터 이어서 해요")
             }
         }
         .alert(
@@ -62,7 +63,8 @@ struct ProfileSetupView: View {
             headerImage: "reto-illust-logo",
             buttonTitle: "회원가입 완료",
             isButtonEnabled: viewModel.canComplete,
-            isLoading: viewModel.isLoading
+            isLoading: viewModel.isLoading,
+            buttonHint: "닉네임을 입력하면 누를 수 있어요"
         ) {
             Task { await complete() }
         } content: {
