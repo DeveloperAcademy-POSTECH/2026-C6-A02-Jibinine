@@ -6,7 +6,6 @@
 //
 
 import AVFoundation
-import AudioToolbox
 import UIKit
 
 /// 음성 도움말의 "말하기" 담당
@@ -42,7 +41,9 @@ final class VoiceHelpSpeaker: NSObject {
             if attempt > 0 {
                 try? await Task.sleep(for: .seconds(1)) // VoiceOver가 하던 말을 마칠 시간을 준다
             }
-            if await announceWithVoiceOver(text) { return }
+            let finished = await announceWithVoiceOver(text)
+            VoiceHelpLog.debug("안내 \(attempt + 1)번째: \(finished ? "끝까지 읽음" : "끊김") - \(text.prefix(20))…")
+            if finished { return }
         }
     }
 
@@ -56,20 +57,68 @@ final class VoiceHelpSpeaker: NSObject {
 
     // MARK: - 신호음
 
+    /// 신호음 재생기 (한 번 만들어 두고 다시 쓴다)
+    private var tonePlayer: AVAudioPlayer?
+
     /// "이제 말해 주세요" 신호음을 울리고, 소리가 끝날 때까지 기다린다
-    /// - 1113: 시스템 녹음 시작음 (Siri·받아쓰기와 비슷한 소리라 익숙하다)
+    /// - 시스템 효과음(AudioServicesPlaySystemSound)은 무음 모드·시스템 음량 설정에 따라 안 들릴 수 있어서,
+    ///   짧은 "띠링" 소리를 코드로 만들어 앱 오디오로 직접 재생한다
+    /// - 오디오 세션을 playAndRecord로 켜 둔다: 무음 모드에서도 들리고, 바로 이어지는 듣기(마이크)와 같은 설정이라 전환이 매끄럽다
     /// - 소리가 끝난 뒤 조금 더 쉬어서, 마이크가 신호음 자체를 듣지 않게 한다
     func playListeningTone() async {
         guard !Task.isCancelled else { return }
-        await withCheckedContinuation { continuation in
-            AudioServicesPlaySystemSoundWithCompletion(Self.listeningToneID) {
-                continuation.resume()
-            }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
+            try session.setActive(true)
+
+            let player = try tonePlayer ?? AVAudioPlayer(data: Self.listeningToneData)
+            tonePlayer = player
+            player.volume = 1
+            player.currentTime = 0
+            player.play()
+            VoiceHelpLog.debug("신호음 재생")
+            try? await Task.sleep(for: .seconds(player.duration))
+        } catch {
+            VoiceHelpLog.debug("신호음 재생 실패: \(error)")
         }
-        try? await Task.sleep(for: .milliseconds(300))
+        try? await Task.sleep(for: .milliseconds(250))
     }
 
-    private static let listeningToneID: SystemSoundID = 1113
+    /// 신호음 소리 데이터 (WAV): 880Hz → 1320Hz 두 음, 각각 앞뒤를 부드럽게 줄여 "딱" 소리가 나지 않게
+    private static let listeningToneData: Data = makeToneWAV(
+        notes: [(frequency: 880, duration: 0.12), (frequency: 1320, duration: 0.16)]
+    )
+
+    /// 사인파로 짧은 소리를 만들어 WAV 파일 형식(Data)으로 돌려준다 (16비트 모노 44.1kHz)
+    nonisolated private static func makeToneWAV(notes: [(frequency: Double, duration: Double)]) -> Data {
+        let sampleRate = 44_100.0
+        var samples: [Int16] = []
+        for note in notes {
+            let count = Int(sampleRate * note.duration)
+            let fade = Int(sampleRate * 0.01) // 10ms 동안 커지고 작아지기
+            for index in 0..<count {
+                let envelope = min(1, Double(min(index, count - index)) / Double(fade))
+                let value = sin(2 * .pi * note.frequency * Double(index) / sampleRate) * envelope * 0.6
+                samples.append(Int16(value * Double(Int16.max)))
+            }
+        }
+
+        var data = Data()
+        func append<T: FixedWidthInteger>(_ value: T) {
+            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
+        }
+        let byteCount = samples.count * 2
+        data.append(contentsOf: Array("RIFF".utf8)); append(UInt32(36 + byteCount))
+        data.append(contentsOf: Array("WAVE".utf8))
+        data.append(contentsOf: Array("fmt ".utf8)); append(UInt32(16))
+        append(UInt16(1)); append(UInt16(1))                      // PCM, 모노
+        append(UInt32(44_100)); append(UInt32(44_100 * 2))        // 샘플레이트, 초당 바이트
+        append(UInt16(2)); append(UInt16(16))                      // 블록 크기, 비트 수
+        data.append(contentsOf: Array("data".utf8)); append(UInt32(byteCount))
+        for sample in samples { append(sample) }
+        return data
+    }
 
     // MARK: - VoiceOver 안내
 

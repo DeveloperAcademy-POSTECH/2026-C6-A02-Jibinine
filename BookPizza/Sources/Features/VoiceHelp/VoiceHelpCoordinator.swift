@@ -59,7 +59,11 @@ final class VoiceHelpCoordinator {
     /// 처음 들어온 화면이면 시작 안내를 자동으로 들려준다 (이미 들려줬으면 아무것도 안 함)
     /// - 시작하는 순간 "들려줬다"고 기록한다: 중간에 앱을 꺼도 다음에 또 자동으로 나오지 않게 (다시 듣기는 매직 탭)
     func startInvitationIfNeeded(for context: VoiceHelpContext) {
-        guard !progressStore.hasPlayedInvitation(for: context) else { return }
+        guard !progressStore.hasPlayedInvitation(for: context) else {
+            VoiceHelpLog.debug("\(context) 시작 안내: 이미 들려줌 → 건너뜀")
+            return
+        }
+        VoiceHelpLog.debug("\(context) 시작 안내 시작")
         progressStore.markInvitationPlayed(for: context)
         run { await self.runInvitation(VoiceHelpScript.script(for: context)) }
     }
@@ -75,6 +79,7 @@ final class VoiceHelpCoordinator {
 
     /// 흐름을 멈추고 마이크를 놓는다 (화면을 떠날 때 등)
     func stop() {
+        if runTask != nil { VoiceHelpLog.debug("멈춤") }
         runTask?.cancel()
         runTask = nil
         speaker.stop()
@@ -100,6 +105,7 @@ final class VoiceHelpCoordinator {
 
         // 권한은 안내를 들은 뒤에 묻는다: 왜 마이크가 필요한지 먼저 알고 허용할 수 있게
         guard await listener.requestPermission() else {
+            VoiceHelpLog.debug("마이크·음성 인식 권한 없음")
             await say(VoiceHelpScript.voiceInputUnavailableMessage)
             return
         }

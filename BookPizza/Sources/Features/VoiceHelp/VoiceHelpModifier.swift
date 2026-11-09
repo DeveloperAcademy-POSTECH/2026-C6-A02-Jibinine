@@ -29,6 +29,7 @@ private struct VoiceHelpModifier: ViewModifier {
             }
             // VoiceOver가 켜지는 순간 / 화면이 준비되는 순간에 자동 안내를 확인한다
             .task(id: isVoiceOverEnabled && isEnabled) {
+                VoiceHelpLog.debug("\(context) 화면: VoiceOver \(isVoiceOverEnabled), 준비됨 \(isEnabled), 진행자 \(coordinator != nil)")
                 guard isVoiceOverEnabled, isEnabled, let coordinator else { return }
                 // 화면에 들어오면 VoiceOver가 먼저 화면 이름·탭 바·첫 요소를 읽는다 → 그게 끝날 시간을 준다
                 // (그래도 겹쳐서 끊기면 VoiceHelpSpeaker가 다시 읽는다)
@@ -41,6 +42,7 @@ private struct VoiceHelpModifier: ViewModifier {
                 if phase != .active { coordinator?.stop() }
             }
             .onDisappear {
+                VoiceHelpLog.debug("\(context) 화면 사라짐")
                 coordinator?.stop()
             }
     }
