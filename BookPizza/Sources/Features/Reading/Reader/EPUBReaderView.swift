@@ -14,13 +14,15 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     let annotations: ReadingAnnotationsViewModel?
     var displaysTwoPages = false
     var animatesPageChanges = true
+    var announcesResumedReading = false
 
     init(
         document: EPUBReadingDocument,
         currentPageIndex: Binding<Int>,
         annotations: ReadingAnnotationsViewModel,
         displaysTwoPages: Bool = false,
-        animatesPageChanges: Bool = true
+        animatesPageChanges: Bool = true,
+        announcesResumedReading: Bool = false
     ) {
         self.document = document
         _currentPageIndex = currentPageIndex
@@ -28,6 +30,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         self.annotations = annotations
         self.displaysTwoPages = displaysTwoPages
         self.animatesPageChanges = animatesPageChanges
+        self.announcesResumedReading = announcesResumedReading
     }
 
     init(
@@ -56,6 +59,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             pageCount: pageCount,
             selectedPageIndex: min(currentPageIndex, max(pageCount - 1, 0)),
             displaysTwoPages: displaysTwoPages,
+            announcesResumedReading: announcesResumedReading && mode == .reading,
             makePage: { [document, mode, annotations] index in
                 document.pageController(at: index, mode: mode, annotations: annotations)
             }

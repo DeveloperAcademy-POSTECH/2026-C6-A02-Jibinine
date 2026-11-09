@@ -14,6 +14,10 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private var discussionBoxes: [UUID: ReadingDiscussionMarkerView] = [:]
     private var createdDiscussionBoxes: [String: ReadingCreatedDiscussionMarkerView] = [:]
     private var observation: AnyCancellable?
+    /// 문단별 목록으로 확인하는 메모만 기존 레이어의 탐색에서 제외해 중복 낭독을 막는다.
+    var usesGroupedVoiceOverMemos = false {
+        didSet { if usesGroupedVoiceOverMemos != oldValue { render() } }
+    }
     // 본문을 담은 부모의 배율. 위치 표시 자체는 이 배율을 상쇄해 일정한 크기로 보여 준다.
     var displayScale: CGFloat = 1 {
         didSet { if displayScale != oldValue { render() } }
@@ -97,6 +101,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
+            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
         let attachments = model.annotations.filter { $0.pageKey == pageKey && $0.attachment != nil }
@@ -117,6 +122,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                                    width: value.width * bounds.width, height: value.height * bounds.height)
             }
             box.configure(value, selected: model.selectedID == value.id)
+            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos && value.attachment?.kind == .audio
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
         bringSubviewToFront(drawingView)
@@ -169,6 +175,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             }
             box.configure(selected: model.discussions?.selectedID == discussion.id,
                           color: member.participant.color.annotationUIColor)
+            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
             box.place(at: CGPoint(x: discussion.x, y: discussion.y), pageSize: bounds.size, displayScale: displayScale)
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
             bringSubviewToFront(box)

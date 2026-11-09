@@ -15,11 +15,25 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
     private let heading = UIHostingController(rootView: ReadingReflectionHeading())
     private let annotationOverlay: AnnotationOverlayView
     private var previousSize: CGSize?
+    private var paragraphMemos: ReadingParagraphMemoCoordinator?
+    private let memoSummaryButton = UIButton(type: .custom)
 
     init(layout: EPUBLayoutProfile, annotations: ReadingAnnotationsViewModel, pageKey: String) {
         self.layout = layout
         annotationOverlay = AnnotationOverlayView(model: annotations, pageKey: pageKey)
         super.init(nibName: nil, bundle: nil)
+        let coordinator = ReadingParagraphMemoCoordinator(owner: self, model: annotations, pageKey: pageKey)
+        coordinator.onGroupingChanged = { [weak self] grouped in self?.annotationOverlay.usesGroupedVoiceOverMemos = grouped }
+        coordinator.onPageSummaryChanged = { [weak self] label in
+            guard let self else { return }
+            self.memoSummaryButton.accessibilityLabel = label
+            self.memoSummaryButton.isHidden = label == nil
+        }
+        coordinator.onRestorePageSummary = { [weak self] in
+            guard let self, !self.memoSummaryButton.isHidden else { return }
+            UIAccessibility.post(notification: .layoutChanged, argument: self.memoSummaryButton)
+        }
+        paragraphMemos = coordinator
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -40,7 +54,27 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         pageContainer.addSubview(heading.view)
         heading.didMove(toParent: self)
         pageContainer.addSubview(annotationOverlay)
+        memoSummaryButton.isHidden = true
+        memoSummaryButton.accessibilityHint = "두 번 탭하면 메모 목록을 엽니다."
+        memoSummaryButton.addTarget(self, action: #selector(openPageMemos), for: .touchUpInside)
+        pageContainer.addSubview(memoSummaryButton)
+        if let headingView = heading.view {
+            pageContainer.accessibilityElements = [headingView, memoSummaryButton, annotationOverlay]
+        }
+        paragraphMemos?.pageReady()
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        paragraphMemos?.setVisible(true)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        paragraphMemos?.setVisible(false)
+    }
+
+    @objc private func openPageMemos() { paragraphMemos?.openPageSummary() }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
@@ -63,6 +97,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         heading.view.frame = CGRect(x: 28, y: 28, width: layout.width - 56, height: 48)
         annotationOverlay.frame = pageContainer.bounds
         annotationOverlay.displayScale = scale
+        memoSummaryButton.frame = CGRect(x: 28, y: layout.height - 60, width: layout.width - 56, height: 44)
     }
 }
 

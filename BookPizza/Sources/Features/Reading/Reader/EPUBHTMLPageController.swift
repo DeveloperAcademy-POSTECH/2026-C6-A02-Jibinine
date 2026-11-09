@@ -41,6 +41,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     private var lastLayoutSize: CGSize?
     private var fixedViewport: CGSize?
     private var voiceOverFocusTask: Task<Void, Never>?
+    private var paragraphMemos: ReadingParagraphMemoCoordinator?
 
     init(server: EPUBResourceServer, layout: EPUBLayoutProfile, page: (Link, Int)? = nil,
          annotations: ReadingAnnotationsViewModel? = nil, annotationPageKey: String? = nil) {
@@ -53,6 +54,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         } else { annotationOverlay = nil }
         super.init(nibName: nil, bundle: nil)
         webView.navigationDelegate = self
+        if !server.isFixedLayout, page != nil, let annotations, let annotationPageKey {
+            let coordinator = ReadingParagraphMemoCoordinator(owner: self, model: annotations,
+                                                             pageKey: annotationPageKey, webView: webView)
+            coordinator.onGroupingChanged = { [weak self] grouped in
+                self?.annotationOverlay?.usesGroupedVoiceOverMemos = grouped
+            }
+            paragraphMemos = coordinator
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -89,6 +98,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         startInitialPreparationIfNeeded()
+        paragraphMemos?.setVisible(true)
     }
 
     private func startInitialPreparationIfNeeded() {
@@ -116,6 +126,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        paragraphMemos?.setVisible(false)
         voiceOverFocusTask?.cancel()
         voiceOverFocusTask = nil
         guard initialPage != nil else { return }
@@ -126,7 +137,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     }
 
     /// 좌우 로딩 순서와 관계없이 현재 보이는 첫 페이지에만 초기 초점을 요청한다.
-    func focusReadingStartForVoiceOver(while isCurrent: @escaping @MainActor () -> Bool) {
+    func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) {
         voiceOverFocusTask?.cancel()
         let identifier = requestID
         voiceOverFocusTask = Task { @MainActor [weak self] in
@@ -138,14 +149,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                       UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
                 self.view.layoutIfNeeded()
                 if let first = self.firstVisibleReadingElement() {
-                    UIAccessibility.post(notification: .screenChanged, argument: first)
+                    ReadingVoiceOverFocus.post(to: first, announcement: announcement, while: isCurrent)
                     return
                 }
                 if attempt < 3 {
                     do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
                 } else {
                     // 내부 요소를 얻지 못해도 사라진 로딩 위치가 아닌 본문으로 초점을 돌린다.
-                    UIAccessibility.post(notification: .screenChanged, argument: self.webView)
+                    ReadingVoiceOverFocus.post(to: self.webView, announcement: announcement, while: isCurrent)
                 }
             }
         }
@@ -301,6 +312,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             // 쪽수 측정용 WebView는 화면 뒤에 붙어 있어도 VoiceOver에는 노출하지 않는다.
             pageContainer.accessibilityElementsHidden = initialPage == nil
             isPageReady = true
+            paragraphMemos?.pageReady()
         }
         pending.resume(with: result)
     }
@@ -335,7 +347,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                     }.joined(separator: " ")
                     PerformanceSignpost.loadingEvent("EPUB.HTMLTimings", detail: detail)
                 }
-                self.finish(.success(number.intValue))
+                self.finishWithAccessibleContent(number.intValue, identifier: identifier)
             case .failure(let error):
                 self.finish(.failure(error))
             }
@@ -359,12 +371,52 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                 self.lastLayoutSize = nil
                 self.view.setNeedsLayout()
                 self.view.layoutIfNeeded()
-                self.finish(.success(1))
+                self.finishWithAccessibleContent(1, identifier: identifier)
             case .failure(let error):
                 self.finish(.failure(error))
             }
         }
     }
+
+    /// 읽기용 WebView에서만 접근성 속성을 보완한다. EPUB 원본·본문 텍스트는 수정하지 않는다.
+    private func finishWithAccessibleContent(_ count: Int, identifier: UUID) {
+        guard UIAccessibility.isVoiceOverRunning, initialPage != nil else {
+            finish(.success(count))
+            return
+        }
+        webView.callAsyncJavaScript(Self.voiceOverContentScript, arguments: [:], in: nil, in: .defaultClient) {
+            [weak self] _ in
+            guard let self, self.requestID == identifier, self.continuation != nil else { return }
+            // 접근성 보완 실패 때문에 정상적인 책 표시까지 실패시키지는 않는다.
+            self.finish(.success(count))
+        }
+    }
+
+    static let voiceOverContentScript = #"""
+    function isPlaceholderOnly(value) {
+        const text = (value || "").trim();
+        return text.length > 0 && /^[\s\uFFFD\u25A0\u25A1\u25A2\u25A3\u25AF\u2588]+$/u.test(text);
+    }
+    // 문장과 섞인 기호나 명시적인 접근성 이름이 있는 요소는 건드리지 않는다.
+    for (const element of document.querySelectorAll("p, span, div, h1, h2, h3, h4, h5, h6, li, figcaption")) {
+        if (element.children.length || element.hasAttribute("aria-label") || element.hasAttribute("aria-labelledby")) continue;
+        if (element.hasAttribute("role") || element.hasAttribute("tabindex") ||
+            element.closest("a, button, input, textarea, select, [contenteditable='true']")) continue;
+        if (isPlaceholderOnly(element.textContent)) element.setAttribute("aria-hidden", "true");
+    }
+    for (const image of document.images) {
+        if (image.hasAttribute("aria-label") || image.hasAttribute("aria-labelledby")) continue;
+        const role = (image.getAttribute("role") || "").toLowerCase();
+        const alt = image.getAttribute("alt");
+        if (role === "presentation" || role === "none" || alt !== null && !alt.trim()) {
+            image.setAttribute("aria-hidden", "true");
+        } else if (alt === null || isPlaceholderOnly(alt)) {
+            // 고정형 EPUB은 이미지 자체가 본문일 수 있으므로 무조건 숨기지 않는다.
+            image.setAttribute("alt", "본문 이미지");
+        }
+    }
+    return true;
+    """#
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         guard navigation === activeNavigation else { return }
@@ -392,5 +444,22 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         // 본문 밖으로 이동하는 링크와 팝업을 차단한다.
         let isLocal = navigationAction.request.url?.scheme == EPUBResourceServer.scheme
         decisionHandler(isLocal && navigationAction.navigationType == .other ? .allow : .cancel)
+    }
+}
+
+@MainActor
+enum ReadingVoiceOverFocus {
+    static func post(to element: Any, announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) {
+        guard UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+        UIAccessibility.post(notification: .screenChanged, argument: element)
+        guard let announcement else { return }
+        // 본문 초점을 바꾸지 않고, 현재 발화를 끊지 않는 안내를 한 번 추가한다.
+        DispatchQueue.main.async {
+            guard UIAccessibility.isVoiceOverRunning, isCurrent() else { return }
+            let message = NSAttributedString(string: announcement, attributes: [
+                .accessibilitySpeechQueueAnnouncement: NSNumber(value: true)
+            ])
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
     }
 }

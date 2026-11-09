@@ -32,10 +32,12 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     }
 
     init(pageCount: Int, selectedPageIndex: Int, displaysTwoPages: Bool,
+         announcesResumedReading: Bool = false,
          makePage: @escaping (Int) -> UIViewController) {
         pageController = EPUBPageCurlController(
             pageCount: pageCount, selectedPageIndex: selectedPageIndex,
-            displaysTwoPages: displaysTwoPages, makePage: makePage
+            displaysTwoPages: displaysTwoPages, announcesResumedReading: announcesResumedReading,
+            makePage: makePage
         )
         super.init(nibName: nil, bundle: nil)
     }

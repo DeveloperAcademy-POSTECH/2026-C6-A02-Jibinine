@@ -16,6 +16,7 @@ struct ReadingView: View {
 
     let book: Book
     let documentURL: URL?
+    private let startsFromSavedPage: Bool
     @ObservedObject private var epubLoader: EPUBDocumentLoader
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @StateObject private var discussions: ReadingDiscussionsViewModel
@@ -62,6 +63,7 @@ struct ReadingView: View {
         self.epubLoader = epubLoader
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
+        startsFromSavedPage = participant.currentPage > 1 && openingDiscussion == nil
         _participant = State(initialValue: participant)
         let readingRoom = room.flatMap {
             $0.id == participant.roomId && $0.bookId == book.id ? $0 : nil
@@ -768,7 +770,8 @@ struct ReadingView: View {
                 currentPageIndex: pageIndexBinding,
                 annotations: annotations,
                 displaysTwoPages: displaysTwoPages,
-                animatesPageChanges: !isPageInputFocused
+                animatesPageChanges: !isPageInputFocused,
+                announcesResumedReading: startsFromSavedPage
             )
             .id("\(document.id)-\(displaysTwoPages)")
         } else if let message = epubLoader.errorMessage {

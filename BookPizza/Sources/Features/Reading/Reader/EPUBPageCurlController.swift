@@ -25,6 +25,7 @@ final class EPUBPageCurlController: UIPageViewController,
     private var pagingEnabled = true
     private var memberProgressMarkers: [Int: [ReadingMemberProgressMarker]] = [:]
     private var needsInitialVoiceOverFocus = true
+    private let initialVoiceOverAnnouncement: String?
 
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
         guard memberProgressMarkers != markers else { return }
@@ -38,6 +39,7 @@ final class EPUBPageCurlController: UIPageViewController,
         pageCount: Int,
         selectedPageIndex: Int,
         displaysTwoPages: Bool,
+        announcesResumedReading: Bool = false,
         makePage: @escaping (Int) -> UIViewController
     ) {
         logicalPageCount = max(pageCount, 0)
@@ -46,6 +48,7 @@ final class EPUBPageCurlController: UIPageViewController,
             max(logicalPageCount - 1, 0)
         )
         self.displaysTwoPages = displaysTwoPages
+        initialVoiceOverAnnouncement = announcesResumedReading ? "이전 페이지부터 이어 읽습니다." : nil
         self.makePage = makePage
 
         super.init(
@@ -178,7 +181,7 @@ final class EPUBPageCurlController: UIPageViewController,
         guard needsInitialVoiceOverFocus, UIAccessibility.isVoiceOverRunning,
               isActive, !isTurning, viewIfLoaded?.window != nil,
               let first = visibleSpreadStart, let page = pages[first] else { return }
-        if page.focusReadingStartForVoiceOver(while: { [weak self] in
+        if page.focusReadingStartForVoiceOver(announcement: initialVoiceOverAnnouncement, while: { [weak self] in
             guard let self else { return false }
             return self.isActive && !self.isTurning && self.viewIfLoaded?.window != nil
                 && self.visibleSpreadStart == first
@@ -337,12 +340,13 @@ private final class EPUBCurlLeafController: UIViewController {
         view.accessibilityLabel = "\(logicalIndex + 1)쪽"
     }
 
-    func focusReadingStartForVoiceOver(while isCurrent: @escaping @MainActor () -> Bool) -> Bool {
-        guard pageReady, let content, content.viewIfLoaded?.window != nil else { return false }
+    func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool) -> Bool {
+        guard pageReady, let content, let contentView = content.viewIfLoaded,
+              contentView.window != nil else { return false }
         if let html = content as? EPUBHTMLPageController {
-            html.focusReadingStartForVoiceOver(while: isCurrent)
+            html.focusReadingStartForVoiceOver(announcement: announcement, while: isCurrent)
         } else {
-            UIAccessibility.post(notification: .screenChanged, argument: content.view)
+            ReadingVoiceOverFocus.post(to: contentView, announcement: announcement, while: isCurrent)
         }
         return true
     }
