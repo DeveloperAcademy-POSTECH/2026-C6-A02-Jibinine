@@ -53,7 +53,7 @@ final class VoiceCommandListener {
     /// 지금 받을 수 있는 명령(allowed) 중 하나가 들릴 때까지 듣는다
     /// - timeout: 이 시간 안에 못 알아들으면 .noCommand
     /// - 부른 Task가 취소되면 바로 듣기를 멈추고 .noCommand
-    func listen(for allowed: Set<VoiceHelpCommand>, timeout: Duration = .seconds(8)) async -> ListenResult {
+    func listen(for allowed: Set<VoiceHelpCommand>, timeout: Duration = .seconds(7)) async -> ListenResult {
         stop() // 이전 듣기가 남아 있으면 정리
         guard !Task.isCancelled else { return .noCommand }
         guard let recognizer, recognizer.isAvailable else { return .unavailable }

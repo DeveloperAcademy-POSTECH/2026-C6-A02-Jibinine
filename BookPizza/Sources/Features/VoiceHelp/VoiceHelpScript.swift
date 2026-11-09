@@ -29,6 +29,14 @@ nonisolated struct VoiceHelpScript: Sendable {
     static let finishedMessage = "안내를 모두 마쳤어요."
     /// 사용자가 "그만"이라고 했을 때
     static let stoppedMessage = "안내를 그만할게요."
+    /// 시작 안내 뒤 "도움말"을 못 알아들었을 때 한 번 더 묻는 말
+    static let retryHelpPrompt = "잘 듣지 못했어요. 사용법을 들으려면 신호음 뒤에 ‘도움말’이라고 말해 주세요."
+    /// 파트 사이에서 "더 듣기 / 그만"을 못 알아들었을 때 한 번 더 묻는 말
+    static let retryContinuePrompt = "잘 듣지 못했어요. " + continuePrompt
+    /// 안내가 끝날 때 붙이는 말: 나중에 다시 듣는 방법 (매직 탭 = 두 손가락 두 번 탭)
+    static let replayHint = "사용법은 언제든 두 손가락으로 두 번 탭하면 다시 들을 수 있어요."
+    /// 마이크·음성 인식을 쓸 수 없을 때 (권한 거부, 인식 불가)
+    static let voiceInputUnavailableMessage = "지금은 말로 대답을 들을 수 없어요. " + replayHint
 
     static func script(for context: VoiceHelpContext) -> VoiceHelpScript {
         switch context {
