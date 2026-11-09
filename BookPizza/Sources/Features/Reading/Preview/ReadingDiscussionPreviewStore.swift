@@ -55,6 +55,18 @@ final class ReadingDiscussionPreviewStore: ReadingDiscussionService {
         store(original)
     }
 
+    func move(_ discussion: Discussion, x: Double, y: Double, actorID: String) async throws {
+        var original = try original(discussion.id, actorID: actorID)
+        guard original.authorId == actorID else { throw ReadingDiscussionError.notOwner }
+        guard original.pageKey == discussion.pageKey, original.editionID == discussion.editionID,
+              original.bookId == discussion.bookId, original.page == discussion.page,
+              x.isFinite, y.isFinite, (0...1).contains(x), (0...1).contains(y) else {
+            throw ReadingDiscussionError.invalidData
+        }
+        original.x = x; original.y = y; original.updatedAt = .now
+        store(original)
+    }
+
     func delete(_ discussion: Discussion, actorID: String) async throws {
         let original = try original(discussion.id, actorID: actorID)
         guard original.authorId == actorID else { throw ReadingDiscussionError.notOwner }

@@ -5,10 +5,9 @@ struct ReadingDiscussionComposer: Identifiable {
     let id = UUID()
     let discussion: Discussion
     let isEditing: Bool
-    let markerID: UUID?
 }
 
-/// 생성 전 위치 표시는 ReadingAnnotationsViewModel에, 생성된 대화·투표·댓글은 여기에 보관한다.
+/// 대화 작성·이동·투표·댓글을 관리한다. 생성 전에는 작성 시트만 표시한다.
 @MainActor
 final class ReadingDiscussionsViewModel: ObservableObject {
     @Published private(set) var discussions: [Discussion] = []
@@ -18,7 +17,6 @@ final class ReadingDiscussionsViewModel: ObservableObject {
     @Published private(set) var selectedID: String?
     @Published private(set) var comments: [DiscussionComment] = []
     @Published private(set) var composer: ReadingDiscussionComposer?
-    @Published private(set) var lastCreatedMarkerID: UUID?
     @Published private(set) var isSaving = false
     @Published private(set) var isVoting = false
     @Published private(set) var isSendingComment = false
@@ -40,6 +38,14 @@ final class ReadingDiscussionsViewModel: ObservableObject {
     private var subscription: AnyCancellable?
     private var memberSubscription: AnyCancellable?
     private var commentSubscription: AnyCancellable?
+    private struct PositionRequest {
+        let id = UUID()
+        let discussion: Discussion
+        let x: Double
+        let y: Double
+    }
+    @Published private var pendingPositions: [String: PositionRequest] = [:]
+    private var positionWorkers: [String: Task<Void, Never>] = [:]
 
     init(bookID: String, participant: Participant, service: any ReadingDiscussionService) {
         self.bookID = bookID; roomID = participant.roomId; userID = participant.userId
@@ -48,7 +54,12 @@ final class ReadingDiscussionsViewModel: ObservableObject {
 
     var visibleDiscussions: [Discussion] {
         guard members[userID] != nil else { return [] }
-        return discussions.filter { members[$0.authorId] != nil }
+        return discussions.filter { members[$0.authorId] != nil }.map { discussion in
+            guard let position = pendingPositions[discussion.id] else { return discussion }
+            var value = discussion
+            value.x = position.x; value.y = position.y
+            return value
+        }
     }
 
     var selectedDiscussion: Discussion? {
@@ -109,8 +120,9 @@ final class ReadingDiscussionsViewModel: ObservableObject {
         close()
     }
 
-    func beginCreating(markerID: UUID, pageKey: String, x: Double, y: Double) {
-        guard let scope, let page = pageNumbers[pageKey], scope.pageKeys.contains(pageKey),
+    func beginCreating(pageKey: String, x: Double, y: Double) {
+        guard composer == nil, !isSaving,
+              let scope, let page = pageNumbers[pageKey], scope.pageKeys.contains(pageKey),
               x.isFinite, y.isFinite, (0...1).contains(x), (0...1).contains(y) else { return }
         close()
         composer = ReadingDiscussionComposer(discussion: Discussion(
@@ -118,13 +130,13 @@ final class ReadingDiscussionsViewModel: ObservableObject {
             editionID: scope.editionID, pageKey: pageKey, page: page, x: x, y: y,
             title: "", body: "", options: [], votes: [:], commentCount: 0,
             createdAt: .now, updatedAt: .now, isDeleting: false
-        ), isEditing: false, markerID: markerID)
+        ), isEditing: false)
     }
 
     func beginEditing(expectedID: String? = nil) {
         guard let value = selectedDiscussion, expectedID == nil || expectedID == value.id,
               value.authorId == userID, !isDeleting else { return }
-        composer = ReadingDiscussionComposer(discussion: value, isEditing: true, markerID: nil)
+        composer = ReadingDiscussionComposer(discussion: value, isEditing: true)
     }
 
     func cancelComposing() {
@@ -152,10 +164,46 @@ final class ReadingDiscussionsViewModel: ObservableObject {
             else {
                 try await service.create(value, actorID: userID)
             }
-            // 서버가 저장을 확인한 뒤에만 생성 전 위치 표시를 제거한다.
-            lastCreatedMarkerID = composer.markerID
             self.composer = nil
         } catch { report(error) }
+    }
+
+    func canMove(_ id: String, pageKey: String) -> Bool {
+        guard members[userID] != nil, !isDeleting, composer == nil,
+              let scope, scope.pageKeys.contains(pageKey) else { return false }
+        return visibleDiscussions.contains {
+            $0.id == id && $0.authorId == userID && $0.pageKey == pageKey && !$0.isDeleting
+        }
+    }
+
+    /// 손을 놓은 위치를 먼저 표시하고, 같은 아이콘의 연속 이동은 순서대로 저장한다.
+    /// 페이지를 나가더라도 이미 확정한 이동은 끝까지 저장한다.
+    func move(_ id: String, pageKey: String, x: Double, y: Double) {
+        guard canMove(id, pageKey: pageKey), x.isFinite, y.isFinite,
+              let discussion = visibleDiscussions.first(where: { $0.id == id }) else { return }
+        let x = min(max(x, 0), 1), y = min(max(y, 0), 1)
+        guard discussion.x != x || discussion.y != y else { return }
+        pendingPositions[id] = PositionRequest(discussion: discussion, x: x, y: y)
+        guard positionWorkers[id] == nil else { return }
+        positionWorkers[id] = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.positionWorkers[id] = nil }
+            while let request = self.pendingPositions[id] {
+                do {
+                    try await self.service.move(request.discussion, x: request.x, y: request.y, actorID: self.userID)
+                    if self.pendingPositions[id]?.id == request.id {
+                        if let index = self.discussions.firstIndex(where: { $0.id == id }) {
+                            self.discussions[index].x = request.x
+                            self.discussions[index].y = request.y
+                        }
+                        self.pendingPositions[id] = nil
+                    }
+                } catch {
+                    if self.pendingPositions[id]?.id == request.id { self.pendingPositions[id] = nil }
+                    self.report(error)
+                }
+            }
+        }
     }
 
     func select(_ id: String) {

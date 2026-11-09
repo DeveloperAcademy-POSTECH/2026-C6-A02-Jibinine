@@ -322,9 +322,6 @@ struct ReadingView: View {
                 annotations.stopAudio()
             }
         }
-        .onChange(of: discussions.lastCreatedMarkerID) { _, id in
-            if let id { annotations.removeDiscussionMarker(id) }
-        }
         .onDisappear {
             isReaderVisible = false
             readingPresence.stop()

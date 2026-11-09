@@ -278,6 +278,10 @@ service cloud.firestore {
             && changedOnly(['title', 'body', 'options', 'updatedAt'])
             && (resource.data.votes.size() == 0 || request.resource.data.options == resource.data.options)
             && request.resource.data.updatedAt == request.time)
+          // 작성자: 같은 페이지 안에서 위치만 이동 (페이지·방·작성자는 변경 불가)
+          || (isAuthor() && resource.data.isDeleting == false
+            && changedOnly(['x', 'y', 'updatedAt'])
+            && request.resource.data.updatedAt == request.time)
           // 작성자: 삭제 잠금
           || (isAuthor() && changedOnly(['isDeleting', 'updatedAt'])
             && request.resource.data.isDeleting == true)

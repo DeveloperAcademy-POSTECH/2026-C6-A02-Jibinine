@@ -7,14 +7,6 @@ import Foundation
 final class ReadingAnnotationsViewModel: ObservableObject {
     enum Tool { case read, text, draw, erase, image, audio, discussion }
 
-    /// 실제 대화 생성 전의 위치 표시 하나. 현재 독서 화면에서만 보관하며 서버에는 저장하지 않는다.
-    struct DiscussionMarker: Identifiable, Equatable {
-        let id = UUID()
-        let pageKey: String
-        let x: Double
-        let y: Double
-    }
-
     // 현재 보이는 쪽의 메모와 도구·선택 상태. 값이 바뀌면 화면도 갱신된다.
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
@@ -29,8 +21,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var attachmentPlacement: AnnotationPlacement?
     @Published private(set) var playingAudioID: String?
     @Published private(set) var loadingAudioID: String?
-    @Published private(set) var discussionMarkers: [DiscussionMarker] = []
-    @Published private(set) var selectedDiscussionMarkerID: UUID?
     @Published private(set) var placementHintMessage: String?
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
@@ -116,10 +106,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         subscription = nil
         observationID = UUID()
         scope = newScope
-        if let selected = discussionMarkers.first(where: { $0.id == selectedDiscussionMarkerID }),
-           newScope?.pageKeys.contains(selected.pageKey) != true {
-            selectedDiscussionMarkerID = nil
-        }
         remote = [:]
         refresh()
         guard let newScope else { return }
@@ -150,7 +136,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         clearHistory()
         stopAudio()
         hidePlacementHint()
-        discardDiscussionPlacement()
         attachmentPlacement = nil
         subscription = nil
         observationID = UUID()
@@ -224,7 +209,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         guard canUseTool(value), areAnnotationsVisible || value == .read else { return }
         finishEditing()
         hidePlacementHint()
-        if value != .discussion { discardDiscussionPlacement() }
         discussions?.close()
         if value == .audio { stopAudio() }
         tool = value
@@ -250,43 +234,26 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         }
     }
 
-    /// 생성 전 위치 표시를 선택하면 생성하기 말풍선을 함께 보여 준다.
-    func selectDiscussionMarker(_ id: UUID) {
-        guard areAnnotationsVisible, !usesDrawingCanvas,
-              let marker = discussionMarkers.first(where: { $0.id == id }),
-              scope?.pageKeys.contains(marker.pageKey) == true else { return }
-        finishEditing()
-        hidePlacementHint()
-        tool = .discussion
-        selectedDiscussionMarkerID = id
-        discussions?.close()
-    }
-
-    func composeDiscussion(at id: UUID) {
-        guard areAnnotationsVisible, let marker = discussionMarkers.first(where: { $0.id == id }),
-              scope?.pageKeys.contains(marker.pageKey) == true else { return }
-        discussions?.beginCreating(markerID: id, pageKey: marker.pageKey, x: marker.x, y: marker.y)
-    }
-
-    /// 생성이 완료된 임시 표시만 제거한다. 대화 도구는 유지해 다음 위치를 바로 선택할 수 있다.
-    func removeDiscussionMarker(_ id: UUID) {
-        discussionMarkers.removeAll { $0.id == id }
-        if selectedDiscussionMarkerID == id { selectedDiscussionMarkerID = nil }
-    }
-
-    /// 다른 기능으로 전환하면 저장되지 않은 원과 생성하기 말풍선을 함께 없앤다.
-    private func discardDiscussionPlacement() {
-        discussionMarkers = []
-        selectedDiscussionMarkerID = nil
-    }
-
     func selectDiscussion(_ id: String) {
         guard areAnnotationsVisible, !usesDrawingCanvas else { return }
         finishEditing()
         hidePlacementHint()
-        discardDiscussionPlacement()
         tool = .read
         discussions?.select(id)
+    }
+
+    func beginMovingDiscussion(_ id: String, pageKey: String) -> Bool {
+        guard areAnnotationsVisible, !usesDrawingCanvas,
+              discussions?.canMove(id, pageKey: pageKey) == true else { return false }
+        finishEditing()
+        hidePlacementHint()
+        discussions?.close()
+        return true
+    }
+
+    func moveDiscussion(_ id: String, pageKey: String, x: Double, y: Double) {
+        guard areAnnotationsVisible, !usesDrawingCanvas else { return }
+        discussions?.move(id, pageKey: pageKey, x: x, y: y)
     }
 
     private func hidePlacementHint() {
@@ -302,7 +269,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         attachmentPlacement = nil
         inspectedAnnotation = nil
         hidePlacementHint()
-        discardDiscussionPlacement()
         discussions?.close()
         tool = .read
         areAnnotationsVisible.toggle()
@@ -316,11 +282,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         case .discussion:
             guard scope?.pageKeys.contains(pageKey) == true, x.isFinite, y.isFinite else { return }
             hidePlacementHint()
-            discussions?.close()
-            let marker = DiscussionMarker(pageKey: pageKey,
-                                          x: min(max(x, 0), 1), y: min(max(y, 0), 1))
-            discussionMarkers = [marker]
-            selectedDiscussionMarkerID = marker.id
+            finishEditing()
+            discussions?.beginCreating(pageKey: pageKey, x: min(max(x, 0), 1), y: min(max(y, 0), 1))
         case .image, .audio:
             finishEditing()
             stopAudio()
