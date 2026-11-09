@@ -31,6 +31,8 @@ struct AuthTextField: View {
             .foregroundStyle(Color.textPrimary)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            // 제목이 ""이라, 글자를 입력하면 placeholder가 사라져 무슨 칸인지 들리지 않는다 → placeholder를 라벨로 고정
+            .accessibilityLabel(placeholder)
 
             if isSecure {
                 Button {
