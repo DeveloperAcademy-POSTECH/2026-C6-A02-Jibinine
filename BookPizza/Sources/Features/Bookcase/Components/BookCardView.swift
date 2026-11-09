@@ -31,6 +31,7 @@ struct BookCardView: View {
     let isSelected: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
+    private let requiresWishlistLogin: Bool
     private let presentation: Presentation
     let onSelect: () -> Void
     let onToggleWishlist: () -> Void
@@ -43,6 +44,7 @@ struct BookCardView: View {
         compactWidth: CGFloat? = nil,
         isWishlisted: Bool = false,
         isWishlistUpdating: Bool = false,
+        requiresWishlistLogin: Bool = false,
         presentation: Presentation = .bookcase,
         onSelect: @escaping () -> Void,
         onToggleWishlist: @escaping () -> Void = {}
@@ -53,6 +55,7 @@ struct BookCardView: View {
         self.isSelected = isSelected
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
+        self.requiresWishlistLogin = requiresWishlistLogin
         self.presentation = presentation
         self.onSelect = onSelect
         self.onToggleWishlist = onToggleWishlist
@@ -62,8 +65,17 @@ struct BookCardView: View {
     private var coverWidth: CGFloat { compactWidth.map { max(1, $0 - 8) } ?? presentation.coverWidth }
 
     var body: some View {
+        if presentation.showsWishlistButton {
+            card.accessibilityElement(children: .contain)
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         ZStack(alignment: .topTrailing) {
             selectionButton
+                .accessibilitySortPriority(presentation.showsWishlistButton ? 1 : 0)
 
             if presentation.showsWishlistButton {
                 wishlistButton
@@ -123,12 +135,19 @@ struct BookCardView: View {
                 .frame(width: Layout.heartIconWidth, height: Layout.heartIconHeight)
                 .frame(width: Layout.heartVisualSize, height: Layout.heartVisualSize)
                 .background(Color.surfaceCanvas, in: .circle)
+                .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
         .frame(width: Layout.minimumHitArea, height: Layout.minimumHitArea)
         .contentShape(.rect)
         .disabled(isWishlistUpdating)
-        .accessibilityLabel(isWishlisted ? "위시리스트에서 제거" : "위시리스트에 추가")
+        .accessibilityLabel(wishlistAccessibilityLabel)
+        .accessibilityValue(requiresWishlistLogin ? "" : (isWishlisted ? "담김" : "담기지 않음"))
+    }
+
+    private var wishlistAccessibilityLabel: String {
+        if requiresWishlistLogin { return "로그인 후 위시리스트에 추가" }
+        return isWishlisted ? "위시리스트에서 제거" : "위시리스트에 추가"
     }
 
     /// 책 제목과 작가 정보

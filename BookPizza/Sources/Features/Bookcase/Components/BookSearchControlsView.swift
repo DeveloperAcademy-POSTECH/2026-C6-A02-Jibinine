@@ -27,6 +27,7 @@ struct BookSearchControlsView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
     }
 
     /// 검색 아이콘과 입력창을 포함한 시스템 텍스트 필드
@@ -36,6 +37,7 @@ struct BookSearchControlsView: View {
                 .renderingMode(.template)
                 .scaledToFit()
                 .foregroundStyle(.accent)
+                .accessibilityHidden(true)
 
             TextField("책 제목, 작가 검색", text: $searchText)
                 .font(Font.Pretendard.body)
@@ -43,12 +45,13 @@ struct BookSearchControlsView: View {
                 .textFieldStyle(.plain)
                 .focused($isSearchFocused)
                 .submitLabel(.search)
-                .accessibilityLabel("책 검색")
+                .accessibilityLabel("책 제목 또는 작가 검색")
             if usesCompactLayout && !searchText.isEmpty {
                 Button(action: cancelSearch) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Color.textSecondary)
                         .frame(minWidth: 32, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("검색어 지우기")
@@ -69,6 +72,7 @@ struct BookSearchControlsView: View {
                 .renderingMode(.template)
                 .scaledToFit()
                 .foregroundStyle(.accent)
+                .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
         .frame(width: Layout.controlHeight, height: Layout.controlHeight)
@@ -105,6 +109,7 @@ struct BookSearchControlsView: View {
         .fixedSize(horizontal: true, vertical: false)
         .accessibilityLabel("언어 필터")
         .accessibilityValue(languageFilter.title)
+        .accessibilityHint("목록에 표시할 책의 언어를 선택해요.")
     }
 
     /// 검색어 초기화와 키보드 포커스 해제

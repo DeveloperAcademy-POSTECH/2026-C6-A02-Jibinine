@@ -445,6 +445,7 @@ private extension BookcaseView {
                     compactWidth: usesCompactLayout ? cardWidth : nil,
                     isWishlisted: viewModel.isWishlisted(book),
                     isWishlistUpdating: viewModel.isUpdatingWishlist(book),
+                    requiresWishlistLogin: userID == nil,
                     onSelect: {
                         presentBookDetail(book)
                     },
