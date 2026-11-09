@@ -412,25 +412,16 @@ private extension BookcaseView {
 
     /// 조회와 검색 결과를 표시하는 적응형 카드 목록
     func bookGrid(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
-        let isCompactDuo = isDuoDevice && horizontalSizeClass == .compact
-        let isExpandedDuo = AppLayout.isPhone && isDuoDevice && horizontalSizeClass == .regular
-        let minimumColumns = dynamicTypeSize.isAccessibilitySize ? 2 : 4
-        let preferredWidth: CGFloat = isExpandedDuo || dynamicTypeSize.isAccessibilitySize ? 160 : 90
-        let spacing: CGFloat = isExpandedDuo ? 16 : (usesCompactLayout ? 8 : Layout.horizontalSpacing)
-        let count: Int
-        if isCompactDuo && !dynamicTypeSize.isAccessibilitySize {
-            count = 3
-        } else if isExpandedDuo {
-            // 펼친 화면은 7열로 표시하고, 접근성 큰 글씨에서는 열 수를 줄인다.
-            count = dynamicTypeSize.isAccessibilitySize
-                ? max(minimumColumns, Int((availableWidth + spacing) / (preferredWidth + spacing)))
-                : 7
-        } else {
-            count = max(minimumColumns, Int(availableWidth / preferredWidth))
-        }
-        let cardWidth = max(1, (availableWidth - CGFloat(count - 1) * spacing) / CGFloat(count))
+        let metrics = BookGridMetrics(
+            availableWidth: availableWidth,
+            usesCompactLayout: usesCompactLayout,
+            isDuoDevice: isDuoDevice,
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize
+        )
+        let cardWidth = metrics.cardWidth
         let columns = usesCompactLayout
-            ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: spacing), count: count)
+            ? Array(repeating: GridItem(.flexible(minimum: 0), spacing: metrics.spacing), count: metrics.count)
             : Layout.columns
         return LazyVGrid(
             columns: columns,
