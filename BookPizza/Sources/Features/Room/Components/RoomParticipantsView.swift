@@ -12,6 +12,8 @@ struct RoomParticipantsView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     let roomId: String
     let members: [RoomDetailDisplayData.Member]
+    /// 나를 구분해 "나"라고 읽기 위한 내 참여자 ID
+    let myMemberId: String?
     let overallProgress: Double?
     let myProgress: Double?
     let myCharacter: RoomCardCharacter?
@@ -19,6 +21,8 @@ struct RoomParticipantsView: View {
     let progressForMember: (RoomDetailDisplayData.Member) -> Double?
 
     var readingPeriodText: String? = nil
+    /// VoiceOver용 기간 문장 (화면 표기의 "/"·"~"를 말로 풀어 읽기)
+    var readingPeriodAccessibilityText: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -29,18 +33,25 @@ struct RoomParticipantsView: View {
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
                     .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
 
                 Text("참여자")
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
+                    // 섹션 제목: 로터의 "머리말"로 바로 이동할 수 있게, 인원수도 함께 읽는다
+                    .accessibilityLabel("참여자 \(members.count)명")
+                    .accessibilityAddTraits(.isHeader)
                 if windowLayout.usesCompactLayout, let readingPeriodText {
                     Spacer(minLength: 8)
+                    // 좁은 화면에서는 기간이 상단이 아니라 여기에만 표시된다 → 상단과 같은 문구로 읽는다
                     Label(readingPeriodText, systemImage: "flag.fill")
                         .font(Font.Pretendard.caption3)
                         .foregroundStyle(Color.textSecondary)
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("교환독서 기간: \(readingPeriodAccessibilityText ?? readingPeriodText)")
                 }
             }
 
@@ -54,6 +65,7 @@ struct RoomParticipantsView: View {
                         RoomParticipantButton(
                             roomId: roomId,
                             member: member,
+                            isMe: member.id == myMemberId,
                             progress: progressForMember(member)
                         )
                     }
@@ -69,6 +81,7 @@ struct RoomParticipantsView: View {
                         progress: overallProgress,
                         usesInlineLayout: windowLayout.usesCompactLayout
                     )
+                    .accessibilityHint("참여자 진도의 평균이에요")
 
                     RoomProgressView(
                         roomId: roomId,
@@ -87,6 +100,10 @@ struct RoomParticipantsView: View {
                 .fill(Color.surfaceCanvas)
                 .shadow(color: .shadowCard, radius: 10)
         }
+        // 참여자 섹션을 하나의 묶음(컨테이너)으로 만든다
+        // → VoiceOver가 섹션 안(제목 → 참여자 → 전체·내 진도)을 다 읽은 뒤에 옆의 대화의 장으로 넘어간다
+        // (묶지 않으면 화면 위치 순서로 읽어서, 참여자 줄 다음에 같은 높이에 있는 대화의 장으로 먼저 간다)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -94,9 +111,25 @@ private struct RoomParticipantButton: View {
     @Environment(\.appWindowLayout) private var windowLayout
     let roomId: String
     let member: RoomDetailDisplayData.Member
+    let isMe: Bool
     let progress: Double?
 
     @State private var isProgressPresented = false
+
+    /// 예) "수빈, 나, 진도 42%" / "지석, 완독"
+    /// - 진도를 라벨에 바로 넣어서 팝오버를 열지 않아도 들을 수 있게 한다
+    private var accessibilityText: String {
+        var parts = [member.nickname]
+        if isMe { parts.append("나") }
+        if member.finishedAt != nil {
+            parts.append("완독")
+        } else if let progress {
+            parts.append("진도 \(progress.formatted(.percent.precision(.fractionLength(0))))")
+        } else {
+            parts.append("진도 정보 없음")
+        }
+        return parts.joined(separator: ", ")
+    }
 
     var body: some View {
         Button { isProgressPresented = true } label: {
@@ -115,8 +148,8 @@ private struct RoomParticipantButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(member.finishedAt != nil ? "\(member.nickname), 완독" : member.nickname)
-        .accessibilityHint("독서 진도 보기")
+        .accessibilityLabel(accessibilityText)
+        // 진도는 라벨에서 이미 읽으므로 "진도 보기" 힌트는 빼고, 버튼 성질만 남긴다 (두 번 탭하면 팝오버는 그대로 열림)
         .popover(isPresented: $isProgressPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             RoomParticipantProgressView(roomId: roomId, member: member, progress: progress)
                 // iPhone의 좁은 화면에서도 시트로 전환하지 않고 팝오버를 유지한다.
@@ -164,6 +197,11 @@ private struct RoomParticipantProgressView: View {
     let member: RoomDetailDisplayData.Member
     let progress: Double?
 
+    private var progressAccessibilityText: String {
+        guard let progress else { return "진도 정보 없음" }
+        return "진도 \(progress.formatted(.percent.precision(.fractionLength(0))))"
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             RoomPizzaView(
@@ -185,5 +223,8 @@ private struct RoomParticipantProgressView: View {
         }
         .padding(16)
         .fixedSize()
+        // 팝오버가 열리면 "닉네임, 진도 42%"를 한 번에 읽는다 ("—"를 "대시"로 읽지 않게)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(member.nickname), \(progressAccessibilityText)")
     }
 }

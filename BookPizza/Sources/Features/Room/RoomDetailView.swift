@@ -57,8 +57,10 @@ struct RoomDetailView: View {
                     RoomDetailHeaderView(
                         data: viewModel.detail,
                         readingIllustrationStage: viewModel.readingIllustrationStage,
+                        myProgress: viewModel.myProgress,
                         availableWidth: contentWidth,
                         readingPeriodText: viewModel.readingPeriodText,
+                        readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText,
                         readButtonTitle: viewModel.readButtonTitle,
                         isRoomFinished: viewModel.isRoomFinished,
                         showsReviewButton: viewModel.showsReviewButton,
@@ -93,6 +95,7 @@ struct RoomDetailView: View {
                         .frame(width: 24, height: 24)
                 }
                 .accessibilityLabel("방 설정")
+                .accessibilityHint("방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요")
             }
         }
         .navigationDestination(isPresented: $showsSettings) {
@@ -151,12 +154,14 @@ struct RoomDetailView: View {
             RoomParticipantsView(
                 roomId: viewModel.detail.id,
                 members: viewModel.detail.members,
+                myMemberId: viewModel.detail.myMemberId,
                 overallProgress: viewModel.overallProgress,
                 myProgress: viewModel.myProgress,
                 myCharacter: viewModel.myMember?.character,
                 showsProgress: viewModel.showsProgress,
                 progressForMember: { viewModel.progress(for: $0) },
-                readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil
+                readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
+                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText
             )
             .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
 

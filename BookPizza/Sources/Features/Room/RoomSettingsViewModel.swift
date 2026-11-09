@@ -54,7 +54,7 @@ final class RoomSettingsViewModel {
         if participantCount == 1 {
             return "마지막 참여자가 나가면 방과 방 전용 기록·대화가 삭제돼요. 개인 책 리뷰는 유지돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요."
         }
-        return "다시 입장하면 진도와 완독 상태는 새로 시작해요.\n마지막 참여자까지 나가면 방과 방 전용 기록·대화가 삭제되고, 개인 책 리뷰는 유지돼요."
+        return "방을 나가면 내가 남긴 메모, 대화, 댓글이 삭제돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요. 개인 책 리뷰는 유지돼요."
     }
 
     private var normalizedRoomName: String {
