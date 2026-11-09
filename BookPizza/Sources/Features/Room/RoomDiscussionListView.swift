@@ -87,6 +87,8 @@ struct RoomDiscussionListView: View {
         case .loading where discussions.isEmpty:
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 200)
+                // 기본으로는 "진행 중"만 읽혀서 무엇을 기다리는지 알려준다
+                .accessibilityLabel("대화를 불러오는 중이에요")
         case .failed where discussions.isEmpty:
             VStack(spacing: 16) {
                 Text("대화를 불러오지 못했어요.")

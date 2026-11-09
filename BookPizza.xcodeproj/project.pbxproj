@@ -136,10 +136,10 @@
 				};
 			};
 			buildConfigurationList = 0CC0567F306A579D00DABEE5 /* Build configuration list for PBXProject "BookPizza" */;
-			developmentRegion = en;
+			developmentRegion = ko;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				ko,
 				Base,
 			);
 			mainGroup = 0CC0567B306A579D00DABEE5;

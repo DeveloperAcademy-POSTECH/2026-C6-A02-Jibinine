@@ -96,7 +96,8 @@ nonisolated struct RoomDetailLoader: Sendable {
             },
             myMemberId: me.id,
             reviews: reviews,
-            discussions: Self.makeDiscussions(discussions, participants: participants, usersById: usersById)
+            discussions: Self.makeDiscussions(discussions, participants: participants, usersById: usersById),
+            bookAccessibilitySubtitle: book.bibliographicAccessibilityText
         )
     }
 

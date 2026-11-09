@@ -56,6 +56,9 @@ struct RoomDiscussionCardView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        // Button에 라벨만 덮어써서 아이콘·캐릭터 에셋 이름 대신 의미를 읽고, 두 번 탭 동작은 그대로 둔다
+        .accessibilityLabel(data.accessibilitySummary())
+        .accessibilityHint("이 대화가 있는 쪽을 펼쳐요")
     }
 
     private var pageLabel: some View {

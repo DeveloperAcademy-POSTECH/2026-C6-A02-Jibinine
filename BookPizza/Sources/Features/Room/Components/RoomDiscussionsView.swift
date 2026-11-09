@@ -22,11 +22,14 @@ struct RoomDiscussionsView: View {
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
                     .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
 
                 Text("대화의 장")
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
+                    // 섹션 제목: 로터의 "머리말"로 방 이름 → 참여자 → 대화의 장을 바로 이동
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer(minLength: 8)
 
@@ -36,6 +39,9 @@ struct RoomDiscussionsView: View {
                         .foregroundStyle(Color.textSecondary)
                 }
                 .buttonStyle(.plain)
+                // "전체보기"만 들으면 무엇의 전체인지 알기 어려워서 대상을 함께 읽는다
+                .accessibilityLabel("대화의 장 전체보기")
+                .accessibilityHint("이 방의 모든 대화를 최근 활동 순으로 보여줘요")
             }
             .frame(height: 24)
 
@@ -63,5 +69,7 @@ struct RoomDiscussionsView: View {
                 .fill(Color.surfaceEmphasized)
                 .shadow(color: .shadowCard, radius: 10)
         }
+        // 참여자 섹션처럼 하나의 묶음으로: 제목 → 전체보기 → 대화 카드를 다 읽은 뒤에 다음으로 넘어간다
+        .accessibilityElement(children: .contain)
     }
 }

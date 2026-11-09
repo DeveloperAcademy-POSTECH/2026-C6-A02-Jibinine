@@ -42,7 +42,8 @@ struct RoomDiscussionListCardView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+        // children: .combine은 안의 아이콘 이름(chevron-right, vote, comments)까지 이어 읽어서, 라벨을 직접 정한다
+        .accessibilityLabel(data.accessibilitySummary(includesBody: true))
         .accessibilityHint("이 대화가 있는 쪽을 펼쳐요")
     }
 
