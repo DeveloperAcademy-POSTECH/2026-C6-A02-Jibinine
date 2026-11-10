@@ -56,7 +56,11 @@ final class VoiceCommandListener {
     /// 지금 받을 수 있는 명령(allowed) 중 하나가 들릴 때까지 듣는다
     /// - timeout: 이 시간 안에 못 알아들으면 .noCommand
     /// - 부른 Task가 취소되면 바로 듣기를 멈추고 .noCommand
-    func listen(for allowed: Set<VoiceHelpCommand>, timeout: Duration = .seconds(7)) async -> ListenResult {
+    func listen(
+        for allowed: Set<VoiceHelpCommand>,
+        language: VoiceHelpLanguage,
+        timeout: Duration = .seconds(7)
+    ) async -> ListenResult {
         stop() // 이전 듣기가 남아 있으면 정리
         guard !Task.isCancelled else { return .noCommand }
         guard let recognizer, recognizer.isAvailable else { return .unavailable }
@@ -64,7 +68,7 @@ final class VoiceCommandListener {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true // 말하는 도중에도 결과를 받아 "도움말"이 들리는 즉시 반응
         // 지금 받을 명령의 표현을 미리 알려준다 → "도움말", "그만" 같은 짧은 말을 더 잘 알아듣는다
-        request.contextualStrings = allowed.flatMap(\.spokenPhrases)
+        request.contextualStrings = allowed.flatMap { $0.spokenPhrases(in: language) }
         // 긴 받아쓰기가 아니라 짧은 대답이라는 힌트
         request.taskHint = .confirmation
         // 가능하면 음성을 서버로 보내지 않고 기기 안에서 인식. 한 번 실패했으면 서버 인식도 허용
@@ -80,7 +84,7 @@ final class VoiceCommandListener {
             return .unavailable
         }
 
-        let session = ListeningSession(allowed: allowed, counter: bufferCounter)
+        let session = ListeningSession(allowed: allowed, language: language, counter: bufferCounter)
         self.session = session
 
         let result = await withTaskCancellationHandler {
@@ -190,6 +194,7 @@ final class VoiceCommandListener {
 @MainActor
 private final class ListeningSession {
     let allowed: Set<VoiceHelpCommand>
+    let language: VoiceHelpLanguage
     var task: SFSpeechRecognitionTask?
     /// 마이크 소리 조각 수 (디버그)
     var bufferCounter: BufferCounter { counter }
@@ -201,8 +206,9 @@ private final class ListeningSession {
     private var continuation: CheckedContinuation<VoiceCommandListener.ListenResult, Never>?
     private var finished = false
 
-    init(allowed: Set<VoiceHelpCommand>, counter: BufferCounter) {
+    init(allowed: Set<VoiceHelpCommand>, language: VoiceHelpLanguage, counter: BufferCounter) {
         self.allowed = allowed
+        self.language = language
         self.counter = counter
     }
 
@@ -225,7 +231,7 @@ private final class ListeningSession {
             self.errorDescription = errorDescription
             VoiceHelpLog.debug("인식 오류: \(errorDescription)")
         }
-        if let transcript, let command = VoiceHelpCommand.match(transcript, allowed: allowed) {
+        if let transcript, let command = VoiceHelpCommand.match(transcript, allowed: allowed, language: language) {
             finish(.command(command))
         } else if isFinal || errorDescription != nil {
             // 말이 끝났는데 명령이 아니었거나 인식이 끊김 → 못 알아들음

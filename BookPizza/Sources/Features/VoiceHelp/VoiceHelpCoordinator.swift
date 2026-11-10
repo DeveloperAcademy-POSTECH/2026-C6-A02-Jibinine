@@ -39,6 +39,11 @@ final class VoiceHelpCoordinator {
     @ObservationIgnored private let progressStore: VoiceHelpProgressStore
     /// 지금 돌고 있는 흐름. 새로 시작하거나 멈추면 취소한다
     @ObservationIgnored private var runTask: Task<Void, Never>?
+    /// 이번 흐름에서 쓰는 언어. 흐름을 시작할 때마다 기기 언어로 다시 정한다
+    /// (도중에 바뀌지 않게, 한 흐름 안에서는 같은 언어로 말하고 듣는다)
+    @ObservationIgnored private var language: VoiceHelpLanguage = .current
+    /// 이번 언어의 공통 안내 문구
+    private var phrases: VoiceHelpPhrases { .phrases(for: language) }
 
     /// - speaker, listener: nil이면 여기서 새로 만든다
     ///   기본값 자리(`= VoiceHelpSpeaker()`)에 바로 쓰면 그 식이 MainActor 밖에서 계산돼서 컴파일 에러가 난다
@@ -65,7 +70,7 @@ final class VoiceHelpCoordinator {
         }
         VoiceHelpLog.debug("\(context) 시작 안내 시작")
         progressStore.markInvitationPlayed(for: context)
-        run { await self.runInvitation(VoiceHelpScript.script(for: context)) }
+        run { await self.runInvitation(self.script(for: context)) }
     }
 
     /// 매직 탭: 묻지 않고 바로 이 화면 설명을 들려준다. 이미 돌고 있으면 멈춘다
@@ -73,7 +78,7 @@ final class VoiceHelpCoordinator {
         if isRunning {
             stop()
         } else {
-            run { await self.runExplanation(VoiceHelpScript.script(for: context)) }
+            run { await self.runExplanation(self.script(for: context)) }
         }
     }
 
@@ -90,11 +95,18 @@ final class VoiceHelpCoordinator {
     /// 이전 흐름을 멈추고 새 흐름을 시작한다 (한 번에 하나만)
     private func run(_ flow: @escaping @MainActor () async -> Void) {
         stop()
+        language = .current
+        VoiceHelpLog.debug("언어: \(language)")
         runTask = Task { @MainActor in
             await flow()
             // 취소로 끝났으면 stop()이 이미 정리했으므로 건드리지 않는다
             if !Task.isCancelled { self.phase = .idle }
         }
+    }
+
+    /// 이번 언어로 된 화면 대본
+    private func script(for context: VoiceHelpContext) -> VoiceHelpScript {
+        VoiceHelpScript.script(for: context, language: language)
     }
 
     // MARK: - 흐름
@@ -106,17 +118,17 @@ final class VoiceHelpCoordinator {
         // 권한은 안내를 들은 뒤에 묻는다: 왜 마이크가 필요한지 먼저 알고 허용할 수 있게
         guard await listener.requestPermission() else {
             VoiceHelpLog.debug("마이크·음성 인식 권한 없음")
-            await say(VoiceHelpScript.voiceInputUnavailableMessage)
+            await say(phrases.voiceInputUnavailableMessage)
             return
         }
 
-        switch await ask(allowed: [.help], retryPrompt: VoiceHelpScript.retryHelpPrompt) {
+        switch await ask(allowed: [.help], retryPrompt: phrases.retryHelpPrompt) {
         case .command(.help):
             await runExplanation(script)
         case .unavailable:
-            await say(VoiceHelpScript.voiceInputUnavailableMessage)
+            await say(phrases.voiceInputUnavailableMessage)
         default:
-            await say(VoiceHelpScript.replayHint)
+            await say(phrases.replayHint)
         }
     }
 
@@ -128,20 +140,20 @@ final class VoiceHelpCoordinator {
 
             let isLastPart = index == script.parts.count - 1
             if isLastPart {
-                await say(VoiceHelpScript.finishedMessage + " " + VoiceHelpScript.replayHint)
+                await say(phrases.finishedMessage + " " + phrases.replayHint)
                 return
             }
 
-            await say(VoiceHelpScript.continuePrompt)
-            switch await ask(allowed: [.more, .stop], retryPrompt: VoiceHelpScript.retryContinuePrompt) {
+            await say(phrases.continuePrompt)
+            switch await ask(allowed: [.more, .stop], retryPrompt: phrases.retryContinuePrompt) {
             case .command(.more):
                 continue
             case .unavailable:
-                await say(VoiceHelpScript.voiceInputUnavailableMessage)
+                await say(phrases.voiceInputUnavailableMessage)
                 return
             default:
                 // "그만" 또는 두 번 물어도 대답이 없으면 그만한다
-                await say(VoiceHelpScript.stoppedMessage + " " + VoiceHelpScript.replayHint)
+                await say(phrases.stoppedMessage + " " + phrases.replayHint)
                 return
             }
         }
@@ -171,7 +183,7 @@ final class VoiceHelpCoordinator {
             }
             await speaker.playListeningTone()
             phase = .listening
-            let result = await listener.listen(for: allowed)
+            let result = await listener.listen(for: allowed, language: language)
             if result != .noCommand { return result }
         }
         return .noCommand

@@ -15,38 +15,28 @@ nonisolated enum VoiceHelpContext: String, CaseIterable, Sendable {
     case reading
 }
 
-/// 음성 도움말 대본
+// MARK: - 화면별 대본
+
+/// 음성 도움말 대본 (화면마다 하나)
 /// - invitation: 신호음 전에 앱이 먼저 하는 말 ("도움말"이라고 말해 달라는 안내)
 /// - parts: "도움말"이라고 하면 들려줄 설명. 파트 사이마다 "더 듣기 / 그만"을 물어본다
+/// - 영어 대본은 VoiceHelpScript+English.swift
 nonisolated struct VoiceHelpScript: Sendable {
     let context: VoiceHelpContext
     let invitation: String
     let parts: [String]
 
-    /// 파트 하나를 다 읽고, 다음 파트가 남아 있을 때 묻는 말
-    static let continuePrompt = "더 들으려면 신호음 뒤에 ‘더 듣기’, 그만 들으려면 ‘그만’이라고 말해 주세요."
-    /// 마지막 파트까지 다 읽었을 때
-    static let finishedMessage = "안내를 모두 마쳤어요."
-    /// 사용자가 "그만"이라고 했을 때
-    static let stoppedMessage = "안내를 그만할게요."
-    /// 시작 안내 뒤 "도움말"을 못 알아들었을 때 한 번 더 묻는 말
-    static let retryHelpPrompt = "잘 듣지 못했어요. 사용법을 들으려면 신호음 뒤에 ‘도움말’이라고 말해 주세요."
-    /// 파트 사이에서 "더 듣기 / 그만"을 못 알아들었을 때 한 번 더 묻는 말
-    static let retryContinuePrompt = "잘 듣지 못했어요. " + continuePrompt
-    /// 안내가 끝날 때 붙이는 말: 나중에 다시 듣는 방법 (매직 탭 = 두 손가락 두 번 탭)
-    static let replayHint = "사용법은 언제든 두 손가락으로 두 번 탭하면 다시 들을 수 있어요."
-    /// 마이크·음성 인식을 쓸 수 없을 때 (권한 거부, 인식 불가)
-    static let voiceInputUnavailableMessage = "지금은 말로 대답을 들을 수 없어요. " + replayHint
-
-    static func script(for context: VoiceHelpContext) -> VoiceHelpScript {
-        switch context {
-        case .welcome: welcome
-        case .reading: reading
+    static func script(for context: VoiceHelpContext, language: VoiceHelpLanguage) -> VoiceHelpScript {
+        switch (context, language) {
+        case (.welcome, .korean): koreanWelcome
+        case (.reading, .korean): koreanReading
+        case (.welcome, .english): englishWelcome
+        case (.reading, .english): englishReading
         }
     }
 
     /// 앱 첫 화면 (신규 사용자)
-    static let welcome = VoiceHelpScript(
+    static let koreanWelcome = VoiceHelpScript(
         context: .welcome,
         invitation: "리토에 오신 걸 환영해요. 사용법을 들으려면 신호음 뒤에 ‘도움말’이라고 말해 주세요.",
         parts: [
@@ -63,7 +53,7 @@ nonisolated struct VoiceHelpScript: Sendable {
     )
 
     /// 책 읽는 화면
-    static let reading = VoiceHelpScript(
+    static let koreanReading = VoiceHelpScript(
         context: .reading,
         invitation: "책 읽는 화면의 사용법을 들으려면 신호음 뒤에 ‘도움말’이라고 말해 주세요.",
         parts: [
@@ -79,45 +69,58 @@ nonisolated struct VoiceHelpScript: Sendable {
     )
 }
 
-/// 사용자가 말로 하는 명령
-nonisolated enum VoiceHelpCommand: CaseIterable, Sendable {
-    /// "도움말" → 설명 시작
-    case help
-    /// "더 듣기" → 다음 파트
-    case more
-    /// "그만" → 설명 종료
-    case stop
+// MARK: - 공통 안내 문구
 
-    /// 이 명령으로 알아들을 말들 (띄어쓰기는 무시하고, 포함되어 있으면 인정)
-    /// - 짧은 말은 인식기가 조금씩 다르게 적는 경우가 많아서 앞부분·비슷한 표기도 함께 받는다
-    ///   예) "도움말" → "도움 말", "도움", "더 듣기" → "더드기", "더 들어"
-    var keywords: [String] {
-        switch self {
-        case .help: ["도움", "도음말", "사용법"]
-        // "다음"은 넣지 않는다: VoiceOver가 읽는 "다음 페이지" 같은 말에 잘못 반응할 수 있어서
-        case .more: ["더듣", "더드", "더들", "더드끼", "터듣기", "더듣끼", "계속"]
-        case .stop: ["그만", "그마", "됐어", "멈춰", "멈춤"]
+/// 화면과 상관없이 쓰는 안내 문구 (묻기, 다시 묻기, 끝내기, 페이지 넘기기 결과)
+/// - 언어마다 하나씩: VoiceHelpPhrases.phrases(for: .korean / .english)
+nonisolated struct VoiceHelpPhrases: Sendable {
+    /// 파트 하나를 다 읽고, 다음 파트가 남아 있을 때 묻는 말
+    let continuePrompt: String
+    /// 마지막 파트까지 다 읽었을 때
+    let finishedMessage: String
+    /// 사용자가 "그만"이라고 했을 때
+    let stoppedMessage: String
+    /// 시작 안내 뒤 "도움말"을 못 알아들었을 때 한 번 더 묻는 말
+    let retryHelpPrompt: String
+    /// 파트 사이에서 "더 듣기 / 그만"을 못 알아들었을 때 한 번 더 묻는 말
+    let retryContinuePrompt: String
+    /// 안내가 끝날 때 붙이는 말: 나중에 다시 듣는 방법 (매직 탭 = 두 손가락 두 번 탭)
+    let replayHint: String
+    /// 마이크·음성 인식을 쓸 수 없을 때 (권한 거부, 인식 불가)
+    let voiceInputUnavailableMessage: String
+
+    // 읽기 화면 음성 명령 (매직 탭 → 명령)
+    /// 매직 탭 직후 (자주 들으니까 짧게)
+    let commandPrompt: String
+    /// 명령을 못 알아들었을 때 (이때는 할 수 있는 말을 알려준다)
+    let retryCommandPrompt: String
+    /// 첫 페이지에서 "이전 페이지"
+    let firstPageMessage: String
+    /// 마지막 페이지에서 "다음 페이지"
+    let lastPageMessage: String
+
+    static func phrases(for language: VoiceHelpLanguage) -> VoiceHelpPhrases {
+        switch language {
+        case .korean: korean
+        case .english: english
         }
     }
 
-    /// 음성 인식기에 "이런 말이 나올 수 있어요"라고 미리 알려줄 표현 (실제로 말하는 형태)
-    /// - SFSpeechRecognitionRequest.contextualStrings에 넣으면 짧은 단어를 더 잘 알아듣는다ㄱ
-    var spokenPhrases: [String] {
-        switch self {
-        case .help: ["도움말"]
-        case .more: ["더 듣기", "계속"]
-        case .stop: ["그만", "그만하기"]
-        }
-    }
-
-    /// 인식한 문장에서 지금 받을 수 있는 명령을 찾는다
-    /// - allowed: 지금 단계에서 받을 명령 (예: 처음에는 .help만, 파트 사이에는 .more, .stop)
-    /// - "그만"을 먼저 확인한다: "더 듣기 그만"처럼 섞여 들리면 멈추는 쪽이 안전하다
-    static func match(_ transcript: String, allowed: Set<VoiceHelpCommand>) -> VoiceHelpCommand? {
-        let normalized = transcript.filter { !$0.isWhitespace }
-        let order: [VoiceHelpCommand] = [.stop, .more, .help]
-        return order.first { command in
-            allowed.contains(command) && command.keywords.contains { normalized.contains($0) }
-        }
-    }
+    static let korean: VoiceHelpPhrases = {
+        let continuePrompt = "더 들으려면 신호음 뒤에 ‘더 듣기’, 그만 들으려면 ‘그만’이라고 말해 주세요."
+        let replayHint = "사용법은 언제든 두 손가락으로 두 번 탭하면 다시 들을 수 있어요."
+        return VoiceHelpPhrases(
+            continuePrompt: continuePrompt,
+            finishedMessage: "안내를 모두 마쳤어요.",
+            stoppedMessage: "안내를 그만할게요.",
+            retryHelpPrompt: "잘 듣지 못했어요. 사용법을 들으려면 신호음 뒤에 ‘도움말’이라고 말해 주세요.",
+            retryContinuePrompt: "잘 듣지 못했어요. " + continuePrompt,
+            replayHint: replayHint,
+            voiceInputUnavailableMessage: "지금은 말로 대답을 들을 수 없어요. " + replayHint,
+            commandPrompt: "명령을 말해 주세요.",
+            retryCommandPrompt: "잘 듣지 못했어요. 신호음 뒤에 ‘다음 페이지’, ‘이전 페이지’, ‘도움말’ 중 하나를 말해 주세요.",
+            firstPageMessage: "첫 페이지예요.",
+            lastPageMessage: "마지막 페이지예요."
+        )
+    }()
 }
