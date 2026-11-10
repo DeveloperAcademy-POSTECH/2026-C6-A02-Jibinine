@@ -69,15 +69,16 @@ private struct RoomCreationForm: View {
             .padding(.top, windowLayout.contentTopPadding(iPad: 48))
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // 방 이름 입력 중에도 다음 버튼이 키보드 위로 따라 올라오지 않게 한다
+        .keyboardStableBottomBar(spacing: 0) {
             nextButton
         }
         .accessibilityElement(children: .contain)
         .accessibilityRotor("방 만들기 단계") {
-            if !isModeGuidePresented {
-                ForEach(RoomCreationRotorStop.allCases, id: \.self) { stop in
-                    AccessibilityRotorEntry(Text(stop.rawValue), id: stop, in: rotorNamespace)
-                }
+            // 로터 빌더 안에서 if를 쓰면 Optional 타입이 생겨 실행 중 타입 조회에 실패(크래시)한다
+            // → 조건은 목록 쪽에 두고, 빌더에는 ForEach 하나만 둔다
+            ForEach(isModeGuidePresented ? [] : RoomCreationRotorStop.allCases, id: \.self) { stop in
+                AccessibilityRotorEntry(Text(stop.rawValue), id: stop, in: rotorNamespace)
             }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())

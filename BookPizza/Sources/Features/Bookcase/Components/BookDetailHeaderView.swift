@@ -103,6 +103,7 @@ private extension BookDetailHeaderView {
                     .font(usesCompactLayout ? Font.Pretendard.title2 : Font.Pretendard.title)
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
 
                 metadata
             }
@@ -120,7 +121,7 @@ private extension BookDetailHeaderView {
     var metadata: some View {
         if usesCompactLayout {
             VStack(alignment: .leading, spacing: 4) {
-                Text(primaryMetadata)
+                primaryMetadataText
                 Text(secondaryMetadata)
             }
             .font(Font.Pretendard.caption2)
@@ -134,7 +135,7 @@ private extension BookDetailHeaderView {
     var tabletMetadata: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Layout.metadataSpacing) {
-                Text(primaryMetadata)
+                primaryMetadataText
                     .lineLimit(1)
 
                 Rectangle()
@@ -147,7 +148,7 @@ private extension BookDetailHeaderView {
             }
 
             VStack(alignment: .leading, spacing: Layout.compactMetadataSpacing) {
-                Text(primaryMetadata)
+                primaryMetadataText
                 Text(secondaryMetadata)
             }
         }
@@ -178,7 +179,9 @@ private extension BookDetailHeaderView {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("평균 별점")
+        .accessibilityValue(ratingAccessibilityValue)
     }
 
     var ratingStars: some View {
@@ -203,6 +206,7 @@ private extension BookDetailHeaderView {
                 .resizable()
                 .scaledToFit()
                 .frame(width: Layout.summaryIconSize, height: Layout.summaryIconSize)
+                .accessibilityHidden(true)
         }
         .foregroundStyle(Color.textAccent)
     }
@@ -219,13 +223,16 @@ private extension BookDetailHeaderView {
                     .frame(width: Layout.actionIconSize, height: Layout.actionIconSize)
                     .frame(width: Layout.actionHeight, height: Layout.actionHeight)
                     .background(Color.actionSecondaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))
+                    .accessibilityHidden(true)
             }
             .buttonStyle(.plain)
             .disabled(isWishlistUpdating)
-            .accessibilityLabel(isWishlisted ? "위시리스트에서 제거" : "위시리스트에 추가")
+            .accessibilityLabel(isGuest ? "로그인 후 위시리스트에 추가" : "위시리스트")
+            .accessibilityValue(isGuest ? "" : (isWishlisted ? "담김" : "담기지 않음"))
 
             if isGuest {
                 primaryActionButton(title: "책 미리보기", action: onPreviewBook)
+                    .accessibilityLabel(previewAccessibilityLabel)
             } else {
                 primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
 
@@ -242,6 +249,7 @@ private extension BookDetailHeaderView {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(previewAccessibilityLabel)
             }
         }
     }
@@ -262,8 +270,13 @@ private extension BookDetailHeaderView {
         .buttonStyle(.plain)
     }
 
-    var primaryMetadata: String {
-        book.bibliographicSubtitle
+    var previewAccessibilityLabel: String {
+        "최대 \(ReadingPageSequence.previewPageLimit)쪽까지 미리보기"
+    }
+
+    var primaryMetadataText: some View {
+        Text(book.bibliographicSubtitle)
+            .accessibilityLabel(book.bibliographicAccessibilityText)
     }
 
     var secondaryMetadata: String {
@@ -275,13 +288,22 @@ private extension BookDetailHeaderView {
     }
 
     var ratingDescription: String {
-        guard let averageRating else {
+        guard let formattedAverageRating else {
             return "평가 없음 (\(reviewCount.formatted())개의 리뷰)"
         }
 
-        return "\(averageRating.formatted(.number.precision(.fractionLength(1)))) (\(reviewCount.formatted())개의 리뷰)"
+        return "\(formattedAverageRating) (\(reviewCount.formatted())개의 리뷰)"
     }
 
+    var formattedAverageRating: String? {
+        averageRating?.formatted(.number.precision(.fractionLength(1)))
+    }
+
+    var ratingAccessibilityValue: String {
+        if isGuest { return "로그인 후 확인할 수 있어요." }
+        guard let formattedAverageRating else { return "표시할 별점 없음" }
+        return "\(formattedAverageRating)점, 리뷰 \(reviewCount.formatted())개"
+    }
 }
 
 private extension BookDetailHeaderView {

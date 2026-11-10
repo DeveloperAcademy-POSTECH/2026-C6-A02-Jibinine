@@ -20,6 +20,9 @@ struct MyPageView: View {
     
     @Environment(SessionStore.self) private var session
     @Environment(\.selectTab) private var selectTab
+    @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: MyPageViewModel
     /// 마이페이지 안의 이동 경로. 화면과 같은 위치에서 관리해 iPadOS 18의 중복 push를 피한다.
     @State private var path: [Route] = []
@@ -131,10 +134,13 @@ struct MyPageView: View {
                         .scaledToFit()
                         .frame(width: Layout.penIconSize, height: Layout.penIconSize)
                         .foregroundStyle(Color.iconSecondary)
+                        .accessibilityHidden(true)
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(viewModel.nickname), 설정")
+            .accessibilityLabel("닉네임: \(viewModel.nickname), 설정")
+            // 톱니바퀴만 보고는 무엇이 있는지 알 수 없어서 설정 화면의 내용을 미리 알려준다
+            .accessibilityHint("닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요")
         }
     }
     
@@ -146,12 +152,16 @@ struct MyPageView: View {
                 MyPageSectionHeader(title: "책 위시리스트")
             }
             .buttonStyle(.plain)
+            // 섹션 제목이자 전체보기 버튼: 몇 권인지 먼저 듣고, 누르면 전체 목록이 열린다는 걸 알려준다
+            .accessibilityLabel("책 위시리스트 \(viewModel.wishlistBooks.count)권")
+            .accessibilityHint("위시리스트 전체보기")
             
             if viewModel.wishlistBooks.isEmpty {
                 MyPageEmptyView(
                     message: "위시리스트가 비어 있어요.",
                     imageName: "pizza-heart-broken",
-                    buttonTitle: "책 살펴보기"
+                    buttonTitle: "책 살펴보기",
+                    buttonHint: "책장 탭으로 이동해요"
                 ) {
                     selectTab(.bookcase)
                 }
@@ -163,19 +173,34 @@ struct MyPageView: View {
     
     /// 위시리스트 책 가로 스크롤 (화면 오른쪽 끝까지 이어지도록 좌우 여백 밖으로 확장)
     private var wishlistScroller: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: Layout.bookSpacing) {
+        // 좁은 화면은 책장과 같은 카드 너비·간격을 사용한다
+        let compactMetrics: BookGridMetrics? = windowLayout.usesCompactLayout
+            ? BookGridMetrics(
+                availableWidth: max(0, windowLayout.width - windowLayout.horizontalPadding * 2),
+                usesCompactLayout: true,
+                isDuoDevice: isDuoDevice,
+                horizontalSizeClass: horizontalSizeClass,
+                dynamicTypeSize: dynamicTypeSize
+            )
+            : nil
+
+        return ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: compactMetrics?.spacing ?? Layout.bookSpacing) {
                 ForEach(viewModel.wishlistBooks) { book in
                     BookCardView(
                         book: book,
+                        compactWidth: compactMetrics?.cardWidth,
                         isWishlisted: true,
                         isWishlistUpdating: viewModel.isUpdatingWishlist(book),
                         presentation: .wishlist,
                         onSelect: {
-                            detailSelection = WishlistBookDetailSelection(
-                                books: viewModel.wishlistBooks,
-                                initialBookID: book.id
-                            )
+                            // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
+                            withoutAnimation {
+                                detailSelection = WishlistBookDetailSelection(
+                                    books: viewModel.wishlistBooks,
+                                    initialBookID: book.id
+                                )
+                            }
                         },
                         onToggleWishlist: {
                             Task { await viewModel.toggleWishlist(book) }
@@ -186,7 +211,9 @@ struct MyPageView: View {
         }
         .scrollIndicators(.hidden)
         // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 높이로 고정. 프레임 고정 안하면 Spacer()가 세로 공간도 다 먹음
-        .frame(height: BookCardView.wishlistHeight)
+        // 좁은 화면 카드는 너비에 따라 높이가 정해져서 내용 높이에 맞춘다
+        .frame(height: compactMetrics == nil ? BookCardView.wishlistHeight : nil)
+        .fixedSize(horizontal: false, vertical: compactMetrics != nil)
         .contentMargins(.horizontal, windowLayout.horizontalPadding, for: .scrollContent)
         .padding(.horizontal, -windowLayout.horizontalPadding)
     }
@@ -199,6 +226,8 @@ struct MyPageView: View {
                 MyPageSectionHeader(title: "내가 쓴 리뷰")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("내가 쓴 리뷰 \(viewModel.reviewItems.count)개")
+            .accessibilityHint("리뷰 전체보기")
             
             if viewModel.reviewItems.isEmpty {
                 MyPageEmptyView(message: "작성한 리뷰가 없어요.")

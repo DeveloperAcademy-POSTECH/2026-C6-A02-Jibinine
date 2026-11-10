@@ -21,6 +21,7 @@ struct BookDescriptionView: View {
             Text("책 소개")
                 .font(Font.Pretendard.title2)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .trailing, spacing: Layout.contentSpacing) {
                 summaryText

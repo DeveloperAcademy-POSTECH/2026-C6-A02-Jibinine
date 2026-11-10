@@ -61,6 +61,9 @@ struct ReadingPresencePopover: View {
                 HStack(spacing: 4) {
                     Text("\(reader.currentPage)쪽").font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textPrimary).monospacedDigit()
+                        // 좁은 화면에서도 쪽수가 세로로 줄바꿈되지 않고 한 줄로 보이게 한다
+                        .lineLimit(1)
+                        .fixedSize()
                     Button(action: onNavigate) {
                         Image("chevron-right").renderingMode(.template)
                             .resizable().scaledToFit().frame(width: 18, height: 18)

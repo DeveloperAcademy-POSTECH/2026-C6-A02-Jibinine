@@ -21,11 +21,13 @@ struct BookReviewSectionView: View {
 
                     Image(systemName: "chevron.right")
                         .font(.system(size: Layout.chevronSize, weight: .semibold))
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Color.textPrimary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("전체 리뷰 보기")
+            .accessibilityAddTraits(.isHeader)
 
             reviewContent
         }
@@ -45,15 +47,18 @@ struct GuestBookReviewSectionView: View {
 
                     Image(systemName: "chevron.right")
                         .font(.system(size: Layout.chevronSize, weight: .semibold))
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Color.textPrimary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("로그인 후 전체 리뷰 보기")
+            .accessibilityAddTraits(.isHeader)
 
             Text("로그인 후 이용할 수 있어요.")
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textSecondary)
+                .accessibilityLabel("리뷰는 로그인 후 이용할 수 있어요.")
                 .frame(maxWidth: .infinity, minHeight: Layout.messageHeight)
                 .background(
                     Color.surfaceCard,

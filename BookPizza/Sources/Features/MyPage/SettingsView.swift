@@ -46,7 +46,8 @@ struct SettingsView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Color.surfaceCanvas)
         .minimalNavigationBackButtonTitle()
-        .safeAreaInset(edge: .bottom) {
+        // 닉네임 입력 중에도 하단 버튼이 키보드 위로 따라 올라오지 않게 한다
+        .keyboardStableBottomBar {
             accountButtons
         }
         .task {
@@ -81,6 +82,7 @@ struct SettingsView: View {
                 .font(Font.Pretendard.title2)
                 .tracking(Layout.titleTracking)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
 
             let layout = stacksNicknameFields
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.nicknameSpacing))
@@ -89,7 +91,9 @@ struct SettingsView: View {
                 AuthTextField(
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
                     text: $viewModel.nickname,
-                    maxLength: ProfileSetupViewModel.nicknameMaxLength
+                    maxLength: ProfileSetupViewModel.nicknameMaxLength,
+                    fieldName: "닉네임",
+                    fieldHint: "최대 \(ProfileSetupViewModel.nicknameMaxLength)자"
                 )
                 .textContentType(.name)
                 .submitLabel(.done)
@@ -110,6 +114,8 @@ struct SettingsView: View {
                 .buttonStyle(.primary)
                 .frame(width: saveButtonWidth)
                 .disabled(!viewModel.canSaveNickname)
+                // "수정하기"만으로는 대상을 알기 어렵고, 저장 중에는 스피너만 있어서 이름이 사라진다
+                .accessibilityLabel(viewModel.isSavingNickname ? "닉네임 저장 중" : "닉네임 수정하기")
             }
         }
     }
@@ -128,12 +134,16 @@ struct SettingsView: View {
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
             }
+            // 제목·설명을 따로 듣고 스위치를 또 듣지 않게, 스위치 하나에서 모두 읽는다
+            .accessibilityHidden(true)
 
             Spacer()
 
             Toggle("앱 알림 설정", isOn: notificationBinding)
                 .labelsHidden()
                 .tint(Color.actionPrimaryBackground)
+                // "앱 알림 설정, 스위치, 켬" → (쉬고) 설명
+                .accessibilityHint("앱에서 제공하는 푸시알림을 받습니다.")
         }
     }
 
@@ -154,11 +164,13 @@ struct SettingsView: View {
             Button("로그아웃") {
                 viewModel.isConfirmingSignOut = true
             }
+            .accessibilityHint("누르면 한 번 더 확인해요")
 
             // 탈퇴 안내(정책) 화면을 거쳐서 탈퇴
             NavigationLink("탈퇴하기") {
                 AccountDeletionView(viewModel: viewModel)
             }
+            .accessibilityHint("탈퇴하기 전 안내를 확인하는 화면으로 이동해요")
         }
         .font(Font.Pretendard.caption)
         .foregroundStyle(Color.textSecondary)
@@ -173,6 +185,8 @@ struct SettingsView: View {
     private func saveNickname() async {
         if let updatedUser = await viewModel.saveNickname() {
             session.updateCurrentUser(updatedUser)
+            // 성공하면 화면에 따로 안내가 없어서, VoiceOver 사용자는 저장됐는지 알 수 없다 → 결과를 읽어준다
+            AccessibilityNotification.Announcement("닉네임이 수정되었어요. 새 닉네임: \(updatedUser.nickname)").post()
         }
     }
 }

@@ -44,11 +44,18 @@ struct BookReviewCardView: View {
             Color.surfaceCard,
             in: .rect(cornerRadius: Layout.cornerRadius)
         )
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(reviewAccessibilityLabel)
     }
 }
 
 private extension BookReviewCardView {
+    var reviewAccessibilityLabel: String {
+        let summary = "작성자 \(authorNickname). 별점 \(formattedRating)점"
+        let content = review.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        return content.isEmpty ? summary : "\(summary). 한줄평 \(content)"
+    }
+
     /// 모델의 0.5점 단위를 한 자리 소수로 표현한 별점 문자열
     var formattedRating: String {
         review.rating.formatted(.number.precision(.fractionLength(1)))

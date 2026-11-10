@@ -10,7 +10,6 @@ import SwiftUI
 /// 책장의 상세 모달을 한 권으로 재사용하는 방 상세의 목적지.
 struct RoomBookDetailView: View {
     @Environment(\.appWindowLayout) private var windowLayout
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openRoom) private var openRoom
     @State private var viewModel: RoomBookDetailViewModel
     /// "이 책으로 교환독서 시작하기" → 책을 고정한 방 만들기
@@ -30,9 +29,12 @@ struct RoomBookDetailView: View {
     }
 
     private let services: AppServices
+    /// 시트가 내려간 뒤 커버를 닫는다 (애니메이션 없이 호출됨)
+    private let onClose: () -> Void
 
-    init(bookID: Book.ID, userID: AppUser.ID, services: AppServices) {
+    init(bookID: Book.ID, userID: AppUser.ID, services: AppServices, onClose: @escaping () -> Void) {
         self.services = services
+        self.onClose = onClose
         _viewModel = State(initialValue: RoomBookDetailViewModel(
             bookID: bookID,
             userID: userID,
@@ -42,6 +44,13 @@ struct RoomBookDetailView: View {
     }
 
     var body: some View {
+        // 배경은 바로 덮고 시트만 올라오게 한다 (책장 상세와 같은 방식)
+        BookDetailCoverContainer(onDismissed: onClose) { dismissSheet in
+            detailContent(dismissSheet: dismissSheet)
+        }
+    }
+
+    private func detailContent(dismissSheet: @escaping () -> Void) -> some View {
         Group {
             if let book = viewModel.book, viewModel.loadState == .loaded {
                 BookDetailPresentationView(
@@ -58,10 +67,10 @@ struct RoomBookDetailView: View {
                     onPreviewBook: { previewBook = $0 },
                     onShowAllReviews: { _, items in reviewListItems = ReviewListItems(items: items) },
                     onVisibleBookChange: { _ in },
-                    onDismiss: { dismiss() }
+                    onDismiss: dismissSheet
                 )
             } else {
-                loadingContent
+                loadingContent(dismissSheet: dismissSheet)
             }
         }
         .overlay(alignment: .bottom) {
@@ -134,11 +143,13 @@ struct RoomBookDetailView: View {
         roomCreationBook = pendingRoomCreationAfterPreview
     }
 
-    private var loadingContent: some View {
+    private func loadingContent(dismissSheet: @escaping () -> Void) -> some View {
         ZStack {
-            Color.overlayScrim
+            // 배경 Scrim은 BookDetailCoverContainer가 깔고, 여기서는 빈 곳 탭만 받는다
+            Color.clear
                 .ignoresSafeArea()
-                .onTapGesture { dismiss() }
+                .contentShape(.rect)
+                .onTapGesture(perform: dismissSheet)
 
             VStack(spacing: 24) {
                 if viewModel.loadState == .failed {
@@ -158,7 +169,7 @@ struct RoomBookDetailView: View {
                         .font(Font.Pretendard.body)
                 }
 
-                Button("닫기") { dismiss() }
+                Button("닫기", action: dismissSheet)
                     .font(Font.Pretendard.headline)
             }
             .multilineTextAlignment(.center)

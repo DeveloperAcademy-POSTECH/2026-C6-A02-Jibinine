@@ -40,6 +40,14 @@ struct RoomDetailHeaderView: View {
     private let illustrationContentScale: CGFloat = 1.2
     private let handButtonOverlap: CGFloat = 4
 
+    /// 아이폰 헤더 그림의 세로 위치
+    /// - 반죽 돌리기: 손목이 읽기 버튼에 닿도록 버튼 쪽으로 내린다
+    /// - 그 외 단계: 아이패드처럼 읽기 버튼과 간격을 둔다
+    private var phoneIllustrationOffset: CGFloat {
+        if isDuoDevice { return -12 }
+        return showsSpinningDough ? 20 : 0
+    }
+
     var body: some View {
         Group {
             if usesCompactLayout {
@@ -96,7 +104,7 @@ struct RoomDetailHeaderView: View {
                 .frame(width: illustrationWidth, height: illustrationHeight)
                 .scaleEffect(96 / illustrationWidth)
                 .frame(width: 96, height: illustrationHeight * 96 / illustrationWidth)
-                .offset(y: isDuoDevice ? -12 : 20)
+                .offset(y: phoneIllustrationOffset)
                 .allowsHitTesting(isRoomFinished)
                 // 전원 완독 피자박스는 자체 버튼 안내를 쓰고, 그 외에는 내 피자 단계를 한 문장으로 읽는다
                 .myPizzaAccessibility(myPizzaAccessibilityContent)

@@ -38,13 +38,15 @@ struct SignUpConsentView: View {
             buttonTitle: "동의하고 계속",
             isButtonEnabled: viewModel.canContinue,
             isLoading: isLoading,
+            buttonHint: "필수 항목에 모두 동의하면 누를 수 있어요",
             action: onContinue
         ) {
             VStack(alignment: .leading, spacing: ConsentLayout.allToItemsSpacing) {
                 ConsentCheckRow(
                     title: "전체 동의하기",
                     isChecked: $viewModel.isAllAgreed,
-                    isEmphasized: true
+                    isEmphasized: true,
+                    hint: "아래 필수 항목에 한 번에 동의해요"
                 )
 
                 VStack(alignment: .leading, spacing: ConsentLayout.itemSpacing) {
@@ -55,11 +57,13 @@ struct SignUpConsentView: View {
                     ConsentCheckRow(
                         title: "(필수) 서비스 이용약관에 동의합니다.",
                         isChecked: $viewModel.isTermsAgreed,
+                        documentTitle: ConsentDocument.terms.title,
                         onOpenDocument: { presentedDocument = .terms }
                     )
                     ConsentCheckRow(
                         title: "(필수) 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다.",
                         isChecked: $viewModel.isPersonalInfoAgreed,
+                        documentTitle: ConsentDocument.personalInfo.title,
                         onOpenDocument: { presentedDocument = .personalInfo }
                     )
                 }
@@ -91,7 +95,8 @@ struct SignUpConsentView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("개인정보 처리방침을 엽니다")
+        .accessibilityLabel("개인정보 처리방침 보기")
+        .accessibilityHint("개인정보를 처리하는 자세한 내용을 확인할 수 있어요")
     }
 }
 
@@ -104,8 +109,17 @@ private struct ConsentCheckRow: View {
     @Binding var isChecked: Bool
     /// "전체 동의하기"처럼 굵고 진한 글씨
     var isEmphasized = false
+    /// VoiceOver 힌트 (예: 전체 동의하기 → "아래 필수 항목에 한 번에 동의해요")
+    var hint: String? = nil
+    /// ">" 버튼을 VoiceOver로 읽을 때 쓸 문서 이름 (예: "서비스 이용약관")
+    var documentTitle: String? = nil
     /// 있으면 오른쪽에 ">" 버튼을 보여준다
     var onOpenDocument: (() -> Void)?
+
+    /// "(필수) 만 14세 이상입니다." → "필수, 만 14세 이상입니다." (괄호 대신 쉼표로 끊어 읽기)
+    private var accessibilityTitle: String {
+        title.replacingOccurrences(of: "(필수) ", with: "필수, ")
+    }
 
     var body: some View {
         HStack(spacing: ConsentLayout.chevronSpacing) {
@@ -118,6 +132,7 @@ private struct ConsentCheckRow: View {
                         .resizable()
                         .frame(width: ConsentLayout.iconSize, height: ConsentLayout.iconSize)
                         .foregroundStyle(Color.iconAccent)
+                        .accessibilityHidden(true)
                     Text(title)
                         .font(isEmphasized ? Font.Pretendard.headline : Font.Pretendard.body)
                         .lineSpacing(isEmphasized ? 0 : ConsentLayout.bodyLineSpacing)
@@ -130,15 +145,19 @@ private struct ConsentCheckRow: View {
                 .contentShape(Rectangle()) // 글자 사이 빈 곳을 눌러도 체크되게
             }
             .buttonStyle(.plain)
-            // VoiceOver: "선택됨"을 함께 읽어 체크 상태를 알려준다
-            .accessibilityAddTraits(isChecked ? .isSelected : [])
+            // VoiceOver: 체크한 상태와 안 한 상태를 모두 말로 알려준다
+            // (선택됨 특성만 쓰면 체크하지 않았을 때는 아무 말이 없어 상태를 알 수 없다)
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityValue(isChecked ? "동의함" : "동의 안 함")
+            .accessibilityHint(hint ?? "")
 
             if let onOpenDocument {
                 Button(action: onOpenDocument) {
                     ConsentChevron()
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("전문 보기")
+                // "전문 보기"만으로는 어느 문서인지 알 수 없어서 문서 이름을 함께 읽는다
+                .accessibilityLabel(documentTitle.map { "\($0) 전문 보기" } ?? "전문 보기")
             }
         }
     }
@@ -153,6 +172,7 @@ private struct ConsentChevron: View {
             .scaledToFit()
             .frame(width: ConsentLayout.iconSize, height: ConsentLayout.iconSize)
             .foregroundStyle(Color.iconSecondary)
+            .accessibilityHidden(true)
     }
 }
 

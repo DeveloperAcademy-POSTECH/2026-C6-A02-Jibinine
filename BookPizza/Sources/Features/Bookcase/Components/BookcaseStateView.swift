@@ -71,7 +71,7 @@ struct BookcaseStateView: View {
     /// 검색·필터 결과가 없을 때의 일러스트와 안내 문구
     private func emptyResultView(message: String) -> some View {
         VStack(spacing: 12) {
-            Image("firepot")
+            Image(decorative: "firepot")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 100, height: 87.709)

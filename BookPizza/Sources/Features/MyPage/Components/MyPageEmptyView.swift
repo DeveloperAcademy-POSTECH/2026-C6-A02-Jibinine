@@ -15,6 +15,8 @@ struct MyPageEmptyView: View {
     var imageName: String?
     /// 하단 버튼 제목 (없으면 버튼 생략)
     var buttonTitle: String?
+    /// VoiceOver 힌트: 버튼을 누르면 어디로 가는지 (없으면 생략)
+    var buttonHint: String?
     var action: () -> Void = {}
 
     var body: some View {
@@ -37,6 +39,7 @@ struct MyPageEmptyView: View {
             if let buttonTitle {
                 Button(buttonTitle, action: action)
                     .buttonStyle(.primary)
+                    .accessibilityHint(buttonHint ?? "")
             }
         }
         .padding(Layout.padding)
