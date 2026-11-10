@@ -157,7 +157,7 @@ struct ReadingToolbar: View {
                 // 실시간 현황 말풍선이 열려 있을 때는 실행 취소가 같이 눌리지 않게 한다
                 .allowsHitTesting(selectedActiveReaderID == nil)
                 .frame(width: 56)
-                .platformGlassEffect(interactive: true, in: .capsule)
+                .platformGlassEffect(in: .capsule)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("실행 취소와 다시 실행")
         }

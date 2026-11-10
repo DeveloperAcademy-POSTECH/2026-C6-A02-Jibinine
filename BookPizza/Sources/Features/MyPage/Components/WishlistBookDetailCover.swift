@@ -38,6 +38,7 @@ struct WishlistBookDetailSelection: Identifiable {
 private struct WishlistBookDetailCover: ViewModifier {
     @Environment(SessionStore.self) private var session
     @Environment(\.openRoom) private var openRoom
+    @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
     @Binding var selection: WishlistBookDetailSelection?
     @State private var pendingReviewListPresentation: ReviewListPresentation?
     @State private var reviewListPresentation: ReviewListPresentation?
@@ -50,42 +51,9 @@ private struct WishlistBookDetailCover: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fullScreenCover(
-                item: $selection,
-                onDismiss: presentPendingDestinationIfNeeded
-            ) { selection in
+            .onChange(of: selection?.id, initial: true) { _, _ in
+                presentSelectionIfNeeded()
                 // 배경은 바로 덮고 시트만 올라오게 한다 (책장 상세와 같은 방식)
-                BookDetailCoverContainer(onDismissed: { self.selection = nil }) { dismissSheet in
-                    BookDetailPresentationView(
-                        books: selection.books,
-                        initialBookID: selection.visibleBookID,
-                        userID: viewModel.userId,
-                        services: session.services,
-                        isWishlisted: { viewModel.isWishlisted($0) },
-                        isWishlistUpdating: { viewModel.isUpdatingWishlist($0) },
-                        onToggleWishlist: { book in
-                            Task { await viewModel.toggleWishlist(book) }
-                        },
-                        onStartExchangeReading: { book in
-                            pendingRoomCreationBook = book
-                            dismissSheet()
-                        },
-                        onPreviewBook: { book in
-                            pendingPreviewBook = book
-                            dismissSheet()
-                        },
-                        onShowAllReviews: { book, reviewItems in
-                            pendingReviewListPresentation = ReviewListPresentation(
-                                bookID: book.id,
-                                reviewItems: reviewItems
-                            )
-                            dismissSheet()
-                        },
-                        onVisibleBookChange: updateVisibleBook,
-                        onDismiss: dismissSheet
-                    )
-                    .myPageFeedbackToast(viewModel)
-                }
             }
             .fullScreenCover(item: $reviewListPresentation) { presentation in
                 NavigationStack {
@@ -124,6 +92,45 @@ private struct WishlistBookDetailCover: ViewModifier {
     }
 
     /// 상세 화면의 수평 페이징과 선택 상태를 동기화한다.
+    private func presentSelectionIfNeeded() {
+        guard let selection, detailOverlay.content == nil else { return }
+
+        detailOverlay.present {
+            BookDetailPresentationView(
+                books: selection.books,
+                initialBookID: selection.visibleBookID,
+                userID: viewModel.userId,
+                services: session.services,
+                isWishlisted: { viewModel.isWishlisted($0) },
+                isWishlistUpdating: { viewModel.isUpdatingWishlist($0) },
+                onToggleWishlist: { book in
+                    Task { await viewModel.toggleWishlist(book) }
+                },
+                onStartExchangeReading: { book in
+                    pendingRoomCreationBook = book
+                    detailOverlay.dismiss()
+                },
+                onPreviewBook: { book in
+                    pendingPreviewBook = book
+                    detailOverlay.dismiss()
+                },
+                onShowAllReviews: { book, reviewItems in
+                    pendingReviewListPresentation = ReviewListPresentation(
+                        bookID: book.id,
+                        reviewItems: reviewItems
+                    )
+                    detailOverlay.dismiss()
+                },
+                onVisibleBookChange: updateVisibleBook,
+                onDismiss: detailOverlay.dismiss
+            )
+            .myPageFeedbackToast(viewModel)
+        } onDismissCompleted: {
+            self.selection = nil
+            presentPendingDestinationIfNeeded()
+        }
+    }
+
     private func updateVisibleBook(_ bookID: Book.ID) {
         selection = selection?.updatingVisibleBookID(bookID)
     }

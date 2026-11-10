@@ -19,9 +19,7 @@ struct RoomBookDetailView: View {
     /// "리뷰 전체보기"
     @State private var reviewListItems: ReviewListItems?
     /// 진도율과 필기를 남기지 않는 EPUB 미리보기
-    @State private var previewBook: Book?
     /// 미리보기를 닫은 뒤 방 만들기로 전달할 책
-    @State private var pendingRoomCreationAfterPreview: Book?
 
     private struct ReviewListItems: Identifiable {
         let id = UUID()
@@ -32,7 +30,12 @@ struct RoomBookDetailView: View {
     /// 시트가 내려간 뒤 커버를 닫는다 (애니메이션 없이 호출됨)
     private let onClose: () -> Void
 
-    init(bookID: Book.ID, userID: AppUser.ID, services: AppServices, onClose: @escaping () -> Void) {
+    init(
+        bookID: Book.ID,
+        userID: AppUser.ID,
+        services: AppServices,
+        onClose: @escaping () -> Void
+    ) {
         self.services = services
         self.onClose = onClose
         _viewModel = State(initialValue: RoomBookDetailViewModel(
@@ -45,9 +48,7 @@ struct RoomBookDetailView: View {
 
     var body: some View {
         // 배경은 바로 덮고 시트만 올라오게 한다 (책장 상세와 같은 방식)
-        BookDetailCoverContainer(onDismissed: onClose) { dismissSheet in
-            detailContent(dismissSheet: dismissSheet)
-        }
+        detailContent(dismissSheet: onClose)
     }
 
     private func detailContent(dismissSheet: @escaping () -> Void) -> some View {
@@ -60,11 +61,12 @@ struct RoomBookDetailView: View {
                     services: services,
                     isWishlisted: { _ in viewModel.isWishlisted },
                     isWishlistUpdating: { _ in viewModel.isWishlistUpdating },
+                    showsPreviewAction: false,
                     onToggleWishlist: { _ in
                         Task { await viewModel.toggleWishlist() }
                     },
                     onStartExchangeReading: { roomCreationBook = $0 },
-                    onPreviewBook: { previewBook = $0 },
+                    onPreviewBook: { _ in },
                     onShowAllReviews: { _, items in reviewListItems = ReviewListItems(items: items) },
                     onVisibleBookChange: { _ in },
                     onDismiss: dismissSheet
@@ -104,19 +106,6 @@ struct RoomBookDetailView: View {
                 BookReviewListView(reviewItems: list.items)
             }
         }
-        .fullScreenCover(
-            item: $previewBook,
-            onDismiss: presentRoomCreationAfterPreviewIfNeeded
-        ) { book in
-            BookPreviewView(
-                book: book,
-                documentService: services.bookDocument,
-                onStartExchangeReading: {
-                    pendingRoomCreationAfterPreview = book
-                    previewBook = nil
-                }
-            )
-        }
         .task { await viewModel.loadIfNeeded() }
         .task(id: viewModel.feedback?.id) {
             guard let feedback = viewModel.feedback else { return }
@@ -137,12 +126,6 @@ struct RoomBookDetailView: View {
     }
 
     /// 미리보기 전체 화면이 닫힌 뒤 동일한 책을 고정한 방 만들기를 연다.
-    private func presentRoomCreationAfterPreviewIfNeeded() {
-        guard let pendingRoomCreationAfterPreview else { return }
-        self.pendingRoomCreationAfterPreview = nil
-        roomCreationBook = pendingRoomCreationAfterPreview
-    }
-
     private func loadingContent(dismissSheet: @escaping () -> Void) -> some View {
         ZStack {
             // 배경 Scrim은 BookDetailCoverContainer가 깔고, 여기서는 빈 곳 탭만 받는다
