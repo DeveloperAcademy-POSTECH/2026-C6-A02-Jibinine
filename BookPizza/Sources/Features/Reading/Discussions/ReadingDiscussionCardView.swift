@@ -38,7 +38,13 @@ struct ReadingDiscussionCardView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             isScreenKeyboardVisible = false
         }
-        .clipped()
+        .clipShape(
+            UnevenRoundedRectangle(
+                bottomLeadingRadius: 16,
+                bottomTrailingRadius: 16,
+                style: .continuous
+            )
+        )
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
         .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
             Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
