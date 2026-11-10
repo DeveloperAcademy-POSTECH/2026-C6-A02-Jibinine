@@ -37,6 +37,8 @@ nonisolated extension VoiceHelpScript {
         parts: [
             // 1. 페이지 넘기기와 메모
             "This is the reading screen. Use the previous page and next page buttons at the bottom of the screen to turn pages. "
+                + "While reading, you can also just say ‘next’ or ‘previous’ to turn the page. "
+                + "Double-tap with two fingers to turn these voice commands off or on. "
                 + "When a thought comes to mind, you can leave a note with the reading tools. "
                 + "You can also check the notes other members left on this page.",
             // 2. 필기 숨기기와 대화의 장
@@ -58,11 +60,19 @@ nonisolated extension VoiceHelpPhrases {
             retryHelpPrompt: "Sorry, I didn’t catch that. To hear how to use the app, say ‘help’ after the beep.",
             retryContinuePrompt: "Sorry, I didn’t catch that. " + continuePrompt,
             replayHint: replayHint,
-            voiceInputUnavailableMessage: "I can’t take voice answers right now. " + replayHint,
+            readingReplayHint: "Say ‘help’ anytime to hear these instructions again.",
+            readingReplayHintWhenOff: "Double-tap with two fingers to turn voice commands on, then say ‘help’ to hear these instructions again.",
+            readingCommandModeReplayHint: "Double-tap with two fingers anytime to hear these instructions again or to turn the page.",
+            voiceInputUnavailableMessage: "I can’t take voice answers right now.",
             commandPrompt: "Say a command.",
             retryCommandPrompt: "Sorry, I didn’t catch that. After the beep, say ‘next page’, ‘previous page’, or ‘help’.",
             firstPageMessage: "This is the first page.",
-            lastPageMessage: "This is the last page."
+            lastPageMessage: "This is the last page.",
+            pageTurnUnavailableMessage: "I can’t turn the page right now.",
+            continuousListeningIntro: "Voice commands are on. While reading, just say ‘next’ or ‘previous’ to turn the page. "
+                + "Say ‘help’ to hear how to use this screen, and double-tap with two fingers to turn voice commands off.",
+            continuousListeningOnMessage: "Voice commands are on. Say ‘next’, ‘previous’, or ‘help’.",
+            continuousListeningOffMessage: "Voice commands are off. Double-tap with two fingers to turn them back on."
         )
     }()
 }

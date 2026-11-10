@@ -31,9 +31,9 @@ private struct VoiceHelpModifier: ViewModifier {
             .task(id: isVoiceOverEnabled && isEnabled) {
                 VoiceHelpLog.debug("\(context) 화면: VoiceOver \(isVoiceOverEnabled), 준비됨 \(isEnabled), 진행자 \(coordinator != nil)")
                 guard isVoiceOverEnabled, isEnabled, let coordinator else { return }
-                // 화면에 들어오면 VoiceOver가 먼저 화면 이름·탭 바·첫 요소를 읽는다 → 그게 끝날 시간을 준다
-                // (그래도 겹쳐서 끊기면 VoiceHelpSpeaker가 다시 읽는다)
-                try? await Task.sleep(for: .seconds(3))
+                // 화면이 자리 잡을 시간을 조금 준다
+                // 그다음은 진행자가 VoiceOver가 조용해질 때까지 기다렸다가, 읽던 말 뒤에 줄 서서 안내한다
+                try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
                 coordinator.startInvitationIfNeeded(for: context)
             }
