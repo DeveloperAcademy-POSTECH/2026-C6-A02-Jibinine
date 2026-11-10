@@ -79,6 +79,41 @@ nonisolated enum VoiceHelpCommand: CaseIterable, Sendable {
         }
     }
 
+    // MARK: - 계속 듣기 (명령만 따로 말했을 때)
+
+    /// 계속 듣기에서 "이 말만 들렸을 때" 명령으로 인정할 표현
+    /// - 포함이 아니라 똑같아야 한다: VoiceOver가 읽는 본문 문장 속 "다음"에는 반응하지 않게
+    /// - 띄어쓰기·문장부호·대소문자는 무시한다 ("Next." = "next", "다음 페이지" = "다음페이지")
+    func standalonePhrases(in language: VoiceHelpLanguage) -> [String] {
+        switch (self, language) {
+        case (.nextPage, .korean): ["다음", "다음페이지", "다음장", "다음쪽", "다음으로", "넘겨", "넘겨줘"]
+        case (.previousPage, .korean): ["이전", "이전페이지", "이전장", "이전쪽", "이전으로", "앞페이지", "앞장", "전페이지"]
+        case (.help, .korean): ["도움말", "도음말", "도움", "사용법"]
+        case (.more, .korean): ["더듣기", "계속"]
+        case (.stop, .korean): ["그만", "그만하기"]
+
+        case (.nextPage, .english): ["next", "nextpage"]
+        case (.previousPage, .english): ["previous", "previouspage", "back", "goback"]
+        case (.help, .english): ["help"]
+        case (.more, .english): ["more", "continue"]
+        case (.stop, .english): ["stop"]
+        }
+    }
+
+    /// 들린 말 한 덩어리 전체가 받을 수 있는 명령과 똑같으면 그 명령
+    static func matchStandalone(
+        _ transcript: String,
+        allowed: Set<VoiceHelpCommand>,
+        language: VoiceHelpLanguage
+    ) -> VoiceHelpCommand? {
+        let normalized = normalize(transcript)
+        guard !normalized.isEmpty else { return nil }
+        return matchingOrder.first { command in
+            allowed.contains(command)
+                && command.standalonePhrases(in: language).contains { normalize($0) == normalized }
+        }
+    }
+
     /// 글자·숫자만 남기고 소문자로 ("That's all" → "thatsall", "다음 페이지." → "다음페이지")
     private static func normalize(_ text: String) -> String {
         String(text.lowercased().filter { $0.isLetter || $0.isNumber })
