@@ -1,0 +1,50 @@
+{
+  "sourceLanguage" : "ko",
+  "strings" : {
+    "tab.bookcase" : {
+      "comment" : "VoiceOver name of the Bookcase tab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Bookcase" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책장" }
+        }
+      }
+    },
+    "tab.exchange" : {
+      "comment" : "VoiceOver name of the exchange reading tab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Exchange Reading" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서" }
+        }
+      }
+    },
+    "tab.home" : {
+      "comment" : "VoiceOver name of the Home tab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Home" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "홈" }
+        }
+      }
+    },
+    "tab.myPage" : {
+      "comment" : "VoiceOver name of the My Page tab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "My Page" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "마이페이지" }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
