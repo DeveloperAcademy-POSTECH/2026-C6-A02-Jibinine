@@ -485,6 +485,28 @@
         }
       }
     },
+    "auth.session.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Checking sign-in status" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인 상태 확인 중" }
+        }
+      }
+    },
+    "auth.session.profileLoadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load your user profile." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "사용자 정보를 불러오지 못했어요." }
+        }
+      }
+    },
     "auth.signup.emailInvalid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1208,6 +1230,28 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$@쪽" }
+        }
+      }
+    },
+    "books.details.loadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the book details." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 정보를 불러오지 못했어요." }
+        }
+      }
+    },
+    "books.details.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading book details" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 정보를 불러오는 중이에요." }
         }
       }
     },
