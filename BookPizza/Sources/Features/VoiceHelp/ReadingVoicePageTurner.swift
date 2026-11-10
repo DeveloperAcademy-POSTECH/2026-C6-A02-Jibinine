@@ -48,16 +48,32 @@ final class ReadingVoicePageTurner {
 // MARK: - 진행자에 등록
 
 /// 읽기 화면이 떠 있는 동안 음성 도움말 진행자에 페이지 넘기기를 등록한다
+/// - 등록되면 진행자가 계속 듣기(음성 명령)를 시작한다
+/// - 앱이 다시 앞으로 오거나 VoiceOver가 켜지면 계속 듣기를 다시 켜고, VoiceOver가 꺼지면 멈춘다
+///   (백그라운드로 갈 때 멈추는 건 .voiceHelp 쪽에서 한다)
 private struct VoicePageTurnerModifier: ViewModifier {
     let pageTurner: ReadingVoicePageTurner
 
     /// RootView가 내려주는 진행자 (프리뷰에서는 nil)
     @Environment(VoiceHelpCoordinator.self) private var coordinator: VoiceHelpCoordinator?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     func body(content: Content) -> some View {
         content
             .onAppear { coordinator?.register(pageTurner) }
             .onDisappear { coordinator?.unregister(pageTurner) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { coordinator?.resumeContinuousListening() }
+            }
+            .onChange(of: isVoiceOverEnabled) { _, isEnabled in
+                // VoiceOver를 끄면 마이크도 끈다 (음성 명령은 VoiceOver 사용자용)
+                if isEnabled {
+                    coordinator?.resumeContinuousListening()
+                } else {
+                    coordinator?.stop()
+                }
+            }
     }
 }
 

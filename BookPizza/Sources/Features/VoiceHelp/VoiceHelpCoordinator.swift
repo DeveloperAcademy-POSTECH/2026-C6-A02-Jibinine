@@ -30,6 +30,10 @@ import UIKit
 /// 계속 듣기 (읽기 화면이 떠 있는 동안, 온디바이스 인식만)
 ///   매직 탭 없이 "다음" / "이전" / "도움말"만 따로 말하면 바로 실행
 ///   위의 흐름(말하기·신호음 듣기)이 도는 동안은 잠깐 멈췄다가, 흐름이 끝나면 다시 듣는다
+///   읽기 화면 시작 안내를 들려준 뒤부터, 마이크 권한이 이미 있을 때만 켠다. 처음 켤 때 한 번 소개한다
+///
+/// 읽기 화면의 매직 탭 (ReadingVoiceMode)
+///   계속 듣기 켜짐 → 끄기 / 꺼짐 → 켜기 / 계속 듣기 못 하는 기기 → 명령 묻기 / 권한 없음 → 바로 설명
 @MainActor
 @Observable
 final class VoiceHelpCoordinator {
@@ -63,6 +67,24 @@ final class VoiceHelpCoordinator {
     /// 계속 듣기 작업. 흐름이 시작되면 멈추고(nil), 흐름이 끝나면 다시 시작한다
     @ObservationIgnored private var continuousTask: Task<Void, Never>?
 
+    /// 읽기 화면에서 음성 명령을 어떻게 쓸 수 있는지 (매직 탭 동작과 다시 듣기 안내가 이걸로 갈린다)
+    private enum ReadingVoiceMode {
+        /// 계속 듣기 켜짐
+        case continuous
+        /// 사용자가 매직 탭으로 끔
+        case off
+        /// 기기가 온디바이스 인식을 못 해서 계속 듣기 불가 → 매직 탭으로 명령 묻기
+        case commandPrompt
+        /// 마이크·음성 인식 권한 없음 → 말로는 못 받으니 매직 탭은 바로 설명
+        case helpOnly
+    }
+
+    private var readingVoiceMode: ReadingVoiceMode {
+        guard listener.hasPermission else { return .helpOnly }
+        guard listener.supportsContinuousListening(in: .current) else { return .commandPrompt }
+        return progressStore.isContinuousListeningDisabled ? .off : .continuous
+    }
+
     /// - speaker, listener: nil이면 여기서 새로 만든다
     ///   기본값 자리(`= VoiceHelpSpeaker()`)에 바로 쓰면 그 식이 MainActor 밖에서 계산돼서 컴파일 에러가 난다
     ///   ("Call to main actor-isolated initializer in a synchronous nonisolated context")
@@ -84,7 +106,7 @@ final class VoiceHelpCoordinator {
         self.pageTurner = pageTurner
         VoiceHelpLog.debug("페이지 넘기기 등록")
         wantsContinuousListening = true
-        resumeContinuousListeningIfNeeded()
+        resumeContinuousListening()
     }
 
     /// 읽기 화면이 사라질 때. 그사이 다른 읽기 화면이 등록했으면 건드리지 않는다
@@ -100,20 +122,26 @@ final class VoiceHelpCoordinator {
 
     /// 계속 듣기를 (다시) 시작한다. 조건이 안 맞으면 아무것도 안 함
     /// - 읽기 화면이 떠 있고, VoiceOver가 켜져 있고, 다른 흐름이 돌고 있지 않을 때
-    private func resumeContinuousListeningIfNeeded() {
+    /// - 읽기 화면 시작 안내를 먼저 들려준다 (그 흐름에서 마이크 권한을 묻고, 끝나면 여기로 다시 온다)
+    /// - 앱이 다시 앞으로 오거나 VoiceOver가 켜질 때도 불린다 (VoicePageTurnerModifier)
+    func resumeContinuousListening() {
         guard wantsContinuousListening, continuousTask == nil, runTask == nil,
-              pageTurner != nil, UIAccessibility.isVoiceOverRunning else { return }
-        let language = VoiceHelpLanguage.current
-        guard listener.supportsContinuousListening(in: language) else {
-            VoiceHelpLog.debug("계속 듣기: 이 기기는 온디바이스 인식이 안 돼서 시작하지 않음")
+              pageTurner != nil, UIAccessibility.isVoiceOverRunning,
+              progressStore.hasPlayedInvitation(for: .reading) else { return }
+        guard readingVoiceMode == .continuous else {
+            VoiceHelpLog.debug("계속 듣기: 시작하지 않음 (\(readingVoiceMode))")
             return
         }
 
+        // 처음 켜는 거라면 한 번 소개하고, 소개가 끝나면(run 끝) 다시 여기로 와서 시작한다
+        if !progressStore.hasIntroducedContinuousListening {
+            progressStore.markContinuousListeningIntroduced()
+            run { await self.say(self.phrases.continuousListeningIntro, queued: true) }
+            return
+        }
+
+        let language = VoiceHelpLanguage.current
         continuousTask = Task { @MainActor in
-            guard await self.listener.requestPermission(), !Task.isCancelled else {
-                if !Task.isCancelled { self.continuousTask = nil }
-                return
-            }
             await self.listener.listenContinuously(
                 for: [.nextPage, .previousPage, .help],
                 language: language
@@ -163,15 +191,34 @@ final class VoiceHelpCoordinator {
         run { await self.runInvitation(self.script(for: context)) }
     }
 
-    /// 매직 탭. 이미 돌고 있으면 멈춘다
-    /// - 읽기 화면(페이지 넘기기가 등록됨): 명령을 묻는다 (도움말 / 다음 페이지 / 이전 페이지)
+    /// 매직 탭
+    /// - 안내·신호음 듣기 중이면 멈춘다 (읽기 화면이면 계속 듣기는 다시 켜진다)
+    /// - 읽기 화면: 음성 명령 끄기/켜기 (못 쓰는 기기·권한이면 명령 묻기 / 바로 설명)
     /// - 그 밖의 화면: 받을 명령이 도움말뿐이라 묻지 않고 바로 설명한다
     func toggleHelp(for context: VoiceHelpContext) {
         if isRunning {
-            stop()
-        } else if context == .reading, pageTurner != nil {
+            stopFlow()
+            resumeContinuousListening()
+            return
+        }
+        guard context == .reading, pageTurner != nil else {
+            run { await self.runExplanation(self.script(for: context)) }
+            return
+        }
+
+        switch readingVoiceMode {
+        case .continuous:
+            VoiceHelpLog.debug("음성 명령 끄기")
+            progressStore.setContinuousListeningDisabled(true)
+            run { await self.say(self.phrases.continuousListeningOffMessage) }
+        case .off:
+            VoiceHelpLog.debug("음성 명령 켜기")
+            progressStore.setContinuousListeningDisabled(false)
+            // 켰다는 말을 마치면 run이 끝나면서 계속 듣기가 시작된다
+            run { await self.say(self.phrases.continuousListeningOnMessage) }
+        case .commandPrompt:
             run { await self.runCommand(for: context) }
-        } else {
+        case .helpOnly:
             run { await self.runExplanation(self.script(for: context)) }
         }
     }
@@ -207,7 +254,7 @@ final class VoiceHelpCoordinator {
             guard !Task.isCancelled else { return }
             self.phase = .idle
             self.runTask = nil
-            self.resumeContinuousListeningIfNeeded()
+            self.resumeContinuousListening()
         }
     }
 
@@ -216,9 +263,15 @@ final class VoiceHelpCoordinator {
         VoiceHelpScript.script(for: context, language: language)
     }
 
-    /// 화면별 다시 듣기 안내 (읽기 화면은 매직 탭이 명령 묻기라서 문구가 다르다)
+    /// 화면별 다시 듣기 안내 (읽기 화면은 음성 명령 상태에 따라 방법이 다르다)
     private func replayHint(for context: VoiceHelpContext) -> String {
-        context == .reading ? phrases.readingReplayHint : phrases.replayHint
+        guard context == .reading else { return phrases.replayHint }
+        switch readingVoiceMode {
+        case .continuous: return phrases.readingReplayHint
+        case .off: return phrases.readingReplayHintWhenOff
+        case .commandPrompt: return phrases.readingCommandModeReplayHint
+        case .helpOnly: return phrases.replayHint
+        }
     }
 
     /// 말로 대답을 들을 수 없을 때 + 다시 듣는 방법
@@ -230,7 +283,10 @@ final class VoiceHelpCoordinator {
 
     /// 시작 안내 → "도움말" 듣기 → 설명
     private func runInvitation(_ script: VoiceHelpScript) async {
-        await say(script.invitation)
+        // 화면에 막 들어와 VoiceOver가 상태 막대·탭 바·첫 요소를 읽는 중이면 끝날 때까지 기다린 뒤,
+        // 그래도 읽고 있는 말이 있으면 끊지 않고 뒤에 줄 서서 말한다 → 안내가 묻히거나 겹치지 않게
+        await speaker.waitForVoiceOverToSettle()
+        await say(script.invitation, queued: true)
 
         // 권한은 안내를 들은 뒤에 묻는다: 왜 마이크가 필요한지 먼저 알고 허용할 수 있게
         guard await listener.requestPermission() else {
@@ -315,10 +371,11 @@ final class VoiceHelpCoordinator {
     // MARK: - 한 단계씩
 
     /// 말하기 (상태를 speaking으로)
-    private func say(_ text: String) async {
+    /// - queued: VoiceOver가 읽고 있는 말을 끊지 않고 뒤에 줄 선다 (자동으로 시작하는 안내용)
+    private func say(_ text: String, queued: Bool = false) async {
         guard !Task.isCancelled else { return }
         phase = .speaking
-        await speaker.speak(text, language: language)
+        await speaker.speak(text, language: language, queued: queued)
     }
 
     /// 신호음 → 듣기. 못 알아들으면 retryPrompt로 한 번 더 묻는다

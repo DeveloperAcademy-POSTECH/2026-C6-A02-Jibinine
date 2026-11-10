@@ -31,7 +31,9 @@ final class VoiceHelpSpeaker: NSObject {
     /// - 부른 Task가 취소되면(화면을 떠남 등) 바로 돌아온다
     /// - VoiceOver가 화면 이동·다른 요소를 읽느라 안내가 중간에 끊기면, 잠깐 쉬었다가 처음부터 다시 읽는다 (최대 3번)
     ///   (앱을 막 켰을 때 VoiceOver가 탭 바·툴바를 읽으면서 첫 안내를 덮어버리는 문제)
-    func speak(_ text: String, language: VoiceHelpLanguage) async {
+    /// - queued: true면 VoiceOver가 지금 읽고 있는 말을 끊지 않고, 다 읽은 뒤에 이어서 읽는다
+    ///   (자동으로 시작하는 안내용. 화면 요소·본문 읽기와 겹치지 않게)
+    func speak(_ text: String, language: VoiceHelpLanguage, queued: Bool = false) async {
         guard !Task.isCancelled else { return }
         guard UIAccessibility.isVoiceOverRunning else {
             await speakWithSynthesizer(text, language: language)
@@ -42,13 +44,32 @@ final class VoiceHelpSpeaker: NSObject {
             if attempt > 0 {
                 try? await Task.sleep(for: .seconds(1)) // VoiceOver가 하던 말을 마칠 시간을 준다
             }
-            let finished = await announceWithVoiceOver(text, language: language)
+            let finished = await announceWithVoiceOver(text, language: language, queued: queued)
             VoiceHelpLog.debug("안내 \(attempt + 1)번째: \(finished ? "끝까지 읽음" : "끊김") - \(text.prefix(20))…")
             if finished { return }
         }
     }
 
     private static let maximumAnnouncementAttempts = 3
+
+    /// VoiceOver가 화면을 훑는 동안(초점이 계속 옮겨 다니는 동안) 기다린다
+    /// - 화면에 막 들어오면 VoiceOver가 상태 막대·탭 바·첫 요소 등을 차례로 읽는다. 그사이에 안내를 시작하면 묻힌다
+    /// - 초점 이동이 quiet 동안 없으면 "조용해졌다"고 보고 끝. 계속 바뀌면 maximum에서 끝
+    func waitForVoiceOverToSettle(
+        quiet: Duration = .milliseconds(1500),
+        maximum: Duration = .seconds(10)
+    ) async {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        let start = ContinuousClock.now
+        let tracker = FocusChangeTracker()
+        defer { tracker.invalidate() }
+        while !Task.isCancelled {
+            let now = ContinuousClock.now
+            if now - tracker.lastChange >= quiet || now - start >= maximum { break }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        VoiceHelpLog.debug("VoiceOver 조용해질 때까지 기다림: \(ContinuousClock.now - start)")
+    }
 
     /// 읽고 있는 말을 멈춘다 (음성 합성만 멈출 수 있다. VoiceOver 안내는 시스템이 관리)
     func stop() {
@@ -128,7 +149,7 @@ final class VoiceHelpSpeaker: NSObject {
     /// - 언어 속성(.accessibilitySpeechLanguage): VoiceOver 목소리 언어와 문장 언어가 달라도 문장 언어의 목소리로 읽는다
     /// - 끝났다는 알림(announcementDidFinishNotification)이 오지 않는 경우를 대비해 넉넉한 제한 시간을 둔다
     /// - Returns: 끝까지 읽었으면 true, 다른 말에 끊겼으면 false (제한 시간·취소는 다시 읽지 않도록 true)
-    private func announceWithVoiceOver(_ text: String, language: VoiceHelpLanguage) async -> Bool {
+    private func announceWithVoiceOver(_ text: String, language: VoiceHelpLanguage, queued: Bool) async -> Bool {
         let waiter = AnnouncementWaiter(text: text)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -137,11 +158,14 @@ final class VoiceHelpSpeaker: NSObject {
                 // Swift AttributedString에는 언어 속성이 없어서, UIKit 방식(NSAttributedString + 속성 키)으로 보낸다
                 let announcement = NSAttributedString(string: text, attributes: [
                     .accessibilitySpeechAnnouncementPriority: UIAccessibilityPriority.high,
-                    .accessibilitySpeechLanguage: language.localeIdentifier
+                    .accessibilitySpeechLanguage: language.localeIdentifier,
+                    // true: 지금 읽는 말을 끊지 않고 뒤에 줄 선다
+                    .accessibilitySpeechQueueAnnouncement: NSNumber(value: queued)
                 ])
                 UIAccessibility.post(notification: .announcement, argument: announcement)
 
-                let timeout = Self.estimatedDuration(of: text, language: language)
+                // 줄 서는 안내는 앞의 말(본문 한 문단 등)이 끝날 때까지 기다릴 수 있어서 넉넉하게
+                let timeout = Self.estimatedDuration(of: text, language: language) + (queued ? .seconds(30) : .zero)
                 Task { @MainActor in
                     try? await Task.sleep(for: timeout)
                     waiter.finish()
@@ -245,5 +269,33 @@ private final class AnnouncementWaiter {
         observer = nil
         continuation?.resume(returning: successful)
         continuation = nil
+    }
+}
+
+// MARK: - VoiceOver 초점 이동 감지
+
+/// VoiceOver 초점이 마지막으로 옮겨 간 시각을 기록한다 (waitForVoiceOverToSettle에서 사용)
+@MainActor
+private final class FocusChangeTracker {
+    private(set) var lastChange = ContinuousClock.now
+    private var observer: NSObjectProtocol?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(
+            forName: UIAccessibility.elementFocusedNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.lastChange = .now
+            }
+        }
+    }
+
+    func invalidate() {
+        if let observer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observer = nil
     }
 }

@@ -63,6 +63,13 @@ final class VoiceCommandListener {
         return await AVAudioApplication.requestRecordPermission()
     }
 
+    /// 권한을 이미 받았는지 (묻지 않고 지금 상태만 확인)
+    /// - 계속 듣기는 화면에 들어오자마자 권한 팝업을 띄우지 않으려고, 이미 허용된 경우에만 시작한다
+    var hasPermission: Bool {
+        SFSpeechRecognizer.authorizationStatus() == .authorized
+            && AVAudioApplication.shared.recordPermission == .granted
+    }
+
     /// 음성 인식 권한 요청은 콜백이 백그라운드에서 와서, nonisolated로 감싸 async로 바꾼다
     nonisolated private static func requestSpeechAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
         await withCheckedContinuation { continuation in

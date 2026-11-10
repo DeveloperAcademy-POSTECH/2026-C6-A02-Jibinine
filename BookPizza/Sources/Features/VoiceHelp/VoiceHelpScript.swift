@@ -59,7 +59,7 @@ nonisolated struct VoiceHelpScript: Sendable {
         parts: [
             // 1. 페이지 넘기기와 메모
             "지금은 책을 읽는 화면이에요. ‘화면 아래의 이전 페이지, 다음 페이지 버튼’으로 페이지를 넘길 수 있어요. "
-                + "두 손가락으로 두 번 탭한 뒤 신호음이 나면 ‘다음 페이지’나 ‘이전 페이지’라고 말해서 넘길 수도 있어요. "
+                + "책을 읽다가 ‘다음’이나 ‘이전’이라고만 말해도 페이지가 넘어가요. 두 손가락으로 두 번 탭하면 이 음성 명령을 끄거나 켤 수 있어요. "
                 + "읽다가 생각이 떠오르면 읽기 도구에서 메모를 남길 수 있어요. "
                 + "지금 읽는 페이지에 다른 참여자가 남긴 메모도 확인할 수 있어요.",
             // 2. 필기 숨기기와 대화의 장
@@ -87,8 +87,12 @@ nonisolated struct VoiceHelpPhrases: Sendable {
     let retryContinuePrompt: String
     /// 안내가 끝날 때 붙이는 말: 나중에 다시 듣는 방법 (매직 탭 = 두 손가락 두 번 탭)
     let replayHint: String
-    /// 읽기 화면용 다시 듣기 안내: 읽기 화면에서는 매직 탭이 명령 묻기라서, 사용법과 페이지 넘기기를 같이 알려준다
+    /// 읽기 화면 다시 듣기 안내 (계속 듣기가 켜져 있을 때): "도움말"이라고 말하면 된다
     let readingReplayHint: String
+    /// 읽기 화면 다시 듣기 안내 (사용자가 음성 명령을 껐을 때): 매직 탭으로 켜고 "도움말"
+    let readingReplayHintWhenOff: String
+    /// 읽기 화면 다시 듣기 안내 (계속 듣기를 못 하는 기기): 매직 탭이 명령 묻기
+    let readingCommandModeReplayHint: String
     /// 마이크·음성 인식을 쓸 수 없을 때 (권한 거부, 인식 불가). 뒤에 화면별 다시 듣기 안내를 붙여서 쓴다
     let voiceInputUnavailableMessage: String
 
@@ -103,6 +107,14 @@ nonisolated struct VoiceHelpPhrases: Sendable {
     let lastPageMessage: String
     /// 필기 중이거나 넘기는 중이라 지금은 못 넘길 때
     let pageTurnUnavailableMessage: String
+
+    // 읽기 화면 계속 듣기
+    /// 처음 한 번: 계속 듣기를 소개
+    let continuousListeningIntro: String
+    /// 매직 탭으로 켰을 때
+    let continuousListeningOnMessage: String
+    /// 매직 탭으로 껐을 때
+    let continuousListeningOffMessage: String
 
     static func phrases(for language: VoiceHelpLanguage) -> VoiceHelpPhrases {
         switch language {
@@ -121,13 +133,19 @@ nonisolated struct VoiceHelpPhrases: Sendable {
             retryHelpPrompt: "잘 듣지 못했어요. 사용법을 들으려면 신호음 뒤에 ‘도움말’이라고 말해 주세요.",
             retryContinuePrompt: "잘 듣지 못했어요. " + continuePrompt,
             replayHint: replayHint,
-            readingReplayHint: "두 손가락으로 두 번 탭하면 사용법을 다시 듣거나 페이지를 넘길 수 있어요.",
+            readingReplayHint: "사용법은 언제든 ‘도움말’이라고 말하면 다시 들을 수 있어요.",
+            readingReplayHintWhenOff: "두 손가락으로 두 번 탭해 음성 명령을 켜면, ‘도움말’이라고 말해서 사용법을 다시 들을 수 있어요.",
+            readingCommandModeReplayHint: "두 손가락으로 두 번 탭하면 사용법을 다시 듣거나 페이지를 넘길 수 있어요.",
             voiceInputUnavailableMessage: "지금은 말로 대답을 들을 수 없어요.",
             commandPrompt: "명령을 말해 주세요.",
             retryCommandPrompt: "잘 듣지 못했어요. 신호음 뒤에 ‘다음 페이지’, ‘이전 페이지’, ‘도움말’ 중 하나를 말해 주세요.",
             firstPageMessage: "첫 페이지예요.",
             lastPageMessage: "마지막 페이지예요.",
-            pageTurnUnavailableMessage: "지금은 페이지를 넘길 수 없어요."
+            pageTurnUnavailableMessage: "지금은 페이지를 넘길 수 없어요.",
+            continuousListeningIntro: "음성 명령을 켰어요. 책을 읽다가 ‘다음’이나 ‘이전’이라고만 말하면 페이지를 넘길 수 있어요. "
+                + "사용법은 ‘도움말’이라고 말하면 들을 수 있고, 두 손가락으로 두 번 탭하면 음성 명령을 끌 수 있어요.",
+            continuousListeningOnMessage: "음성 명령을 켰어요. ‘다음’, ‘이전’, ‘도움말’이라고 말해 주세요.",
+            continuousListeningOffMessage: "음성 명령을 껐어요. 두 손가락으로 두 번 탭하면 다시 켤 수 있어요."
         )
     }()
 }
