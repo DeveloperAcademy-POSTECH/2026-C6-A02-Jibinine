@@ -420,6 +420,17 @@ final class EPUBPageCurlController: UIPageViewController,
         turnPageForVoiceOver(forward: true)
     }
 
+    /// 음성 명령("다음 페이지" / "이전 페이지")으로 넘긴다
+    /// - VoiceOver 스와이프 넘김과 같은 길(turnPageForVoiceOver)을 써서, 넘긴 뒤 새 페이지 본문으로 초점이 가 바로 읽는다
+    /// - 못 넘긴 이유를 나눠 돌려준다: 끝 페이지면 "마지막 페이지예요"라고 알려줄 수 있게
+    func turnPageForVoiceCommand(forward: Bool) -> ReadingVoicePageTurnResult {
+        guard let first = visibleSpreadStart else { return .unavailable }
+        let target = first + (forward ? pagesPerSpread : -pagesPerSpread)
+        if target < 0 { return .firstPage }
+        if target >= logicalPageCount { return .lastPage }
+        return turnPageForVoiceOver(forward: forward) ? .turned : .unavailable
+    }
+
     @discardableResult
     private func turnPageForVoiceOver(forward: Bool) -> Bool {
         guard UIAccessibility.isVoiceOverRunning, canFocusInitialReading, pagingEnabled,
