@@ -16,6 +16,7 @@ struct RoomDetailView: View {
     @State private var showsMissingUserAlert = false
     @State private var showsSettings = false
     @Environment(\.services) private var services
+    @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
@@ -123,11 +124,6 @@ struct RoomDetailView: View {
                 onRoomLeft: onRoomLeft
             )
         }
-        .fullScreenCover(item: $selectedBookDetail) { selection in
-            RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services) {
-                selectedBookDetail = nil
-            }
-        }
         .fullScreenCover(item: $selectedReview) { selection in
             BookReviewView(
                 viewModel: selection.viewModel,
@@ -211,8 +207,18 @@ struct RoomDetailView: View {
             return
         }
         // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
-        withoutAnimation {
-            selectedBookDetail = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
+        let selection = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
+        selectedBookDetail = selection
+
+        detailOverlay.present {
+            RoomBookDetailView(
+                bookID: selection.id,
+                userID: selection.userID,
+                services: services,
+                onClose: detailOverlay.dismiss
+            )
+        } onDismissCompleted: {
+            selectedBookDetail = nil
         }
     }
 }
@@ -279,6 +285,7 @@ private struct RoomDetailPreview: View {
         .onChange(of: scenario) { _, _ in updatePreview() }
         .onChange(of: showsEmptyDiscussions) { _, _ in updatePreview() }
         .environment(\.services, services)
+        .environment(BookDetailOverlayCoordinator())
     }
 
     private func updatePreview() {

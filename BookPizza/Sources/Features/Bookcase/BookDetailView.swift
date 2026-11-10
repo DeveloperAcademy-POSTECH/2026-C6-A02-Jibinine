@@ -12,6 +12,7 @@ struct BookDetailView: View {
     private let coverAssetName: String?
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
+    let showsPreviewAction: Bool
     let onToggleWishlist: () -> Void
     let onStartExchangeReading: () -> Void
     let onPreviewBook: () -> Void
@@ -23,6 +24,7 @@ struct BookDetailView: View {
         coverAssetName: String? = nil,
         isWishlisted: Bool,
         isWishlistUpdating: Bool,
+        showsPreviewAction: Bool = true,
         onToggleWishlist: @escaping () -> Void,
         onStartExchangeReading: @escaping () -> Void,
         onPreviewBook: @escaping () -> Void,
@@ -32,6 +34,7 @@ struct BookDetailView: View {
         self.coverAssetName = coverAssetName
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
+        self.showsPreviewAction = showsPreviewAction
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
         self.onPreviewBook = onPreviewBook
@@ -51,6 +54,7 @@ struct BookDetailView: View {
                         isGuest: viewModel.isGuest,
                         isWishlisted: isWishlisted,
                         isWishlistUpdating: isWishlistUpdating,
+                        showsPreviewAction: showsPreviewAction,
                         onToggleWishlist: onToggleWishlist,
                         onStartExchangeReading: onStartExchangeReading,
                         onPreviewBook: onPreviewBook

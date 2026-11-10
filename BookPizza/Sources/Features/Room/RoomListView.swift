@@ -288,21 +288,22 @@ struct RoomListView: View {
             .frame(maxWidth: .infinity)
             .platformGlassEffect(in: .capsule)
 
-            if !usesSidebarLayout && !viewModel.searchText.isEmpty {
+            if !usesSidebarLayout && isSearchFocused {
                 Button {
                     viewModel.searchText = ""
-                    isSearchFocused = true
+                    isSearchFocused = false
                 } label: {
                     Image("x")
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .foregroundStyle(Color.iconPrimary)
+                        .foregroundStyle(.accent)
                         .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
+                .buttonStyle(.plain)
+                .frame(width: 48, height: 48)
+                .contentShape(Circle())
+                .platformGlassEffect(interactive: true, in: Circle())
                 .accessibilityLabel(voiceOver("room.list.search.clear", "검색어 지우기"))
             }
         }

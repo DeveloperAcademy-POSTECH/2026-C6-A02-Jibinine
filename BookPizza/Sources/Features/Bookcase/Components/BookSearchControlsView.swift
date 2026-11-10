@@ -23,7 +23,7 @@ struct BookSearchControlsView: View {
 
             searchFieldView
 
-            if onClose != nil || !usesCompactLayout {
+            if onClose != nil || (!usesCompactLayout && isSearchFocused) {
                 cancelButton
             }
         }

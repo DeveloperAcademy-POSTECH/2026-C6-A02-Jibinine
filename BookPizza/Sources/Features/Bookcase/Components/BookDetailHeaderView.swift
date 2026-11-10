@@ -21,6 +21,7 @@ struct BookDetailHeaderView: View {
     let isGuest: Bool
     let isWishlisted: Bool
     let isWishlistUpdating: Bool
+    let showsPreviewAction: Bool
     let onToggleWishlist: () -> Void
     let onStartExchangeReading: () -> Void
     let onPreviewBook: () -> Void
@@ -35,6 +36,7 @@ struct BookDetailHeaderView: View {
         isGuest: Bool,
         isWishlisted: Bool,
         isWishlistUpdating: Bool,
+        showsPreviewAction: Bool = true,
         onToggleWishlist: @escaping () -> Void,
         onStartExchangeReading: @escaping () -> Void,
         onPreviewBook: @escaping () -> Void
@@ -47,6 +49,7 @@ struct BookDetailHeaderView: View {
         self.isGuest = isGuest
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
+        self.showsPreviewAction = showsPreviewAction
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
         self.onPreviewBook = onPreviewBook
@@ -235,14 +238,15 @@ private extension BookDetailHeaderView {
                 : voiceOver("books.wishlist.title", "위시리스트"))
             .accessibilityValue(wishlistAccessibilityValue)
 
-            if isGuest {
+            if isGuest, showsPreviewAction {
                 primaryActionButton(title: "책 미리보기", action: onPreviewBook)
                     .accessibilityLabel(previewAccessibilityLabel)
             } else {
                 primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
                     .accessibilityLabel(voiceOver("books.details.startReading", "교환독서 시작하기"))
 
-                Button(action: onPreviewBook) {
+                if showsPreviewAction {
+                    Button(action: onPreviewBook) {
                     Text("책 미리보기")
                         .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
                         .multilineTextAlignment(.center)
@@ -253,9 +257,10 @@ private extension BookDetailHeaderView {
                             Color.actionSecondaryBackground,
                             in: .rect(cornerRadius: Layout.actionCornerRadius)
                         )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(previewAccessibilityLabel)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(previewAccessibilityLabel)
             }
         }
     }

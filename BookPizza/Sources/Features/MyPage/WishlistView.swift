@@ -85,12 +85,10 @@ struct WishlistView: View {
                         presentation: .wishlist,
                         onSelect: {
                             // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
-                            withoutAnimation {
-                                detailSelection = WishlistBookDetailSelection(
-                                    books: viewModel.wishlistBooks,
-                                    initialBookID: book.id
-                                )
-                            }
+                            detailSelection = WishlistBookDetailSelection(
+                                books: viewModel.wishlistBooks,
+                                initialBookID: book.id
+                            )
                         },
                         onToggleWishlist: {
                             Task { await viewModel.toggleWishlist(book) }
@@ -125,6 +123,7 @@ private extension WishlistView {
         WishlistView(viewModel: viewModel)
     }
     .environment(SessionStore(services: .mock))
+    .environment(BookDetailOverlayCoordinator())
     .task { await viewModel.load() }
 }
 
@@ -134,5 +133,6 @@ private extension WishlistView {
         WishlistView(viewModel: viewModel)
     }
     .environment(SessionStore(services: .mock))
+    .environment(BookDetailOverlayCoordinator())
     .task { await viewModel.load() }
 }

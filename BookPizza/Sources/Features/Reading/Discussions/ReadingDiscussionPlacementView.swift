@@ -119,16 +119,32 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         }
     }
 
+    /// 음성 메모처럼 페이지가 작게 표시되면 아이콘도 함께 줄인다.
+    /// - 페이지가 기준 크기 이상(iPad)일 때는 기존 66pt 영역·30pt 아이콘을 유지한다.
+    /// - 보이는 아이콘만 줄이고, 누르는 영역은 화면 기준 44pt 이상으로 둔다.
     func place(at position: CGPoint, pageSize: CGSize, displayScale: CGFloat) {
         let scale = max(displayScale, 0.01)
+        let iconScale = min(scale, 1)
         let size = CGSize(width: pageSize.width * scale, height: pageSize.height * scale)
-        let anchor = CGPoint(x: min(max(position.x * size.width, 33), max(size.width - 33, 33)),
-                             y: min(max(position.y * size.height, 33), max(size.height - 33, 33)))
+        // 화면 기준 크기
+        let hitSide = max(Layout.hitSide * iconScale, Layout.minimumHitSide)
+        let iconSide = Layout.iconSide * iconScale
+        let half = hitSide / 2
+        let anchor = CGPoint(x: min(max(position.x * size.width, half), max(size.width - half, half)),
+                             y: min(max(position.y * size.height, half), max(size.height - half, half)))
+        // 이 뷰는 페이지 좌표계(표시 배율이 적용되는 캔버스) 안에 있으므로 화면 크기를 배율로 나눠 배치한다.
         transform = .identity
-        bounds = CGRect(x: 0, y: 0, width: 66, height: 66)
+        bounds = CGRect(x: 0, y: 0, width: hitSide / scale, height: hitSide / scale)
         center = CGPoint(x: anchor.x / scale, y: anchor.y / scale)
-        transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
-        icon.frame = CGRect(x: 18, y: 18, width: 30, height: 30)
+        let iconInPage = iconSide / scale
+        icon.frame = CGRect(x: (bounds.width - iconInPage) / 2, y: (bounds.height - iconInPage) / 2,
+                            width: iconInPage, height: iconInPage)
+    }
+
+    private enum Layout {
+        static let hitSide: CGFloat = 66
+        static let iconSide: CGFloat = 30
+        static let minimumHitSide: CGFloat = 44
     }
 
     @objc private func openDiscussion() { onSelect() }

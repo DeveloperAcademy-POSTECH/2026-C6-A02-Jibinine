@@ -46,7 +46,7 @@ private struct HistoryGlassStyle: ViewModifier {
         if !isEnabled {
             content
         } else if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Capsule())
+            content.glassEffect(.regular.tint(Color.iconOnAccent), in: Capsule())
         } else {
             content.background(.regularMaterial, in: Capsule())
         }
