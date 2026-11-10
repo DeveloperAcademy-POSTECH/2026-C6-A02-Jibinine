@@ -9,6 +9,8 @@ import SwiftUI
 
 /// 전체 방의 알림 목록. 현재 선택한 방으로 필터링하지 않는다.
 struct HomeNotificationsView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+
     private enum AccessibilityTarget {
         case menuButton, markAllAsRead
     }
@@ -24,7 +26,11 @@ struct HomeNotificationsView: View {
     @AccessibilityFocusState(for: .voiceOver) private var accessibilityFocus: AccessibilityTarget?
 
     var body: some View {
-        HomeSectionCard(title: "알림", iconName: "bell", accessory: {
+        HomeSectionCard(
+            title: "알림",
+            accessibilityTitle: voiceOver("home.section.notifications", "알림"),
+            iconName: "bell"
+        ) {
             if !notifications.isEmpty {
                 Button {
                     isMenuPresented.toggle()
@@ -38,17 +44,20 @@ struct HomeNotificationsView: View {
                         .accessibilityHidden(true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("알림 메뉴")
-                .accessibilityValue(isMenuPresented ? "펼쳐짐" : "접힘")
+                .accessibilityLabel(voiceOver("home.notifications.menu", "알림 메뉴"))
+                .accessibilityValue(isMenuPresented
+                    ? voiceOver("home.notifications.menu.expanded", "펼쳐짐")
+                    : voiceOver("home.notifications.menu.collapsed", "접힘"))
                 .accessibilityFocused($accessibilityFocus, equals: .menuButton)
             }
-        }) {
+        } content: {
             if notifications.isEmpty {
                 Text("새 알림이 없어요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: contentHeight)
+                    .accessibilityLabel(voiceOver("home.notifications.empty", "새 알림이 없어요."))
             } else {
                 notificationList
                     .accessibilityHidden(isMenuPresented)
@@ -66,6 +75,7 @@ struct HomeNotificationsView: View {
                             .foregroundStyle(Color.textPrimary)
                             .frame(width: 120, height: 52)
                     }
+                    .accessibilityLabel(voiceOver("home.notifications.markAllRead", "모두 읽기"))
                     .accessibilityFocused($accessibilityFocus, equals: .markAllAsRead)
 
                     Divider()
@@ -80,6 +90,7 @@ struct HomeNotificationsView: View {
                             .foregroundStyle(Color.textError)
                             .frame(width: 120, height: 52)
                     }
+                    .accessibilityLabel(voiceOver("home.notifications.clearAll", "모두 지우기"))
                 }
                 .frame(width: 120)
                 .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
@@ -126,9 +137,13 @@ struct HomeNotificationsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(notification.accessibilityLabel)
-                    .accessibilityValue(notification.isRead ? "읽음 상태: 읽음" : "읽음 상태: 읽지 않음")
-                    .accessibilityHint(notification.kind == .roomJoined ? "방 상세 보기" : "대화의 장 보기")
+                    .accessibilityLabel(notification.accessibilityLabel(using: voiceOver))
+                    .accessibilityValue(notification.isRead
+                        ? voiceOver("home.notification.read", "읽음 상태: 읽음")
+                        : voiceOver("home.notification.unread", "읽음 상태: 읽지 않음"))
+                    .accessibilityHint(notification.kind == .roomJoined
+                        ? voiceOver("room.detail.hint", "방 상세 보기")
+                        : voiceOver("home.notification.discussionHint", "대화의 장 보기"))
                     .padding(EdgeInsets(top: 12, leading: 8, bottom: 20, trailing: 8))
 
                     if notification.id != notifications.last?.id {

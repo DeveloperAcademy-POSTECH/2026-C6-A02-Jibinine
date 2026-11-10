@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 전원 완독 방을 피자로 표시하고, 항목을 누르면 해당 방 상세 열기를 요청한다.
 struct HomeCompletedPizzasView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let rooms: [RoomCardDisplayData]
     let onOpenRoom: (String) -> Void
 
@@ -22,6 +23,7 @@ struct HomeCompletedPizzasView: View {
                 Text("아직 구워진 피자가 없어요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("home.pizzas.empty", "아직 구워진 피자가 없어요."))
             }
             .frame(maxWidth: .infinity)
             .frame(height: 413)
@@ -59,8 +61,11 @@ struct HomeCompletedPizzasView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("교환독서 방: \(room.name). \(room.accessibilityDetails)")
-                    .accessibilityHint("방 상세 보기")
+                    .accessibilityLabel(
+                        voiceOver("room.card.title", "교환독서 방: \(room.name)")
+                            + ". " + room.accessibilityDetails(using: voiceOver)
+                    )
+                    .accessibilityHint(voiceOver("room.detail.hint", "방 상세 보기"))
                 }
             }
             .padding(.horizontal, 8)

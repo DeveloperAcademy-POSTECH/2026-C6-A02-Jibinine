@@ -77,7 +77,7 @@ struct RoomParticipantsView: View {
                     RoomProgressView(
                         roomId: roomId,
                         toppings: members.compactMap(\.character),
-                        title: "전체 진도",
+                        kind: .overall,
                         progress: overallProgress,
                         usesInlineLayout: windowLayout.usesCompactLayout
                     )
@@ -86,7 +86,7 @@ struct RoomParticipantsView: View {
                     RoomProgressView(
                         roomId: roomId,
                         toppings: myCharacter.map { [$0] } ?? [],
-                        title: "내 진도",
+                        kind: .personal,
                         progress: myProgress,
                         usesInlineLayout: windowLayout.usesCompactLayout
                     )

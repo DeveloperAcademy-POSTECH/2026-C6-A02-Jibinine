@@ -1,6 +1,939 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "home.guest.allBooks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "See all books" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 전체보기" }
+        }
+      }
+    },
+    "home.guest.books.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the books." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 목록을 불러오지 못했어요." }
+        }
+      }
+    },
+    "home.guest.books.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading books." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 목록을 불러오는 중이에요." }
+        }
+      }
+    },
+    "home.guest.introduction.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Read the same book and share your thoughts.\nWhen everyone finishes, you'll have a pizza of your own." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "같은 책을 읽으며 서로의 생각을 나눠요.\n모두가 끝까지 읽으면, 우리만의 피자 한 판이 완성돼요." }
+        }
+      }
+    },
+    "home.guest.recommendations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "What should we read together?" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "어떤 책을 함께 읽어볼까요?" }
+        }
+      }
+    },
+    "home.guest.signIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Log in to read together" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인하고 함께 읽기" }
+        }
+      }
+    },
+    "home.introduction.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Join an exchange reading room and share your thoughts as pizza toppings.\nWhen everyone finishes the book, the pizza you made together appears here." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서에 참여해 각자의 생각을 토핑으로 쌓아보세요.\n모두가 책을 끝까지 읽으면, 함께 만든 피자가 여기에 남아요." }
+        }
+      }
+    },
+    "home.introduction.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Read together to bake a pizza!" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "함께 읽으면 피자 한 판 완성!" }
+        }
+      }
+    },
+    "home.notification.arrived" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "New notification\n%@\nRoom name: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "새 알림\n%@\n방 이름: %@" }
+        }
+      }
+    },
+    "home.notification.bookTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Book title: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 제목: %@" }
+        }
+      }
+    },
+    "home.notification.commentBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Comment: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 내용: %@" }
+        }
+      }
+    },
+    "home.notification.commentOnOwnDiscussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ commented on your discussion." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@님이 내 대화의 장에 댓글을 달았어요." }
+        }
+      }
+    },
+    "home.notification.commentOnParticipatedDiscussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ commented on a discussion you commented on." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@님이 내가 댓글을 남긴 대화의 장에 댓글을 달았어요." }
+        }
+      }
+    },
+    "home.notification.discussionCreated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ started a discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@님이 대화의 장을 열었어요" }
+        }
+      }
+    },
+    "home.notification.discussionHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "View discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화의 장 보기" }
+        }
+      }
+    },
+    "home.notification.discussionTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Discussion title: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화의 장 제목: %@" }
+        }
+      }
+    },
+    "home.notification.page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지: %lld쪽" }
+        }
+      }
+    },
+    "home.notification.read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Read status: Read" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽음 상태: 읽음" }
+        }
+      }
+    },
+    "home.notification.roomJoined" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ joined the room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@님이 방에 들어왔어요" }
+        }
+      }
+    },
+    "home.notification.roomName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room name: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름: %@" }
+        }
+      }
+    },
+    "home.notification.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Read status: Unread" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽음 상태: 읽지 않음" }
+        }
+      }
+    },
+    "home.notifications.arrived" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld new notifications arrived." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "새 알림 %lld개가 도착했어요." }
+        }
+      }
+    },
+    "home.notifications.clearAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Clear all" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모두 지우기" }
+        }
+      }
+    },
+    "home.notifications.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No new notifications." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "새 알림이 없어요." }
+        }
+      }
+    },
+    "home.notifications.markAllRead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Mark all as read" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모두 읽기" }
+        }
+      }
+    },
+    "home.notifications.menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notifications menu" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림 메뉴" }
+        }
+      }
+    },
+    "home.notifications.menu.collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Collapsed" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "접힘" }
+        }
+      }
+    },
+    "home.notifications.menu.expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Expanded" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "펼쳐짐" }
+        }
+      }
+    },
+    "home.pizzas.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You haven't baked a pizza yet." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "아직 구워진 피자가 없어요." }
+        }
+      }
+    },
+    "home.reading.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No exchange reading in progress." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "진행 중인 교환독서가 없어요." }
+        }
+      }
+    },
+    "home.roomPicker.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose an exchange reading room in progress." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "진행 중인 교환독서 방을 선택할 수 있어요." }
+        }
+      }
+    },
+    "home.roomPicker.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Exchange reading room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 방" }
+        }
+      }
+    },
+    "home.section.notifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notifications" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림" }
+        }
+      }
+    },
+    "home.section.pizzas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pizzas baked together" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "함께 구운 피자" }
+        }
+      }
+    },
+    "home.section.reading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Exchange reading in progress" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "진행 중인 교환독서" }
+        }
+      }
+    },
+    "home.title.phone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "RETO, Home" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "RETO, 홈" }
+        }
+      }
+    },
+    "room.action.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open Room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 들어가기" }
+        }
+      }
+    },
+    "room.action.read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Read Book" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 읽기" }
+        }
+      }
+    },
+    "room.action.resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Continue Reading" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 이어 읽기" }
+        }
+      }
+    },
+    "room.card.bookInformation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Book title: %1$@. Author and publication: %2$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 제목: %1$@. 작가 및 출판 정보: %2$@" }
+        }
+      }
+    },
+    "room.card.emptyParticipants" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Participants: none" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여자: 총 0명" }
+        }
+      }
+    },
+    "room.card.mode.basic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Mode: Basic" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모드: 기본" }
+        }
+      }
+    },
+    "room.card.mode.image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Mode: Images" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모드: 이미지모드" }
+        }
+      }
+    },
+    "room.card.mode.voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Mode: Voice notes" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모드: 음성모드" }
+        }
+      }
+    },
+    "room.card.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room name: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름: %@" }
+        }
+      }
+    },
+    "room.card.noUnreadNotifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notifications: none unread" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알람: 없음" }
+        }
+      }
+    },
+    "room.card.openRoom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open room: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@, 방 들어가기" }
+        }
+      }
+    },
+    "room.card.participantCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : { "state" : "translated", "value" : "%lld participant in total" }
+              },
+              "other" : {
+                "stringUnit" : { "state" : "translated", "value" : "%lld participants in total" }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "총 %lld명" }
+        }
+      }
+    },
+    "room.card.participantNames" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Participants: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여자: %@" }
+        }
+      }
+    },
+    "room.card.participants" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Participants" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여자" }
+        }
+      }
+    },
+    "room.card.readBook" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%2$@, %1$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@, %@" }
+        }
+      }
+    },
+    "room.card.sidebar.participantCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Participants: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여자 %lld명" }
+        }
+      }
+    },
+    "room.card.status.finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading status: completed" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 상태: 완독" }
+        }
+      }
+    },
+    "room.card.status.reading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading status: in progress" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 상태: 진행 중" }
+        }
+      }
+    },
+    "room.card.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Exchange reading room: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 방: %@" }
+        }
+      }
+    },
+    "room.card.unreadNotifications" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notifications: unread" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알람: 있음" }
+        }
+      }
+    },
+    "room.detail.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "View room details" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 상세 보기" }
+        }
+      }
+    },
+    "room.list.add.closeMenu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close the create or join room menu" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기·참여 메뉴 닫기" }
+        }
+      }
+    },
+    "room.list.add.collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Collapsed" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "접힘" }
+        }
+      }
+    },
+    "room.list.add.create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Create a new room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "새 방 만들기" }
+        }
+      }
+    },
+    "room.list.add.expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Expanded" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "펼쳐짐" }
+        }
+      }
+    },
+    "room.list.add.join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Join with an invitation code" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "초대코드로 참여하기" }
+        }
+      }
+    },
+    "room.list.add.openMenu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open the create or join room menu" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기·참여 메뉴 열기" }
+        }
+      }
+    },
+    "room.list.empty.finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No finished reading rooms." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "완독한 교환독서가 없어요." }
+        }
+      }
+    },
+    "room.list.empty.reading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No reading rooms in progress." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "진행 중인 교환독서가 없어요." }
+        }
+      }
+    },
+    "room.list.empty.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No search results." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색 결과가 없어요." }
+        }
+      }
+    },
+    "room.list.filter.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "All rooms" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체" }
+        }
+      }
+    },
+    "room.list.filter.finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Finished" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "완독" }
+        }
+      }
+    },
+    "room.list.filter.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room status filter" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 상태 필터" }
+        }
+      }
+    },
+    "room.list.filter.reading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "In progress" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "진행 중" }
+        }
+      }
+    },
+    "room.list.filter.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room status" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 상태" }
+        }
+      }
+    },
+    "room.list.guest.logIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Log in" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인하기" }
+        }
+      }
+    },
+    "room.list.guest.loginRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Log in to use reading rooms." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인이 필요한 페이지입니다." }
+        }
+      }
+    },
+    "room.list.loading.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Could not load the room list." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 목록을 불러오지 못했어요." }
+        }
+      }
+    },
+    "room.list.loading.inProgress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading exchange reading rooms." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 정보를 불러오는 중이에요." }
+        }
+      }
+    },
+    "room.list.loading.retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Try Again" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다시 시도" }
+        }
+      }
+    },
+    "room.list.loading.retryHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Check your network connection and try again." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "네트워크 연결을 확인한 후 다시 시도해 주세요." }
+        }
+      }
+    },
+    "room.list.phoneTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "RETO, Exchange Reading" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "RETO, 교환독서" }
+        }
+      }
+    },
+    "room.list.search.clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Clear search" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색어 지우기" }
+        }
+      }
+    },
+    "room.list.search.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Search results: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색 결과 %lld개" }
+        }
+      }
+    },
+    "room.list.search.field" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Search by book title or room name" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 제목 또는 방 이름 검색" }
+        }
+      }
+    },
+    "room.progress.overall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Overall progress" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체 진도" }
+        }
+      }
+    },
+    "room.progress.personal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "My progress" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 진도" }
+        }
+      }
+    },
+    "room.progress.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not available" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "정보 없음" }
+        }
+      }
+    },
     "tab.bookcase" : {
       "comment" : "VoiceOver name of the Bookcase tab.",
       "localizations" : {

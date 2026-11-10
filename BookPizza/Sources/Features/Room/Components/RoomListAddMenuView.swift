@@ -15,6 +15,7 @@ struct RoomListAddMenuView: View {
 
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isEnabled) private var isEnabled
     @AccessibilityFocusState(for: .voiceOver) private var accessibilityFocus: AccessibilityTarget?
     /// 마지막 카드를 플러스 버튼 위까지 스크롤할 수 있도록 확보할 공간.
@@ -58,8 +59,10 @@ struct RoomListAddMenuView: View {
     private var menu: some View {
         VStack(spacing: 8) {
             menuButton(title: "새 방 만들기", icon: "book", action: onCreateRoom)
+                .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
                 .accessibilityFocused($accessibilityFocus, equals: .createRoom)
             menuButton(title: "초대코드로 참여하기", icon: "invite", action: onJoinWithCode)
+                .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
         }
         .frame(width: 230)
         .task {
@@ -87,8 +90,12 @@ struct RoomListAddMenuView: View {
                 tabletAddButton
             }
         }
-        .accessibilityLabel(isPresented ? "방 만들기·참여 메뉴 닫기" : "방 만들기·참여 메뉴 열기")
-        .accessibilityValue(isPresented ? "펼쳐짐" : "접힘")
+        .accessibilityLabel(isPresented
+            ? voiceOver("room.list.add.closeMenu", "방 만들기·참여 메뉴 닫기")
+            : voiceOver("room.list.add.openMenu", "방 만들기·참여 메뉴 열기"))
+        .accessibilityValue(isPresented
+            ? voiceOver("room.list.add.expanded", "펼쳐짐")
+            : voiceOver("room.list.add.collapsed", "접힘"))
         .accessibilityFocused($accessibilityFocus, equals: .addButton)
         .accessibilityHidden(!isEnabled)
     }

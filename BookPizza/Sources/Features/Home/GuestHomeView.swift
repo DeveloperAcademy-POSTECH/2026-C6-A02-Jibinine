@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 로그인 전 홈 화면입니다. 사용자 데이터 없이 공개 책 목록만 조회합니다.
 struct GuestHomeView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.requestAuthentication) private var requestAuthentication
     @Environment(\.selectTab) private var selectTab
     @State private var viewModel: GuestHomeViewModel
@@ -25,7 +26,7 @@ struct GuestHomeView: View {
         AppLayoutReader { layout in
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                    TabScreenTitle("홈")
+                    TabScreenTitle("홈", accessibilityTitle: voiceOver("tab.home", "홈"))
                     introductionCard
                     bookRecommendationCard(usesCompactLayout: AppLayout.isPhone || layout.isCompact)
                 }
@@ -33,7 +34,7 @@ struct GuestHomeView: View {
                 .frame(width: layout.width, alignment: .topLeading)
             }
         }
-        .phoneTabHeader("홈")
+        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         .toolbar(.hidden, for: .navigationBar)
@@ -60,11 +61,16 @@ private extension GuestHomeView {
                     Text("함께 읽으면 피자 한 판 완성!")
                         .font(Font.Pretendard.title2)
                         .foregroundStyle(Color.textAccent)
+                        .accessibilityLabel(voiceOver("home.introduction.title", "함께 읽으면 피자 한 판 완성!"))
 
                     Text("같은 책을 읽으며 서로의 생각을 나눠요.\n모두가 끝까지 읽으면, 우리만의 피자 한 판이 완성돼요.")
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textSecondary)
                         .multilineTextAlignment(.center)
+                        .accessibilityLabel(voiceOver(
+                            "home.guest.introduction.message",
+                            "같은 책을 읽으며 서로의 생각을 나눠요.\n모두가 끝까지 읽으면, 우리만의 피자 한 판이 완성돼요."
+                        ))
                 }
             }
 
@@ -72,6 +78,7 @@ private extension GuestHomeView {
                 requestAuthentication()
             }
             .buttonStyle(.primary)
+            .accessibilityLabel(voiceOver("home.guest.signIn", "로그인하고 함께 읽기"))
         }
         .padding(Layout.cardPadding)
         .frame(maxWidth: .infinity)
@@ -81,6 +88,7 @@ private extension GuestHomeView {
     func bookRecommendationCard(usesCompactLayout: Bool) -> some View {
         HomeSectionCard(
             title: "어떤 책을 함께 읽어볼까요?",
+            accessibilityTitle: voiceOver("home.guest.recommendations", "어떤 책을 함께 읽어볼까요?"),
             iconName: "book",
             iconColor: .iconSecondary,
             titleColor: .iconSecondary,
@@ -106,7 +114,7 @@ private extension GuestHomeView {
             .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("책 전체보기")
+        .accessibilityLabel(voiceOver("home.guest.allBooks", "책 전체보기"))
     }
 
     @ViewBuilder
@@ -116,17 +124,20 @@ private extension GuestHomeView {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .frame(height: Layout.bookContentHeight)
+                .accessibilityLabel(voiceOver("home.guest.books.loading", "책 목록을 불러오는 중이에요."))
 
         case .failed:
             VStack(spacing: 12) {
                 Text("책 목록을 불러오지 못했어요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("home.guest.books.failed", "책 목록을 불러오지 못했어요."))
                 Button("다시 시도") {
                     Task { await viewModel.retryLoading() }
                 }
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
             .frame(maxWidth: .infinity)
             .frame(height: Layout.bookContentHeight)

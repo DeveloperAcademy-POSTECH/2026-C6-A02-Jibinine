@@ -81,7 +81,7 @@ enum RoomCardPreviewData {
             mode: mode ?? room.mode,
             overallProgress: overallProgress,
             myProgress: myProgress,
-            readButtonTitle: room.status == .reading ? "책 이어 읽기" : "책 읽기",
+            readingAction: room.status == .reading ? .resume : .read,
             myMemberId: AppUser.mocks.first?.id,
             hasUnreadNotifications: hasUnreadNotifications
         )

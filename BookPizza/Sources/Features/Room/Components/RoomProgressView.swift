@@ -9,9 +9,11 @@ import SwiftUI
 
 /// 방 목록과 상세에서 함께 사용하는 피자·제목·퍼센트 표시.
 struct RoomProgressView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+
     let roomId: String
     let toppings: [RoomCardCharacter]
-    let title: String
+    let kind: Kind
     let progress: Double?
 
     var usesInlineLayout = false
@@ -33,7 +35,7 @@ struct RoomProgressView: View {
             RoomPizzaView(roomId: roomId, toppings: toppings, progress: value)
                 .frame(width: usesInlineLayout ? 32 : 60, height: usesInlineLayout ? 32 : 60)
             VStack(alignment: usesInlineLayout ? .leading : .center, spacing: 2) {
-                Text(title)
+                Text(kind.title)
                     .font(Font.Pretendard.caption2)
                     .foregroundStyle(Color.textTertiary)
                 Text(progressText)
@@ -42,7 +44,26 @@ struct RoomProgressView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(value == nil ? "정보 없음" : progressText)
+        .accessibilityLabel(accessibilityTitle)
+        .accessibilityValue(value == nil ? voiceOver("room.progress.unavailable", "정보 없음") : progressText)
+    }
+
+    private var accessibilityTitle: String {
+        switch kind {
+        case .overall: voiceOver("room.progress.overall", "전체 진도")
+        case .personal: voiceOver("room.progress.personal", "내 진도")
+        }
+    }
+
+    enum Kind {
+        case overall
+        case personal
+
+        var title: String {
+            switch self {
+            case .overall: "전체 진도"
+            case .personal: "내 진도"
+            }
+        }
     }
 }
