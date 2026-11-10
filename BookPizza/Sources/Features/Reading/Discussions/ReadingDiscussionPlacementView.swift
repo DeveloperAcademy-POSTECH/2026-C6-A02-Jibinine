@@ -35,7 +35,6 @@ struct ReadingPlacementHintView: View {
 /// 생성된 대화는 작성자 색상으로 표시한다. 내 아이콘만 같은 페이지 안에서 끌어 이동한다.
 @MainActor
 final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDelegate {
-    private let circle = UIImageView(image: UIImage(named: "circle-selected")?.withRenderingMode(.alwaysTemplate))
     private let icon = UIImageView(image: UIImage(named: "comment")?.withRenderingMode(.alwaysTemplate))
     private let onSelect: () -> Void
     private let onMoveBegan: () -> Bool
@@ -50,9 +49,8 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         self.onMoveBegan = onMoveBegan
         self.onMove = onMove
         super.init(frame: .zero)
-        circle.contentMode = .scaleAspectFit
         icon.contentMode = .scaleAspectFit
-        addSubview(circle); addSubview(icon)
+        addSubview(icon)
         addTarget(self, action: #selector(openDiscussion), for: .touchUpInside)
         accessibilityLabel = "대화의 장 열기"
         moveGesture.maximumNumberOfTouches = 1
@@ -66,8 +64,6 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         self.canMove = canMove
         if moveGesture.isEnabled != canMove { moveGesture.isEnabled = canMove }
         isSelected = selected
-        circle.isHidden = !selected
-        circle.tintColor = color
         icon.tintColor = color
         accessibilityValue = selected ? "선택됨" : ""
         accessibilityHint = canMove ? "탭하면 대화를 열고, 드래그하면 위치를 이동합니다." : "탭하면 대화를 엽니다."
@@ -132,7 +128,6 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         bounds = CGRect(x: 0, y: 0, width: 66, height: 66)
         center = CGPoint(x: anchor.x / scale, y: anchor.y / scale)
         transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
-        circle.frame = CGRect(x: 6, y: 27, width: 36, height: 36)
         icon.frame = CGRect(x: 18, y: 18, width: 30, height: 30)
     }
 

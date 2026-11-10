@@ -32,10 +32,11 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var hasShownFingerDrawingHint = false
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    // iPhone에서는 손가락 필기와 페이지 넘김을 분리한다. iPad는 Pencil 필기 중에도 손가락으로 넘긴다.
+    // 도구 종류와 관계없이 여백의 손가락 스와이프로 넘긴다. 선택한 메모의 이동·편집은 우선한다.
+    // iPhone의 펜·지우개는 같은 손가락을 필기에 쓰므로 그 경우만 기존 제한을 유지한다.
     var blocksPageTurning: Bool {
-        let allowsFingerTurning = tool == .read || (!AppLayout.isPhone && (tool == .draw || tool == .erase))
-        return areAnnotationsVisible && (!allowsFingerTurning || selectedID != nil || discussions?.selectedID != nil)
+        let isFingerDrawing = AppLayout.isPhone && (tool == .draw || tool == .erase)
+        return areAnnotationsVisible && (isFingerDrawing || selectedID != nil || discussions?.selectedID != nil)
     }
     var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
 
