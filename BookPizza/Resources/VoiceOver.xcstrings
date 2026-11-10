@@ -1,6 +1,666 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "books.card.bookshelf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Go to the bookshelf" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책장으로 이동" }
+        }
+      }
+    },
+    "books.card.details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open book details" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 상세 보기" }
+        }
+      }
+    },
+    "books.details.author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Written by %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ 지음" }
+        }
+      }
+    },
+    "books.details.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close book details" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 상세보기 닫기" }
+        }
+      }
+    },
+    "books.details.completedGroups" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Completed reading groups: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@판의 피자가 완성된 책이에요." }
+        }
+      }
+    },
+    "books.details.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "About this book" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 소개" }
+        }
+      }
+    },
+    "books.details.description.collapse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Collapse book description" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 소개 접기" }
+        }
+      }
+    },
+    "books.details.description.expand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Show full book description" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 소개 전체보기" }
+        }
+      }
+    },
+    "books.details.genreAndPages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@. Page count: %2$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$@쪽" }
+        }
+      }
+    },
+    "books.details.preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Preview up to %@ pages" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "최대 %@쪽까지 미리보기" }
+        }
+      }
+    },
+    "books.details.publishedBy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Published by %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ 출판" }
+        }
+      }
+    },
+    "books.details.publishedByIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Published by %1$@ in %2$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@년 출판" }
+        }
+      }
+    },
+    "books.details.publishedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Published in %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@년 출판" }
+        }
+      }
+    },
+    "books.details.startReading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Start exchange reading" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 시작하기" }
+        }
+      }
+    },
+    "books.library.checkConnection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Check your internet connection and try again." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "네트워크 연결을 확인한 후 다시 시도해 주세요." }
+        }
+      }
+    },
+    "books.library.empty.english" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No English-language books." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "영문 책이 없어요." }
+        }
+      }
+    },
+    "books.library.empty.korean" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No Korean-language books." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "국문 책이 없어요." }
+        }
+      }
+    },
+    "books.library.loadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the bookshelf" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책장을 불러오지 못했어요" }
+        }
+      }
+    },
+    "books.library.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading the bookshelf" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책장 불러오는 중" }
+        }
+      }
+    },
+    "books.library.phoneTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "RETO, Bookshelf" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "RETO, 책장" }
+        }
+      }
+    },
+    "books.library.retrySearch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Try searching again in a moment." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "잠시 후 다시 검색해 주세요." }
+        }
+      }
+    },
+    "books.library.searchFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't complete the search" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색하지 못했어요" }
+        }
+      }
+    },
+    "books.library.searching" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Searching for books" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 검색 중" }
+        }
+      }
+    },
+    "books.rating.average" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Average rating" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "평균 별점" }
+        }
+      }
+    },
+    "books.rating.averageValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@ out of 5. Review count: %2$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@점, 리뷰 %2$@개" }
+        }
+      }
+    },
+    "books.rating.guest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Sign in to see the average rating." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인 후 확인할 수 있어요." }
+        }
+      }
+    },
+    "books.rating.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Rating" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "별점" }
+        }
+      }
+    },
+    "books.rating.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No rating available" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "표시할 별점 없음" }
+        }
+      }
+    },
+    "books.rating.outOfFive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ out of 5" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "5점 만점에 %@점" }
+        }
+      }
+    },
+    "books.rating.unrated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No rating" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "별점 없음" }
+        }
+      }
+    },
+    "books.reviewForm.comment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Short review, optional" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "한줄평, 선택 입력" }
+        }
+      }
+    },
+    "books.reviewForm.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Submit review" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "리뷰 작성 완료" }
+        }
+      }
+    },
+    "books.reviewForm.instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Rate the book and leave a short review if you like." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책에 대한 별점과 한줄평을 남겨 주세요." }
+        }
+      }
+    },
+    "books.reviewForm.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Review later" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "나중에 할게요" }
+        }
+      }
+    },
+    "books.reviewForm.laterHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Closes without saving your review." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "입력 내용을 저장하지 않고 닫아요." }
+        }
+      }
+    },
+    "books.reviewForm.ratingRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose a rating first." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "별점을 먼저 선택해 주세요." }
+        }
+      }
+    },
+    "books.reviewForm.ratingUnselected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No rating selected" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택 안 됨" }
+        }
+      }
+    },
+    "books.reviewForm.ratingValue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ out of 5" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@점" }
+        }
+      }
+    },
+    "books.reviewForm.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Saving" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "저장 중" }
+        }
+      }
+    },
+    "books.reviewForm.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Congratulations on finishing the book!" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "완독을 축하합니다!" }
+        }
+      }
+    },
+    "books.reviews.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "See all reviews" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체 리뷰 보기" }
+        }
+      }
+    },
+    "books.reviews.card" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reviewer: %1$@. Rating: %2$@ out of 5" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "작성자 %1$@. 별점 %2$@점" }
+        }
+      }
+    },
+    "books.reviews.cardComment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Comment: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "한줄평 %@" }
+        }
+      }
+    },
+    "books.reviews.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No reviews yet" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "등록된 리뷰가 없어요" }
+        }
+      }
+    },
+    "books.reviews.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the reviews" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "리뷰를 불러오지 못했어요" }
+        }
+      }
+    },
+    "books.reviews.guest.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Sign in to see all reviews" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인 후 전체 리뷰 보기" }
+        }
+      }
+    },
+    "books.reviews.guest.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Sign in to read reviews." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "리뷰는 로그인 후 이용할 수 있어요." }
+        }
+      }
+    },
+    "books.reviews.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading reviews" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "리뷰 불러오는 중" }
+        }
+      }
+    },
+    "books.reviews.retryLater" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Try again in a moment." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "잠시 후 다시 시도해 주세요" }
+        }
+      }
+    },
+    "books.reviews.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "All reviews" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "리뷰 전체보기" }
+        }
+      }
+    },
+    "books.reviews.unknownReviewer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Unknown reviewer" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알 수 없음" }
+        }
+      }
+    },
+    "books.wishlist.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add to wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트에 추가" }
+        }
+      }
+    },
+    "books.wishlist.added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "In your wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "담김" }
+        }
+      }
+    },
+    "books.wishlist.addedFeedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Added to your wishlist." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트에 추가되었어요." }
+        }
+      }
+    },
+    "books.wishlist.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't update your wishlist." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트를 변경하지 못했어요." }
+        }
+      }
+    },
+    "books.wishlist.guest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Sign in to add to your wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "로그인 후 위시리스트에 추가" }
+        }
+      }
+    },
+    "books.wishlist.notAdded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not in your wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "담기지 않음" }
+        }
+      }
+    },
+    "books.wishlist.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Remove from wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트에서 제거" }
+        }
+      }
+    },
+    "books.wishlist.removedFeedback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Removed from your wishlist." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트에서 삭제되었어요." }
+        }
+      }
+    },
+    "books.wishlist.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트" }
+        }
+      }
+    },
     "books.search.cancel" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -8,6 +8,7 @@ import SwiftUI
 /// 책 상세 상단 정보와 주요 동작 구성
 struct BookDetailHeaderView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     private var coverWidth: CGFloat { usesCompactLayout ? 60 : 127 }
     private var coverHeight: CGFloat { BookCoverView.height(forWidth: coverWidth) }
@@ -122,7 +123,7 @@ private extension BookDetailHeaderView {
         if usesCompactLayout {
             VStack(alignment: .leading, spacing: 4) {
                 primaryMetadataText
-                Text(secondaryMetadata)
+                secondaryMetadataText
             }
             .font(Font.Pretendard.caption2)
             .foregroundStyle(Color.textPrimary)
@@ -143,13 +144,13 @@ private extension BookDetailHeaderView {
                     .frame(width: 1, height: Layout.metadataDividerHeight)
                     .accessibilityHidden(true)
 
-                Text(secondaryMetadata)
+                secondaryMetadataText
                     .lineLimit(1)
             }
 
             VStack(alignment: .leading, spacing: Layout.compactMetadataSpacing) {
                 primaryMetadataText
-                Text(secondaryMetadata)
+                secondaryMetadataText
             }
         }
         .font(Font.Pretendard.body)
@@ -180,7 +181,7 @@ private extension BookDetailHeaderView {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("평균 별점")
+        .accessibilityLabel(voiceOver("books.rating.average", "평균 별점"))
         .accessibilityValue(ratingAccessibilityValue)
     }
 
@@ -197,7 +198,8 @@ private extension BookDetailHeaderView {
 
     /// 완독 인원 집계 안내
     func completedReadingSummary(count: Int) -> some View {
-        Label {
+        let formattedCount = count.formatted(.number.locale(voiceOver.locale))
+        return Label {
             Text("\(count.formatted())판의 피자가 완성된 책이에요.")
                 .font(usesCompactLayout ? Font.Pretendard.caption3 : Font.Pretendard.caption)
         } icon: {
@@ -209,6 +211,7 @@ private extension BookDetailHeaderView {
                 .accessibilityHidden(true)
         }
         .foregroundStyle(Color.textAccent)
+        .accessibilityLabel(voiceOver("books.details.completedGroups", "\(formattedCount)판의 피자가 완성된 책이에요."))
     }
 
     /// 위시리스트와 교환독서 시작 동작
@@ -227,14 +230,17 @@ private extension BookDetailHeaderView {
             }
             .buttonStyle(.plain)
             .disabled(isWishlistUpdating)
-            .accessibilityLabel(isGuest ? "로그인 후 위시리스트에 추가" : "위시리스트")
-            .accessibilityValue(isGuest ? "" : (isWishlisted ? "담김" : "담기지 않음"))
+            .accessibilityLabel(isGuest
+                ? voiceOver("books.wishlist.guest", "로그인 후 위시리스트에 추가")
+                : voiceOver("books.wishlist.title", "위시리스트"))
+            .accessibilityValue(wishlistAccessibilityValue)
 
             if isGuest {
                 primaryActionButton(title: "책 미리보기", action: onPreviewBook)
                     .accessibilityLabel(previewAccessibilityLabel)
             } else {
                 primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
+                    .accessibilityLabel(voiceOver("books.details.startReading", "교환독서 시작하기"))
 
                 Button(action: onPreviewBook) {
                     Text("책 미리보기")
@@ -270,13 +276,49 @@ private extension BookDetailHeaderView {
         .buttonStyle(.plain)
     }
 
+    var wishlistAccessibilityValue: String {
+        guard !isGuest else { return "" }
+        return isWishlisted
+            ? voiceOver("books.wishlist.added", "담김")
+            : voiceOver("books.wishlist.notAdded", "담기지 않음")
+    }
+
     var previewAccessibilityLabel: String {
-        "최대 \(ReadingPageSequence.previewPageLimit)쪽까지 미리보기"
+        let pageLimit = ReadingPageSequence.previewPageLimit.formatted(.number.locale(voiceOver.locale))
+        return voiceOver("books.details.preview", "최대 \(pageLimit)쪽까지 미리보기")
     }
 
     var primaryMetadataText: some View {
         Text(book.bibliographicSubtitle)
-            .accessibilityLabel(book.bibliographicAccessibilityText)
+            .accessibilityLabel(bibliographicAccessibilityLabel)
+    }
+
+    var bibliographicAccessibilityLabel: String {
+        let author = voiceOver("books.details.author", "\(book.author) 지음")
+        let publisher = book.publisher?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let year = book.publishedYear.flatMap { $0 > 0 ? String($0) : nil }
+
+        switch (publisher.isEmpty, year) {
+        case (false, let year?):
+            return author + ". " + voiceOver("books.details.publishedByIn", "\(publisher), \(year)년 출판")
+        case (false, nil):
+            return author + ". " + voiceOver("books.details.publishedBy", "\(publisher) 출판")
+        case (true, let year?):
+            return author + ". " + voiceOver("books.details.publishedIn", "\(year)년 출판")
+        case (true, nil):
+            return author
+        }
+    }
+
+    var secondaryMetadataText: some View {
+        Text(secondaryMetadata)
+            .accessibilityLabel(secondaryMetadataAccessibilityLabel)
+    }
+
+    var secondaryMetadataAccessibilityLabel: String {
+        guard let pageCount = book.pageCount, pageCount > 0 else { return book.genre }
+        let formattedCount = pageCount.formatted(.number.locale(voiceOver.locale))
+        return voiceOver("books.details.genreAndPages", "\(book.genre) · \(formattedCount)쪽")
     }
 
     var secondaryMetadata: String {
@@ -300,9 +342,11 @@ private extension BookDetailHeaderView {
     }
 
     var ratingAccessibilityValue: String {
-        if isGuest { return "로그인 후 확인할 수 있어요." }
-        guard let formattedAverageRating else { return "표시할 별점 없음" }
-        return "\(formattedAverageRating)점, 리뷰 \(reviewCount.formatted())개"
+        if isGuest { return voiceOver("books.rating.guest", "로그인 후 확인할 수 있어요.") }
+        guard let averageRating else { return voiceOver("books.rating.none", "표시할 별점 없음") }
+        let rating = averageRating.formatted(.number.precision(.fractionLength(1)).locale(voiceOver.locale))
+        let count = reviewCount.formatted(.number.locale(voiceOver.locale))
+        return voiceOver("books.rating.averageValue", "\(rating)점, 리뷰 \(count)개")
     }
 }
 

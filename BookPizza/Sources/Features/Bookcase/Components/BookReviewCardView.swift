@@ -7,13 +7,14 @@ import SwiftUI
 
 /// 작성자·별점·한줄평으로 구성된 리뷰 표시 카드
 struct BookReviewCardView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let review: Review
-    let authorNickname: String
+    let authorNickname: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
             HStack(spacing: Layout.metadataSpacing) {
-                Text(authorNickname)
+                Text(authorNickname ?? "알 수 없음")
                     .font(Font.Pretendard.label)
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(1)
@@ -51,9 +52,12 @@ struct BookReviewCardView: View {
 
 private extension BookReviewCardView {
     var reviewAccessibilityLabel: String {
-        let summary = "작성자 \(authorNickname). 별점 \(formattedRating)점"
+        let rating = review.rating.formatted(.number.precision(.fractionLength(1)).locale(voiceOver.locale))
+        let nickname = authorNickname ?? voiceOver("books.reviews.unknownReviewer", "알 수 없음")
+        let summary = voiceOver("books.reviews.card", "작성자 \(nickname). 별점 \(rating)점")
         let content = review.content.trimmingCharacters(in: .whitespacesAndNewlines)
-        return content.isEmpty ? summary : "\(summary). 한줄평 \(content)"
+        guard !content.isEmpty else { return summary }
+        return summary + ". " + voiceOver("books.reviews.cardComment", "한줄평 \(content)")
     }
 
     /// 모델의 0.5점 단위를 한 자리 소수로 표현한 별점 문자열

@@ -152,12 +152,20 @@ struct BookCardView: View {
         .contentShape(.rect)
         .disabled(isWishlistUpdating)
         .accessibilityLabel(wishlistAccessibilityLabel)
-        .accessibilityValue(requiresWishlistLogin ? "" : (isWishlisted ? "담김" : "담기지 않음"))
+        .accessibilityValue(requiresWishlistLogin ? "" : wishlistAccessibilityValue)
     }
 
     private var wishlistAccessibilityLabel: String {
-        if requiresWishlistLogin { return "로그인 후 위시리스트에 추가" }
-        return isWishlisted ? "위시리스트에서 제거" : "위시리스트에 추가"
+        if requiresWishlistLogin { return voiceOver("books.wishlist.guest", "로그인 후 위시리스트에 추가") }
+        return isWishlisted
+            ? voiceOver("books.wishlist.remove", "위시리스트에서 제거")
+            : voiceOver("books.wishlist.add", "위시리스트에 추가")
+    }
+
+    private var wishlistAccessibilityValue: String {
+        isWishlisted
+            ? voiceOver("books.wishlist.added", "담김")
+            : voiceOver("books.wishlist.notAdded", "담기지 않음")
     }
 
     /// 책 제목과 작가 정보
@@ -238,9 +246,9 @@ private extension BookCardView.Presentation {
 
     func accessibilityHint(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
-        case .bookcase, .wishlist: "책 상세 보기"
+        case .bookcase, .wishlist: voiceOver("books.card.details", "책 상세 보기")
         case .roomSelection: voiceOver("creation.books.cardHint", "교환독서 책 선택")
-        case .homeRecommendation: "책장으로 이동"
+        case .homeRecommendation: voiceOver("books.card.bookshelf", "책장으로 이동")
         }
     }
 }
