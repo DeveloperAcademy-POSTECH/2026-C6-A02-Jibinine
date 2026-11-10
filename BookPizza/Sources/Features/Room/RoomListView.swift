@@ -287,9 +287,10 @@ struct RoomListView: View {
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
+                .buttonStyle(.plain)
+                .frame(width: 48, height: 48)
+                .contentShape(Circle())
+                .platformGlassEffect(interactive: true, in: Circle())
                 .accessibilityLabel("검색어 지우기")
             }
         }
