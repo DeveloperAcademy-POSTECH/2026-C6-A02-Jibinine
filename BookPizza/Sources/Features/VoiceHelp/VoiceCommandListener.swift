@@ -28,6 +28,9 @@ final class VoiceCommandListener {
     private let audioEngine = AVAudioEngine()
     /// 지금 듣고 있는 한 번의 듣기
     private var session: ListeningSession?
+    /// 온디바이스 인식이 아무 글자도 못 주고 실패한 적이 있으면 true → 다음부터는 서버 인식을 허용한다
+    /// (기기에 한국어 온디바이스 인식 모델이 없거나 준비되지 않은 경우)
+    private var onDeviceRecognitionFailed = false
 
     // MARK: - 권한
 
@@ -64,19 +67,20 @@ final class VoiceCommandListener {
         request.contextualStrings = allowed.flatMap(\.spokenPhrases)
         // 긴 받아쓰기가 아니라 짧은 대답이라는 힌트
         request.taskHint = .confirmation
-        if recognizer.supportsOnDeviceRecognition {
-            request.requiresOnDeviceRecognition = true // 가능하면 음성을 서버로 보내지 않고 기기 안에서 인식
-        }
-        VoiceHelpLog.debug("듣기 시작 \(allowed) / 온디바이스: \(request.requiresOnDeviceRecognition)")
+        // 가능하면 음성을 서버로 보내지 않고 기기 안에서 인식. 한 번 실패했으면 서버 인식도 허용
+        let usesOnDevice = recognizer.supportsOnDeviceRecognition && !onDeviceRecognitionFailed
+        request.requiresOnDeviceRecognition = usesOnDevice
+        VoiceHelpLog.debug("듣기 시작 \(allowed) / 온디바이스 지원: \(recognizer.supportsOnDeviceRecognition), 온디바이스로 인식: \(usesOnDevice)")
 
         do {
             try startAudio(feeding: request)
         } catch {
+            VoiceHelpLog.debug("마이크 시작 실패: \(error)")
             stopAudio()
             return .unavailable
         }
 
-        let session = ListeningSession(allowed: allowed)
+        let session = ListeningSession(allowed: allowed, counter: bufferCounter)
         self.session = session
 
         let result = await withTaskCancellationHandler {
@@ -97,8 +101,13 @@ final class VoiceCommandListener {
             Task { @MainActor in session.finish(.noCommand) }
         }
 
+        // 온디바이스로 들었는데 글자를 한 번도 못 받고 오류로 끝났으면, 다음 듣기부터 서버 인식을 허용한다
+        if usesOnDevice, session.errorDescription != nil, !session.receivedTranscript {
+            onDeviceRecognitionFailed = true
+            VoiceHelpLog.debug("온디바이스 인식 실패 → 다음부터 서버 인식 허용")
+        }
         stop()
-        VoiceHelpLog.debug("듣기 결과: \(result)")
+        VoiceHelpLog.debug("듣기 결과: \(result) / 마이크 소리 받음: \(session.bufferCounter.count)조각 / 오류: \(session.errorDescription ?? "없음")")
         return result
     }
 
@@ -113,7 +122,11 @@ final class VoiceCommandListener {
 
     /// 마이크 소리를 음성 인식 요청에 흘려보낸다
     /// - playAndRecord: 듣는 동안에도 VoiceOver·시스템 소리가 나올 수 있게 (음성 메모 녹음과 같은 설정)
+    /// 이번 듣기에서 마이크 소리 조각을 몇 개 받았는지 (디버그: 마이크가 실제로 들어오는지 확인)
+    private var bufferCounter = BufferCounter()
+
     private func startAudio(feeding request: SFSpeechAudioBufferRecognitionRequest) throws {
+        bufferCounter = BufferCounter()
         let audioSession = AVAudioSession.sharedInstance()
         try audioSession.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
         try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
@@ -121,7 +134,8 @@ final class VoiceCommandListener {
         let inputNode = audioEngine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
         inputNode.removeTap(onBus: 0)
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTapBlock(request: request))
+        VoiceHelpLog.debug("마이크 형식: \(format.sampleRate)Hz, \(format.channelCount)채널")
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTapBlock(request: request, counter: bufferCounter))
 
         audioEngine.prepare()
         try audioEngine.start()
@@ -141,9 +155,13 @@ final class VoiceCommandListener {
     /// - 오디오 전용 스레드에서 불린다 → MainActor 클래스 안에서 바로 만들면 "메인 스레드 전용" 클로저로 취급될 수 있어서,
     ///   nonisolated 함수에서 만들어 어느 스레드에서 불려도 안전하게 한다
     nonisolated private static func makeTapBlock(
-        request: SFSpeechAudioBufferRecognitionRequest
+        request: SFSpeechAudioBufferRecognitionRequest,
+        counter: BufferCounter
     ) -> AVAudioNodeTapBlock {
-        { buffer, _ in request.append(buffer) }
+        { buffer, _ in
+            request.append(buffer)
+            counter.increment()
+        }
     }
 
     /// 음성 인식 결과를 받는 클로저 (결과는 메인 스레드로 넘겨서 처리)
@@ -153,9 +171,12 @@ final class VoiceCommandListener {
         { result, error in
             let transcript = result?.bestTranscription.formattedString
             let isFinal = result?.isFinal ?? false
-            let failed = error != nil
+            let errorDescription = error.map { error in
+                let nsError = error as NSError
+                return "\(nsError.domain) \(nsError.code) \(nsError.localizedDescription)"
+            }
             Task { @MainActor in
-                session.receive(transcript: transcript, isFinal: isFinal, failed: failed)
+                session.receive(transcript: transcript, isFinal: isFinal, errorDescription: errorDescription)
             }
         }
     }
@@ -170,11 +191,19 @@ final class VoiceCommandListener {
 private final class ListeningSession {
     let allowed: Set<VoiceHelpCommand>
     var task: SFSpeechRecognitionTask?
+    /// 마이크 소리 조각 수 (디버그)
+    var bufferCounter: BufferCounter { counter }
+    private let counter: BufferCounter
+    /// 글자를 한 번이라도 받았는지
+    private(set) var receivedTranscript = false
+    /// 인식 오류 (없으면 nil)
+    private(set) var errorDescription: String?
     private var continuation: CheckedContinuation<VoiceCommandListener.ListenResult, Never>?
     private var finished = false
 
-    init(allowed: Set<VoiceHelpCommand>) {
+    init(allowed: Set<VoiceHelpCommand>, counter: BufferCounter) {
         self.allowed = allowed
+        self.counter = counter
     }
 
     func start(continuation: CheckedContinuation<VoiceCommandListener.ListenResult, Never>) {
@@ -187,11 +216,18 @@ private final class ListeningSession {
 
     /// 음성 인식이 글자를 줄 때마다 불린다
     // 명령 인식 / 제한 시간 / 취소 / 인식 종료 중 먼저 오는 하나로 딱 한 번만 결과를 리턴
-    func receive(transcript: String?, isFinal: Bool, failed: Bool) {
-        if let transcript { VoiceHelpLog.debug("들린 말: \"\(transcript)\"\(isFinal ? " (끝)" : "")") }
+    func receive(transcript: String?, isFinal: Bool, errorDescription: String?) {
+        if let transcript {
+            receivedTranscript = true
+            VoiceHelpLog.debug("들린 말: \"\(transcript)\"\(isFinal ? " (끝)" : "")")
+        }
+        if let errorDescription {
+            self.errorDescription = errorDescription
+            VoiceHelpLog.debug("인식 오류: \(errorDescription)")
+        }
         if let transcript, let command = VoiceHelpCommand.match(transcript, allowed: allowed) {
             finish(.command(command))
-        } else if isFinal || failed {
+        } else if isFinal || errorDescription != nil {
             // 말이 끝났는데 명령이 아니었거나 인식이 끊김 → 못 알아들음
             finish(.noCommand)
         }
@@ -204,5 +240,23 @@ private final class ListeningSession {
         task = nil
         continuation?.resume(returning: result)
         continuation = nil
+    }
+}
+
+// MARK: - 마이크 소리 조각 세기 (디버그)
+
+/// 오디오 스레드에서 늘리고 메인 스레드에서 읽기 때문에 잠금(lock)으로 보호한다
+nonisolated final class BufferCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    var count: Int {
+        lock.lock(); defer { lock.unlock() }
+        return value
+    }
+
+    func increment() {
+        lock.lock(); defer { lock.unlock() }
+        value += 1
     }
 }
