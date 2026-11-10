@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 방 상세의 참여자 목록과 전체·개인 진도. 진도 계산은 호출하는 ViewModel에 맡긴다.
 struct RoomParticipantsView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     let roomId: String
     let members: [RoomDetailDisplayData.Member]
@@ -40,7 +41,7 @@ struct RoomParticipantsView: View {
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
                     // 섹션 제목: 로터의 "머리말"로 바로 이동할 수 있게, 인원수도 함께 읽는다
-                    .accessibilityLabel("참여자 \(members.count)명")
+                    .accessibilityLabel(voiceOver("room.card.sidebar.participantCount", "참여자 \(members.count)명"))
                     .accessibilityAddTraits(.isHeader)
                 if windowLayout.usesCompactLayout, let readingPeriodText {
                     Spacer(minLength: 8)
@@ -51,7 +52,7 @@ struct RoomParticipantsView: View {
                         .multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("교환독서 기간: \(readingPeriodAccessibilityText ?? readingPeriodText)")
+                        .accessibilityLabel(voiceOver("room.detail.period", "교환독서 기간: \(readingPeriodAccessibilityText ?? readingPeriodText)"))
                 }
             }
 
@@ -81,7 +82,7 @@ struct RoomParticipantsView: View {
                         progress: overallProgress,
                         usesInlineLayout: windowLayout.usesCompactLayout
                     )
-                    .accessibilityHint("참여자 진도의 평균이에요")
+                    .accessibilityHint(voiceOver("room.detail.progress.average", "참여자 진도의 평균이에요"))
 
                     RoomProgressView(
                         roomId: roomId,
@@ -108,6 +109,7 @@ struct RoomParticipantsView: View {
 }
 
 private struct RoomParticipantButton: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     let roomId: String
     let member: RoomDetailDisplayData.Member
@@ -120,13 +122,13 @@ private struct RoomParticipantButton: View {
     /// - 진도를 라벨에 바로 넣어서 팝오버를 열지 않아도 들을 수 있게 한다
     private var accessibilityText: String {
         var parts = [member.nickname]
-        if isMe { parts.append("나") }
+        if isMe { parts.append(voiceOver("room.detail.participant.me", "나")) }
         if member.finishedAt != nil {
-            parts.append("완독")
+            parts.append(voiceOver("room.detail.participant.finished", "완독"))
         } else if let progress {
-            parts.append("진도 \(progress.formatted(.percent.precision(.fractionLength(0))))")
+            parts.append(voiceOver("room.detail.participant.progress", "진도 \(progress.formatted(.percent.precision(.fractionLength(0))))"))
         } else {
-            parts.append("진도 정보 없음")
+            parts.append(voiceOver("room.detail.participant.noProgress", "진도 정보 없음"))
         }
         return parts.joined(separator: ", ")
     }
@@ -193,13 +195,14 @@ private struct RoomParticipantButton: View {
 }
 
 private struct RoomParticipantProgressView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let roomId: String
     let member: RoomDetailDisplayData.Member
     let progress: Double?
 
     private var progressAccessibilityText: String {
-        guard let progress else { return "진도 정보 없음" }
-        return "진도 \(progress.formatted(.percent.precision(.fractionLength(0))))"
+        guard let progress else { return voiceOver("room.detail.participant.noProgress", "진도 정보 없음") }
+        return voiceOver("room.detail.participant.progress", "진도 \(progress.formatted(.percent.precision(.fractionLength(0))))")
     }
 
     var body: some View {

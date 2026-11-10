@@ -299,7 +299,7 @@ struct RoomNavigationView: View {
                 onRoomNameChanged: { listViewModel.updateRoomName(roomId: $0, name: $1) },
                 onCharacterChanged: { listViewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
                 onRoomLeft: handleRoomLeft,
-                backButtonTitle: "목록으로 돌아가기",
+                backDestination: .list,
                 onBack: splitReturnAction
             )
             .id("\(roomId)#\(detailRefreshID)")

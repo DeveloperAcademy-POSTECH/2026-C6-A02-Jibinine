@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 대화의 장 미리보기 카드. 카드 전체를 눌러 해당 대화를 선택한다.
 struct RoomDiscussionCardView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let data: RoomDiscussionDisplayData
     let onOpenDiscussion: () -> Void
 
@@ -57,8 +58,8 @@ struct RoomDiscussionCardView: View {
         }
         .buttonStyle(.plain)
         // Button에 라벨만 덮어써서 아이콘·캐릭터 에셋 이름 대신 의미를 읽고, 두 번 탭 동작은 그대로 둔다
-        .accessibilityLabel(data.accessibilitySummary())
-        .accessibilityHint("이 대화가 있는 쪽을 펼쳐요")
+        .accessibilityLabel(data.accessibilitySummary(using: voiceOver))
+        .accessibilityHint(voiceOver("room.discussion.open.hint", "이 대화가 있는 쪽을 펼쳐요"))
     }
 
     private var pageLabel: some View {

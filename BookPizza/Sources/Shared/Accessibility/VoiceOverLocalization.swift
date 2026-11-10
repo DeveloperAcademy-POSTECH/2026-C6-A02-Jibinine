@@ -11,21 +11,23 @@ import SwiftUI
 nonisolated struct VoiceOverLocalization {
     private let language: VoiceHelpLanguage
 
+    var locale: Locale { Locale(identifier: language.localeIdentifier) }
+
     init(isVoiceOverEnabled: Bool) {
         language = isVoiceOverEnabled ? .current : .korean
     }
 
     func callAsFunction(_ key: StaticString, _ defaultValue: String.LocalizationValue) -> String {
-        string(LocalizedStringResource(key, defaultValue: defaultValue, table: "VoiceOver"))
+        self(LocalizedStringResource(key, defaultValue: defaultValue, table: "VoiceOver"))
     }
 
     static func string(_ resource: LocalizedStringResource, isVoiceOverEnabled: Bool) -> String {
-        Self(isVoiceOverEnabled: isVoiceOverEnabled).string(resource)
+        Self(isVoiceOverEnabled: isVoiceOverEnabled)(resource)
     }
 
-    private func string(_ resource: LocalizedStringResource) -> String {
+    func callAsFunction(_ resource: LocalizedStringResource) -> String {
         var resource = resource
-        resource.locale = Locale(identifier: language.localeIdentifier)
+        resource.locale = locale
         return String(localized: resource)
     }
 }

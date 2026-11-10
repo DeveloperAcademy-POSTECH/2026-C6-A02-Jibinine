@@ -12,9 +12,58 @@ import Observation
 @MainActor
 @Observable
 final class RoomSettingsViewModel {
+    nonisolated enum Message: Equatable {
+        case nameSaved
+        case roomMissing
+        case nameSaveFailed
+        case nameRequired
+        case codeCopied
+        case toppingUnavailable
+        case toppingUpdateUnavailable
+        case toppingChanged
+        case participationUnavailable
+        case participationMissing
+        case leaveFailed
+
+        private var resource: LocalizedStringResource {
+            switch self {
+            case .nameSaved:
+                LocalizedStringResource("room.settings.message.nameSaved", defaultValue: "방 이름이 수정되었어요.", table: "VoiceOver")
+            case .roomMissing:
+                LocalizedStringResource("room.settings.message.roomMissing", defaultValue: "방을 찾을 수 없어요. 목록에서 방 상태를 확인해 주세요.", table: "VoiceOver")
+            case .nameSaveFailed:
+                LocalizedStringResource("room.settings.message.nameSaveFailed", defaultValue: "방 이름을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.", table: "VoiceOver")
+            case .nameRequired:
+                LocalizedStringResource("room.settings.message.nameRequired", defaultValue: "방 이름을 입력해 주세요.", table: "VoiceOver")
+            case .codeCopied:
+                LocalizedStringResource("room.settings.message.codeCopied", defaultValue: "복사되었습니다.", table: "VoiceOver")
+            case .toppingUnavailable:
+                LocalizedStringResource("room.settings.message.toppingUnavailable", defaultValue: "참여자와 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요.", table: "VoiceOver")
+            case .toppingUpdateUnavailable:
+                LocalizedStringResource("room.settings.message.toppingUpdateUnavailable", defaultValue: "변경한 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요.", table: "VoiceOver")
+            case .toppingChanged:
+                LocalizedStringResource("room.settings.message.toppingChanged", defaultValue: "토핑이 변경되었어요.", table: "VoiceOver")
+            case .participationUnavailable:
+                LocalizedStringResource("room.settings.message.participationUnavailable", defaultValue: "참여 정보를 확인할 수 없어요. 방을 다시 열어 주세요.", table: "VoiceOver")
+            case .participationMissing:
+                LocalizedStringResource("room.settings.message.participationMissing", defaultValue: "방 참여 정보를 찾을 수 없어요. 목록에서 방 상태를 확인해 주세요.", table: "VoiceOver")
+            case .leaveFailed:
+                LocalizedStringResource("room.settings.message.leaveFailed", defaultValue: "방에서 나가지 못했어요. 잠시 후 다시 시도해 주세요.", table: "VoiceOver")
+            }
+        }
+
+        var text: String {
+            VoiceOverLocalization.string(resource, isVoiceOverEnabled: false)
+        }
+
+        func accessibilityText(using voiceOver: VoiceOverLocalization) -> String {
+            voiceOver(resource)
+        }
+    }
+
     struct Feedback: Identifiable {
         let id = UUID()
-        let message: String
+        let message: Message
     }
 
     let roomId: String
@@ -28,19 +77,19 @@ final class RoomSettingsViewModel {
     private(set) var feedback: Feedback?
     private(set) var isLeavingRoom = false
     private(set) var hasLeftRoom = false
-    private(set) var leaveErrorMessage: String?
-    private(set) var toppingErrorMessage: String?
+    private(set) var leaveErrorMessage: Message?
+    private(set) var toppingErrorMessage: Message?
 
     private var savedRoomName: String
-    private var saveErrorMessage: String?
+    private var saveErrorMessage: Message?
     private let roomService: any RoomService
     private let currentUserId: String?
     private let participantCount: Int?
 
     var isBusy: Bool { isSavingRoomName || isLeavingRoom }
 
-    var roomNameErrorMessage: String? {
-        if normalizedRoomName.isEmpty { return "방 이름을 입력해 주세요." }
+    var roomNameErrorMessage: Message? {
+        if normalizedRoomName.isEmpty { return .nameRequired }
         return saveErrorMessage
     }
 
@@ -98,13 +147,13 @@ final class RoomSettingsViewModel {
             try await roomService.updateRoomName(roomId: roomId, name: name)
             savedRoomName = name
             if roomName == submittedDraft { roomName = name }
-            feedback = Feedback(message: "방 이름이 수정되었어요.")
+            feedback = Feedback(message: .nameSaved)
             return name
         } catch {
             if let serviceError = error as? ServiceError, serviceError == .notFound {
-                saveErrorMessage = "방을 찾을 수 없어요. 목록에서 방 상태를 확인해 주세요."
+                saveErrorMessage = .roomMissing
             } else {
-                saveErrorMessage = "방 이름을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
+                saveErrorMessage = .nameSaveFailed
             }
             return nil
         }
@@ -114,7 +163,7 @@ final class RoomSettingsViewModel {
     func copyInviteCode(using copy: (String) -> Void) {
         guard !isLeavingRoom, !hasLeftRoom, let inviteCode else { return }
         copy(inviteCode)
-        feedback = Feedback(message: "복사되었습니다.")
+        feedback = Feedback(message: .codeCopied)
     }
 
     func dismissFeedback(id: Feedback.ID) {
@@ -126,7 +175,7 @@ final class RoomSettingsViewModel {
         guard !isBusy, !hasLeftRoom else { return nil }
         guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let myCharacter else {
-            toppingErrorMessage = "참여자와 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            toppingErrorMessage = .toppingUnavailable
             return nil
         }
         toppingErrorMessage = nil
@@ -146,12 +195,12 @@ final class RoomSettingsViewModel {
         guard !isBusy, !hasLeftRoom else { return nil }
         guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let character = RoomCardCharacter(participantColor: color) else {
-            toppingErrorMessage = "변경한 토핑 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            toppingErrorMessage = .toppingUpdateUnavailable
             return nil
         }
         myCharacter = character
         toppingErrorMessage = nil
-        feedback = Feedback(message: "토핑이 변경되었어요.")
+        feedback = Feedback(message: .toppingChanged)
         return (currentUserId, character)
     }
 
@@ -160,7 +209,7 @@ final class RoomSettingsViewModel {
         guard let currentUserId, !currentUserId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let participantCount, participantCount > 0 else {
             // 사용자 정보가 없다고 다른 참여자나 Mock 계정으로 대체하면 안 된다.
-            leaveErrorMessage = "참여 정보를 확인할 수 없어요. 방을 다시 열어 주세요."
+            leaveErrorMessage = .participationUnavailable
             return false
         }
         leaveErrorMessage = nil
@@ -181,9 +230,9 @@ final class RoomSettingsViewModel {
             return true
         } catch {
             if let serviceError = error as? ServiceError, serviceError == .notFound {
-                leaveErrorMessage = "방 참여 정보를 찾을 수 없어요. 목록에서 방 상태를 확인해 주세요."
+                leaveErrorMessage = .participationMissing
             } else {
-                leaveErrorMessage = "방에서 나가지 못했어요. 잠시 후 다시 시도해 주세요."
+                leaveErrorMessage = .leaveFailed
             }
             return false
         }

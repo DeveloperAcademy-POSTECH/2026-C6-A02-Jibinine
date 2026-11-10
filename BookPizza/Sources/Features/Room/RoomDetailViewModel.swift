@@ -38,25 +38,26 @@ final class RoomDetailViewModel {
     /// VoiceOver로 읽을 기간 문장. 화면 표기("2026/10/25~10/25")는 기호를 그대로 읽어서 말하듯 풀어 쓴다
     /// - 읽는 중: 화면 문구 그대로 ("2026년 11월 1일부터 읽는 중")
     /// - 완독: "2026년 10월 1일부터 10월 25일까지 함께 읽음" / 같은 날이면 "2026년 10월 25일 하루 동안 함께 읽음"
-    var readingPeriodAccessibilityText: String {
-        guard isRoomFinished else { return readingPeriodText }
-
-        let locale = Locale(identifier: "ko_KR")
+    func readingPeriodAccessibilityText(using voiceOver: VoiceOverLocalization) -> String {
+        let locale = voiceOver.locale
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = locale
         let fullDate = Date.FormatStyle(date: .long, time: .omitted, locale: locale, calendar: calendar)
         let monthDay = Date.FormatStyle(locale: locale, calendar: calendar).month(.wide).day()
 
         let start = detail.startDate.formatted(fullDate)
-        guard let endDate = detail.endDate else { return "\(start)부터 함께 읽음, 종료일 확인 중" }
+        guard isRoomFinished else { return voiceOver("room.detail.period.reading", "\(start)부터 읽는 중") }
+        guard let endDate = detail.endDate else {
+            return voiceOver("room.detail.period.unknownEnd", "\(start)부터 함께 읽음, 종료일 확인 중")
+        }
         if calendar.isDate(detail.startDate, inSameDayAs: endDate) {
-            return "\(start) 하루 동안 함께 읽음"
+            return voiceOver("room.detail.period.singleDay", "\(start) 하루 동안 함께 읽음")
         }
         // 같은 해면 끝나는 날은 연도를 빼고 읽는다 (화면 표기와 같은 규칙)
         let end = calendar.isDate(detail.startDate, equalTo: endDate, toGranularity: .year)
             ? endDate.formatted(monthDay)
             : endDate.formatted(fullDate)
-        return "\(start)부터 \(end)까지 함께 읽음"
+        return voiceOver("room.detail.period.range", "\(start)부터 \(end)까지 함께 읽음")
     }
 
     var isRoomFinished: Bool { detail.status == .finished }
