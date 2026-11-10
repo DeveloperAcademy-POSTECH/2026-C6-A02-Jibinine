@@ -188,6 +188,7 @@ struct ReadingToolbar: View {
                 }
                 .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
                 .accessibilityLabel("뒤로")
+                .accessibilityRemoveTraits(.isButton)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayedTitle)
@@ -259,10 +260,9 @@ struct ReadingToolbar: View {
     private func annotationVisibilityButton(usesCompactSize: Bool = false,
                                             usesIndividualGlass: Bool = true) -> some View {
         iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                   label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+                   label: areAnnotationsVisible ? "필기 보이기" : "필기 숨기기",
                    selected: areAnnotationsVisible, usesCompactSize: usesCompactSize,
                    usesIndividualGlass: usesIndividualGlass, action: onToggleAnnotations)
-            .accessibilityValue(areAnnotationsVisible ? "보임" : "숨김")
     }
 
     private var isReadToolSelected: Bool {
@@ -294,7 +294,7 @@ struct ReadingToolbar: View {
                        action: onDiscussion)
                 .disabled(!areAnnotationsVisible)
             menuButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                       label: areAnnotationsVisible ? "필기 숨기기" : "필기 보이기",
+                       label: areAnnotationsVisible ? "필기 보이기" : "필기 숨기기",
                        selected: false, action: onToggleAnnotations)
         } label: {
             Image(systemName: "ellipsis")
@@ -306,6 +306,7 @@ struct ReadingToolbar: View {
         .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
         .disabled(!isReady)
         .accessibilityLabel("읽기 도구 더보기")
+        .accessibilityRemoveTraits(.isButton)
     }
 
     private func menuButton(_ asset: String, label: String, selected: Bool,
@@ -317,6 +318,9 @@ struct ReadingToolbar: View {
                 Image(asset).renderingMode(.template)
             }
         }
+        .accessibilityLabel(label)
+        .accessibilityRemoveTraits(.isButton)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func iconButton(_ asset: String, label: String, selected: Bool = false,
@@ -341,6 +345,7 @@ struct ReadingToolbar: View {
             usesGlassBackground: usesIndividualGlass
         ))
         .accessibilityLabel(label)
+        .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

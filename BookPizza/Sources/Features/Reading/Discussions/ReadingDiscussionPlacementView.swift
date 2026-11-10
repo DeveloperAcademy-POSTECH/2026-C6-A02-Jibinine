@@ -32,121 +32,91 @@ struct ReadingPlacementHintView: View {
     }
 }
 
-/// 대화 생성 전의 위치 표시와 작성 시트를 여는 생성하기 말풍선.
+/// 생성된 대화는 작성자 색상으로 표시한다. 내 아이콘만 같은 페이지 안에서 끌어 이동한다.
 @MainActor
-final class ReadingDiscussionMarkerView: UIView {
-    private let marker = UIButton(type: .custom)
-    private let markerIcon = UIImageView(image: UIImage(named: "circle-selected")?.withRenderingMode(.alwaysTemplate))
-    private let bubble = UIButton(type: .custom)
-    private let title = UILabel()
-    private let pointerContainer = UIView()
-    private let pointer = UIImageView(image: UIImage(named: "reading-discussion-pointer"))
-    private let onSelect: () -> Void
-    private let onCreate: () -> Void
-    private var selected = false
-
-    init(onSelect: @escaping () -> Void, onCreate: @escaping () -> Void) {
-        self.onSelect = onSelect
-        self.onCreate = onCreate
-        super.init(frame: .zero)
-        markerIcon.tintColor = UIColor(Color.iconAccent)
-        markerIcon.contentMode = .scaleAspectFit
-        marker.addSubview(markerIcon)
-        marker.addTarget(self, action: #selector(selectMarker), for: .touchUpInside)
-        marker.accessibilityLabel = "대화 위치"
-        addSubview(marker)
-
-        bubble.backgroundColor = UIColor(Color.actionPrimaryBackground)
-        bubble.layer.cornerRadius = 16
-        title.text = "생성하기"
-        title.font = UIFont(name: "Pretendard-SemiBold", size: 16) ?? .systemFont(ofSize: 16, weight: .semibold)
-        title.textColor = UIColor(Color.textOnAccent)
-        title.textAlignment = .center
-        bubble.addSubview(title)
-        title.isUserInteractionEnabled = false
-        bubble.addTarget(self, action: #selector(createDiscussion), for: .touchUpInside)
-        bubble.accessibilityLabel = "생성하기"
-        addSubview(bubble)
-
-        pointer.image = pointer.image?.withRenderingMode(.alwaysTemplate)
-        pointer.tintColor = UIColor(Color.actionPrimaryBackground)
-        pointer.contentMode = .scaleAspectFit
-        pointerContainer.addSubview(pointer)
-        addSubview(pointerContainer)
-        configure(selected: false)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    func configure(selected: Bool) {
-        self.selected = selected
-        marker.isSelected = selected
-        bubble.isHidden = !selected
-        pointerContainer.isHidden = !selected
-    }
-
-    /// 본문 배율은 상쇄해 아이콘은 항상 24pt로 표시하고, 위치는 해당 페이지의 비율 좌표를 따른다.
-    func place(at position: CGPoint, pageSize: CGSize, displayScale: CGFloat) {
-        let scale = max(displayScale, 0.01)
-        let size = CGSize(width: pageSize.width * scale, height: pageSize.height * scale)
-        let anchor = CGPoint(x: min(max(position.x * size.width, 12), max(size.width - 12, 12)),
-                             y: min(max(position.y * size.height, 12), max(size.height - 12, 12)))
-        let above = anchor.y + 78 > size.height
-        let origin = CGPoint(x: min(max(anchor.x - 52, 0), max(size.width - 104, 0)),
-                             y: above ? anchor.y - 78 : anchor.y - 12)
-        transform = .identity
-        bounds = CGRect(x: 0, y: 0, width: 104, height: 90)
-        center = CGPoint(x: (origin.x + 52) / scale, y: (origin.y + 45) / scale)
-        transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
-
-        let localAnchor = CGPoint(x: anchor.x - origin.x, y: above ? 78 : 12)
-        marker.frame = CGRect(x: localAnchor.x - 22, y: localAnchor.y - 22, width: 44, height: 44)
-        // 탭 영역은 44pt지만 실제 에셋의 표시는 Figma와 같은 24pt로 유지한다.
-        markerIcon.frame = CGRect(x: 10, y: 10, width: 24, height: 24)
-        bubble.frame = CGRect(x: 0, y: above ? 0 : 38, width: 104, height: 52)
-        title.frame = bubble.bounds.insetBy(dx: 24, dy: 0)
-
-        pointerContainer.transform = .identity
-        pointerContainer.frame = CGRect(x: localAnchor.x - 14.5, y: above ? 38 : 23, width: 29, height: 29)
-        pointer.frame = CGRect(x: 4.1343, y: 3, width: 20.7314, height: 18.75)
-        if above { pointerContainer.transform = CGAffineTransform(scaleX: 1, y: -1) }
-    }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard isUserInteractionEnabled, !isHidden, alpha > 0 else { return nil }
-        if selected, bubble.frame.contains(point) || pointerContainer.frame.contains(point) { return bubble }
-        return marker.frame.contains(point) ? marker : nil
-    }
-
-    @objc private func selectMarker() { onSelect() }
-    @objc private func createDiscussion() { onCreate() }
-}
-
-/// 생성된 대화는 회색 comment, 선택했을 때만 작성자의 현재 색상과 circle-selected를 함께 표시한다.
-@MainActor
-final class ReadingCreatedDiscussionMarkerView: UIButton {
-    private let circle = UIImageView(image: UIImage(named: "circle-selected")?.withRenderingMode(.alwaysTemplate))
+final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDelegate {
     private let icon = UIImageView(image: UIImage(named: "comment")?.withRenderingMode(.alwaysTemplate))
     private let onSelect: () -> Void
+    private let onMoveBegan: () -> Bool
+    private let onMove: (CGPoint) -> Void
+    private var canMove = false
+    private var initialCenter = CGPoint.zero
+    private(set) var isMoving = false
+    private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragMarker(_:)))
 
-    init(onSelect: @escaping () -> Void) {
+    init(onSelect: @escaping () -> Void, onMoveBegan: @escaping () -> Bool, onMove: @escaping (CGPoint) -> Void) {
         self.onSelect = onSelect
+        self.onMoveBegan = onMoveBegan
+        self.onMove = onMove
         super.init(frame: .zero)
-        circle.contentMode = .scaleAspectFit
         icon.contentMode = .scaleAspectFit
-        addSubview(circle); addSubview(icon)
+        addSubview(icon)
         addTarget(self, action: #selector(openDiscussion), for: .touchUpInside)
         accessibilityLabel = "대화의 장 열기"
+        moveGesture.maximumNumberOfTouches = 1
+        moveGesture.delegate = self
+        addGestureRecognizer(moveGesture)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func configure(selected: Bool, color: UIColor) {
+    func configure(selected: Bool, color: UIColor, canMove: Bool) {
+        self.canMove = canMove
+        if moveGesture.isEnabled != canMove { moveGesture.isEnabled = canMove }
         isSelected = selected
-        circle.isHidden = !selected
-        circle.tintColor = color
         icon.tintColor = color
         accessibilityValue = selected ? "선택됨" : ""
+        accessibilityHint = canMove ? "탭하면 대화를 열고, 드래그하면 위치를 이동합니다." : "탭하면 대화를 엽니다."
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        // 아이콘 위에서 시작한 이동은 책장 넘김·확대된 화면 이동보다 우선한다.
+        var ancestor = superview
+        while let view = ancestor {
+            for case let pan as UIPanGestureRecognizer in view.gestureRecognizers ?? [] {
+                pan.require(toFail: moveGesture)
+            }
+            ancestor = view.superview
+        }
+    }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer === moveGesture { return canMove && superview?.bounds.isEmpty == false }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    @objc private func dragMarker(_ gesture: UIPanGestureRecognizer) {
+        guard let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
+        if gesture.state == .began {
+            initialCenter = center
+            isMoving = true
+            guard onMoveBegan() else {
+                isMoving = false
+                gesture.isEnabled = false
+                gesture.isEnabled = canMove
+                return
+            }
+        }
+        guard isMoving else { return }
+        if gesture.state == .cancelled || gesture.state == .failed {
+            center = initialCenter
+            isMoving = false
+            return
+        }
+        let delta = gesture.translation(in: canvas)
+        let halfWidth = min(frame.width / 2, canvas.bounds.width / 2)
+        let halfHeight = min(frame.height / 2, canvas.bounds.height / 2)
+        center = CGPoint(
+            x: min(max(initialCenter.x + delta.x, canvas.bounds.minX + halfWidth), canvas.bounds.maxX - halfWidth),
+            y: min(max(initialCenter.y + delta.y, canvas.bounds.minY + halfHeight), canvas.bounds.maxY - halfHeight)
+        )
+        if gesture.state == .ended {
+            isMoving = false
+            onMove(CGPoint(x: (center.x - canvas.bounds.minX) / canvas.bounds.width,
+                           y: (center.y - canvas.bounds.minY) / canvas.bounds.height))
+        }
     }
 
     func place(at position: CGPoint, pageSize: CGSize, displayScale: CGFloat) {
@@ -158,7 +128,6 @@ final class ReadingCreatedDiscussionMarkerView: UIButton {
         bounds = CGRect(x: 0, y: 0, width: 66, height: 66)
         center = CGPoint(x: anchor.x / scale, y: anchor.y / scale)
         transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
-        circle.frame = CGRect(x: 6, y: 27, width: 36, height: 36)
         icon.frame = CGRect(x: 18, y: 18, width: 30, height: 30)
     }
 

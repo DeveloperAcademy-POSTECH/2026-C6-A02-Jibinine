@@ -27,15 +27,32 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         set { pageController.onPageTurn = newValue }
     }
 
+    var onCurlStateChange: ((Bool) -> Void)? {
+        get { pageController.onCurlStateChange }
+        set { pageController.onCurlStateChange = newValue }
+    }
+
+    var onVoiceOverPageEnd: (() -> Void)? {
+        get { pageController.onVoiceOverPageEnd }
+        set { pageController.onVoiceOverPageEnd = newValue }
+    }
+
+    var onReadingStartFinished: (() -> Void)? {
+        get { pageController.onReadingStartFinished }
+        set { pageController.onReadingStartFinished = newValue }
+    }
+
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
         pageController.setMemberProgressMarkers(markers)
     }
 
     init(pageCount: Int, selectedPageIndex: Int, displaysTwoPages: Bool,
+         focusesReadingStart: Bool = false,
          makePage: @escaping (Int) -> UIViewController) {
         pageController = EPUBPageCurlController(
             pageCount: pageCount, selectedPageIndex: selectedPageIndex,
-            displaysTwoPages: displaysTwoPages, makePage: makePage
+            displaysTwoPages: displaysTwoPages, focusesReadingStart: focusesReadingStart,
+            makePage: makePage
         )
         super.init(nibName: nil, bundle: nil)
     }

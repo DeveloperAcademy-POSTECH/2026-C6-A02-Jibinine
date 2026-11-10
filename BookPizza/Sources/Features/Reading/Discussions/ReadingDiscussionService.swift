@@ -32,6 +32,7 @@ protocol ReadingDiscussionService: AnyObject {
                          onChange: @escaping @MainActor (Result<[DiscussionComment], Error>) -> Void) -> AnyCancellable
     func create(_ discussion: Discussion, actorID: String) async throws
     func update(_ discussion: Discussion, actorID: String) async throws
+    func move(_ discussion: Discussion, x: Double, y: Double, actorID: String) async throws
     func delete(_ discussion: Discussion, actorID: String) async throws
     func vote(in discussion: Discussion, optionID: String, actorID: String) async throws
     func addComment(_ comment: DiscussionComment, actorID: String) async throws

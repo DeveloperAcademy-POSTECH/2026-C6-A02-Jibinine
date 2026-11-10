@@ -110,6 +110,21 @@ final class FirestoreDiscussionService: ReadingDiscussionService {
         }
     }
 
+    /// 좌표만 갱신해 이동 중 추가된 댓글·투표·본문을 이전 값으로 덮어쓰지 않는다.
+    func move(_ discussion: Discussion, x: Double, y: Double, actorID: String) async throws {
+        guard x.isFinite, y.isFinite, (0...1).contains(x), (0...1).contains(y) else {
+            throw ReadingDiscussionError.invalidData
+        }
+        try await change(discussion, actorID: actorID) { original in
+            guard original.authorId == actorID else { throw ReadingDiscussionError.notOwner }
+            guard original.bookId == discussion.bookId, original.editionID == discussion.editionID,
+                  original.pageKey == discussion.pageKey, original.page == discussion.page else {
+                throw ReadingDiscussionError.unavailable
+            }
+            return ["x": x, "y": y, "updatedAt": FieldValue.serverTimestamp()]
+        }
+    }
+
     func vote(in discussion: Discussion, optionID: String, actorID: String) async throws {
         try await change(discussion, actorID: actorID) { original in
             guard original.options.contains(where: { $0.id == optionID }) else {

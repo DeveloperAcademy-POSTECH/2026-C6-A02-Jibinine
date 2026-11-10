@@ -11,9 +11,12 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private let drawingView: DrawingAnnotationView
     private var boxes: [String: AnnotationTextBox] = [:]
     private var mediaBoxes: [String: MediaAnnotationBox] = [:]
-    private var discussionBoxes: [UUID: ReadingDiscussionMarkerView] = [:]
     private var createdDiscussionBoxes: [String: ReadingCreatedDiscussionMarkerView] = [:]
     private var observation: AnyCancellable?
+    /// 문단별 목록으로 확인하는 메모만 기존 레이어의 탐색에서 제외해 중복 낭독을 막는다.
+    var usesGroupedVoiceOverMemos = false {
+        didSet { if usesGroupedVoiceOverMemos != oldValue { render() } }
+    }
     // 본문을 담은 부모의 배율. 위치 표시 자체는 이 배율을 상쇄해 일정한 크기로 보여 준다.
     var displayScale: CGFloat = 1 {
         didSet { if displayScale != oldValue { render() } }
@@ -50,8 +53,6 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
         guard model.areAnnotationsVisible, !isHidden, alpha > 0, bounds.contains(point) else { return nil }
         if model.tool == .discussion {
             for view in subviews.reversed() {
-                if let box = view as? ReadingDiscussionMarkerView,
-                   let hit = box.hitTest(convert(point, to: box), with: event) { return hit }
                 if let box = view as? ReadingCreatedDiscussionMarkerView,
                    let hit = box.hitTest(convert(point, to: box), with: event) { return hit }
             }
@@ -97,6 +98,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
+            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
         let attachments = model.annotations.filter { $0.pageKey == pageKey && $0.attachment != nil }
@@ -117,6 +119,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                                    width: value.width * bounds.width, height: value.height * bounds.height)
             }
             box.configure(value, selected: model.selectedID == value.id)
+            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos && value.attachment?.kind == .audio
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
         }
         bringSubviewToFront(drawingView)
@@ -124,32 +127,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             if let box = mediaBoxes[selectedID] { bringSubviewToFront(box) }
             else if let box = boxes[selectedID] { bringSubviewToFront(box) }
         }
-        renderDiscussionMarkers()
         renderCreatedDiscussions()
-    }
-
-    private func renderDiscussionMarkers() {
-        let markers = model.discussionMarkers.filter { $0.pageKey == pageKey }
-        let ids = Set(markers.map(\.id))
-        for id in Array(discussionBoxes.keys) where !ids.contains(id) {
-            discussionBoxes.removeValue(forKey: id)?.removeFromSuperview()
-        }
-        for marker in markers {
-            let box: ReadingDiscussionMarkerView
-            if let existing = discussionBoxes[marker.id] { box = existing }
-            else {
-                box = ReadingDiscussionMarkerView(onSelect: { [weak model] in
-                    model?.selectDiscussionMarker(marker.id)
-                }, onCreate: { [weak model] in model?.composeDiscussion(at: marker.id) })
-                discussionBoxes[marker.id] = box
-                addSubview(box)
-            }
-            box.configure(selected: model.selectedDiscussionMarkerID == marker.id)
-            box.place(at: CGPoint(x: marker.x, y: marker.y), pageSize: bounds.size, displayScale: displayScale)
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
-            bringSubviewToFront(box)
-        }
-        if let id = model.selectedDiscussionMarkerID, let box = discussionBoxes[id] { bringSubviewToFront(box) }
     }
 
     private func renderCreatedDiscussions() {
@@ -163,13 +141,25 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             let box: ReadingCreatedDiscussionMarkerView
             if let existing = createdDiscussionBoxes[discussion.id] { box = existing }
             else {
-                box = ReadingCreatedDiscussionMarkerView { [weak model] in model?.selectDiscussion(discussion.id) }
+                box = ReadingCreatedDiscussionMarkerView(
+                    onSelect: { [weak model] in model?.selectDiscussion(discussion.id) },
+                    onMoveBegan: { [weak model, pageKey] in
+                        model?.beginMovingDiscussion(discussion.id, pageKey: pageKey) == true
+                    },
+                    onMove: { [weak model, pageKey] point in
+                        model?.moveDiscussion(discussion.id, pageKey: pageKey, x: point.x, y: point.y)
+                    }
+                )
                 createdDiscussionBoxes[discussion.id] = box
                 addSubview(box)
             }
             box.configure(selected: model.discussions?.selectedID == discussion.id,
-                          color: member.participant.color.annotationUIColor)
-            box.place(at: CGPoint(x: discussion.x, y: discussion.y), pageSize: bounds.size, displayScale: displayScale)
+                          color: member.participant.color.annotationUIColor,
+                          canMove: model.discussions?.canMove(discussion.id, pageKey: pageKey) == true)
+            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
+            if !box.isMoving {
+                box.place(at: CGPoint(x: discussion.x, y: discussion.y), pageSize: bounds.size, displayScale: displayScale)
+            }
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
             bringSubviewToFront(box)
         }

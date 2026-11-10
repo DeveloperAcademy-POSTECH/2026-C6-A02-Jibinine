@@ -31,6 +31,7 @@ struct ReadingActiveReadersView: View {
                     .contentShape(Circle())
                     .anchorPreference(key: ReadingPresenceAnchorKey.self, value: .bounds) { [reader.id: $0] }
                     .accessibilityLabel("\(reader.nickname), 현재 \(reader.currentPage)쪽 읽는 중")
+                    .accessibilityRemoveTraits(.isButton)
                     .accessibilityAddTraits(selectedID == reader.id ? .isSelected : [])
                 }
             }

@@ -19,8 +19,8 @@ nonisolated struct Discussion: Identifiable, Codable, Equatable {
     let editionID: String
     let pageKey: String
     let page: Int
-    let x: Double
-    let y: Double
+    var x: Double
+    var y: Double
     var title: String
     var body: String
     var options: [PollOption]

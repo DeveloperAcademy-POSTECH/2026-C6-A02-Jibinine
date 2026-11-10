@@ -16,12 +16,14 @@ struct ReadingView: View {
 
     let book: Book
     let documentURL: URL?
+    private let focusesSavedPageBody: Bool
     @ObservedObject private var epubLoader: EPUBDocumentLoader
     @StateObject private var annotations: ReadingAnnotationsViewModel
     @StateObject private var discussions: ReadingDiscussionsViewModel
     @StateObject private var readingPresence = ReadingPresenceViewModel(service: FirestoreReadingPresenceService())
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.dismiss) private var dismiss
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
@@ -31,6 +33,8 @@ struct ReadingView: View {
     @State private var isPenWidthPresented = false
     @State private var isTextSizePresented = false
     @State private var isReaderVisible = false
+    @State private var isPageCurling = false
+    @State private var hasFinishedInitialBodyFocus = false
     @State private var selectedActiveReaderID: String?
     @State private var presencePopoverSize = CGSize(width: 200, height: 66)
     /// 아이폰 소감 페이지에서 다음으로 버튼을 쪽 이동 컨트롤 바로 위에 두기 위한 컨트롤 높이
@@ -49,6 +53,7 @@ struct ReadingView: View {
     @State private var discussionKeyboardOverlap: CGFloat = 0
     @FocusState private var isPageInputFocused: Bool
     @AccessibilityFocusState(for: .voiceOver) private var isDocumentErrorFocused: Bool
+    @AccessibilityFocusState(for: .voiceOver) private var isNextPageButtonFocused: Bool
     /// 대화의 장 전체보기에서 들어왔을 때 펼칠 쪽과 열 대화 (열고 나면 nil)
     @State private var pendingDiscussion: ReadingDiscussionTarget?
 
@@ -64,6 +69,9 @@ struct ReadingView: View {
         self.epubLoader = epubLoader
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
+        // 1쪽 진입은 기존 탐색 순서. 이후 쪽에서 이어 읽을 때만 본문을 시작점으로 삼는다.
+        focusesSavedPageBody = participant.currentPage > 1 && openingDiscussion == nil
+        _hasFinishedInitialBodyFocus = State(initialValue: !UIAccessibility.isVoiceOverRunning)
         _participant = State(initialValue: participant)
         let readingRoom = room.flatMap {
             $0.id == participant.roomId && $0.bookId == book.id ? $0 : nil
@@ -97,6 +105,10 @@ struct ReadingView: View {
 
     // 종이책 쪽수가 아닌 실제 EPUB 고정 레이아웃의 측정값.
     private var pageCount: Int { epubLoader.document?.pageCount ?? 0 }
+
+    private var awaitsInitialBodyFocus: Bool {
+        focusesSavedPageBody && isVoiceOverEnabled && !hasFinishedInitialBodyFocus && epubLoader.errorMessage == nil
+    }
 
     private var isSavingProgress: Bool { progressViewModel.isSaving }
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
@@ -245,6 +257,7 @@ struct ReadingView: View {
         }
         .onChange(of: epubLoader.document?.id) { _, _ in
             isPenWidthPresented = false
+            isPageCurling = false
             if pageCount > 0 {
                 // 열 대화가 있으면 그 대화의 쪽부터, 아니면 마지막으로 읽던 쪽부터
                 updateCurrentPage(pendingDiscussion?.page ?? participant.currentPage)
@@ -277,6 +290,7 @@ struct ReadingView: View {
             if let composer = discussions.composer { updateCurrentPage(composer.discussion.page) }
         }
         .onChange(of: usesTwoPageLayout) { _, showsTwoPages in
+            isPageCurling = false
             annotations.finishEditing()
             isPenWidthPresented = false
             isTextSizePresented = false
@@ -322,11 +336,9 @@ struct ReadingView: View {
                 annotations.stopAudio()
             }
         }
-        .onChange(of: discussions.lastCreatedMarkerID) { _, id in
-            if let id { annotations.removeDiscussionMarker(id) }
-        }
         .onDisappear {
             isReaderVisible = false
+            isPageCurling = false
             readingPresence.stop()
             selectedActiveReaderID = nil
             isPenWidthPresented = false
@@ -357,14 +369,24 @@ struct ReadingView: View {
                         .padding(.trailing, usesTopStatusArea ? max(0, 144 - toolsWidth) : 0)
                         .padding(.top, headerTopPadding)
                         .padding(.bottom, 6)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityHidden(awaitsInitialBodyFocus)
                     // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
                     readerCanvas
                         .zIndex(1)
+                        // VoiceOver의 기본 시작점과 탐색 순서도 본문이 먼저다.
+                        // 초점 이동 요청이 늦게 처리돼도 뒤로가기·책 정보부터 읽지 않게 한다.
+                        .accessibilityElement(children: .contain)
+                        .accessibilitySortPriority(focusesSavedPageBody ? 1 : 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .zIndex(1)
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(focusesSavedPageBody ? 1 : 0)
 
                 if usesTrailingTools {
                     readerToolbar(layout: .trailing)
+                        .accessibilityHidden(awaitsInitialBodyFocus)
                         .padding(.vertical, 8)
                         .frame(maxHeight: .infinity)
                         // Duo의 오른쪽 시계·상태 아이콘 아래에 도구를 배치한다.
@@ -583,67 +605,73 @@ struct ReadingView: View {
             let size = windowSize ?? geometry.size
             let displaysTwoPages = self.displaysTwoPages(in: size)
 
-            VStack(spacing: 16) {
-                readerContent(displaysTwoPages: displaysTwoPages)
-                    .frame(width: geometry.size.width)
-                    .frame(maxHeight: .infinity)
-                    // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
-                    .zIndex(1)
-                    // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
-                    .simultaneousGesture(TapGesture().onEnded {
-                        if isPageInputFocused { isPageInputFocused = false }
-                    }, isEnabled: isPageInputFocused)
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 16) {
+                    readerContent(displaysTwoPages: displaysTwoPages)
+                        .frame(width: geometry.size.width)
+                        .frame(maxHeight: .infinity)
+                        // 종이가 아래 여백으로 접힐 때 뒤에 놓인 흰 영역에 덮이지 않게 한다.
+                        .zIndex(1)
+                        // 본문 안에서도 상단의 실행 취소 버튼이나 하단 쪽수보다 글을 먼저 탐색한다.
+                        .accessibilityElement(children: .contain)
+                        .accessibilitySortPriority(focusesSavedPageBody ? 1 : 0)
+                        // 쪽수 입력을 마칠 때만 동작한다. 메모의 텍스트 입력 터치를 가로채지 않는다.
+                        .simultaneousGesture(TapGesture().onEnded {
+                            if isPageInputFocused { isPageInputFocused = false }
+                        }, isEnabled: isPageInputFocused)
 
-                if pageCount > 0 {
-                    Group {
-                        if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
-                            ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools,
-                                                      onNext: requestReadingCompletion) {
-                                pageControls(displaysTwoPages: displaysTwoPages)
-                            }
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageControlsHeight = $0 }
-                            .padding(.bottom, 12)
-                        } else {
-                            pageControls(displaysTwoPages: displaysTwoPages)
-                                .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
-                                .padding(.trailing, usesTrailingTools ? 12 : 0)
+                    if pageCount > 0 {
+                        Group {
+                            if isReflectionVisible(displaysTwoPages: displaysTwoPages), !participant.isFinished {
+                                ReadingReflectionControls(pagesOnTrailingEdge: usesTrailingTools,
+                                                          onNext: requestReadingCompletion) {
+                                    pageControls(displaysTwoPages: displaysTwoPages)
+                                }
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageControlsHeight = $0 }
                                 .padding(.bottom, 12)
+                                .accessibilityHidden(awaitsInitialBodyFocus)
+                            } else {
+                                pageControls(displaysTwoPages: displaysTwoPages)
+                                    .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
+                                    .padding(.trailing, usesTrailingTools ? 12 : 0)
+                                    .padding(.bottom, 12)
+                            }
                         }
+                        // 화면 전체는 키보드를 무시하므로, 쪽수 입력 중에만 쪽 이동 컨트롤을 키보드 위로 올려 입력칸이 보이게 한다.
+                        // 본문 높이는 그대로 두고 컨트롤만 옮기며, 올라간 컨트롤이 본문 아래에 가려지지 않게 위 레이어로 올린다.
+                        .offset(y: isPageInputFocused ? -discussionKeyboardOverlap : 0)
+                        .zIndex(isPageInputFocused ? 2 : 0)
+                        .animation(.easeOut(duration: 0.25), value: isPageInputFocused ? discussionKeyboardOverlap : 0)
                     }
-                    // 화면 전체는 키보드를 무시하므로, 쪽수 입력 중에만 쪽 이동 컨트롤을 키보드 위로 올려 입력칸이 보이게 한다.
-                    // 본문 높이는 그대로 두고 컨트롤만 옮기며, 올라간 컨트롤이 본문 아래에 가려지지 않게 위 레이어로 올린다.
-                    .offset(y: isPageInputFocused ? -discussionKeyboardOverlap : 0)
-                    .zIndex(isPageInputFocused ? 2 : 0)
-                    .animation(.easeOut(duration: 0.25), value: isPageInputFocused ? discussionKeyboardOverlap : 0)
                 }
-            }
-            // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.
-            .frame(width: geometry.size.width, height: geometry.size.height)
-            // 아이폰 소감 페이지: 본문 높이를 줄이지 않도록 다음으로 버튼을 본문 위 레이어에 올린다.
-            .overlay(alignment: usesTrailingTools ? .bottomTrailing : .bottom) {
-                // 쪽수 입력 중에는 쪽 이동 컨트롤이 키보드 위로 올라가므로 겹치지 않게 잠시 숨긴다.
-                if AppLayout.isPhone, pageCount > 0, !participant.isFinished, !isPageInputFocused,
-                   isReflectionVisible(displaysTwoPages: displaysTwoPages) {
-                    ReadingReflectionNextButton(action: requestReadingCompletion)
-                        .padding(.horizontal, windowLayout.horizontalPadding)
-                        .padding(.bottom, pageControlsHeight + 12 + 12)
+                // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                // 아이폰 소감 페이지: 본문 높이를 줄이지 않도록 다음으로 버튼을 본문 위 레이어에 올린다.
+                .overlay(alignment: usesTrailingTools ? .bottomTrailing : .bottom) {
+                    // 쪽수 입력 중에는 쪽 이동 컨트롤이 키보드 위로 올라가므로 겹치지 않게 잠시 숨긴다.
+                    if AppLayout.isPhone, pageCount > 0, !participant.isFinished, !isPageInputFocused,
+                       isReflectionVisible(displaysTwoPages: displaysTwoPages) {
+                        ReadingReflectionNextButton(action: requestReadingCompletion)
+                            .padding(.horizontal, windowLayout.horizontalPadding)
+                            .padding(.bottom, pageControlsHeight + 12 + 12)
+                            .accessibilityHidden(awaitsInitialBodyFocus)
+                    }
                 }
-            }
-            // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
-            .overlay(alignment: .top) {
-                annotationStatus.background(.background)
-            }
-            // 페이지나 화면 방향이 바뀌면, 현재 보이는 쪽의 메모 구독으로 교체한다.
-            .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
-                let scope = annotationScope(displaysTwoPages: displaysTwoPages)
-                annotations.observe(scope)
-                discussions.observe(scope, pageNumbers: discussionPageNumbers(displaysTwoPages: displaysTwoPages))
-            }
-            // 카드 높이를 계산하는 본문과 같은 영역에서 키보드 겹침을 측정한다.
-            .background {
-                ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
-            }
-            .overlay(alignment: .topTrailing) {
+                // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
+                .overlay(alignment: .top) {
+                    annotationStatus.background(.background)
+                        .accessibilityHidden(awaitsInitialBodyFocus)
+                }
+                // 페이지나 화면 방향이 바뀌면, 현재 보이는 쪽의 메모 구독으로 교체한다.
+                .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
+                    let scope = annotationScope(displaysTwoPages: displaysTwoPages)
+                    annotations.observe(scope)
+                    discussions.observe(scope, pageNumbers: discussionPageNumbers(displaysTwoPages: displaysTwoPages))
+                }
+                // 카드 높이를 계산하는 본문과 같은 영역에서 키보드 겹침을 측정한다.
+                .background {
+                    ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
+                }
                 if !usesTrailingTools, epubLoader.document != nil {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
@@ -651,9 +679,12 @@ struct ReadingView: View {
                         onUndo: { performHistoryAction(undoing: true) },
                         onRedo: { performHistoryAction(undoing: false) }
                     )
-                    // 실시간 현황 말풍선이 겹쳐 있을 때 말풍선을 누르면 실행 취소가 같이 눌리지 않게 한다
-                    .allowsHitTesting(selectedActiveReaderID == nil)
                     .padding(.top, 6).padding(.trailing, 16)
+                    // 넘김 중에는 종이 뒤로 보내고, 완료·취소 후 원래 레이어로 돌린다.
+                    .zIndex(isPageCurling ? -1 : 1)
+                    // 실시간 현황 말풍선과 종이 넘김이 실행 취소 버튼의 터치를 가로채지 않게 한다.
+                    .allowsHitTesting(selectedActiveReaderID == nil && !isPageCurling)
+                    .accessibilityHidden(isPageCurling || awaitsInitialBodyFocus)
                 }
             }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
@@ -794,7 +825,11 @@ struct ReadingView: View {
                 currentPageIndex: pageIndexBinding,
                 annotations: annotations,
                 displaysTwoPages: displaysTwoPages,
-                animatesPageChanges: !isPageInputFocused
+                animatesPageChanges: !isPageInputFocused,
+                focusesReadingStart: focusesSavedPageBody,
+                onCurlStateChange: { isPageCurling = $0 },
+                onVoiceOverPageEnd: { isNextPageButtonFocused = true },
+                onReadingStartFinished: { hasFinishedInitialBodyFocus = true }
             )
             .id("\(document.id)-\(displaysTwoPages)")
         } else if let message = epubLoader.errorMessage {
@@ -821,7 +856,9 @@ struct ReadingView: View {
                 }
                 Rectangle().fill(.background)
                 ProgressView()
-                    .accessibilityLabel(Self.openingStatusMessage)
+                    // 로딩 안내는 ReadingDestinationView에서 음성으로 전달한다.
+                    // 중앙 인디케이터를 초점으로 삼으면 사라질 때 가까운 본문으로 옮겨갈 수 있다.
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -837,7 +874,7 @@ struct ReadingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: -1, displaysTwoPages: displaysTwoPages) == nil)
-            .accessibilityLabel(displaysTwoPages ? "이전 펼침" : "이전 페이지")
+            .accessibilityLabel("이전 페이지 넘기기")
 
             pageNumberControl(displaysTwoPages: displaysTwoPages)
 
@@ -849,7 +886,8 @@ struct ReadingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: 1, displaysTwoPages: displaysTwoPages) == nil)
-            .accessibilityLabel(displaysTwoPages ? "다음 펼침" : "다음 페이지")
+            .accessibilityLabel("다음 페이지 넘기기")
+            .accessibilityFocused($isNextPageButtonFocused)
         }
         .buttonStyle(.plain)
         .foregroundStyle(Color(red: 0.60, green: 0.39, blue: 0.26))
@@ -859,6 +897,7 @@ struct ReadingView: View {
             Color(red: 0.90, green: 0.86, blue: 0.82),
             in: Capsule()
         )
+        .accessibilityHidden(awaitsInitialBodyFocus)
     }
 
     /// 평소에는 쪽수 범위를, 누르면 숫자 입력창을 표시한다. 유효한 숫자는 입력 즉시 반영한다.

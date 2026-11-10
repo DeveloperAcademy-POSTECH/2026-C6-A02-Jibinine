@@ -34,6 +34,7 @@ struct ReadingHistoryControls: View {
         .foregroundStyle(Color.iconAccent)
         .disabled(!enabled).opacity(enabled ? 1 : 0.35)
         .accessibilityLabel(label)
+        .accessibilityRemoveTraits(.isButton)
     }
 }
 

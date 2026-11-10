@@ -115,6 +115,8 @@ struct ReadingDestinationView: View {
                         .modifier(ReadingLoadingBackButtonStyle())
                 }
                 .accessibilityLabel("뒤로")
+                // 참여 정보가 도착하기 전에는 1쪽 진입인지 이어읽기인지 아직 알 수 없다.
+                .accessibilityHidden(errorMessage == nil)
 
                 Spacer()
             }
@@ -138,12 +140,15 @@ struct ReadingDestinationView: View {
 
                     Text(ReadingView.openingStatusMessage)
                         .font(Font.Pretendard.body)
+                        // 화면 중앙으로 초점을 이동하지 않고 announceOpeningIfNeeded()로만 안내한다.
+                        .accessibilityHidden(true)
                 }
 
                 Button("돌아가기") {
                     dismiss()
                 }
                 .font(Font.Pretendard.headline)
+                .accessibilityHidden(errorMessage == nil)
             }
             .foregroundStyle(Color.textSecondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
