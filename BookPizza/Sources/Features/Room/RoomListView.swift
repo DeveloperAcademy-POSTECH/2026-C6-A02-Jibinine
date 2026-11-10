@@ -284,7 +284,7 @@ struct RoomListView: View {
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .foregroundStyle(Color.iconPrimary)
+                        .foregroundStyle(.accent)
                         .frame(width: 24, height: 24)
                 }
                 .buttonStyle(.plain)
