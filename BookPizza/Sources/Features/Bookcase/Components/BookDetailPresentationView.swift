@@ -14,6 +14,7 @@ struct BookDetailPresentationView: View {
     let coverAssetNames: [Book.ID: String]
     let isWishlisted: (Book) -> Bool
     let isWishlistUpdating: (Book) -> Bool
+    let showsPreviewAction: Bool
     let onToggleWishlist: (Book) -> Void
     let onStartExchangeReading: (Book) -> Void
     let onPreviewBook: (Book) -> Void
@@ -38,6 +39,7 @@ struct BookDetailPresentationView: View {
         coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
         isWishlistUpdating: @escaping (Book) -> Bool,
+        showsPreviewAction: Bool = true,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
         onPreviewBook: @escaping (Book) -> Void,
@@ -52,6 +54,7 @@ struct BookDetailPresentationView: View {
         self.coverAssetNames = coverAssetNames
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
+        self.showsPreviewAction = showsPreviewAction
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
         self.onPreviewBook = onPreviewBook
@@ -71,6 +74,7 @@ struct BookDetailPresentationView: View {
         coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
         isWishlistUpdating: @escaping (Book) -> Bool,
+        showsPreviewAction: Bool = true,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
         onPreviewBook: @escaping (Book) -> Void,
@@ -86,6 +90,7 @@ struct BookDetailPresentationView: View {
             coverAssetNames: coverAssetNames,
             isWishlisted: isWishlisted,
             isWishlistUpdating: isWishlistUpdating,
+            showsPreviewAction: showsPreviewAction,
             onToggleWishlist: onToggleWishlist,
             onStartExchangeReading: onStartExchangeReading,
             onPreviewBook: onPreviewBook,
@@ -246,6 +251,7 @@ private extension BookDetailPresentationView {
                 coverAssetName: coverAssetNames[book.id],
                 isWishlisted: isWishlisted(book),
                 isWishlistUpdating: isWishlistUpdating(book),
+                showsPreviewAction: showsPreviewAction,
                 onToggleWishlist: {
                     onToggleWishlist(book)
                 },

@@ -195,12 +195,10 @@ struct MyPageView: View {
                         presentation: .wishlist,
                         onSelect: {
                             // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
-                            withoutAnimation {
-                                detailSelection = WishlistBookDetailSelection(
-                                    books: viewModel.wishlistBooks,
-                                    initialBookID: book.id
-                                )
-                            }
+                            detailSelection = WishlistBookDetailSelection(
+                                books: viewModel.wishlistBooks,
+                                initialBookID: book.id
+                            )
                         },
                         onToggleWishlist: {
                             Task { await viewModel.toggleWishlist(book) }
@@ -284,6 +282,7 @@ private extension MyPageView {
     let session = SessionStore(services: .mock)
     MyPageView(viewModel: MyPageViewModel(userId: "user-1", services: session.services))
         .environment(session)
+        .environment(BookDetailOverlayCoordinator())
 }
 
 #Preview("비어 있음") {
@@ -291,4 +290,5 @@ private extension MyPageView {
     let session = SessionStore(services: .mock)
     MyPageView(viewModel: MyPageViewModel(userId: "user-2", services: session.services))
         .environment(session)
+        .environment(BookDetailOverlayCoordinator())
 }
