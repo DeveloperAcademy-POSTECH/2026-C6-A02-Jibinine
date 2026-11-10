@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 위시리스트 선택과 책 검색 상태 조합
 struct RoomCreationBookPickerView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Bindable var viewModel: RoomCreationViewModel
     private let coverAssetNames: [Book.ID: String]
     private let rotorNamespace: Namespace.ID?
@@ -57,10 +58,11 @@ struct RoomCreationBookPickerView: View {
             .tracking(-0.36)
             .foregroundStyle(Color.textPrimary)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityLabel(voiceOver("creation.books.heading", "책 고르기"))
 
         if let rotorNamespace {
             title
-                .accessibilityHint("방 만들기 단계 로터로 다음 버튼에 이동할 수 있어요.")
+                .accessibilityHint(voiceOver("creation.books.rotorHint", "방 만들기 단계 로터로 다음 버튼에 이동할 수 있어요."))
                 .accessibilityRotorEntry(id: RoomCreationRotorStop.bookPicker, in: rotorNamespace)
         } else {
             title
@@ -83,7 +85,7 @@ struct RoomCreationBookPickerView: View {
         .frame(width: Layout.searchModeButtonSize, height: Layout.searchModeButtonSize)
         .contentShape(Circle())
         .platformGlassEffect(interactive: true, in: Circle())
-        .accessibilityLabel("책 검색")
+        .accessibilityLabel(voiceOver("creation.books.search", "책 검색"))
     }
     
     private var wishlistSelectionContent: some View {
@@ -106,6 +108,7 @@ struct RoomCreationBookPickerView: View {
             Label("선택한 책", systemImage: "book.closed.fill")
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
+                .accessibilityLabel(voiceOver("creation.books.selected", "선택한 책"))
             
             Spacer(minLength: Layout.inlineSpacing)
             
@@ -128,12 +131,13 @@ struct RoomCreationBookPickerView: View {
                     .frame(width: 34, height: 34)
                     .contentShape(Circle())
                     .platformGlassEffect(interactive: true, in: Circle())
-                    .accessibilityLabel("선택한 책 해제")
+                    .accessibilityLabel(voiceOver("creation.books.clearSelection", "선택한 책 해제"))
                 }
             } else {
                 Text("아직 선택한 책이 없어요.")
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("creation.books.noSelection", "아직 선택한 책이 없어요."))
             }
         }
         .padding(.horizontal, Layout.controlHorizontalPadding)
@@ -147,10 +151,12 @@ struct RoomCreationBookPickerView: View {
             Label("내 위시리스트", systemImage: "heart.fill")
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
+                .accessibilityLabel(voiceOver("creation.books.wishlist", "내 위시리스트"))
             
             switch viewModel.wishlistLoadState {
             case .idle, .loading:
                 ProgressView("위시리스트 불러오는 중")
+                    .accessibilityLabel(voiceOver("creation.books.wishlistLoading", "위시리스트 불러오는 중"))
                     .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .failed:
                 ContentUnavailableView {
@@ -158,10 +164,12 @@ struct RoomCreationBookPickerView: View {
                         "위시리스트를 불러오지 못했어요.",
                         systemImage: "exclamationmark.arrow.triangle.2.circlepath"
                     )
+                    .accessibilityLabel(voiceOver("creation.books.wishlistFailed", "위시리스트를 불러오지 못했어요."))
                 } actions: {
                     Button("다시 시도") {
                         Task { await viewModel.retryLoading() }
                     }
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 }
                 .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .loaded:
@@ -179,10 +187,12 @@ struct RoomCreationBookPickerView: View {
             Label("전체 책 목록", systemImage: "book.closed.fill")
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
+                .accessibilityLabel(voiceOver("creation.books.all", "전체 책 목록"))
             
             switch viewModel.allBooksLoadState {
             case .idle, .loading:
                 ProgressView("전체 책 불러오는 중")
+                    .accessibilityLabel(voiceOver("creation.books.loading", "전체 책 불러오는 중"))
                     .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .failed:
                 ContentUnavailableView {
@@ -190,15 +200,18 @@ struct RoomCreationBookPickerView: View {
                         "전체 책을 불러오지 못했어요.",
                         systemImage: "exclamationmark.arrow.triangle.2.circlepath"
                     )
+                    .accessibilityLabel(voiceOver("creation.books.failed", "전체 책을 불러오지 못했어요."))
                 } actions: {
                     Button("다시 시도") {
                         Task { await viewModel.retryLoading() }
                     }
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 }
                 .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .loaded:
                 if viewModel.allBooks.isEmpty {
                     ContentUnavailableView("등록된 책이 없어요.", systemImage: "books.vertical")
+                        .accessibilityLabel(voiceOver("creation.books.empty", "등록된 책이 없어요."))
                         .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
                 } else {
                     bookScroller(books: viewModel.allBooks)
@@ -221,6 +234,7 @@ struct RoomCreationBookPickerView: View {
             Text("검색결과 \(viewModel.searchResultCount)개")
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textSecondary)
+            .accessibilityLabel(voiceOver("creation.books.searchCount", "검색결과 \(viewModel.searchResultCount)개"))
             
             searchResultsContent
         }
@@ -232,20 +246,23 @@ struct RoomCreationBookPickerView: View {
         case .searching:
             searchPanel {
                 ProgressView("검색 중")
+                    .accessibilityLabel(voiceOver("creation.books.searchLoading", "검색 중"))
             }
         case .failed:
             searchPanel {
                 ContentUnavailableView {
                     Label("검색하지 못했어요.", systemImage: "exclamationmark.magnifyingglass")
+                        .accessibilityLabel(voiceOver("creation.books.searchFailed", "검색하지 못했어요."))
                 } actions: {
                     Button("다시 시도", action: viewModel.retrySearch)
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 }
             }
         case .idle:
             if viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                searchMessage("검색어를 입력해 주세요.")
+                searchMessage("검색어를 입력해 주세요.", spokenMessage: voiceOver("creation.books.queryRequired", "검색어를 입력해 주세요."))
             } else if viewModel.searchResults.isEmpty {
-                searchMessage("검색 결과가 없어요.")
+                searchMessage("검색 결과가 없어요.", spokenMessage: voiceOver("creation.books.noResults", "검색 결과가 없어요."))
             } else {
                 bookScroller(books: viewModel.searchResults)
                     .padding(Layout.panelPadding)
@@ -262,11 +279,12 @@ struct RoomCreationBookPickerView: View {
             .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
     }
     
-    private func searchMessage(_ message: String) -> some View {
+    private func searchMessage(_ message: String, spokenMessage: String) -> some View {
         searchPanel {
             Text(message)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textSecondary)
+                .accessibilityLabel(spokenMessage)
         }
     }
     

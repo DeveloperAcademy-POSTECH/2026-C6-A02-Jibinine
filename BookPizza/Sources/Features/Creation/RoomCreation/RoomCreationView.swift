@@ -5,11 +5,22 @@
 
 import SwiftUI
 
-enum RoomCreationRotorStop: String, CaseIterable {
-    case roomName = "방 이름"
-    case roomMode = "모드 선택"
-    case bookPicker = "책 고르기"
-    case next = "다음"
+enum RoomCreationRotorStop: CaseIterable {
+    case roomName
+    case roomMode
+    case bookPicker
+    case next
+}
+
+private extension RoomCreationRotorStop {
+    func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .roomName: voiceOver("creation.name", "방 이름")
+        case .roomMode: voiceOver("creation.mode.heading", "모드 선택")
+        case .bookPicker: voiceOver("creation.books.heading", "책 고르기")
+        case .next: voiceOver("creation.next", "다음")
+        }
+    }
 }
 
 /// 방 정보 입력과 교환독서 책 선택 화면
@@ -37,6 +48,7 @@ struct RoomCreationView: View {
 
 private struct RoomCreationForm: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: RoomCreationViewModel
@@ -74,11 +86,11 @@ private struct RoomCreationForm: View {
             nextButton
         }
         .accessibilityElement(children: .contain)
-        .accessibilityRotor("방 만들기 단계") {
+        .accessibilityRotor(voiceOver("creation.rotor", "방 만들기 단계")) {
             // 로터 빌더 안에서 if를 쓰면 Optional 타입이 생겨 실행 중 타입 조회에 실패(크래시)한다
             // → 조건은 목록 쪽에 두고, 빌더에는 ForEach 하나만 둔다
             ForEach(isModeGuidePresented ? [] : RoomCreationRotorStop.allCases, id: \.self) { stop in
-                AccessibilityRotorEntry(Text(stop.rawValue), id: stop, in: rotorNamespace)
+                AccessibilityRotorEntry(Text(verbatim: stop.accessibilityTitle(using: voiceOver)), id: stop, in: rotorNamespace)
             }
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
@@ -102,7 +114,7 @@ private struct RoomCreationForm: View {
                     Image("x")
                         .renderingMode(.template)
                 }
-                .accessibilityLabel("닫기")
+                .accessibilityLabel(voiceOver("creation.close", "닫기"))
             }
         }
     }
@@ -113,6 +125,7 @@ private struct RoomCreationForm: View {
             .tracking(-0.56)
             .foregroundStyle(Color.textPrimary)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityLabel(voiceOver("creation.title", "방 만들기"))
     }
 
     private var formContent: some View {
@@ -145,6 +158,7 @@ private struct RoomCreationForm: View {
                     .tracking(-0.36)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityLabel(voiceOver("creation.mode.heading", "모드 선택"))
                     .accessibilityRotorEntry(id: RoomCreationRotorStop.roomMode, in: rotorNamespace)
 
                 Button {
@@ -161,7 +175,7 @@ private struct RoomCreationForm: View {
                         .foregroundStyle(Color.iconSecondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("교환독서 모드 안내")
+                .accessibilityLabel(voiceOver("creation.mode.guide", "교환독서 모드 안내"))
                 .anchorPreference(key: RoomModeGuideAnchorKey.self, value: .bounds) { $0 }
                 .zIndex(2)
             }
@@ -202,7 +216,8 @@ private struct RoomCreationForm: View {
                             isModeGuidePresented = false
                             viewModel.selectRoomMode(mode)
                         } label: {
-                            Text(mode.title)
+                            Text(verbatim: mode.title)
+                                .accessibilityLabel(Text(verbatim: mode.accessibilityTitle(using: voiceOver)))
                         }
                     }
                 } label: {
@@ -215,8 +230,8 @@ private struct RoomCreationForm: View {
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
-                .accessibilityLabel("교환독서 모드")
-                .accessibilityValue(viewModel.selectedRoomMode.title)
+                .accessibilityLabel(voiceOver("creation.mode", "교환독서 모드"))
+                .accessibilityValue(viewModel.selectedRoomMode.accessibilityTitle(using: voiceOver))
             }
             .frame(
                 maxWidth: .infinity,
@@ -233,6 +248,7 @@ private struct RoomCreationForm: View {
                 .tracking(-0.36)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(voiceOver("creation.name", "방 이름"))
                 .accessibilityRotorEntry(id: RoomCreationRotorStop.roomName, in: rotorNamespace)
 
             TextField(
@@ -250,7 +266,7 @@ private struct RoomCreationForm: View {
                 Color.surfaceInput,
                 in: .rect(cornerRadius: Layout.controlCornerRadius)
             )
-            .accessibilityLabel("방 이름")
+            .accessibilityLabel(voiceOver("creation.name", "방 이름"))
         }
         .accessibilityElement(children: .contain)
     }
@@ -267,6 +283,7 @@ private struct RoomCreationForm: View {
         }
         .buttonStyle(.primary)
         .disabled(!viewModel.canProceed)
+        .accessibilityLabel(voiceOver("creation.next", "다음"))
         .accessibilityValue(nextAccessibilityValue)
         .accessibilityRotorEntry(id: RoomCreationRotorStop.next, in: rotorNamespace)
         .padding(.horizontal, windowLayout.horizontalPadding)
@@ -276,8 +293,12 @@ private struct RoomCreationForm: View {
 
     private var nextAccessibilityValue: String {
         var requirements: [String] = []
-        if viewModel.trimmedRoomName.isEmpty { requirements.append("방 이름을 입력해 주세요.") }
-        if viewModel.selectedBook == nil { requirements.append("책을 선택해 주세요.") }
+        if viewModel.trimmedRoomName.isEmpty {
+            requirements.append(voiceOver("creation.name.required", "방 이름을 입력해 주세요."))
+        }
+        if viewModel.selectedBook == nil {
+            requirements.append(voiceOver("creation.books.required", "책을 선택해 주세요."))
+        }
         return requirements.joined(separator: " ")
     }
 
@@ -312,6 +333,7 @@ private extension RoomCreationForm {
 
 private struct RoomModeGuideOverlay: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var naturalHeight: CGFloat = 180
     let anchor: CGRect
     let containerSize: CGSize
@@ -330,7 +352,7 @@ private struct RoomModeGuideOverlay: View {
                 Color.clear.contentShape(Rectangle()).ignoresSafeArea()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("모드 안내 닫기")
+            .accessibilityLabel(voiceOver("creation.mode.guide.close", "모드 안내 닫기"))
 
             // 어느 쪽에도 전체 안내가 들어가지 않으면 더 넓은 쪽에서 스크롤한다.
             ScrollView {
@@ -349,6 +371,7 @@ private struct RoomModeGuideOverlay: View {
 
 private struct RoomModeGuideView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     var width: CGFloat = 356
     var opensAbove = false
     var body: some View {
@@ -365,6 +388,7 @@ private struct RoomModeGuideView: View {
 
                 Text("교환독서 모드 안내")
                     .font(Font.Pretendard.headline)
+                    .accessibilityLabel(voiceOver("creation.mode.guide", "교환독서 모드 안내"))
             }
             .foregroundStyle(Color.textAccent)
 
@@ -390,6 +414,8 @@ private struct RoomModeGuideView: View {
                             .minimumScaleFactor(0.8)
                             .layoutPriority(1)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(mode.accessibilityGuide(using: voiceOver))
                 }
             }
         }
@@ -431,6 +457,24 @@ private struct RoomModeGuideView: View {
             y: 4
         )
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension RoomMode {
+    func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .basic: voiceOver("creation.mode.basic", "기본")
+        case .voice: voiceOver("creation.mode.voice", "음성모드")
+        case .image: voiceOver("creation.mode.image", "이미지모드")
+        }
+    }
+
+    func accessibilityGuide(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .basic: voiceOver("room.settings.mode.basic", "기본, 텍스트, 필기를 포함한 모든 기능을 사용할 수 있어요.")
+        case .voice: voiceOver("room.settings.mode.voice", "음성모드, 오직 음성메모만 사용할 수 있어요.")
+        case .image: voiceOver("room.settings.mode.image", "이미지모드, 오직 이미지, 사진만 첨부할 수 있어요.")
+        }
     }
 }
 

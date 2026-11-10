@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 책 표지, 위시리스트, 제목, 작가를 조합한 책 카드
 struct BookCardView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     /// 사용하는 화면에 따른 카드 규격과 부가 기능 구성
     enum Presentation: Equatable {
         case bookcase
@@ -118,7 +119,7 @@ struct BookCardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(book.title), \(book.author)")
-        .accessibilityHint(presentation.accessibilityHint)
+        .accessibilityHint(presentation.accessibilityHint(using: voiceOver))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -235,10 +236,10 @@ private extension BookCardView.Presentation {
         }
     }
 
-    var accessibilityHint: String {
+    func accessibilityHint(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
         case .bookcase, .wishlist: "책 상세 보기"
-        case .roomSelection: "교환독서 책 선택"
+        case .roomSelection: voiceOver("creation.books.cardHint", "교환독서 책 선택")
         case .homeRecommendation: "책장으로 이동"
         }
     }

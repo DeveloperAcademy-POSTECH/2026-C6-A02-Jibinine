@@ -1,6 +1,787 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "books.search.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cancel search" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색 취소" }
+        }
+      }
+    },
+    "books.search.clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Clear search" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색어 지우기" }
+        }
+      }
+    },
+    "books.search.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close search" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색 닫기" }
+        }
+      }
+    },
+    "books.search.field" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Search by book title or author" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 제목 또는 작가 검색" }
+        }
+      }
+    },
+    "books.search.language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Language" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "언어" }
+        }
+      }
+    },
+    "books.search.language.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "All languages" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체" }
+        }
+      }
+    },
+    "books.search.language.english" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "English" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "영문" }
+        }
+      }
+    },
+    "books.search.language.korean" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Korean" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "국문" }
+        }
+      }
+    },
+    "books.search.languageFilter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Language filter" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "언어 필터" }
+        }
+      }
+    },
+    "books.search.languageHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose which book languages to show." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "목록에 표시할 책의 언어를 선택해요." }
+        }
+      }
+    },
+    "creation.books.all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "All books" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체 책 목록" }
+        }
+      }
+    },
+    "creation.books.cardHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose this book for the room." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 책 선택" }
+        }
+      }
+    },
+    "creation.books.clearSelection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Clear book selection" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택한 책 해제" }
+        }
+      }
+    },
+    "creation.books.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No books available." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "등록된 책이 없어요." }
+        }
+      }
+    },
+    "creation.books.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load all books." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체 책을 불러오지 못했어요." }
+        }
+      }
+    },
+    "creation.books.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose a book" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 고르기" }
+        }
+      }
+    },
+    "creation.books.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading all books" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "전체 책 불러오는 중" }
+        }
+      }
+    },
+    "creation.books.noResults" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No search results." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색 결과가 없어요." }
+        }
+      }
+    },
+    "creation.books.noSelection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No book selected." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "아직 선택한 책이 없어요." }
+        }
+      }
+    },
+    "creation.books.queryRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Enter a search term." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색어를 입력해 주세요." }
+        }
+      }
+    },
+    "creation.books.required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose a book." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책을 선택해 주세요." }
+        }
+      }
+    },
+    "creation.books.rotorHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Use the Room creation steps rotor to jump to Next." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기 단계 로터로 다음 버튼에 이동할 수 있어요." }
+        }
+      }
+    },
+    "creation.books.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Search for a book" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 검색" }
+        }
+      }
+    },
+    "creation.books.searchCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Search results: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색결과 %lld개" }
+        }
+      }
+    },
+    "creation.books.searchFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't complete the search." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색하지 못했어요." }
+        }
+      }
+    },
+    "creation.books.searchLoading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Searching" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "검색 중" }
+        }
+      }
+    },
+    "creation.books.selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Selected book" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택한 책" }
+        }
+      }
+    },
+    "creation.books.wishlist" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "My wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 위시리스트" }
+        }
+      }
+    },
+    "creation.books.wishlistFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load your wishlist." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트를 불러오지 못했어요." }
+        }
+      }
+    },
+    "creation.books.wishlistLoading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading wishlist" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위시리스트 불러오는 중" }
+        }
+      }
+    },
+    "creation.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "닫기" }
+        }
+      }
+    },
+    "creation.invitation.code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Invitation code" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "초대코드" }
+        }
+      }
+    },
+    "creation.invitation.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room created!" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 생성 완료!" }
+        }
+      }
+    },
+    "creation.invitation.copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Copied." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "복사되었습니다." }
+        }
+      }
+    },
+    "creation.invitation.copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Copy" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "복사하기" }
+        }
+      }
+    },
+    "creation.invitation.copyHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Copies the invitation code to the clipboard." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "초대 코드를 클립보드에 복사" }
+        }
+      }
+    },
+    "creation.invitation.share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Copy the invitation code below and share it." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "아래의 초대코드를 복사해 공유하세요." }
+        }
+      }
+    },
+    "creation.join.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Checking the invitation code" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "초대 코드를 확인하는 중" }
+        }
+      }
+    },
+    "creation.mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading mode" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 모드" }
+        }
+      }
+    },
+    "creation.mode.basic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Basic" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "기본" }
+        }
+      }
+    },
+    "creation.mode.guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading mode guide" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 모드 안내" }
+        }
+      }
+    },
+    "creation.mode.guide.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close the mode guide" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모드 안내 닫기" }
+        }
+      }
+    },
+    "creation.mode.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose a mode" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "모드 선택" }
+        }
+      }
+    },
+    "creation.mode.image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Image mode" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이미지모드" }
+        }
+      }
+    },
+    "creation.mode.voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voice mode" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성모드" }
+        }
+      }
+    },
+    "creation.name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room name" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름" }
+        }
+      }
+    },
+    "creation.name.required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Enter a room name." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름을 입력해 주세요." }
+        }
+      }
+    },
+    "creation.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Next" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다음" }
+        }
+      }
+    },
+    "creation.rotor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room creation steps" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기 단계" }
+        }
+      }
+    },
+    "creation.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Create a room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기" }
+        }
+      }
+    },
+    "creation.topping.announcement.cleared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Selection cleared. Choose one topping to continue." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑 선택을 해제했어요. 완료하려면 토핑을 하나 선택해 주세요." }
+        }
+      }
+    },
+    "creation.topping.announcement.selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You selected %1$@. Activate %2$@ to continue." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@ 토핑을 선택했어요. %2$@ 버튼으로 진행할 수 있어요." }
+        }
+      }
+    },
+    "creation.topping.available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Available" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택 가능" }
+        }
+      }
+    },
+    "creation.topping.card" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ topping" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@ 토핑" }
+        }
+      }
+    },
+    "creation.topping.clearHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Activate again to clear the selection." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다시 선택하면 선택이 해제돼요." }
+        }
+      }
+    },
+    "creation.topping.create.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close room creation" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기 닫기" }
+        }
+      }
+    },
+    "creation.topping.create.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Finish creating the room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 만들기 완료" }
+        }
+      }
+    },
+    "creation.topping.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Your topping sets the color of your notes. Each participant uses a different topping. You can change it later in Settings." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택한 토핑의 색으로 책에 코멘트를 달 수 있어요. 다른 회원과 중복 선택은 불가능하며, 나중에 설정에서 다시 고를 수 있어요." }
+        }
+      }
+    },
+    "creation.topping.edit.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Back to room settings" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 설정으로 돌아가기" }
+        }
+      }
+    },
+    "creation.topping.edit.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Save topping change" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑 변경 저장" }
+        }
+      }
+    },
+    "creation.topping.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@, choose a topping. Select one topping, then activate %2$@." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@, 토핑 선택. 토핑을 하나 선택한 뒤 %2$@ 버튼을 눌러 주세요." }
+        }
+      }
+    },
+    "creation.topping.join.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close room joining" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 입장 닫기" }
+        }
+      }
+    },
+    "creation.topping.join.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Enter the room" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 입장하기" }
+        }
+      }
+    },
+    "creation.topping.loadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the toppings." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑 정보를 불러오지 못했어요." }
+        }
+      }
+    },
+    "creation.topping.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading toppings" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑 정보 불러오는 중" }
+        }
+      }
+    },
+    "creation.topping.retryRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reload the topping information to continue." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑 정보를 다시 불러와야 해요." }
+        }
+      }
+    },
+    "creation.topping.selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Selected topping: %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택한 토핑: %@" }
+        }
+      }
+    },
+    "creation.topping.selectionRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose one topping to continue." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑을 하나 선택해야 해요." }
+        }
+      }
+    },
+    "creation.topping.submitting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Processing" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "처리 중" }
+        }
+      }
+    },
+    "creation.topping.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Taken by another participant" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다른 참여자가 사용 중" }
+        }
+      }
+    },
+    "creation.topping.waiting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading the topping information." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "토핑 정보를 불러오는 중이에요." }
+        }
+      }
+    },
     "home.guest.allBooks" : {
       "extractionState" : "manual",
       "localizations" : {
