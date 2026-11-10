@@ -275,10 +275,10 @@ struct RoomListView: View {
             .frame(maxWidth: .infinity)
             .platformGlassEffect(in: .capsule)
 
-            if !usesSidebarLayout && !viewModel.searchText.isEmpty {
+            if !usesSidebarLayout && isSearchFocused {
                 Button {
                     viewModel.searchText = ""
-                    isSearchFocused = true
+                    isSearchFocused = false
                 } label: {
                     Image("x")
                         .renderingMode(.template)
