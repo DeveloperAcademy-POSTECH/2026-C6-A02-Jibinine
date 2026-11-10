@@ -529,6 +529,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 enum ReadingVoiceOverFocus {
     /// 전달받은 본문 안에서만 탐색한다. 툴바·메모·버튼·웹뷰 컨테이너는 선택하지 않는다.
     static func firstReadingElement(in root: UIView, viewport: CGRect) -> NSObject? {
+        readingElement(in: root, viewport: viewport, fromEnd: false)
+    }
+
+    static func lastReadingElement(in root: UIView, viewport: CGRect) -> NSObject? {
+        readingElement(in: root, viewport: viewport, fromEnd: true)
+    }
+
+    private static func readingElement(in root: UIView, viewport: CGRect, fromEnd: Bool) -> NSObject? {
         guard !viewport.isNull, !viewport.isEmpty else { return nil }
         var visited = Set<ObjectIdentifier>()
         var candidates: [(element: NSObject, frame: CGRect)] = []
@@ -558,10 +566,11 @@ enum ReadingVoiceOverFocus {
             candidates.append((element, frame))
         }
         visit(root, depth: 0)
-        return candidates.min {
+        let isBefore: ((element: NSObject, frame: CGRect), (element: NSObject, frame: CGRect)) -> Bool = {
             if abs($0.frame.minY - $1.frame.minY) > 2 { return $0.frame.minY < $1.frame.minY }
             return $0.frame.minX < $1.frame.minX
-        }?.element
+        }
+        return (fromEnd ? candidates.max(by: isBefore) : candidates.min(by: isBefore))?.element
     }
 
     @discardableResult

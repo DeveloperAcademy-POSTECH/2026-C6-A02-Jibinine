@@ -34,7 +34,10 @@ final class EPUBPageCurlController: UIPageViewController,
     private let initialVoiceOverAnnouncement: String?
     private var voiceOverObservers: [NSObjectProtocol] = []
     private var pendingVoiceOverPageIndex: Int?
+    private var pendingVoiceOverDirection: NavigationDirection = .forward
+    private var isAtReadingHead = false
     private var isAtReadingTail = false
+    private lazy var previousReadingPage = ReadingPageAccessibilityElement(id: "previous-reading-spread", kind: "pageBoundary", container: view!)
     private lazy var nextReadingPage = ReadingPageAccessibilityElement(id: "next-reading-spread", kind: "pageBoundary", container: view!)
 
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
@@ -116,6 +119,7 @@ final class EPUBPageCurlController: UIPageViewController,
         initialFocusRequestID = UUID()
         initialFocusPending = false
         pendingVoiceOverPageIndex = nil
+        isAtReadingHead = false
         isAtReadingTail = false
         view.accessibilityElementsHidden = false
     }
@@ -127,6 +131,7 @@ final class EPUBPageCurlController: UIPageViewController,
         guard target != selectedPageIndex else { return }
         if let pending = pendingVoiceOverPageIndex, pending != target {
             pendingVoiceOverPageIndex = nil
+            isAtReadingHead = false
             isAtReadingTail = false
             view.accessibilityElementsHidden = false
         }
@@ -308,6 +313,8 @@ final class EPUBPageCurlController: UIPageViewController,
     }
 
     private func observeVoiceOverNavigation() {
+        previousReadingPage.readingText = "이전 페이지 넘기기"
+        previousReadingPage.onActivate = { [weak self] in self?.turnPreviousPageForVoiceOver() ?? false }
         nextReadingPage.readingText = "다음 페이지 넘기기"
         nextReadingPage.onActivate = { [weak self] in self?.turnNextPageForVoiceOver() ?? false }
         voiceOverObservers.append(NotificationCenter.default.addObserver(
@@ -322,6 +329,7 @@ final class EPUBPageCurlController: UIPageViewController,
             forName: UIAccessibility.voiceOverStatusDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.isAtReadingHead = false
                 self?.isAtReadingTail = false
                 if !UIAccessibility.isVoiceOverRunning { self?.finishReadingStartWithoutFocus() }
                 else if self?.needsInitialVoiceOverFocus == true { self?.view.accessibilityElementsHidden = true }
@@ -333,29 +341,42 @@ final class EPUBPageCurlController: UIPageViewController,
 
     private func handleVoiceOverFocus(_ focused: NSObject) {
         guard isActive, UIAccessibility.isVoiceOverRunning else { return }
-        guard canFocusInitialReading else { isAtReadingTail = false; return }
-        if focused === nextReadingPage {
-            // 툴바에서 역방향으로 들어온 경계는 자동 이동시키지 않는다.
-            let shouldAdvance = isAtReadingTail
+        guard canFocusInitialReading else {
+            isAtReadingHead = false
             isAtReadingTail = false
-            if shouldAdvance {
+            return
+        }
+        if focused === nextReadingPage || focused === previousReadingPage {
+            let forward = focused === nextReadingPage
+            // 본문의 끝·시작에서 들어온 경계만 자동으로 넘긴다. 툴바에서 들어오면 이동하지 않는다.
+            let shouldTurn = forward ? isAtReadingTail : isAtReadingHead
+            isAtReadingHead = false
+            isAtReadingTail = false
+            if shouldTurn {
                 let revision = selectionRevision
                 let spread = visibleSpreadStart
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.selectionRevision == revision, self.visibleSpreadStart == spread,
-                          (UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject) === self.nextReadingPage else { return }
-                    _ = self.turnNextPageForVoiceOver()
+                          (UIAccessibility.focusedElement(using: .notificationVoiceOver) as? NSObject)
+                            === (forward ? self.nextReadingPage : self.previousReadingPage) else { return }
+                    _ = self.turnPageForVoiceOver(forward: forward)
                 }
             }
             return
         }
         let pages = visibleReadingPages
         if let native = focused as? ReadingPageAccessibilityElement {
+            isAtReadingHead = native === pages.first?.readingAccessibilityElements.first
             isAtReadingTail = native === pages.last?.readingAccessibilityElements.last
-        } else if let last = pages.last, containsAccessibilityElement(focused, in: last.view) {
-            // 본문 뒤의 사진 메모·쪽 가장자리 표시도 탐색할 수 있게 유지한다.
-            if last.readingAccessibilityElements.isEmpty { isAtReadingTail = true }
-        } else { isAtReadingTail = false }
+        } else {
+            // 본문 밖의 사진 메모·진도 표시도 탐색할 수 있게 같은 페이지 안에서는 경계 상태를 유지한다.
+            let inFirst = pages.first.map { containsAccessibilityElement(focused, in: $0.view) } ?? false
+            let inLast = pages.last.map { containsAccessibilityElement(focused, in: $0.view) } ?? false
+            if !inFirst { isAtReadingHead = false }
+            else if pages.first?.readingAccessibilityElements.isEmpty == true { isAtReadingHead = true }
+            if !inLast { isAtReadingTail = false }
+            else if pages.last?.readingAccessibilityElements.isEmpty == true { isAtReadingTail = true }
+        }
     }
 
     private func containsAccessibilityElement(_ element: NSObject, in root: UIView) -> Bool {
@@ -379,41 +400,63 @@ final class EPUBPageCurlController: UIPageViewController,
         guard UIAccessibility.isVoiceOverRunning else { view.accessibilityElements = nil; return }
         let pages = visibleReadingPages
         var ordered: [Any] = pages.compactMap(\.viewIfLoaded)
-        if let first = visibleSpreadStart, first + pagesPerSpread < logicalPageCount,
-           pages.allSatisfy(\.isReadyForVoiceOver) {
-            ordered.append(nextReadingPage)
+        if let first = visibleSpreadStart, pages.allSatisfy(\.isReadyForVoiceOver) {
+            if first > 0 { ordered.insert(previousReadingPage, at: 0) }
+            if first + pagesPerSpread < logicalPageCount { ordered.append(nextReadingPage) }
         }
         view.accessibilityElements = ordered
+        previousReadingPage.accessibilityFrameInContainerSpace = CGRect(x: 0, y: 0, width: 44, height: 44)
         nextReadingPage.accessibilityFrameInContainerSpace = CGRect(x: max(0, view.bounds.maxX - 44),
                                                                    y: max(0, view.bounds.maxY - 44), width: 44, height: 44)
     }
 
     @discardableResult
+    private func turnPreviousPageForVoiceOver() -> Bool {
+        turnPageForVoiceOver(forward: false)
+    }
+
+    @discardableResult
     private func turnNextPageForVoiceOver() -> Bool {
+        turnPageForVoiceOver(forward: true)
+    }
+
+    @discardableResult
+    private func turnPageForVoiceOver(forward: Bool) -> Bool {
         guard UIAccessibility.isVoiceOverRunning, canFocusInitialReading, pagingEnabled,
-              pendingVoiceOverPageIndex == nil, let first = visibleSpreadStart,
-              first + pagesPerSpread < logicalPageCount else { return false }
-        let next = first + pagesPerSpread
+              pendingVoiceOverPageIndex == nil, let first = visibleSpreadStart else { return false }
+        let target = first + (forward ? pagesPerSpread : -pagesPerSpread)
+        guard target >= 0, target < logicalPageCount else { return false }
+        isAtReadingHead = false
         isAtReadingTail = false
-        pendingVoiceOverPageIndex = next
+        pendingVoiceOverPageIndex = target
+        pendingVoiceOverDirection = forward ? .forward : .reverse
         view.accessibilityElementsHidden = true
-        showPage(at: next, animated: true)
+        showPage(at: target, animated: true)
         // setViewControllers는 사용자 드래그 delegate를 호출하지 않으므로 진도와 메모 구독도 한 번 갱신한다.
-        onPageTurn?(next)
+        onPageTurn?(target)
         return true
     }
 
     private func finishVoiceOverPageTurnIfReady() {
         guard let target = pendingVoiceOverPageIndex, canFocusInitialReading,
               visibleSpreadStart == target, visibleReadingPages.allSatisfy(\.isReadyForVoiceOver),
-              let first = pages[target] else { return }
+              let destination = pendingVoiceOverDirection == .reverse ? visibleReadingPages.last : visibleReadingPages.first else { return }
+        let reverse = pendingVoiceOverDirection == .reverse
+        let revision = selectionRevision
         pendingVoiceOverPageIndex = nil
         view.accessibilityElementsHidden = false
         refreshVoiceOverOrder()
-        _ = first.focusReadingStartForVoiceOver(announcement: nil, while: { [weak self] in
+        let isCurrent: @MainActor () -> Bool = { [weak self] in
             guard let self else { return false }
-            return self.canFocusInitialReading && self.visibleSpreadStart == target
-        }, willFocusContent: {}, completion: { _ in })
+            return self.canFocusInitialReading && self.visibleSpreadStart == target && self.selectionRevision == revision
+        }
+        if reverse {
+            // 역방향 넘김은 이전 펼침의 오른쪽 끝으로 돌아가야 읽기 순서가 이어진다.
+            _ = destination.focusReadingEndForVoiceOver(while: isCurrent, completion: { _ in })
+        } else {
+            _ = destination.focusReadingStartForVoiceOver(announcement: nil, while: isCurrent,
+                                                         willFocusContent: {}, completion: { _ in })
+        }
     }
 
     func continuationAfterMemos(from owner: UIViewController) -> ReadingVoiceOverPageContinuation {
@@ -617,6 +660,17 @@ private final class EPUBCurlLeafController: UIViewController {
                 // 소감 페이지에는 앞쪽에서 이어지는 본문 문단이 없다.
                 completion(await ReadingVoiceOverFocus.post(to: first, announcement: nil, while: isCurrent))
             }
+        }
+        return true
+    }
+
+    func focusReadingEndForVoiceOver(while isCurrent: @escaping @MainActor () -> Bool,
+                                    completion: @escaping @MainActor (Bool) -> Void) -> Bool {
+        guard isReadyForVoiceOver, let contentView = content?.viewIfLoaded, contentView.window != nil,
+              let last = readingAccessibilityElements.last
+                ?? ReadingVoiceOverFocus.lastReadingElement(in: contentView, viewport: contentView.accessibilityFrame) else { return false }
+        Task { @MainActor in
+            completion(await ReadingVoiceOverFocus.post(to: last, announcement: nil, while: isCurrent))
         }
         return true
     }
