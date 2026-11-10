@@ -56,6 +56,8 @@ struct ReadingView: View {
     @AccessibilityFocusState(for: .voiceOver) private var isNextPageButtonFocused: Bool
     /// 대화의 장 전체보기에서 들어왔을 때 펼칠 쪽과 열 대화 (열고 나면 nil)
     @State private var pendingDiscussion: ReadingDiscussionTarget?
+    /// 음성 명령 "다음/이전 페이지"를 리더에 전달하는 연결 고리
+    @State private var voicePageTurner = ReadingVoicePageTurner()
 
     init(
         book: Book,
@@ -412,6 +414,7 @@ struct ReadingView: View {
         .navigationBarBackButtonHidden()
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .navigationBar)
+        .voicePageTurner(voicePageTurner)
     }
 
     private func readerToolbar(layout: ReadingToolbar.Layout) -> some View {
@@ -827,6 +830,7 @@ struct ReadingView: View {
                 displaysTwoPages: displaysTwoPages,
                 animatesPageChanges: !isPageInputFocused,
                 focusesReadingStart: focusesSavedPageBody,
+                voicePageTurner: voicePageTurner,
                 onCurlStateChange: { isPageCurling = $0 },
                 onVoiceOverPageEnd: { isNextPageButtonFocused = true },
                 onReadingStartFinished: { hasFinishedInitialBodyFocus = true }

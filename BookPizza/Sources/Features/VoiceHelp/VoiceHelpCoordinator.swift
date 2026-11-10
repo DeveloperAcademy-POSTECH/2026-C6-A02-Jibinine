@@ -44,6 +44,9 @@ final class VoiceHelpCoordinator {
     @ObservationIgnored private var language: VoiceHelpLanguage = .current
     /// 이번 언어의 공통 안내 문구
     private var phrases: VoiceHelpPhrases { .phrases(for: language) }
+    /// 지금 떠 있는 읽기 화면의 페이지 넘기기 (읽기 화면이 없으면 nil)
+    /// - weak: 읽기 화면이 사라지면 같이 사라지게 (진행자가 붙잡고 있지 않는다)
+    @ObservationIgnored private(set) weak var pageTurner: ReadingVoicePageTurner?
 
     /// - speaker, listener: nil이면 여기서 새로 만든다
     ///   기본값 자리(`= VoiceHelpSpeaker()`)에 바로 쓰면 그 식이 MainActor 밖에서 계산돼서 컴파일 에러가 난다
@@ -57,6 +60,21 @@ final class VoiceHelpCoordinator {
         self.speaker = speaker ?? VoiceHelpSpeaker()
         self.listener = listener ?? VoiceCommandListener()
         self.progressStore = progressStore
+    }
+
+    // MARK: - 읽기 화면 연결
+
+    /// 읽기 화면이 나타날 때 (.voicePageTurner)
+    func register(_ pageTurner: ReadingVoicePageTurner) {
+        self.pageTurner = pageTurner
+        VoiceHelpLog.debug("페이지 넘기기 등록")
+    }
+
+    /// 읽기 화면이 사라질 때. 그사이 다른 읽기 화면이 등록했으면 건드리지 않는다
+    func unregister(_ pageTurner: ReadingVoicePageTurner) {
+        guard self.pageTurner === pageTurner else { return }
+        self.pageTurner = nil
+        VoiceHelpLog.debug("페이지 넘기기 해제")
     }
 
     // MARK: - 시작·멈춤

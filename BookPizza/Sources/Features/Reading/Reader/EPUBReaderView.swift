@@ -15,6 +15,8 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     var displaysTwoPages = false
     var animatesPageChanges = true
     var focusesReadingStart = false
+    /// 음성 명령 "다음/이전 페이지"와 이 리더를 이어 주는 연결 고리
+    var voicePageTurner: ReadingVoicePageTurner?
     var onCurlStateChange: (Bool) -> Void = { _ in }
     var onVoiceOverPageEnd: () -> Void = {}
     var onReadingStartFinished: () -> Void = {}
@@ -26,6 +28,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         displaysTwoPages: Bool = false,
         animatesPageChanges: Bool = true,
         focusesReadingStart: Bool = false,
+        voicePageTurner: ReadingVoicePageTurner? = nil,
         onCurlStateChange: @escaping (Bool) -> Void = { _ in },
         onVoiceOverPageEnd: @escaping () -> Void = {},
         onReadingStartFinished: @escaping () -> Void = {}
@@ -37,6 +40,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         self.displaysTwoPages = displaysTwoPages
         self.animatesPageChanges = animatesPageChanges
         self.focusesReadingStart = focusesReadingStart
+        self.voicePageTurner = voicePageTurner
         self.onCurlStateChange = onCurlStateChange
         self.onVoiceOverPageEnd = onVoiceOverPageEnd
         self.onReadingStartFinished = onReadingStartFinished
@@ -84,6 +88,10 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         }
         controller.onReadingStartFinished = { [weak coordinator = context.coordinator] in
             coordinator?.publishReadingStartFinished()
+        }
+        // 음성 명령 "다음/이전 페이지": 이 리더로 넘기는 방법을 연결 고리에 넣어 둔다
+        voicePageTurner?.connect { [weak controller] forward in
+            controller?.turnPageForVoiceCommand(forward: forward) ?? .unavailable
         }
 
         if let annotations {
