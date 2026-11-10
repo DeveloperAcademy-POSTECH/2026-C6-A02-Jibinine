@@ -37,6 +37,8 @@ struct ReadingView: View {
     @State private var hasFinishedInitialBodyFocus = false
     @State private var selectedActiveReaderID: String?
     @State private var presencePopoverSize = CGSize(width: 200, height: 66)
+    @State private var lastReaderControlInteractionAt = Date.distantPast
+    @State private var pendingHistoryAction: Task<Void, Never>?
     /// 아이폰 소감 페이지에서 다음으로 버튼을 쪽 이동 컨트롤 바로 위에 두기 위한 컨트롤 높이
     @State private var pageControlsHeight: CGFloat = 0
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
@@ -337,6 +339,7 @@ struct ReadingView: View {
             }
         }
         .onDisappear {
+            pendingHistoryAction?.cancel()
             isReaderVisible = false
             isPageCurling = false
             readingPresence.stop()
@@ -430,6 +433,7 @@ struct ReadingView: View {
             isDiscussionToolSelected: annotations.tool == .discussion,
             onBack: saveProgressAndDismiss,
             onText: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 isPenWidthPresented = false
                 if annotations.tool == .text {
@@ -440,6 +444,7 @@ struct ReadingView: View {
                 }
             },
             onDraw: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 isTextSizePresented = false
                 if annotations.tool == .draw {
@@ -450,32 +455,39 @@ struct ReadingView: View {
                 }
             },
             onErase: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.erase)
             },
             onImage: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.image)
             },
             onAudio: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.audio)
             },
             onRead: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.read)
             },
             onDiscussion: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.discussion)
             },
             onToggleAnnotations: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.toggleAnnotationsVisibility()
             },
             activeReaders: activeReaders,
             selectedActiveReaderID: selectedActiveReaderID,
             onSelectActiveReader: { id in
+                registerReaderControlInteraction()
                 isPenWidthPresented = false
                 isTextSizePresented = false
                 selectedActiveReaderID = selectedActiveReaderID == id ? nil : id
@@ -483,8 +495,8 @@ struct ReadingView: View {
             layout: layout,
             canUndo: annotations.canUndo && !isSavingProgress,
             canRedo: annotations.canRedo && !isSavingProgress,
-            onUndo: { performHistoryAction(undoing: true) },
-            onRedo: { performHistoryAction(undoing: false) }
+            onUndo: { requestHistoryAction(undoing: true) },
+            onRedo: { requestHistoryAction(undoing: false) }
         )
     }
 
@@ -676,8 +688,8 @@ struct ReadingView: View {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
                         canRedo: annotations.canRedo && !isSavingProgress,
-                        onUndo: { performHistoryAction(undoing: true) },
-                        onRedo: { performHistoryAction(undoing: false) }
+                        onUndo: { requestHistoryAction(undoing: true) },
+                        onRedo: { requestHistoryAction(undoing: false) }
                     )
                     .padding(.top, 6).padding(.trailing, 16)
                     // 넘김 중에는 종이 뒤로 보내고, 완료·취소 후 원래 레이어로 돌린다.
@@ -971,6 +983,32 @@ struct ReadingView: View {
 
         guard (1...pageCount).contains(target) else { return nil }
         return target
+    }
+
+    private func registerReaderControlInteraction() {
+        lastReaderControlInteractionAt = Date()
+        pendingHistoryAction?.cancel()
+        pendingHistoryAction = nil
+    }
+
+    /// 도구·실시간 현황을 누른 가ᄐ은 탭이 같은 실행 처리되지 않도록 한 후 실행한다.
+    private func requestHistoryAction(undoing: Bool) {
+        let requestedAt = Date()
+        pendingHistoryAction?.cancel()
+        pendingHistoryAction = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(100))
+            } catch {
+                return
+            }
+
+            guard requestedAt.timeIntervalSince(lastReaderControlInteractionAt) > 0.15 else {
+                return
+            }
+
+            performHistoryAction(undoing: undoing)
+            pendingHistoryAction = nil
+        }
     }
 
     private func performHistoryAction(undoing: Bool) {
