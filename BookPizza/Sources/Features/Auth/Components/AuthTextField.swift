@@ -11,6 +11,7 @@ import SwiftUI
 /// - isSecure: true면 비밀번호 입력창 (오른쪽 눈 아이콘으로 표시/숨김 전환)
 /// - maxLength: 최대 글자 수 (nil이면 제한 없음). 넘게 입력하면 바로 잘라서 화면에도 보이지 않게 함
 struct AuthTextField: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let placeholder: String
     @Binding var text: String
     var isSecure: Bool = false
@@ -58,7 +59,9 @@ struct AuthTextField: View {
                         .foregroundStyle(Color.iconSecondary)
                         .frame(width: 24, height: 24)
                 }
-                .accessibilityLabel(isTextVisible ? "비밀번호 숨기기" : "비밀번호 보기")
+                .accessibilityLabel(isTextVisible
+                    ? voiceOver("auth.field.hidePassword", "비밀번호 숨기기")
+                    : voiceOver("auth.field.showPassword", "비밀번호 보기"))
             }
         }
         .padding(.horizontal, 16)

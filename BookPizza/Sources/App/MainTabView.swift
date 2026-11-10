@@ -99,6 +99,7 @@ struct MainTabView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.voiceOverLocalization) private var voiceOver
 
     @State private var roomJoinPushRouter = DiscussionPushService.shared.roomJoinRouter
     @State private var selectedTab: AppTab = .home
@@ -296,7 +297,7 @@ struct MainTabView: View {
                         } label: {
                             Image(systemName: "xmark")
                         }
-                        .accessibilityLabel("로그인 닫기")
+                        .accessibilityLabel(voiceOver("auth.login.close", "로그인 닫기"))
                     }
                 }
             }

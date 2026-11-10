@@ -17,6 +17,8 @@ struct MyPageEmptyView: View {
     var buttonTitle: String?
     /// VoiceOver 힌트: 버튼을 누르면 어디로 가는지 (없으면 생략)
     var buttonHint: String?
+    var spokenMessage: String? = nil
+    var spokenButtonTitle: String? = nil
     var action: () -> Void = {}
 
     var body: some View {
@@ -34,11 +36,13 @@ struct MyPageEmptyView: View {
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .multilineTextAlignment(.center)
+                    .accessibilityLabel(spokenMessage ?? message)
             }
 
             if let buttonTitle {
                 Button(buttonTitle, action: action)
                     .buttonStyle(.primary)
+                    .accessibilityLabel(spokenButtonTitle ?? buttonTitle)
                     .accessibilityHint(buttonHint ?? "")
             }
         }

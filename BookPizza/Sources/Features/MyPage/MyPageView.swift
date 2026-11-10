@@ -11,6 +11,7 @@ import SwiftUI
 /// - 프로필(닉네임) / 책 위시리스트 / 내가 쓴 리뷰 / 하단 약관 링크
 struct MyPageView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     /// 마이페이지에서 이동하는 화면
     enum Route: Hashable {
         case settings
@@ -42,7 +43,7 @@ struct MyPageView: View {
             GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                        TabScreenTitle("마이페이지")
+                        TabScreenTitle("마이페이지", accessibilityTitle: voiceOver("tab.myPage", "마이페이지"))
                         content
                         Spacer(minLength: 0)
                         MyPageFooterView()
@@ -52,7 +53,7 @@ struct MyPageView: View {
                     .frame(minHeight: geometry.size.height, alignment: .top)
                 }
             }
-            .phoneTabHeader("마이페이지")
+            .phoneTabHeader("마이페이지", accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지"))
             .background(Color.surfaceCanvas)
             .toolbar(.hidden, for: .navigationBar)
             .minimalNavigationBackButtonTitle()
@@ -91,17 +92,20 @@ struct MyPageView: View {
             ProgressView()
                 .controlSize(.large)
                 .frame(maxWidth: .infinity, minHeight: Layout.stateMinimumHeight)
-                .accessibilityLabel("마이페이지 불러오는 중")
+                .accessibilityLabel(voiceOver("profile.loading", "마이페이지 불러오는 중"))
             
         case .failed:
             ContentUnavailableView {
                 Label("정보를 불러오지 못했어요", systemImage: "exclamationmark.triangle")
+                    .accessibilityLabel(voiceOver("profile.loadFailed", "정보를 불러오지 못했어요"))
             } description: {
                 Text("네트워크 연결을 확인한 후 다시 시도해 주세요.")
+                    .accessibilityLabel(voiceOver("books.library.checkConnection", "네트워크 연결을 확인한 후 다시 시도해 주세요."))
             } actions: {
                 Button("다시 시도") {
                     Task { await viewModel.load() }
                 }
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 .buttonStyle(.borderedProminent)
             }
             .frame(maxWidth: .infinity, minHeight: Layout.stateMinimumHeight)
@@ -118,6 +122,7 @@ struct MyPageView: View {
     private var profileSection: some View {
         HStack {
             MyPageSectionHeader(title: "프로필", showsChevron: false)
+                .accessibilityLabel(voiceOver("profile.section", "프로필"))
             
             Spacer()
             
@@ -138,9 +143,9 @@ struct MyPageView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("닉네임: \(viewModel.nickname), 설정")
+            .accessibilityLabel(voiceOver("profile.settings.link", "닉네임: \(viewModel.nickname), 설정"))
             // 톱니바퀴만 보고는 무엇이 있는지 알 수 없어서 설정 화면의 내용을 미리 알려준다
-            .accessibilityHint("닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요")
+            .accessibilityHint(voiceOver("profile.settings.linkHint", "닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요"))
         }
     }
     
@@ -153,15 +158,17 @@ struct MyPageView: View {
             }
             .buttonStyle(.plain)
             // 섹션 제목이자 전체보기 버튼: 몇 권인지 먼저 듣고, 누르면 전체 목록이 열린다는 걸 알려준다
-            .accessibilityLabel("책 위시리스트 \(viewModel.wishlistBooks.count)권")
-            .accessibilityHint("위시리스트 전체보기")
+            .accessibilityLabel(voiceOver("profile.wishlist.count", "책 위시리스트 \(viewModel.wishlistBooks.count)권"))
+            .accessibilityHint(voiceOver("profile.wishlist.all", "위시리스트 전체보기"))
             
             if viewModel.wishlistBooks.isEmpty {
                 MyPageEmptyView(
                     message: "위시리스트가 비어 있어요.",
                     imageName: "pizza-heart-broken",
                     buttonTitle: "책 살펴보기",
-                    buttonHint: "책장 탭으로 이동해요"
+                    buttonHint: voiceOver("profile.browseBooks.hint", "책장 탭으로 이동해요"),
+                    spokenMessage: voiceOver("profile.wishlist.empty", "위시리스트가 비어 있어요."),
+                    spokenButtonTitle: voiceOver("profile.browseBooks", "책 살펴보기")
                 ) {
                     selectTab(.bookcase)
                 }
@@ -226,11 +233,11 @@ struct MyPageView: View {
                 MyPageSectionHeader(title: "내가 쓴 리뷰")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("내가 쓴 리뷰 \(viewModel.reviewItems.count)개")
-            .accessibilityHint("리뷰 전체보기")
+            .accessibilityLabel(voiceOver("profile.reviews.count", "내가 쓴 리뷰 \(viewModel.reviewItems.count)개"))
+            .accessibilityHint(voiceOver("profile.reviews.all", "리뷰 전체보기"))
             
             if viewModel.reviewItems.isEmpty {
-                MyPageEmptyView(message: "작성한 리뷰가 없어요.")
+                MyPageEmptyView(message: "작성한 리뷰가 없어요.", spokenMessage: voiceOver("profile.reviews.empty", "작성한 리뷰가 없어요."))
             } else {
                 LazyVGrid(columns: Layout.reviewColumns, spacing: Layout.reviewSpacing) {
                     ForEach(viewModel.previewReviewItems) { item in

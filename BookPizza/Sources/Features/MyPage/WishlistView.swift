@@ -11,6 +11,7 @@ import SwiftUI
 /// - 마이페이지와 같은 MyPageViewModel을 넘겨받아 사용 (여기서 하트를 빼면 마이페이지에도 바로 반영)
 struct WishlistView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.selectTab) private var selectTab
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -26,11 +27,15 @@ struct WishlistView: View {
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 // 목록을 넘기기 전에 몇 권인지 먼저 듣게 한다 (하트를 빼면 바로 줄어든 개수로 읽힘)
-                .accessibilityLabel("책 위시리스트 \(viewModel.wishlistBooks.count)권")
+                .accessibilityLabel(voiceOver("profile.wishlist.count", "책 위시리스트 \(viewModel.wishlistBooks.count)권"))
                 .padding(.horizontal, windowLayout.horizontalPadding)
 
             if viewModel.wishlistBooks.isEmpty {
-                MyPageEmptyMessageView(message: "위시리스트가 비어 있어요.", imageName: "pizza-heart-broken")
+                MyPageEmptyMessageView(
+                    message: "위시리스트가 비어 있어요.",
+                    imageName: "pizza-heart-broken",
+                    spokenMessage: voiceOver("profile.wishlist.empty", "위시리스트가 비어 있어요.")
+                )
             } else {
                 bookGrid
             }
@@ -44,7 +49,8 @@ struct WishlistView: View {
                     selectTab(.bookcase)
                 }
                 .buttonStyle(.primary)
-                .accessibilityHint("책장 탭으로 이동해요")
+                .accessibilityLabel(voiceOver("profile.browseBooks", "책 살펴보기"))
+                .accessibilityHint(voiceOver("profile.browseBooks.hint", "책장 탭으로 이동해요"))
                 .padding(.horizontal, windowLayout.horizontalPadding)
                 .padding(.bottom, Layout.bottomButtonPadding)
             }

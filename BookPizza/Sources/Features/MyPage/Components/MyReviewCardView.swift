@@ -10,6 +10,7 @@ import SwiftUI
 /// 내가 쓴 리뷰 카드 (책 제목 · 저자 · 별점 [+ 리뷰 내용])
 /// - 책 상세의 BookReviewCardView는 "작성자 닉네임" 기준이라 따로 만듦
 struct MyReviewCardView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     enum Style {
         /// 마이페이지: 리뷰 내용 없이 책 정보 + 별점만
         case compact
@@ -48,19 +49,19 @@ struct MyReviewCardView: View {
     private var accessibilityText: String {
         var sentences: [String] = []
 
-        let title = item.book?.title ?? "알 수 없는 책"
+        let title = item.book?.title ?? voiceOver("profile.reviews.unknownBook", "알 수 없는 책")
         if let author = item.book?.author {
-            sentences.append("\(title), \(author) 지음")
+            sentences.append(voiceOver("profile.reviews.bookAndAuthor", "\(title), \(author) 지음"))
         } else {
             sentences.append(title)
         }
 
         // 0.5점 단위라 4.0은 "4점", 4.5는 "4.5점"으로 읽는다
-        let rating = item.review.rating.formatted(.number.precision(.fractionLength(0...1)))
-        sentences.append("별점 5점 만점에 \(rating)점")
+        let rating = item.review.rating.formatted(.number.precision(.fractionLength(0...1)).locale(voiceOver.locale))
+        sentences.append(voiceOver("profile.reviews.rating", "별점 5점 만점에 \(rating)점"))
 
         if style == .full, !item.review.content.isEmpty {
-            sentences.append("리뷰: \(item.review.content)")
+            sentences.append(voiceOver("profile.reviews.comment", "리뷰: \(item.review.content)"))
         }
         return sentences.joined(separator: ". ")
     }

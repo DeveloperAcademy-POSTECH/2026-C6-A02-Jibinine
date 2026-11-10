@@ -11,6 +11,8 @@ import SwiftUI
 /// - 마이페이지 / 위시리스트 / 책 상세에서 같은 토스트를 쓰려고 분리
 /// - 사용: .myPageFeedbackToast(viewModel)
 private struct MyPageFeedbackToast: ViewModifier {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     let viewModel: MyPageViewModel
 
     func body(content: Content) -> some View {
@@ -18,6 +20,7 @@ private struct MyPageFeedbackToast: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let feedback = viewModel.feedback {
                     FeedbackToastView(message: feedback.message)
+                        .accessibilityLabel(spokenMessage(for: feedback.kind))
                         .padding(.bottom, Layout.bottomPadding)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -26,8 +29,8 @@ private struct MyPageFeedbackToast: ViewModifier {
             // 토스트는 화면 아래에 잠깐 떴다 사라져서 VoiceOver 포커스가 가지 않는다 → 문구를 바로 읽어준다
             // (예: 위시리스트에서 뺐을 때 "위시리스트에서 제거되었어요.")
             .onChange(of: viewModel.feedback?.id) { _, _ in
-                guard let message = viewModel.feedback?.message else { return }
-                AccessibilityNotification.Announcement(message).post()
+                guard isVoiceOverEnabled, let feedback = viewModel.feedback else { return }
+                AccessibilityNotification.Announcement(spokenMessage(for: feedback.kind)).post()
             }
             // 새 토스트가 뜰 때마다(id가 바뀔 때마다) 이전 대기는 취소되고 다시 2초 대기
             .task(id: viewModel.feedback?.id) {
@@ -39,6 +42,14 @@ private struct MyPageFeedbackToast: ViewModifier {
                 }
                 viewModel.dismissFeedback(id: feedback.id)
             }
+    }
+
+    private func spokenMessage(for kind: MyPageViewModel.Feedback.Kind) -> String {
+        switch kind {
+        case .wishlistAdded: voiceOver("books.wishlist.addedFeedback", "위시리스트에 추가되었어요.")
+        case .wishlistRemoved: voiceOver("books.wishlist.removedFeedback", "위시리스트에서 삭제되었어요.")
+        case .wishlistUpdateFailed: voiceOver("books.wishlist.failed", "위시리스트를 변경하지 못했어요.")
+        }
     }
 }
 
