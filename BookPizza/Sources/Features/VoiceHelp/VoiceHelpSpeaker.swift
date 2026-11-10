@@ -12,6 +12,7 @@ import UIKit
 /// - VoiceOver가 켜져 있으면 VoiceOver 목소리로 읽는다 (사용자가 설정한 목소리·속도 그대로)
 /// - VoiceOver가 꺼져 있으면(시뮬레이터·개발 중 확인용) 시스템 음성 합성으로 읽는다
 /// - speak()는 다 읽을 때까지 기다렸다가 돌아온다 → 다 읽은 뒤에 신호음 → 듣기 순서를 지킬 수 있다
+/// - language: 문장의 언어를 알려줘서 그 언어 목소리로 읽게 한다 (영어 대본은 영어 목소리)
 @MainActor
 final class VoiceHelpSpeaker: NSObject {
     /// VoiceOver가 꺼져 있을 때 쓰는 음성 합성기
@@ -30,10 +31,10 @@ final class VoiceHelpSpeaker: NSObject {
     /// - 부른 Task가 취소되면(화면을 떠남 등) 바로 돌아온다
     /// - VoiceOver가 화면 이동·다른 요소를 읽느라 안내가 중간에 끊기면, 잠깐 쉬었다가 처음부터 다시 읽는다 (최대 3번)
     ///   (앱을 막 켰을 때 VoiceOver가 탭 바·툴바를 읽으면서 첫 안내를 덮어버리는 문제)
-    func speak(_ text: String) async {
+    func speak(_ text: String, language: VoiceHelpLanguage) async {
         guard !Task.isCancelled else { return }
         guard UIAccessibility.isVoiceOverRunning else {
-            await speakWithSynthesizer(text)
+            await speakWithSynthesizer(text, language: language)
             return
         }
         for attempt in 0..<Self.maximumAnnouncementAttempts {
@@ -41,7 +42,7 @@ final class VoiceHelpSpeaker: NSObject {
             if attempt > 0 {
                 try? await Task.sleep(for: .seconds(1)) // VoiceOver가 하던 말을 마칠 시간을 준다
             }
-            let finished = await announceWithVoiceOver(text)
+            let finished = await announceWithVoiceOver(text, language: language)
             VoiceHelpLog.debug("안내 \(attempt + 1)번째: \(finished ? "끝까지 읽음" : "끊김") - \(text.prefix(20))…")
             if finished { return }
         }
@@ -124,19 +125,23 @@ final class VoiceHelpSpeaker: NSObject {
 
     /// VoiceOver로 문장을 읽고, VoiceOver가 다 읽었다고 알려줄 때까지 기다린다
     /// - 우선순위 high: 사용자가 화면을 만져도 중간에 끊기지 않게
+    /// - 언어 속성(.accessibilitySpeechLanguage): VoiceOver 목소리 언어와 문장 언어가 달라도 문장 언어의 목소리로 읽는다
     /// - 끝났다는 알림(announcementDidFinishNotification)이 오지 않는 경우를 대비해 넉넉한 제한 시간을 둔다
     /// - Returns: 끝까지 읽었으면 true, 다른 말에 끊겼으면 false (제한 시간·취소는 다시 읽지 않도록 true)
-    private func announceWithVoiceOver(_ text: String) async -> Bool {
+    private func announceWithVoiceOver(_ text: String, language: VoiceHelpLanguage) async -> Bool {
         let waiter = AnnouncementWaiter(text: text)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 waiter.start(continuation: continuation)
 
-                var announcement = AttributedString(text)
-                announcement.accessibilitySpeechAnnouncementPriority = .high
-                AccessibilityNotification.Announcement(announcement).post()
+                // Swift AttributedString에는 언어 속성이 없어서, UIKit 방식(NSAttributedString + 속성 키)으로 보낸다
+                let announcement = NSAttributedString(string: text, attributes: [
+                    .accessibilitySpeechAnnouncementPriority: UIAccessibilityPriority.high,
+                    .accessibilitySpeechLanguage: language.localeIdentifier
+                ])
+                UIAccessibility.post(notification: .announcement, argument: announcement)
 
-                let timeout = Self.estimatedDuration(of: text)
+                let timeout = Self.estimatedDuration(of: text, language: language)
                 Task { @MainActor in
                     try? await Task.sleep(for: timeout)
                     waiter.finish()
@@ -147,21 +152,26 @@ final class VoiceHelpSpeaker: NSObject {
         }
     }
 
-    /// 다 읽었다는 알림이 안 올 때 기다릴 최대 시간 (한글 기준 넉넉하게: 글자당 0.25초 + 2초)
-    private static func estimatedDuration(of text: String) -> Duration {
-        .milliseconds(Int(Double(text.count) * 250) + 2_000)
+    /// 다 읽었다는 알림이 안 올 때 기다릴 최대 시간 (넉넉하게 잡고 + 2초)
+    /// - 한글은 한 글자가 한 음절이라 글자당 0.25초, 영어는 한 글자가 훨씬 짧게 읽혀서 글자당 0.1초
+    private static func estimatedDuration(of text: String, language: VoiceHelpLanguage) -> Duration {
+        let perCharacter: Double = switch language {
+        case .korean: 250
+        case .english: 100
+        }
+        return .milliseconds(Int(Double(text.count) * perCharacter) + 2_000)
     }
 
     // MARK: - 음성 합성 (VoiceOver 꺼짐)
 
-    private func speakWithSynthesizer(_ text: String) async {
+    private func speakWithSynthesizer(_ text: String, language: VoiceHelpLanguage) async {
         stop() // 앞 문장이 남아 있으면 정리
         await withTaskCancellationHandler {
             // 콜백을 async로 바꾸기
             await withCheckedContinuation { continuation in
                 synthesizerContinuation = continuation
                 let utterance = AVSpeechUtterance(string: text)
-                utterance.voice = AVSpeechSynthesisVoice(language: "ko-KR")
+                utterance.voice = AVSpeechSynthesisVoice(language: language.localeIdentifier)
                 synthesizer.speak(utterance)
             }
         } onCancel: {

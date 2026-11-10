@@ -9,7 +9,8 @@ import AVFoundation
 import Speech
 
 /// 음성 도움말의 "듣기" 담당
-/// - 마이크로 들은 말을 음성 인식(Speech)으로 글자로 바꾸고, "도움말 / 더 듣기 / 그만"이 들리면 바로 돌려준다
+/// - 마이크로 들은 말을 음성 인식(Speech)으로 글자로 바꾸고, 받을 수 있는 명령("도움말", "next page" 등)이 들리면 바로 돌려준다
+/// - 언어는 부를 때 정한다: 기기 언어에 맞는 인식기(ko-KR / en-US)로 듣는다
 /// - 한 번에 한 번만 듣는다: listen()을 부르면 명령을 알아듣거나, 제한 시간이 지나거나, 실패할 때까지 기다린다
 @MainActor
 final class VoiceCommandListener {
@@ -23,14 +24,24 @@ final class VoiceCommandListener {
         case unavailable
     }
 
-    /// 한국어 음성 인식기 (기기·설정에 따라 nil일 수 있음)
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ko-KR"))
+    /// 언어별 음성 인식기 (처음 쓸 때 만들어 두고 다시 쓴다)
+    /// - SFSpeechRecognizer는 언어 하나만 알아듣는다 → 한국어용(ko-KR), 영어용(en-US)을 따로 만든다
+    /// - 기기·설정에 따라 그 언어 인식기를 만들 수 없으면 nil
+    private var recognizers: [VoiceHelpLanguage: SFSpeechRecognizer] = [:]
     private let audioEngine = AVAudioEngine()
     /// 지금 듣고 있는 한 번의 듣기
     private var session: ListeningSession?
-    /// 온디바이스 인식이 아무 글자도 못 주고 실패한 적이 있으면 true → 다음부터는 서버 인식을 허용한다
-    /// (기기에 한국어 온디바이스 인식 모델이 없거나 준비되지 않은 경우)
-    private var onDeviceRecognitionFailed = false
+    /// 온디바이스 인식이 아무 글자도 못 주고 실패한 적이 있는 언어 → 그 언어는 다음부터 서버 인식을 허용한다
+    /// (기기에 그 언어의 온디바이스 인식 모델이 없거나 준비되지 않은 경우. 언어마다 모델이 따로라서 언어별로 기억)
+    private var onDeviceRecognitionFailedLanguages: Set<VoiceHelpLanguage> = []
+
+    /// 이 언어의 음성 인식기 (없으면 만들어서 기억)
+    private func speechRecognizer(for language: VoiceHelpLanguage) -> SFSpeechRecognizer? {
+        if let recognizer = recognizers[language] { return recognizer }
+        let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language.localeIdentifier))
+        recognizers[language] = recognizer
+        return recognizer
+    }
 
     // MARK: - 권한
 
@@ -63,7 +74,10 @@ final class VoiceCommandListener {
     ) async -> ListenResult {
         stop() // 이전 듣기가 남아 있으면 정리
         guard !Task.isCancelled else { return .noCommand }
-        guard let recognizer, recognizer.isAvailable else { return .unavailable }
+        guard let recognizer = speechRecognizer(for: language), recognizer.isAvailable else {
+            VoiceHelpLog.debug("\(language.localeIdentifier) 음성 인식기를 쓸 수 없음")
+            return .unavailable
+        }
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true // 말하는 도중에도 결과를 받아 "도움말"이 들리는 즉시 반응
@@ -72,9 +86,9 @@ final class VoiceCommandListener {
         // 긴 받아쓰기가 아니라 짧은 대답이라는 힌트
         request.taskHint = .confirmation
         // 가능하면 음성을 서버로 보내지 않고 기기 안에서 인식. 한 번 실패했으면 서버 인식도 허용
-        let usesOnDevice = recognizer.supportsOnDeviceRecognition && !onDeviceRecognitionFailed
+        let usesOnDevice = recognizer.supportsOnDeviceRecognition && !onDeviceRecognitionFailedLanguages.contains(language)
         request.requiresOnDeviceRecognition = usesOnDevice
-        VoiceHelpLog.debug("듣기 시작 \(allowed) / 온디바이스 지원: \(recognizer.supportsOnDeviceRecognition), 온디바이스로 인식: \(usesOnDevice)")
+        VoiceHelpLog.debug("듣기 시작 \(allowed) / \(language.localeIdentifier) / 온디바이스 지원: \(recognizer.supportsOnDeviceRecognition), 온디바이스로 인식: \(usesOnDevice)")
 
         do {
             try startAudio(feeding: request)
@@ -107,8 +121,8 @@ final class VoiceCommandListener {
 
         // 온디바이스로 들었는데 글자를 한 번도 못 받고 오류로 끝났으면, 다음 듣기부터 서버 인식을 허용한다
         if usesOnDevice, session.errorDescription != nil, !session.receivedTranscript {
-            onDeviceRecognitionFailed = true
-            VoiceHelpLog.debug("온디바이스 인식 실패 → 다음부터 서버 인식 허용")
+            onDeviceRecognitionFailedLanguages.insert(language)
+            VoiceHelpLog.debug("\(language.localeIdentifier) 온디바이스 인식 실패 → 다음부터 서버 인식 허용")
         }
         stop()
         VoiceHelpLog.debug("듣기 결과: \(result) / 마이크 소리 받음: \(session.bufferCounter.count)조각 / 오류: \(session.errorDescription ?? "없음")")

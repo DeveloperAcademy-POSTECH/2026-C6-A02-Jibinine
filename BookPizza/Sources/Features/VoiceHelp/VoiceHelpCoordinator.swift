@@ -165,7 +165,7 @@ final class VoiceHelpCoordinator {
     private func say(_ text: String) async {
         guard !Task.isCancelled else { return }
         phase = .speaking
-        await speaker.speak(text)
+        await speaker.speak(text, language: language)
     }
 
     /// 신호음 → 듣기. 못 알아들으면 retryPrompt로 한 번 더 묻는다
