@@ -10,6 +10,9 @@ import SwiftUI
 /// 앱의 첫 화면. 로그인 상태(SessionStore.state)에 따라 보여줄 화면을 바꾼다.
 struct RootView: View {
     @Environment(SessionStore.self) private var session
+    /// 음성 도움말 진행자. 앱에 하나만 두고 환경값으로 내려준다
+    /// → 첫 화면 안내와 읽는 화면 안내가 동시에 말하지 않게 (새로 시작하면 이전 흐름은 멈춤)
+    @State private var voiceHelp = VoiceHelpCoordinator()
 
     var body: some View {
         Group {
@@ -48,7 +51,18 @@ struct RootView: View {
             }
         }
         .animation(.default, value: session.state)
+        // 앱 첫 화면 음성 도움말: 로그인 상태 확인(로딩)이 끝나 첫 화면이 보인 뒤에 시작
+        .voiceHelp(.welcome, isEnabled: session.state != .loading)
+        // 환경값은 "안쪽"에만 전달된다 → voiceHelp modifier가 진행자를 읽을 수 있게 그 바깥에서 넣는다
+        .environment(voiceHelp)
         .task {
+            #if DEBUG
+            // 테스트용: Scheme > Run > Arguments에 -resetVoiceHelp를 넣고 실행하면 처음 사용자처럼 다시 안내받는다
+            if ProcessInfo.processInfo.arguments.contains("-resetVoiceHelp") {
+                VoiceHelpProgressStore().reset()
+            }
+            #endif
+
             await PerformanceSignpost.$loadingContext.withValue("launch request=\(UUID().uuidString)") {
                 await session.start()
             }

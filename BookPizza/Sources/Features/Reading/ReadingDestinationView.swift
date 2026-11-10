@@ -70,6 +70,9 @@ struct ReadingDestinationView: View {
                     room: content.room,
                     openingDiscussion: openingDiscussion
                 )
+                // 읽는 화면 음성 도움말: 책(EPUB)이 다 펼쳐진 뒤에 처음 한 번 안내, 매직 탭으로 다시 듣기
+                // (ReadingView 안을 고치지 않고 바깥에서 붙인다)
+                .voiceHelp(.reading, isEnabled: epubLoader.document != nil)
             } else {
                 placeholder
             }
