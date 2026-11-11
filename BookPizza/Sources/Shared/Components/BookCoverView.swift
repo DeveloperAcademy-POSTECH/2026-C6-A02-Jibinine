@@ -8,11 +8,16 @@ import UIKit
 
 /// Preview Asset, 원격 이미지, 메타데이터 기반 기본 표지를 같은 규칙으로 표시합니다.
 struct BookCoverView: View {
-    /// 책장 기준 가로:세로 비율. 모든 화면의 표지는 이 값으로 높이를 계산한다.
-    static let aspectRatio: CGFloat = 120 / 218
+    /// 모든 화면 공통 표지 가로:세로 비율 (일반 단행본과 같은 2:3)
+    /// - 각 화면은 표지 세로 길이를 정하고 가로는 이 비율로 계산한다
+    static let aspectRatio: CGFloat = 2 / 3
 
     static func height(forWidth width: CGFloat) -> CGFloat {
         width / aspectRatio
+    }
+
+    static func width(forHeight height: CGFloat) -> CGFloat {
+        height * aspectRatio
     }
 
     private let bookID: Book.ID
