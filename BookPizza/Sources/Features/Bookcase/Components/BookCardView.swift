@@ -127,8 +127,7 @@ struct BookCardView: View {
     private var coverImage: some View {
         BookCoverView(
             book: book,
-            coverAssetName: coverAssetName,
-            cornerRadius: Layout.coverCornerRadius
+            coverAssetName: coverAssetName
         )
         .frame(width: coverWidth, height: BookCoverView.height(forWidth: coverWidth))
         .accessibilityHidden(true)
@@ -189,7 +188,6 @@ struct BookCardView: View {
 
 private extension BookCardView {
     enum Layout {
-        static let coverCornerRadius: CGFloat = 8
         static let selectionCornerRadius: CGFloat = 16
         static let compactSelectionInset: CGFloat = 6
         static let contentSpacing: CGFloat = 12

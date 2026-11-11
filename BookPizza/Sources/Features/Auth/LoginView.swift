@@ -110,18 +110,24 @@ struct LoginView: View {
 
     private var divider: some View {
         HStack(spacing: 16) {
-            line
+            line(isLeading: true)
             Text("또는")
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textTertiary)
                 .accessibilityLabel(voiceOver("auth.login.or", "또는"))
-            line
+            line(isLeading: false)
         }
     }
 
-    private var line: some View {
+    private func line(isLeading: Bool) -> some View {
         Rectangle()
-            .fill(Color.borderSubtle)
+            .fill(
+                LinearGradient(
+                    colors: [Color.borderSubtle, Color.surfaceCanvas],
+                    startPoint: isLeading ? .trailing : .leading,
+                    endPoint: isLeading ? .leading : .trailing
+                )
+            )
             .frame(height: 1)
     }
 

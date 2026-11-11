@@ -18,7 +18,8 @@ struct HomeReadingEmptyCard: View {
         HomeSectionCard(
             title: "진행 중인 교환독서",
             accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
-            iconName: "book"
+            iconName: "book",
+            cornerRadius: 32
         ) {
             VStack(spacing: 20) {
                 VStack(spacing: 12) {
@@ -47,13 +48,13 @@ struct HomeReadingEmptyCard: View {
                     Button(action: onCreateRoom) {
                         buttonLabel("새 방 만들기", iconName: "book")
                     }
-                    .buttonStyle(.primary)
+                    .buttonStyle(.primary(cornerRadius: 12))
                     .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
 
                     Button(action: onJoinWithCode) {
                         buttonLabel("초대코드로 참여하기", iconName: "invite")
                     }
-                    .buttonStyle(.secondary)
+                    .buttonStyle(.secondary(cornerRadius: 12))
                     .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
                 }
             }

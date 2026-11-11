@@ -92,8 +92,7 @@ private extension BookDetailHeaderView {
     var coverImage: some View {
         BookCoverView(
             book: book,
-            coverAssetName: coverAssetName,
-            cornerRadius: Layout.coverCornerRadius
+            coverAssetName: coverAssetName
         )
         .frame(width: coverWidth, height: coverHeight)
         .accessibilityHidden(true)
@@ -357,7 +356,6 @@ private extension BookDetailHeaderView {
 
 private extension BookDetailHeaderView {
     enum Layout {
-        static let coverCornerRadius: CGFloat = 8
         static let contentSpacing: CGFloat = 20
         static let minimumInformationSpacing: CGFloat = 16
         static let informationSpacing: CGFloat = 12

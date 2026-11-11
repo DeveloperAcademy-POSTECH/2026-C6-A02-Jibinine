@@ -39,7 +39,8 @@ struct HomeReadingRoomCard: View {
             title: "진행 중인 교환독서",
             accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
             iconName: "book",
-            titleLineLimit: usesCompactLayout ? 1 : nil
+            titleLineLimit: usesCompactLayout ? 1 : nil,
+            cornerRadius: 32
         ) {
             if !stacksRoomPicker { roomPicker }
         } content: {
@@ -269,7 +270,7 @@ private struct HomeReadingActionButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: usesFlexibleHeight ? nil : 52)
             .frame(minHeight: usesFlexibleHeight ? 52 : nil)
-            .background(background, in: RoundedRectangle(cornerRadius: 16))
+            .background(background, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
