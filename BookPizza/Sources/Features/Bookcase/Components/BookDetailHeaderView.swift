@@ -10,8 +10,9 @@ struct BookDetailHeaderView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
-    private var coverWidth: CGFloat { usesCompactLayout ? 60 : 127 }
-    private var coverHeight: CGFloat { BookCoverView.height(forWidth: coverWidth) }
+    /// 표지는 세로 길이를 기준으로 두고, 가로는 공통 표지 비율로 계산한다
+    private var coverHeight: CGFloat { usesCompactLayout ? 109 : 231 }
+    private var coverWidth: CGFloat { BookCoverView.width(forHeight: coverHeight) }
     private var actionSpacing: CGFloat { usesCompactLayout ? 8 : 12 }
     let book: Book
     private let coverAssetName: String?
