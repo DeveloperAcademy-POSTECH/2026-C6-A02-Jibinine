@@ -11,8 +11,15 @@ struct BookCoverView: View {
     /// 책장 기준 가로:세로 비율. 모든 화면의 표지는 이 값으로 높이를 계산한다.
     static let aspectRatio: CGFloat = 120 / 218
 
-    static func height(forWidth width: CGFloat) -> CGFloat {
+    /// 책장 그리드 표지 가로:세로 비율 (3:4)
+    static let bookcaseAspectRatio: CGFloat = 3 / 4
+
+    static func height(forWidth width: CGFloat, aspectRatio: CGFloat = BookCoverView.aspectRatio) -> CGFloat {
         width / aspectRatio
+    }
+
+    static func width(forHeight height: CGFloat, aspectRatio: CGFloat = BookCoverView.aspectRatio) -> CGFloat {
+        height * aspectRatio
     }
 
     private let bookID: Book.ID
@@ -21,11 +28,13 @@ struct BookCoverView: View {
     private let coverURL: URL?
     private let coverAssetName: String?
     private let cornerRadius: CGFloat
+    private let aspectRatio: CGFloat
 
     init(
         book: Book,
         coverAssetName: String? = nil,
-        cornerRadius: CGFloat = Layout.defaultCornerRadius
+        cornerRadius: CGFloat = Layout.defaultCornerRadius,
+        aspectRatio: CGFloat = BookCoverView.aspectRatio
     ) {
         bookID = book.id
         title = book.title
@@ -33,6 +42,7 @@ struct BookCoverView: View {
         coverURL = Self.makeCoverURL(from: book.coverImageURL)
         self.coverAssetName = coverAssetName
         self.cornerRadius = cornerRadius
+        self.aspectRatio = aspectRatio
     }
 
     /// Book 전체 모델을 보유하지 않는 Room 표시 화면에서도 같은 표지 규칙을 사용한다.
@@ -50,6 +60,7 @@ struct BookCoverView: View {
         coverURL = Self.validatedCoverURL(coverImageURL)
         self.coverAssetName = coverAssetName
         self.cornerRadius = cornerRadius
+        aspectRatio = Self.aspectRatio
     }
 
     var body: some View {
@@ -69,7 +80,7 @@ struct BookCoverView: View {
             )
             .clipped()
         }
-        .aspectRatio(Self.aspectRatio, contentMode: .fit)
+        .aspectRatio(aspectRatio, contentMode: .fit)
         .clipShape(.rect(cornerRadius: cornerRadius))
         .contentShape(.rect(cornerRadius: cornerRadius))
         .accessibilityElement(children: .ignore)
