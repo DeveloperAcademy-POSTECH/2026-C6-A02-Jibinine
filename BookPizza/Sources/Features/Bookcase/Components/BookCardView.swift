@@ -19,7 +19,7 @@ struct BookCardView: View {
     }
 
     /// 적응형 그리드에서 사용하는 카드 기준 너비
-    static let preferredWidth: CGFloat = 147
+    static var preferredWidth: CGFloat { Presentation.bookcase.cardWidth }
 
     /// 위시리스트 카드 높이 (마이페이지 가로 스크롤처럼 바깥에서 높이를 고정해야 할 때 사용)
     static var wishlistHeight: CGFloat {
@@ -64,6 +64,7 @@ struct BookCardView: View {
 
     private var cardWidth: CGFloat { compactWidth ?? presentation.cardWidth }
     private var coverWidth: CGFloat { compactWidth.map { max(1, $0 - 8) } ?? presentation.coverWidth }
+    private var coverAspectRatio: CGFloat { presentation.coverAspectRatio }
     /// 좁은 화면 카드에서 선택 배경이 표지·제목에 붙지 않도록 위아래에 둘 여백 (좌우 여백 4와 맞춤)
     /// - 선택 배경이 없는 위시리스트·추천 카드는 여백 없이 그대로 둔다
     private var compactSelectionInset: CGFloat {
@@ -128,9 +129,13 @@ struct BookCardView: View {
         BookCoverView(
             book: book,
             coverAssetName: coverAssetName,
-            cornerRadius: Layout.coverCornerRadius
+            cornerRadius: Layout.coverCornerRadius,
+            aspectRatio: coverAspectRatio
         )
-        .frame(width: coverWidth, height: BookCoverView.height(forWidth: coverWidth))
+        .frame(
+            width: coverWidth,
+            height: BookCoverView.height(forWidth: coverWidth, aspectRatio: coverAspectRatio)
+        )
         .accessibilityHidden(true)
     }
 
@@ -204,7 +209,8 @@ private extension BookCardView {
 private extension BookCardView.Presentation {
     var cardWidth: CGFloat {
         switch self {
-        case .bookcase, .wishlist: BookCardView.preferredWidth
+        // 표지 양옆에 13.5씩 선택 배경 여백을 둔다
+        case .bookcase, .wishlist: coverWidth + 27
         case .roomSelection: 112
         case .homeRecommendation: 88
         }
@@ -222,13 +228,18 @@ private extension BookCardView.Presentation {
 
     var coverWidth: CGFloat {
         switch self {
-        case .bookcase, .wishlist: 120
+        // 기존 표지 높이(218)는 유지하고 3:4 비율에 맞춰 가로를 늘린다
+        case .bookcase, .wishlist: BookCoverView.width(forHeight: 218, aspectRatio: coverAspectRatio)
         case .roomSelection, .homeRecommendation: 88
         }
     }
 
-    var coverHeight: CGFloat {
-        BookCoverView.height(forWidth: coverWidth)
+    /// 책장·위시리스트는 3:4, 나머지는 공통 표지 비율 사용
+    var coverAspectRatio: CGFloat {
+        switch self {
+        case .bookcase, .wishlist: BookCoverView.bookcaseAspectRatio
+        case .roomSelection, .homeRecommendation: BookCoverView.aspectRatio
+        }
     }
 
     /// 하트(위시리스트) 버튼 노출 여부 (방 선택에서는 숨김)
