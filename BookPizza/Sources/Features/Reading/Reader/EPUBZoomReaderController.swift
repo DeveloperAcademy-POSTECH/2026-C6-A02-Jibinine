@@ -116,6 +116,10 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         updateGestures()
     }
 
+    func setReadingAccessibilityEnabled(_ enabled: Bool) {
+        pageController.setReadingAccessibilityEnabled(enabled)
+    }
+
     func setInteraction(pageTurningEnabled: Bool, zoomingEnabled: Bool) {
         contentAllowsTurning = pageTurningEnabled
         self.zoomingEnabled = zoomingEnabled

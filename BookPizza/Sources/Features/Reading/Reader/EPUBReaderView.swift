@@ -15,6 +15,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     var displaysTwoPages = false
     var animatesPageChanges = true
     var focusesReadingStart = false
+    var isReadingAccessibilityEnabled = true
     var onCurlStateChange: (Bool) -> Void = { _ in }
     var onVoiceOverPageEnd: () -> Void = {}
     var onReadingStartFinished: () -> Void = {}
@@ -26,6 +27,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         displaysTwoPages: Bool = false,
         animatesPageChanges: Bool = true,
         focusesReadingStart: Bool = false,
+        isReadingAccessibilityEnabled: Bool = true,
         onCurlStateChange: @escaping (Bool) -> Void = { _ in },
         onVoiceOverPageEnd: @escaping () -> Void = {},
         onReadingStartFinished: @escaping () -> Void = {}
@@ -37,6 +39,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         self.displaysTwoPages = displaysTwoPages
         self.animatesPageChanges = animatesPageChanges
         self.focusesReadingStart = focusesReadingStart
+        self.isReadingAccessibilityEnabled = isReadingAccessibilityEnabled
         self.onCurlStateChange = onCurlStateChange
         self.onVoiceOverPageEnd = onVoiceOverPageEnd
         self.onReadingStartFinished = onReadingStartFinished
@@ -86,6 +89,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             coordinator?.publishReadingStartFinished()
         }
 
+        controller.setReadingAccessibilityEnabled(isReadingAccessibilityEnabled)
         if let annotations {
             controller.onPencilDoubleTap = { [weak annotations] in
                 guard let annotations else { return }
@@ -103,6 +107,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: EPUBZoomReaderController, context: Context) {
         context.coordinator.parent = self
+        controller.setReadingAccessibilityEnabled(isReadingAccessibilityEnabled)
 
         if let annotations {
             var markers: [Int: [ReadingMemberProgressMarker]] = [:]

@@ -26,6 +26,7 @@ final class EPUBPageCurlController: UIPageViewController,
     private var selectionRevision: UInt = 0
     private var gestureStartRevision: UInt?
     private var pagingEnabled = true
+    private var isReadingAccessibilityEnabled = true
     private var memberProgressMarkers: [Int: [ReadingMemberProgressMarker]] = [:]
     private var needsInitialVoiceOverFocus = false
     private var hasAppeared = false
@@ -79,7 +80,7 @@ final class EPUBPageCurlController: UIPageViewController,
         delegate = self
         dataSource = logicalPageCount > 0 ? self : nil
         view.backgroundColor = .white
-        view.accessibilityElementsHidden = needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning
+        view.accessibilityElementsHidden = !isReadingAccessibilityEnabled || (needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning)
         observeVoiceOverNavigation()
         synchronizePages(animated: false)
         disableTapToTurn()
@@ -96,7 +97,7 @@ final class EPUBPageCurlController: UIPageViewController,
         // 자식의 본문 준비가 먼저 끝나도, 내비게이션 전환이 뒤로가기로 초점을 덮지 않게 기다린다.
         hasAppeared = false
         pendingVoiceOverPageIndex = nil
-        view.accessibilityElementsHidden = needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning
+        view.accessibilityElementsHidden = !isReadingAccessibilityEnabled || (needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning)
         let identifier = UUID()
         initialFocusRequestID = identifier
         let finishAppearance: () -> Void = { [weak self] in
@@ -121,7 +122,7 @@ final class EPUBPageCurlController: UIPageViewController,
         pendingVoiceOverPageIndex = nil
         isAtReadingHead = false
         isAtReadingTail = false
-        view.accessibilityElementsHidden = false
+        view.accessibilityElementsHidden = !isReadingAccessibilityEnabled
     }
 
     func showPage(at index: Int, animated: Bool) {
@@ -133,7 +134,7 @@ final class EPUBPageCurlController: UIPageViewController,
             pendingVoiceOverPageIndex = nil
             isAtReadingHead = false
             isAtReadingTail = false
-            view.accessibilityElementsHidden = false
+            view.accessibilityElementsHidden = !isReadingAccessibilityEnabled
         }
         selectedPageIndex = target
         selectionRevision &+= 1
@@ -160,6 +161,20 @@ final class EPUBPageCurlController: UIPageViewController,
         delegate = nil
         gestureStartRevision = nil
         pages.removeAll()
+    }
+
+    func setReadingAccessibilityEnabled(_ enabled: Bool) {
+        guard isReadingAccessibilityEnabled != enabled else { return }
+        isReadingAccessibilityEnabled = enabled
+        if !enabled {
+            // 카드가 열린 뒤 도착하는 본문 초점·자동 넘김 요청을 무효화한다.
+            selectionRevision &+= 1
+            isAtReadingHead = false
+            isAtReadingTail = false
+            finishReadingStartWithoutFocus()
+        }
+        view.accessibilityElementsHidden = !enabled
+        if enabled { refreshVoiceOverOrder() }
     }
 
     func setPagingEnabled(_ enabled: Bool) {
@@ -267,20 +282,22 @@ final class EPUBPageCurlController: UIPageViewController,
             return self.initialFocusRequestID == identifier && self.canFocusInitialReading
                 && self.visibleSpreadStart == first && self.selectedPageIndex == readingPageIndex
         }, willFocusContent: { [weak self] in
-            self?.view.accessibilityElementsHidden = false
+            guard let self else { return }
+            self.view.accessibilityElementsHidden = !self.isReadingAccessibilityEnabled
         }, completion: { [weak self] _ in
             guard let self, self.isActive, self.initialFocusRequestID == identifier else { return }
             self.initialFocusPending = false
             // 제한된 초점 시도가 끝났으면 도구 탐색을 다시 허용하고, 늦은 콜백이 독서를 되감지 않게 한다.
             self.needsInitialVoiceOverFocus = false
-            self.view.accessibilityElementsHidden = false
+            self.view.accessibilityElementsHidden = !self.isReadingAccessibilityEnabled
             self.onReadingStartFinished?()
         })
         if !started { initialFocusPending = false }
     }
 
     private var canFocusInitialReading: Bool {
-        guard isActive, hasAppeared, !isTurning, viewIfLoaded?.window != nil else { return false }
+        guard isActive, hasAppeared, !isTurning, isReadingAccessibilityEnabled,
+              viewIfLoaded?.window != nil else { return false }
         var ancestor: UIViewController? = self
         while let current = ancestor {
             if current.presentedViewController != nil { return false }
@@ -294,7 +311,7 @@ final class EPUBPageCurlController: UIPageViewController,
         needsInitialVoiceOverFocus = false
         initialFocusRequestID = UUID()
         initialFocusPending = false
-        view.accessibilityElementsHidden = false
+        view.accessibilityElementsHidden = !isReadingAccessibilityEnabled
         onReadingStartFinished?()
     }
 
@@ -308,7 +325,7 @@ final class EPUBPageCurlController: UIPageViewController,
         initialFocusPending = false
         needsInitialVoiceOverFocus = false
         pendingVoiceOverPageIndex = nil
-        view.accessibilityElementsHidden = false
+        view.accessibilityElementsHidden = !isReadingAccessibilityEnabled
         onReadingStartFinished?()
     }
 
@@ -396,7 +413,7 @@ final class EPUBPageCurlController: UIPageViewController,
     }
 
     private func refreshVoiceOverOrder() {
-        guard isActive else { return }
+        guard isActive, isReadingAccessibilityEnabled else { return }
         guard UIAccessibility.isVoiceOverRunning else { view.accessibilityElements = nil; return }
         let pages = visibleReadingPages
         var ordered: [Any] = pages.compactMap(\.viewIfLoaded)
@@ -444,7 +461,7 @@ final class EPUBPageCurlController: UIPageViewController,
         let reverse = pendingVoiceOverDirection == .reverse
         let revision = selectionRevision
         pendingVoiceOverPageIndex = nil
-        view.accessibilityElementsHidden = false
+        view.accessibilityElementsHidden = !isReadingAccessibilityEnabled
         refreshVoiceOverOrder()
         let isCurrent: @MainActor () -> Bool = { [weak self] in
             guard let self else { return false }
