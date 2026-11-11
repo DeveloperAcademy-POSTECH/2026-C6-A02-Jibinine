@@ -28,13 +28,21 @@ final class SignUpViewModel {
         return AuthServiceError.invalidEmail.errorDescription
     }
 
-    var passwordError: String? {
-        if !password.isEmpty, !AuthValidator.isValidPassword(password) {
-            return AuthValidator.passwordGuide
+    enum PasswordIssue {
+        case requirements
+        case mismatch
+
+        var message: String {
+            switch self {
+            case .requirements: AuthValidator.passwordGuide
+            case .mismatch: "비밀번호가 일치하지 않아요."
+            }
         }
-        if !passwordConfirm.isEmpty, password != passwordConfirm {
-            return "비밀번호가 일치하지 않아요."
-        }
+    }
+
+    var passwordIssue: PasswordIssue? {
+        if !password.isEmpty, !AuthValidator.isValidPassword(password) { return .requirements }
+        if !passwordConfirm.isEmpty, password != passwordConfirm { return .mismatch }
         return nil
     }
 

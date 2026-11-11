@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 교환독서 방 상세. 표시 정보와 화면 이동 동작을 외부에서 주입받는다.
 struct RoomDetailView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var viewModel: RoomDetailViewModel
     @State private var selectedBookDetail: BookDetailSelection?
     @State private var selectedReview: ReviewPresentation?
@@ -61,8 +62,9 @@ struct RoomDetailView: View {
                         myProgress: viewModel.myProgress,
                         availableWidth: contentWidth,
                         readingPeriodText: viewModel.readingPeriodText,
-                        readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText,
+                        readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver),
                         readButtonTitle: viewModel.readButtonTitle,
+                        isMyReadingFinished: viewModel.isMyReadingFinished,
                         isRoomFinished: viewModel.isRoomFinished,
                         showsReviewButton: viewModel.showsReviewButton,
                         coverAssetName: coverAssetName,
@@ -95,8 +97,8 @@ struct RoomDetailView: View {
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
                 }
-                .accessibilityLabel("방 설정")
-                .accessibilityHint("방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요")
+                .accessibilityLabel(voiceOver("room.settings.title", "방 설정"))
+                .accessibilityHint(voiceOver("room.settings.hint", "방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요"))
             }
         }
         .navigationDestination(isPresented: $showsSettings) {
@@ -158,7 +160,7 @@ struct RoomDetailView: View {
                 showsProgress: viewModel.showsProgress,
                 progressForMember: { viewModel.progress(for: $0) },
                 readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
-                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText
+                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver)
             )
             .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
 

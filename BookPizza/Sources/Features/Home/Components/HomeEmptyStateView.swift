@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 진행 중인 방과 완독한 방이 없는 홈의 기본 구성.
 struct HomeEmptyStateView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
     let availableWidth: CGFloat
@@ -87,7 +88,11 @@ struct HomeEmptyStateView: View {
     }
 
     private var introductionCard: some View {
-        HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
+        HomeSectionCard(
+            title: "함께 구운 피자",
+            accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
+            iconName: "pizza"
+        ) {
             VStack(spacing: 16) {
                 let introductionLayout = introductionContentWidth >= 450
                     ? AnyLayout(HStackLayout(spacing: 24))
@@ -104,12 +109,17 @@ struct HomeEmptyStateView: View {
                         Text("함께 읽으면 피자 한 판 완성!")
                             .font(Font.Pretendard.headline)
                             .foregroundStyle(Color.textPrimary)
+                            .accessibilityLabel(voiceOver("home.introduction.title", "함께 읽으면 피자 한 판 완성!"))
 
                         Text("교환독서에 참여해 각자의 생각을 토핑으로 쌓아보세요.\n모두가 책을 끝까지 읽으면, 함께 만든 피자가 여기에 남아요.")
                             .font(Font.Pretendard.body)
                             .foregroundStyle(Color.textSecondary)
                             .lineSpacing(1)
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(voiceOver(
+                                "home.introduction.message",
+                                "교환독서에 참여해 각자의 생각을 토핑으로 쌓아보세요.\n모두가 책을 끝까지 읽으면, 함께 만든 피자가 여기에 남아요."
+                            ))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -125,18 +135,24 @@ struct HomeEmptyStateView: View {
                         buttonLabel("새 방 만들기", iconName: "book")
                     }
                     .buttonStyle(.primary)
+                    .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
 
                     Button(action: onJoinWithCode) {
                         buttonLabel("초대코드로 참여하기", iconName: "invite")
                     }
                     .buttonStyle(.secondary)
+                    .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
                 }
             }
         }
     }
 
     private var readingEmptyCard: some View {
-        HomeSectionCard(title: "진행 중인 교환독서", iconName: "book") {
+        HomeSectionCard(
+            title: "진행 중인 교환독서",
+            accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
+            iconName: "book"
+        ) {
             VStack(spacing: 20) {
                 Image("firepot")
                     .resizable()
@@ -147,6 +163,7 @@ struct HomeEmptyStateView: View {
                 Text("진행 중인 교환독서가 없어요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("home.reading.empty", "진행 중인 교환독서가 없어요."))
             }
             .frame(maxWidth: .infinity)
             .frame(height: showsSideNotifications ? 157 : 220)

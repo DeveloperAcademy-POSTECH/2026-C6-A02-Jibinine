@@ -9,6 +9,7 @@ import UIKit
 /// 방 생성 직후 초대 코드 공유 화면
 struct RoomInvitationCodeView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let room: Room
     let onDismiss: () -> Void
     let onEnterRoom: () -> Void
@@ -42,7 +43,7 @@ struct RoomInvitationCodeView: View {
                     Image("x")
                         .renderingMode(.template)
                 }
-                .accessibilityLabel("닫기")
+                .accessibilityLabel(voiceOver("creation.close", "닫기"))
             }
         }
         .overlay(alignment: .bottom) {
@@ -61,6 +62,7 @@ struct RoomInvitationCodeView: View {
     private var enterRoomButton: some View {
         Button("방 입장하기", action: onEnterRoom)
             .buttonStyle(.primary)
+            .accessibilityLabel(voiceOver("creation.topping.join.complete", "방 입장하기"))
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.vertical, Layout.enterButtonVerticalPadding)
             .background(Color.surfaceCanvas)
@@ -79,10 +81,12 @@ struct RoomInvitationCodeView: View {
                     .font(Font.Pretendard.title)
                     .tracking(-0.44)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityLabel(voiceOver("creation.invitation.complete", "방 생성 완료!"))
 
                 Text("아래의 초대코드를 복사해 공유하세요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("creation.invitation.share", "아래의 초대코드를 복사해 공유하세요."))
             }
             .multilineTextAlignment(.center)
         }
@@ -102,8 +106,10 @@ struct RoomInvitationCodeView: View {
                 }
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
+                .accessibilityLabel(voiceOver("creation.invitation.code", "초대코드"))
 
-                Text(room.code)
+                Text(verbatim: room.code)
+                    .speechSpellsOutCharacters()
                     .font(Font.Pretendard.title)
                     .tracking(-0.44)
                     .foregroundStyle(Color.textPrimary)
@@ -119,7 +125,8 @@ struct RoomInvitationCodeView: View {
                 }
             }
             .buttonStyle(.secondary)
-            .accessibilityHint("초대 코드를 클립보드에 복사")
+            .accessibilityLabel(voiceOver("creation.invitation.copy", "복사하기"))
+            .accessibilityHint(voiceOver("creation.invitation.copyHint", "초대 코드를 클립보드에 복사"))
         }
         .padding(Layout.cardPadding)
         .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
@@ -135,6 +142,7 @@ struct RoomInvitationCodeView: View {
     private var copyFeedback: some View {
         if copyFeedbackID != nil {
             FeedbackToastView(message: "복사되었습니다.")
+                .accessibilityLabel(voiceOver("creation.invitation.copied", "복사되었습니다."))
                 .padding(.bottom, Layout.feedbackBottomPadding)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }

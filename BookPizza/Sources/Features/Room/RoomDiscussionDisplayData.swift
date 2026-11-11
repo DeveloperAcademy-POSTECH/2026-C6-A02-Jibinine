@@ -44,16 +44,16 @@ extension RoomDiscussionDisplayData {
     /// - 예) "대화: 주인공은 왜 떠났을까. 지석, 42쪽. 투표 3명 참여, 댓글 5개"
     /// - includesBody: 전체보기 카드처럼 본문 한 줄을 보여주는 곳에서는 본문도 읽는다
     /// - 아이콘(화살표·투표·댓글)과 캐릭터 이미지 대신 의미만 문장으로 읽는다
-    func accessibilitySummary(includesBody: Bool = false) -> String {
-        var sentences = ["대화: \(title)"]
+    func accessibilitySummary(using voiceOver: VoiceOverLocalization, includesBody: Bool = false) -> String {
+        var sentences = [voiceOver("room.discussion.title", "대화: \(title)")]
         if includesBody, !body.isEmpty {
-            sentences.append("내용: \(body)")
+            sentences.append(voiceOver("room.discussion.body", "내용: \(body)"))
         }
-        sentences.append("\(authorName), \(page)쪽")
+        sentences.append(voiceOver("room.discussion.authorPage", "\(authorName), \(page)쪽"))
 
         var counts: [String] = []
-        if let voteCount { counts.append("투표 \(voteCount)명 참여") }
-        counts.append("댓글 \(commentCount)개")
+        if let voteCount { counts.append(voiceOver("room.discussion.votes", "투표 \(voteCount)명 참여")) }
+        counts.append(voiceOver("room.discussion.comments", "댓글 \(commentCount)개"))
         sentences.append(counts.joined(separator: ", "))
 
         return sentences.joined(separator: ". ")

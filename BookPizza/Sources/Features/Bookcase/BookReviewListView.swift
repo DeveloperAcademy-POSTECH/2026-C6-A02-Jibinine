@@ -8,12 +8,14 @@ import SwiftUI
 /// 선택한 책에 등록된 리뷰 전체보기
 struct BookReviewListView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
 
     let reviewItems: [BookDetailViewModel.ReviewItem]
 
     var body: some View {
         ReviewListLayout(
             title: "리뷰 전체보기",
+            accessibilityTitle: voiceOver("books.reviews.title", "리뷰 전체보기"),
             items: reviewItems
         ) {
             emptyContent
@@ -33,7 +35,7 @@ struct BookReviewListView: View {
                     Image("x")
                         .renderingMode(.template)
                 }
-                .accessibilityLabel("닫기")
+                .accessibilityLabel(voiceOver("creation.close", "닫기"))
             }
         }
     }
@@ -52,6 +54,7 @@ private extension BookReviewListView {
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textSecondary)
                 .multilineTextAlignment(.center)
+                .accessibilityLabel(voiceOver("books.reviews.empty", "등록된 리뷰가 없어요"))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -67,7 +70,6 @@ private extension BookReviewListView {
         BookDetailViewModel.ReviewItem(
             review: review,
             authorNickname: AppUser.mocks.first(where: { $0.id == review.userId })?.nickname
-                ?? "알 수 없음"
         )
     }
 

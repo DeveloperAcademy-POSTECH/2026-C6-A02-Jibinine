@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 로그인 여부와 관계없이 마이페이지 하단에서 사용하는 정책·문의·버전 영역
 struct MyPageFooterView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.openURL) private var openURL
     @State private var isShowingMailFallback = false
 
@@ -42,25 +43,27 @@ struct MyPageFooterView: View {
     @ViewBuilder
     private var links: some View {
         NavigationLink {
-            PolicyDocumentView(title: "이용약관", document: .termsOfService)
+            PolicyDocumentView(title: "이용약관", spokenTitle: voiceOver("profile.policy.terms", "이용약관"), document: .termsOfService)
         } label: {
             Text("이용약관")
         }
+        .accessibilityLabel(voiceOver("profile.policy.terms", "이용약관"))
 
         NavigationLink {
-            PolicyDocumentView(title: "개인정보처리방침", document: .privacyPolicy)
+            PolicyDocumentView(title: "개인정보처리방침", spokenTitle: voiceOver("profile.policy.privacy", "개인정보 처리방침"), document: .privacyPolicy)
         } label: {
             Text("개인정보 처리방침")
         }
+        .accessibilityLabel(voiceOver("profile.policy.privacy", "개인정보 처리방침"))
 
         Button("문의하기", action: openSupportMail)
-            .accessibilityHint("메일 앱에서 문의 메일을 작성해요")
+            .accessibilityLabel(voiceOver("profile.contact", "문의하기"))
+            .accessibilityHint(voiceOver("profile.contact.hint", "메일 앱에서 문의 메일을 작성해요"))
     }
 
     private var versionLabel: some View {
         Text("App version \(Self.appVersion)")
-            // 영어 문구와 숫자가 섞이면 끊어 읽어서, 한국어 문장으로 읽는다
-            .accessibilityLabel("앱 버전 \(Self.appVersion)")
+            .accessibilityLabel(voiceOver("profile.version", "앱 버전 \(Self.appVersion)"))
     }
 
 }

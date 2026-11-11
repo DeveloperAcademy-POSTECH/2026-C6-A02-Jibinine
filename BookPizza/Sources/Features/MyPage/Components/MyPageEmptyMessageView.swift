@@ -12,6 +12,7 @@ import SwiftUI
 struct MyPageEmptyMessageView: View {
     let message: String
     let imageName: String
+    var spokenMessage: String? = nil
 
     var body: some View {
         VStack(spacing: Layout.spacing) {
@@ -25,6 +26,7 @@ struct MyPageEmptyMessageView: View {
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textSecondary)
                 .multilineTextAlignment(.center)
+                .accessibilityLabel(spokenMessage ?? message)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

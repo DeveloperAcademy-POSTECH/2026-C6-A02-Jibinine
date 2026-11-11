@@ -12,6 +12,7 @@ struct RoomListView: View {
     @State private var viewModel: RoomListViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @FocusState private var isSearchFocused: Bool
     @State private var isAddMenuPresented = false
 
@@ -86,7 +87,7 @@ struct RoomListView: View {
                             Color.clear
                                 .frame(width: frame.width, height: frame.height)
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(AppLayout.isPhone && !isDuoDevice ? "RETO, 교환독서" : "교환독서")
+                                .accessibilityLabel(accessibilityTitle)
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilitySortPriority(2)
                                 .position(x: frame.midX, y: frame.midY)
@@ -111,6 +112,12 @@ struct RoomListView: View {
             if isPresented { isSearchFocused = false }
         }
         .onDisappear { isAddMenuPresented = false }
+    }
+
+    private var accessibilityTitle: String {
+        AppLayout.isPhone && !isDuoDevice
+            ? voiceOver("room.list.phoneTitle", "RETO, 교환독서")
+            : voiceOver("tab.exchange", "교환독서")
     }
 
     private func roomListContent(layout: AppWindowLayout) -> some View {
@@ -141,6 +148,7 @@ struct RoomListView: View {
                             Text("검색 결과 \(viewModel.visibleCards.count)개")
                                 .font(Font.Pretendard.caption)
                                 .foregroundStyle(Color.textSecondary)
+                                .accessibilityLabel(voiceOver("room.list.search.count", "검색 결과 \(viewModel.visibleCards.count)개"))
                         }
                     }
 
@@ -200,10 +208,15 @@ struct RoomListView: View {
 
     private var statusFilter: some View {
         Menu {
-            Picker("방 상태", selection: $viewModel.selectedFilter) {
+            Picker(selection: $viewModel.selectedFilter) {
                 ForEach(RoomListFilter.allCases) { filter in
-                    Text(filter.title).tag(filter)
+                    Text(filter.title)
+                        .accessibilityLabel(Text(verbatim: filter.accessibilityTitle(using: voiceOver)))
+                        .tag(filter)
                 }
+            } label: {
+                Text("방 상태")
+                    .accessibilityLabel(Text(verbatim: voiceOver("room.list.filter.title", "방 상태")))
             }
         } label: {
             HStack(spacing: 6) {
@@ -223,8 +236,8 @@ struct RoomListView: View {
         }
         .buttonStyle(.plain)
         .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel("방 상태 필터")
-        .accessibilityValue(viewModel.selectedFilter.title)
+        .accessibilityLabel(voiceOver("room.list.filter.label", "방 상태 필터"))
+        .accessibilityValue(viewModel.selectedFilter.accessibilityTitle(using: voiceOver))
     }
 
     private var searchField: some View {
@@ -251,7 +264,7 @@ struct RoomListView: View {
                     .autocorrectionDisabled()
                     .submitLabel(.search)
                     .focused($isSearchFocused)
-                    .accessibilityLabel("책 제목 또는 방 이름 검색")
+                    .accessibilityLabel(voiceOver("room.list.search.field", "책 제목 또는 방 이름 검색"))
 
                 if usesSidebarLayout && !viewModel.searchText.isEmpty {
                     Button {
@@ -267,7 +280,7 @@ struct RoomListView: View {
                             .frame(width: 24, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("검색어 지우기")
+                    .accessibilityLabel(voiceOver("room.list.search.clear", "검색어 지우기"))
                 }
             }
             .padding(.horizontal, usesSidebarLayout ? 10 : 16)
@@ -291,7 +304,7 @@ struct RoomListView: View {
                 .frame(width: 48, height: 48)
                 .contentShape(Circle())
                 .platformGlassEffect(interactive: true, in: Circle())
-                .accessibilityLabel("검색어 지우기")
+                .accessibilityLabel(voiceOver("room.list.search.clear", "검색어 지우기"))
             }
         }
         .frame(maxWidth: .infinity)
@@ -309,6 +322,9 @@ struct RoomListView: View {
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 20)
+                .accessibilityLabel(viewModel.hasSearchText
+                    ? voiceOver("room.list.empty.search", "검색 결과가 없어요.")
+                    : viewModel.selectedFilter.accessibilityEmptyTitle(using: voiceOver))
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)

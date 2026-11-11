@@ -12,6 +12,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let title: String
+    let accessibilityTitle: String
     let iconName: String
     let iconColor: Color
     let titleColor: Color
@@ -22,6 +23,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
 
     init(
         title: String,
+        accessibilityTitle: String,
         iconName: String,
         iconColor: Color = .iconAccent,
         titleColor: Color = .textAccent,
@@ -31,6 +33,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
+        self.accessibilityTitle = accessibilityTitle
         self.iconName = iconName
         self.iconColor = iconColor
         self.titleColor = titleColor
@@ -91,6 +94,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
                 .minimumScaleFactor(stacksAccessibleHeader ? 1 : titleMinimumScaleFactor)
                 .layoutPriority(titleLineLimit == 1 ? 1 : 0)
                 .fixedSize(horizontal: false, vertical: usesCompactLayout)
+                .accessibilityLabel(accessibilityTitle)
                 .accessibilityAddTraits(.isHeader)
         }
         .layoutPriority(titleLineLimit == 1 ? 1 : 0)
@@ -102,6 +106,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
 extension HomeSectionCard where Accessory == EmptyView {
     init(
         title: String,
+        accessibilityTitle: String,
         iconName: String,
         iconColor: Color = .iconAccent,
         titleColor: Color = .textAccent,
@@ -109,6 +114,7 @@ extension HomeSectionCard where Accessory == EmptyView {
     ) {
         self.init(
             title: title,
+            accessibilityTitle: accessibilityTitle,
             iconName: iconName,
             iconColor: iconColor,
             titleColor: titleColor,

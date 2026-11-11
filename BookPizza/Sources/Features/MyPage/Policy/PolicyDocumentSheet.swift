@@ -15,6 +15,7 @@ struct PolicyDocumentSheet: View {
     let title: String
     let document: PolicyDocument
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
 
     var body: some View {
         NavigationStack {
@@ -34,7 +35,7 @@ struct PolicyDocumentSheet: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .accessibilityLabel("닫기")
+                    .accessibilityLabel(voiceOver("creation.close", "닫기"))
                 }
             }
         }

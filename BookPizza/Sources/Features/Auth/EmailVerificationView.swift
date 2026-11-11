@@ -12,6 +12,7 @@ import SwiftUI
 /// - 하단: 인증 완료(메인) / 메일 재전송(보조) 버튼
 struct EmailVerificationView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: EmailVerificationViewModel
@@ -28,7 +29,7 @@ struct EmailVerificationView: View {
                         .font(Font.Pretendard.display)
                         .foregroundStyle(Color.textPrimary)
                         // 회원가입 화면과 제목이 같아서, 지금 단계를 함께 읽는다
-                        .accessibilityLabel("회원가입, 이메일 인증")
+                        .accessibilityLabel(voiceOver("auth.verify.title", "회원가입, 이메일 인증"))
                         .accessibilityAddTraits(.isHeader)
 
                     Spacer(minLength: 24)
@@ -57,8 +58,8 @@ struct EmailVerificationView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                 }
-                .accessibilityLabel("회원가입 취소")
-                .accessibilityHint("방금 만든 계정을 지우고 로그인 화면으로 돌아가요")
+                .accessibilityLabel(voiceOver("auth.verify.cancel", "회원가입 취소"))
+                .accessibilityHint(voiceOver("auth.verify.cancelHint", "방금 만든 계정을 지우고 로그인 화면으로 돌아가요"))
             }
         }
         .onAppear {
@@ -97,9 +98,11 @@ struct EmailVerificationView: View {
                 Text("인증 이메일 전송 완료!")
                     .font(Font.Pretendard.title)
                     .foregroundStyle(Color.textPrimary)
+                    .accessibilityLabel(voiceOver("auth.verify.sent", "인증 이메일 전송 완료!"))
                 Text("메일함의 링크를 눌러 이메일 인증을 완료해 주세요.")
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("auth.verify.instructions", "메일함의 링크를 눌러 이메일 인증을 완료해 주세요."))
             }
             .multilineTextAlignment(.center)
             // 안내 두 줄을 한 번에 읽는다
@@ -123,8 +126,10 @@ struct EmailVerificationView: View {
             }
             .buttonStyle(.primary)
             .disabled(viewModel.isChecking)
-            .accessibilityLabel(viewModel.isChecking ? "인증 확인 중" : "인증 완료")
-            .accessibilityHint("메일의 링크를 누른 뒤 눌러 주세요. 메일 앱에서 돌아오면 자동으로 확인해요")
+            .accessibilityLabel(viewModel.isChecking
+                ? voiceOver("auth.verify.checking", "인증 확인 중")
+                : voiceOver("auth.verify.confirm", "인증 완료"))
+            .accessibilityHint(voiceOver("auth.verify.confirmHint", "메일의 링크를 누른 뒤 눌러 주세요. 메일 앱에서 돌아오면 자동으로 확인해요"))
 
             Button(
                 viewModel.resendCooldown > 0
@@ -138,8 +143,8 @@ struct EmailVerificationView: View {
             // 괄호 속 숫자 대신 언제 다시 보낼 수 있는지 말로 읽는다
             .accessibilityLabel(
                 viewModel.resendCooldown > 0
-                    ? "메일 재전송, \(viewModel.resendCooldown)초 후에 다시 보낼 수 있어요"
-                    : "메일 재전송"
+                    ? voiceOver("auth.verify.resendCountdown", "메일 재전송, \(viewModel.resendCooldown)초 후에 다시 보낼 수 있어요")
+                    : voiceOver("auth.verify.resend", "메일 재전송")
             )
         }
         .padding(.horizontal, windowLayout.horizontalPadding)

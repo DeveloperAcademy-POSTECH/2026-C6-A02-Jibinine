@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 수평 책 상세 시트 목록과 드래그 종료 동작을 관리
 struct BookDetailPresentationView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let books: [Book]
     let initialBookID: Book.ID
     let userID: AppUser.ID?
@@ -324,7 +325,7 @@ private extension BookDetailPresentationView {
         .contentShape(.rect)
         .simultaneousGesture(dismissalGesture)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("책 상세보기 닫기")
+        .accessibilityLabel(voiceOver("books.details.close", "책 상세보기 닫기"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, onDismiss)
     }

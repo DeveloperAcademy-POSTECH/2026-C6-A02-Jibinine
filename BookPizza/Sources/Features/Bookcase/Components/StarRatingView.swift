@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 0.5점 단위의 별점 시각화
 struct StarRatingView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let rating: Double?
     private let starSize: CGFloat
     private let spacing: CGFloat
@@ -63,8 +64,9 @@ private extension StarRatingView {
     }
 
     var accessibilityDescription: String {
-        guard let rating else { return "별점 없음" }
-        return "5점 만점에 \(rating.formatted(.number.precision(.fractionLength(1))))점"
+        guard let rating else { return voiceOver("books.rating.unrated", "별점 없음") }
+        let formattedRating = rating.formatted(.number.precision(.fractionLength(1)).locale(voiceOver.locale))
+        return voiceOver("books.rating.outOfFive", "5점 만점에 \(formattedRating)점")
     }
 }
 

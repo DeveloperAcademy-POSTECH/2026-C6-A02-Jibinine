@@ -11,6 +11,7 @@ import SwiftUI
 /// 코드 입력 다이얼로그 → 방 확인(로딩) → 안내 알럿 또는 토핑 선택(전체 화면) → 입장
 /// - 어느 화면에서든 `.joinRoomWithCode(...)` 한 줄로 붙여 쓰기 위한 모디파이어
 struct JoinRoomWithCodeModifier: ViewModifier {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     /// 코드 입력 다이얼로그 표시 여부 (부모의 "초대코드로 참여하기" 버튼이 true로 바꿈)
     @Binding var isPresented: Bool
     @State private var viewModel: JoinRoomViewModel
@@ -101,6 +102,7 @@ struct JoinRoomWithCodeModifier: ViewModifier {
                 .ignoresSafeArea()
             ProgressView()
                 .controlSize(.large)
+                .accessibilityLabel(voiceOver("creation.join.checking", "초대 코드를 확인하는 중"))
         }
     }
 

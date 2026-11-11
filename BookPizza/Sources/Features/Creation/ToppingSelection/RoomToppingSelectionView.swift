@@ -29,6 +29,7 @@ struct RoomToppingSelectionView: View {
 
 private struct RoomToppingSelectionContent: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var viewModel: RoomToppingSelectionViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
@@ -89,7 +90,7 @@ private struct RoomToppingSelectionContent: View {
         .font(Font.Pretendard.display)
         .tracking(-0.56)
         .accessibilityAddTraits(.isHeader)
-        .accessibilityLabel("\(viewModel.roomName), 토핑 선택. 토핑을 하나 선택한 뒤 \(completeAccessibilityLabel) 버튼을 눌러 주세요.")
+        .accessibilityLabel(voiceOver("creation.topping.heading", "\(viewModel.roomName), 토핑 선택. 토핑을 하나 선택한 뒤 \(completeAccessibilityLabel) 버튼을 눌러 주세요."))
         .accessibilityFocused($isTitleFocused)
         .task {
             if isVoiceOverEnabled { isTitleFocused = true }
@@ -112,6 +113,7 @@ private struct RoomToppingSelectionContent: View {
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(voiceOver("creation.topping.description", "선택한 토핑의 색으로 책에 코멘트를 달 수 있어요. 다른 회원과 중복 선택은 불가능하며, 나중에 설정에서 다시 고를 수 있어요."))
             }
 
             toppingContent
@@ -125,14 +127,17 @@ private struct RoomToppingSelectionContent: View {
             ProgressView("토핑 정보 불러오는 중")
                 .font(Font.Pretendard.caption)
                 .frame(maxWidth: .infinity, minHeight: Layout.gridMinimumHeight)
+                .accessibilityLabel(voiceOver("creation.topping.loading", "토핑 정보 불러오는 중"))
 
         case .failed:
             ContentUnavailableView {
                 Label("토핑 정보를 불러오지 못했어요.", systemImage: "wifi.exclamationmark")
+                    .accessibilityLabel(voiceOver("creation.topping.loadFailed", "토핑 정보를 불러오지 못했어요."))
             } actions: {
                 Button("다시 시도") {
                     Task { await viewModel.retryLoading() }
                 }
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
             .frame(maxWidth: .infinity, minHeight: Layout.gridMinimumHeight)
 
@@ -155,8 +160,9 @@ private struct RoomToppingSelectionContent: View {
         viewModel.select(character)
         guard isVoiceOverEnabled, previousSelection != viewModel.selectedCharacter else { return }
 
-        let message = viewModel.selectedCharacter.map { "\($0.nickname) 토핑을 선택했어요. \(completeAccessibilityLabel) 버튼으로 진행할 수 있어요." }
-            ?? "토핑 선택을 해제했어요. 완료하려면 토핑을 하나 선택해 주세요."
+        let message = viewModel.selectedCharacter.map { character in
+            voiceOver("creation.topping.announcement.selected", "\(character.nickname) 토핑을 선택했어요. \(completeAccessibilityLabel) 버튼으로 진행할 수 있어요.")
+        } ?? voiceOver("creation.topping.announcement.cleared", "토핑 선택을 해제했어요. 완료하려면 토핑을 하나 선택해 주세요.")
         AccessibilityNotification.Announcement(message).post()
     }
 
@@ -188,32 +194,32 @@ private struct RoomToppingSelectionContent: View {
 
     private var completeAccessibilityLabel: String {
         switch viewModel.mode {
-        case .create: "방 만들기 완료"
-        case .join: "방 입장하기"
-        case .edit: "토핑 변경 저장"
+        case .create: voiceOver("creation.topping.create.complete", "방 만들기 완료")
+        case .join: voiceOver("creation.topping.join.complete", "방 입장하기")
+        case .edit: voiceOver("creation.topping.edit.complete", "토핑 변경 저장")
         }
     }
 
     private var completeAccessibilityValue: String {
-        if viewModel.submissionState == .submitting { return "처리 중" }
+        if viewModel.submissionState == .submitting { return voiceOver("creation.topping.submitting", "처리 중") }
         switch viewModel.loadState {
         case .idle, .loading:
-            return "토핑 정보를 불러오는 중이에요."
+            return voiceOver("creation.topping.waiting", "토핑 정보를 불러오는 중이에요.")
         case .failed:
-            return "토핑 정보를 다시 불러와야 해요."
+            return voiceOver("creation.topping.retryRequired", "토핑 정보를 다시 불러와야 해요.")
         case .loaded:
             guard let selectedCharacter = viewModel.selectedCharacter else {
-                return "토핑을 하나 선택해야 해요."
+                return voiceOver("creation.topping.selectionRequired", "토핑을 하나 선택해야 해요.")
             }
-            return "선택한 토핑: \(selectedCharacter.nickname)"
+            return voiceOver("creation.topping.selected", "선택한 토핑: \(selectedCharacter.nickname)")
         }
     }
 
     private var dismissAccessibilityLabel: String {
         switch viewModel.mode {
-        case .create: "방 만들기 닫기"
-        case .join: "방 입장 닫기"
-        case .edit: "방 설정으로 돌아가기"
+        case .create: voiceOver("creation.topping.create.close", "방 만들기 닫기")
+        case .join: voiceOver("creation.topping.join.close", "방 입장 닫기")
+        case .edit: voiceOver("creation.topping.edit.close", "방 설정으로 돌아가기")
         }
     }
 

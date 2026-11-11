@@ -8,6 +8,7 @@ import SwiftUI
 /// 로그인 전 교환독서 탭입니다. 방 데이터는 조회하지 않고 로그인 진입만 제공합니다.
 struct GuestRoomView: View {
     @Environment(\.requestAuthentication) private var requestAuthentication
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var isAddMenuPresented = false
     @State private var showsAuthenticationAlert = false
 
@@ -15,7 +16,7 @@ struct GuestRoomView: View {
         AppLayoutReader { layout in
             ZStack {
                 roomContent(layout: layout)
-                    .phoneTabHeader("교환독서")
+                    .phoneTabHeader("교환독서", accessibilityTitle: voiceOver("room.list.phoneTitle", "RETO, 교환독서"))
                     .allowsHitTesting(!isAddMenuPresented)
                     .accessibilityHidden(isAddMenuPresented)
 
@@ -39,7 +40,7 @@ private extension GuestRoomView {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.titleSpacing) {
-                    TabScreenTitle("교환독서")
+                    TabScreenTitle("교환독서", accessibilityTitle: voiceOver("tab.exchange", "교환독서"))
 
                     VStack(spacing: Layout.loginButtonSpacing) {
                         VStack(spacing: Layout.messageSpacing) {
@@ -51,6 +52,7 @@ private extension GuestRoomView {
                             Text("로그인이 필요한 페이지입니다.")
                                 .font(Font.Pretendard.body)
                                 .foregroundStyle(Color.textSecondary)
+                                .accessibilityLabel(voiceOver("room.list.guest.loginRequired", "로그인이 필요한 페이지입니다."))
                         }
 
                         Button("로그인하기") {
@@ -58,6 +60,7 @@ private extension GuestRoomView {
                         }
                         .buttonStyle(.primary)
                         .frame(width: Layout.loginButtonWidth)
+                        .accessibilityLabel(voiceOver("room.list.guest.logIn", "로그인하기"))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(

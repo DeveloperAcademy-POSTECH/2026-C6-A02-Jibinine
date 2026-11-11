@@ -98,6 +98,8 @@ final class BookDetailOverlayCoordinator {
 struct MainTabView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.voiceOverLocalization) private var voiceOver
 
     @State private var roomJoinPushRouter = DiscussionPushService.shared.roomJoinRouter
     @State private var selectedTab: AppTab = .home
@@ -295,7 +297,7 @@ struct MainTabView: View {
                         } label: {
                             Image(systemName: "xmark")
                         }
-                        .accessibilityLabel("로그인 닫기")
+                        .accessibilityLabel(voiceOver("auth.login.close", "로그인 닫기"))
                     }
                 }
             }
@@ -448,7 +450,7 @@ struct MainTabView: View {
     /// 텍스트는 숨기고 VoiceOver에는 탭 이름을 전달한다.
     private func tabLabel(_ tab: AppTab) -> some View {
         tab.icon(isSelected: selectedTab == tab)
-            .accessibilityLabel(tab.title)
+            .accessibilityLabel(tab.accessibilityTitle(isVoiceOverEnabled: isVoiceOverEnabled))
     }
 
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 전원 완독 보상. 상단 경첩을 중심으로 뚜껑이 열리고 방 멤버의 피자가 드러난다.
 struct RoomFinishedPizzaBoxView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let roomId: String
     let toppings: [RoomCardCharacter]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,8 +38,12 @@ struct RoomFinishedPizzaBoxView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PizzaBoxButtonStyle())
-        .accessibilityLabel(isOpen ? "완성된 피자, 피자박스 닫기" : "전원 완독, 피자박스 열기")
-        .accessibilityHint(isOpen ? "두 번 탭하면 뚜껑을 닫습니다" : "두 번 탭하면 완성된 피자를 보여줍니다")
+        .accessibilityLabel(isOpen
+            ? voiceOver("room.detail.pizzaBox.close", "완성된 피자, 피자박스 닫기")
+            : voiceOver("room.detail.pizzaBox.open", "전원 완독, 피자박스 열기"))
+        .accessibilityHint(isOpen
+            ? voiceOver("room.detail.pizzaBox.closeHint", "두 번 탭하면 뚜껑을 닫습니다")
+            : voiceOver("room.detail.pizzaBox.openHint", "두 번 탭하면 완성된 피자를 보여줍니다"))
     }
 }
 

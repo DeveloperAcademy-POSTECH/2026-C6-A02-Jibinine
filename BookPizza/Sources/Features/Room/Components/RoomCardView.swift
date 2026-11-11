@@ -10,6 +10,7 @@ import SwiftUI
 /// 표시 데이터만 렌더링하고, 화면 이동은 호출하는 쪽에 맡기는 방 카드.
 struct RoomCardView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     let data: RoomCardDisplayData
     let availableWidth: CGFloat
@@ -49,9 +50,9 @@ struct RoomCardView: View {
                 .shadow(color: isSelected ? .clear : .shadowCard, radius: 10)
                 // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("교환독서 방: \(data.name)")
+                .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(data.name)"))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityHint("방 상세 보기")
+                .accessibilityHint(voiceOver("room.detail.hint", "방 상세 보기"))
                 .accessibilityAction { onOpenRoom(data.id) }
                 .accessibilitySortPriority(9)
         }
@@ -59,7 +60,9 @@ struct RoomCardView: View {
         .onTapGesture { onOpenRoom(data.id) }
         // 카드 전체 → 내부 정보·버튼 → 다음 카드 전체 순서를 유지한다.
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: Text("방 들어가기")) { onOpenRoom(data.id) }
+        .accessibilityAction(named: Text(verbatim: voiceOver("room.action.open", "방 들어가기"))) {
+            onOpenRoom(data.id)
+        }
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
@@ -106,10 +109,18 @@ struct RoomCardView: View {
                     .scaledToFit()
                     .frame(width: usesCompactLayout ? 16 : 20, height: usesCompactLayout ? 16 : 20)
                     .foregroundStyle(Color.iconAccent)
-                    .accessibilityLabel("모드: \(data.mode.title)")
+                    .accessibilityLabel(modeAccessibilityLabel)
                     .accessibilityRemoveTraits(.isImage)
                     .accessibilitySortPriority(7.5)
             }
+        }
+    }
+
+    private var modeAccessibilityLabel: String {
+        switch data.mode {
+        case .basic: voiceOver("room.card.mode.basic", "모드: 기본")
+        case .voice: voiceOver("room.card.mode.voice", "모드: 음성모드")
+        case .image: voiceOver("room.card.mode.image", "모드: 이미지모드")
         }
     }
 
@@ -122,7 +133,7 @@ struct RoomCardView: View {
                 .scaledToFit()
                 .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
                 .frame(width: usesSidebarLayout ? 16 : 24, height: usesSidebarLayout ? 16 : 24)
-                .accessibilityLabel("알람: \(data.hasUnreadNotifications ? "있음" : "없음")")
+                .accessibilityLabel(data.accessibilityNotifications(using: voiceOver))
                 .accessibilityRemoveTraits(.isImage)
                 .accessibilitySortPriority(6)
             statusBadge
@@ -135,7 +146,7 @@ struct RoomCardView: View {
             .foregroundStyle(RoomCardStyle.accent)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (usesCompactLayout ? 1 : 2))
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel("방 이름: \(data.name)")
+            .accessibilityLabel(voiceOver("room.card.name", "방 이름: \(data.name)"))
             // 우선순위는 카드 컨테이너 안에서만 적용해 가로·세로 배치의 읽는 순서를 맞춘다.
             .accessibilitySortPriority(8)
     }
@@ -162,8 +173,8 @@ struct RoomCardView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(data.members.isEmpty ? "참여자" : "참여자: " + data.members.map(\.nickname).joined(separator: ", "))
-        .accessibilityValue("총 \(data.members.count)명")
+        .accessibilityLabel(data.accessibilityParticipants(using: voiceOver))
+        .accessibilityValue(data.accessibilityParticipantCount(using: voiceOver))
         .accessibilitySortPriority(7)
     }
 
@@ -175,7 +186,7 @@ struct RoomCardView: View {
             .padding(.vertical, usesSidebarLayout ? 6 : 8)
             .background(statusColor, in: Capsule())
             .fixedSize()
-            .accessibilityLabel("교환독서 상태: \(statusTitle)")
+            .accessibilityLabel(data.accessibilityStatus(using: voiceOver))
             .accessibilitySortPriority(5.5)
     }
 
@@ -205,7 +216,7 @@ struct RoomCardView: View {
                 }
                 .foregroundStyle(Color.textSecondary)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("참여자 \(data.members.count)명")
+                .accessibilityLabel(voiceOver("room.card.sidebar.participantCount", "참여자 \(data.members.count)명"))
                 .accessibilitySortPriority(4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -288,7 +299,7 @@ struct RoomCardView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("책 제목: \(data.bookTitle). 작가 및 출판 정보: \(data.bookSubtitle)")
+        .accessibilityLabel(data.accessibilityBookInformation(using: voiceOver))
         .accessibilitySortPriority(5)
     }
 
@@ -303,9 +314,9 @@ struct RoomCardView: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
             layout {
-                RoomProgressView(roomId: data.id, toppings: teamToppings, title: "전체 진도", progress: data.overallProgress, usesInlineLayout: usesCompactLayout)
+                RoomProgressView(roomId: data.id, toppings: teamToppings, kind: .overall, progress: data.overallProgress, usesInlineLayout: usesCompactLayout)
                     .accessibilitySortPriority(4)
-                RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], title: "내 진도", progress: data.myProgress, usesInlineLayout: usesCompactLayout)
+                RoomProgressView(roomId: data.id, toppings: data.myCharacter.map { [$0] } ?? [], kind: .personal, progress: data.myProgress, usesInlineLayout: usesCompactLayout)
                     .accessibilitySortPriority(3)
             }
             .fixedSize(horizontal: !(usesCompactLayout && dynamicTypeSize.isAccessibilitySize), vertical: false)
@@ -332,13 +343,13 @@ struct RoomCardView: View {
             actionLabel(data.readButtonTitle, icon: "book")
         }
         .buttonStyle(RoomCardButtonStyle(background: .actionPrimaryBackground))
-        .accessibilityLabel("\(data.bookTitle), \(data.readButtonTitle)")
+        .accessibilityLabel(voiceOver("room.card.readBook", "\(data.bookTitle), \(data.accessibilityReadAction(using: voiceOver))"))
         .accessibilitySortPriority(2)
         Button { onOpenRoom(data.id) } label: {
             actionLabel("방 들어가기", icon: "room")
         }
         .buttonStyle(RoomCardButtonStyle(background: .actionSecondaryBackground, foreground: .textAccent))
-        .accessibilityLabel("\(data.name), 방 들어가기")
+        .accessibilityLabel(voiceOver("room.card.openRoom", "\(data.name), 방 들어가기"))
         .accessibilitySortPriority(1)
     }
 

@@ -15,6 +15,7 @@ where
 {
     @Environment(\.appWindowLayout) private var windowLayout
     let title: String
+    private let accessibilityTitle: String?
     let items: Items
 
     private let emptyContent: EmptyContent
@@ -22,11 +23,13 @@ where
 
     init(
         title: String,
+        accessibilityTitle: String? = nil,
         items: Items,
         @ViewBuilder emptyContent: () -> EmptyContent,
         @ViewBuilder rowContent: @escaping (Items.Element) -> RowContent
     ) {
         self.title = title
+        self.accessibilityTitle = accessibilityTitle
         self.items = items
         self.emptyContent = emptyContent()
         self.rowContent = rowContent
@@ -38,6 +41,7 @@ where
                 .font(Font.Pretendard.display)
                 .tracking(ReviewListLayoutMetrics.displayTracking)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityLabel(accessibilityTitle ?? "", isEnabled: accessibilityTitle != nil)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, windowLayout.horizontalPadding)
 

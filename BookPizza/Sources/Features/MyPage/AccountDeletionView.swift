@@ -12,6 +12,7 @@ import SwiftUI
 /// - 설정 화면과 같은 SettingsViewModel을 넘겨받아 사용 (탈퇴 로직은 그대로 재사용)
 struct AccountDeletionView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(SessionStore.self) private var session
     let viewModel: SettingsViewModel
 
@@ -24,6 +25,7 @@ struct AccountDeletionView: View {
                 .tracking(Layout.displayTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(voiceOver("profile.delete.title", "탈퇴하기 전 확인해 주세요."))
 
             PolicyDocumentBox(document: .accountDeletion)
                 .padding(.bottom, Layout.boxBottomPadding)
@@ -37,8 +39,9 @@ struct AccountDeletionView: View {
                 viewModel.requestDeletion()
             }
             .buttonStyle(.primary)
+            .accessibilityLabel(voiceOver("profile.delete.read", "상기 내용을 확인했습니다."))
             // 이 버튼이 바로 탈퇴는 아니라는 걸 알려준다 (확인창 → 본인 확인 → 탈퇴)
-            .accessibilityHint("누르면 탈퇴를 한 번 더 확인해요")
+            .accessibilityHint(voiceOver("profile.delete.confirmHint", "누르면 탈퇴를 한 번 더 확인해요"))
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.vertical, Layout.bottomButtonPadding)
             .background(Color.surfaceCanvas)
@@ -48,7 +51,7 @@ struct AccountDeletionView: View {
             if viewModel.isProcessing {
                 ProgressView()
                     .controlSize(.large)
-                    .accessibilityLabel("탈퇴 처리 중")
+                    .accessibilityLabel(voiceOver("profile.delete.processing", "탈퇴 처리 중"))
             }
         }
         // 탈퇴 확인 (Apple 계정): 확인 후 Apple 로그인으로 본인 확인

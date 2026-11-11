@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 방 ID의 표시 정보를 준비한 뒤 기존 RoomDetailView를 재사용한다.
 struct HomeRoomDestinationView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: HomeRoomDestinationViewModel
     /// 앱 단위 알림함 (방에 들어오면 이 방 알림을 읽음 처리)
@@ -29,7 +30,7 @@ struct HomeRoomDestinationView: View {
     let onCharacterChanged: (String, String, RoomCardCharacter) -> Void
     let onRoomLeft: (String) -> Void
     /// 불러오기 화면의 돌아가기 버튼 문구 (교환독서 탭에서는 "목록으로 돌아가기")
-    let backButtonTitle: String
+    let backDestination: BackDestination
     /// 분할 화면의 상세는 스택 루트이므로 dismiss 대신 선택을 해제한다.
     let onBack: (() -> Void)?
 
@@ -44,7 +45,7 @@ struct HomeRoomDestinationView: View {
         onRoomNameChanged: @escaping (String, String) -> Void,
         onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void,
         onRoomLeft: @escaping (String) -> Void,
-        backButtonTitle: String = "홈으로 돌아가기",
+        backDestination: BackDestination = .home,
         onBack: (() -> Void)? = nil
     ) {
         _viewModel = State(initialValue: HomeRoomDestinationViewModel(roomId: roomId, loader: loader))
@@ -56,7 +57,7 @@ struct HomeRoomDestinationView: View {
         self.onRoomNameChanged = onRoomNameChanged
         self.onCharacterChanged = onCharacterChanged
         self.onRoomLeft = onRoomLeft
-        self.backButtonTitle = backButtonTitle
+        self.backDestination = backDestination
         self.onBack = onBack
     }
 
@@ -145,28 +146,51 @@ struct HomeRoomDestinationView: View {
         if let detail = await viewModel.refresh(showsError: showsError) { onDetailLoaded(detail) }
     }
 
+    enum BackDestination {
+        case home
+        case list
+
+        var title: String {
+            switch self {
+            case .home: "홈으로 돌아가기"
+            case .list: "목록으로 돌아가기"
+            }
+        }
+
+        func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
+            switch self {
+            case .home: voiceOver("room.detail.back.home", "홈으로 돌아가기")
+            case .list: voiceOver("room.detail.back.list", "목록으로 돌아가기")
+            }
+        }
+    }
+
     private var loadingContent: some View {
         VStack(spacing: 24) {
             if viewModel.loadState == .failed {
                 Text("방 정보를 불러오지 못했어요.")
                     .font(Font.Pretendard.title2)
+                    .accessibilityLabel(voiceOver("room.detail.loading.failed", "방 정보를 불러오지 못했어요."))
                 Button("다시 시도") {
                     Task {
                         if let detail = await viewModel.retry() { onDetailLoaded(detail) }
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             } else {
                 ProgressView()
                     // 아래 문구가 무엇을 기다리는지 알려주므로, "진행 중"을 따로 읽지 않는다
                     .accessibilityHidden(true)
                 Text("방 정보를 불러오는 중이에요.")
                     .font(Font.Pretendard.body)
+                    .accessibilityLabel(voiceOver("room.detail.loading.inProgress", "방 정보를 불러오는 중이에요."))
             }
-            Button(backButtonTitle) {
+            Button(backDestination.title) {
                 if let onBack { onBack() } else { dismiss() }
             }
             .font(Font.Pretendard.headline)
+            .accessibilityLabel(backDestination.accessibilityTitle(using: voiceOver))
         }
         .foregroundStyle(Color.textSecondary)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

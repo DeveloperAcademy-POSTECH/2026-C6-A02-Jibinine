@@ -5,6 +5,8 @@
 //  Created by JISEOK SONG on 10/19/26.
 //
 
+import Foundation
+
 /// 기존 알림 행의 배치를 바꾸지 않고 종류별 문구와 내용을 전달한다.
 nonisolated struct HomeNotificationDisplayData: Identifiable {
     let id: String
@@ -47,17 +49,41 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
         return "\(context) · \(page)쪽"
     }
 
-    var accessibilityLabel: String {
-        var details = [authorName + message, "방 이름: \(roomName)"]
+    func accessibilityLabel(using voiceOver: VoiceOverLocalization) -> String {
+        var details = [
+            accessibilityEvent(using: voiceOver),
+            voiceOver("home.notification.roomName", "방 이름: \(roomName)")
+        ]
         if kind != .roomJoined {
             if !comment.isEmpty {
-                let contentTitle = kind == .discussionCreated ? "대화의 장 제목" : "댓글 내용"
-                details.append("\(contentTitle): \(comment)")
+                details.append(kind == .discussionCreated
+                    ? voiceOver("home.notification.discussionTitle", "대화의 장 제목: \(comment)")
+                    : voiceOver("home.notification.commentBody", "댓글 내용: \(comment)"))
             }
-            details.append("책 제목: \(bookTitle)")
-            if let page { details.append("페이지: \(page)쪽") }
+            details.append(voiceOver("home.notification.bookTitle", "책 제목: \(bookTitle)"))
+            if let page { details.append(voiceOver("home.notification.page", "페이지: \(page)쪽")) }
         }
         return details.joined(separator: "\n")
+    }
+
+    func accessibilityArrival(using voiceOver: VoiceOverLocalization) -> String {
+        voiceOver(
+            "home.notification.arrived",
+            "새 알림\n\(accessibilityEvent(using: voiceOver))\n방 이름: \(roomName)"
+        )
+    }
+
+    private func accessibilityEvent(using voiceOver: VoiceOverLocalization) -> String {
+        switch kind {
+        case .roomJoined:
+            voiceOver("home.notification.roomJoined", "\(authorName)님이 방에 들어왔어요")
+        case .discussionCreated:
+            voiceOver("home.notification.discussionCreated", "\(authorName)님이 대화의 장을 열었어요")
+        case .commentOnOwnDiscussion:
+            voiceOver("home.notification.commentOnOwnDiscussion", "\(authorName)님이 내 대화의 장에 댓글을 달았어요.")
+        case .commentOnParticipatedDiscussion:
+            voiceOver("home.notification.commentOnParticipatedDiscussion", "\(authorName)님이 내가 댓글을 남긴 대화의 장에 댓글을 달았어요.")
+        }
     }
 }
 

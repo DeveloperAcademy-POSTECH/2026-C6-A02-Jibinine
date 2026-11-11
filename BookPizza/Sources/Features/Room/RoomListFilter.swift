@@ -5,6 +5,8 @@
 //  Created by JISEOK SONG on 10/12/26.
 //
 
+import Foundation
+
 /// 방 목록에서 사용하는 상태 필터. 참여 인원과 관계없이 읽는 방은 진행 중으로 표시한다.
 nonisolated enum RoomListFilter: String, CaseIterable, Identifiable {
     case all
@@ -25,6 +27,23 @@ nonisolated enum RoomListFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all, .reading: "진행 중인 교환독서가 없어요."
         case .finished: "완독한 교환독서가 없어요."
+        }
+    }
+
+    func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .all: voiceOver("room.list.filter.all", "전체")
+        case .reading: voiceOver("room.list.filter.reading", "진행 중")
+        case .finished: voiceOver("room.list.filter.finished", "완독")
+        }
+    }
+
+    func accessibilityEmptyTitle(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .all, .reading:
+            voiceOver("room.list.empty.reading", "진행 중인 교환독서가 없어요.")
+        case .finished:
+            voiceOver("room.list.empty.finished", "완독한 교환독서가 없어요.")
         }
     }
 

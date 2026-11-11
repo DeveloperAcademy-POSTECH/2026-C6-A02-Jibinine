@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 방 상세 오른쪽의 대화의 장 미리보기. 정렬·표시 개수는 ViewModel에서 결정한다.
 struct RoomDiscussionsView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     let discussions: [RoomDiscussionDisplayData]
     let onOpenAllDiscussions: () -> Void
@@ -30,6 +31,7 @@ struct RoomDiscussionsView: View {
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
                     // 섹션 제목: 로터의 "머리말"로 방 이름 → 참여자 → 대화의 장을 바로 이동
+                    .accessibilityLabel(voiceOver("room.discussion.heading", "대화의 장"))
                     .accessibilityAddTraits(.isHeader)
 
                 Spacer(minLength: 8)
@@ -41,14 +43,15 @@ struct RoomDiscussionsView: View {
                 }
                 .buttonStyle(.plain)
                 // "전체보기"만 들으면 무엇의 전체인지 알기 어려워서 대상을 함께 읽는다
-                .accessibilityLabel("대화의 장 전체보기")
-                .accessibilityHint("이 방의 모든 대화를 최근 활동 순으로 보여줘요")
+                .accessibilityLabel(voiceOver("room.discussion.all", "대화의 장 전체보기"))
+                .accessibilityHint(voiceOver("room.discussion.all.hint", "이 방의 모든 대화를 최근 활동 순으로 보여줘요"))
             }
             .frame(height: 24)
 
             if discussions.isEmpty {
                 // TODO: 빈 상태 디자인이 확정되면 안내 문구·배치를 맞춘다.
                 Text("아직 대화의 장이 없어요.")
+                    .accessibilityLabel(voiceOver("room.discussion.empty", "아직 대화의 장이 없어요."))
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     // 좁은 화면에서는 빈 영역이 화면 밖까지 이어지지 않도록 높이를 줄여 문구가 카드 가운데에 보이게 한다

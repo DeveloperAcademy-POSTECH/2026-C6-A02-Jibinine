@@ -26,7 +26,7 @@ enum HomePreviewData {
             status: .reading,
             overallProgress: 0.6,
             myProgress: 1,
-            readButtonTitle: "책 읽기",
+            readingAction: .read,
             myMemberId: "user-1"
         ),
         makeLongTitleRoom()
@@ -151,7 +151,7 @@ enum HomePreviewData {
             status: .reading,
             overallProgress: card.overallProgress,
             myProgress: card.myProgress,
-            readButtonTitle: "책 읽기",
+            readingAction: .read,
             myMemberId: card.myMemberId
         )
     }
@@ -182,7 +182,7 @@ enum HomePreviewData {
                 status: .finished,
                 overallProgress: 1,
                 myProgress: 1,
-                readButtonTitle: "책 읽기",
+                readingAction: .read,
                 myMemberId: "user-1"
             )
         }

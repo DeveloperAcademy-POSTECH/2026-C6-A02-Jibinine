@@ -11,6 +11,8 @@ import SwiftUI
 struct RoomBookDetailView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.openRoom) private var openRoom
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @State private var viewModel: RoomBookDetailViewModel
     /// "이 책으로 교환독서 시작하기" → 책을 고정한 방 만들기
     @State private var roomCreationBook: Book?
@@ -78,11 +80,17 @@ struct RoomBookDetailView: View {
         .overlay(alignment: .bottom) {
             if let feedback = viewModel.feedback {
                 FeedbackToastView(message: feedback.message)
+                    // 토스트는 표시될 때 한 번 읽어 주므로 탐색에서는 건너뛴다.
+                    .accessibilityHidden(true)
                     .padding(.bottom, 12)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+        .onChange(of: viewModel.feedback?.id) { _, _ in
+            guard isVoiceOverEnabled, let feedback = viewModel.feedback else { return }
+            AccessibilityNotification.Announcement(feedbackAnnouncement(for: feedback.kind)).post()
+        }
         // 책을 고정한 방 만들기. 생성 완료 후에는 새 방 상세로 이동한다.
         .fullScreenCover(
             item: $roomCreationBook,
@@ -118,6 +126,14 @@ struct RoomBookDetailView: View {
         }
     }
 
+    private func feedbackAnnouncement(for kind: RoomBookDetailViewModel.Feedback.Kind) -> String {
+        switch kind {
+        case .wishlistAdded: voiceOver("books.wishlist.addedFeedback", "위시리스트에 추가되었어요.")
+        case .wishlistRemoved: voiceOver("books.wishlist.removedFeedback", "위시리스트에서 삭제되었어요.")
+        case .wishlistUpdateFailed: voiceOver("books.wishlist.failed", "위시리스트를 변경하지 못했어요.")
+        }
+    }
+
     /// 방 생성 화면과 방 상세 전환이 겹치지 않도록 모달 종료 후 이동
     private func openCreatedRoomIfNeeded() {
         guard let createdRoomIDToOpen else { return }
@@ -138,22 +154,27 @@ struct RoomBookDetailView: View {
                 if viewModel.loadState == .failed {
                     Text("책 정보를 불러오지 못했어요.")
                         .font(Font.Pretendard.title2)
+                        .accessibilityLabel(voiceOver("books.details.loadFailed", "책 정보를 불러오지 못했어요."))
                     Text("네트워크 연결을 확인한 후 다시 시도해 주세요.")
                         .font(Font.Pretendard.body)
                         .foregroundStyle(Color.textSecondary)
+                        .accessibilityLabel(voiceOver("books.library.checkConnection", "네트워크 연결을 확인한 후 다시 시도해 주세요."))
                     Button("다시 시도") {
                         Task { await viewModel.retryLoading() }
                     }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 } else {
                     ProgressView()
                         .controlSize(.large)
                     Text("책 정보를 불러오는 중이에요.")
                         .font(Font.Pretendard.body)
+                        .accessibilityLabel(voiceOver("books.details.loading", "책 정보를 불러오는 중이에요."))
                 }
 
                 Button("닫기", action: dismissSheet)
                     .font(Font.Pretendard.headline)
+                    .accessibilityLabel(voiceOver("creation.close", "닫기"))
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.textPrimary)

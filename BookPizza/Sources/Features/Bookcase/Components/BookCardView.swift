@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 책 표지, 위시리스트, 제목, 작가를 조합한 책 카드
 struct BookCardView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     /// 사용하는 화면에 따른 카드 규격과 부가 기능 구성
     enum Presentation: Equatable {
         case bookcase
@@ -118,7 +119,7 @@ struct BookCardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(book.title), \(book.author)")
-        .accessibilityHint(presentation.accessibilityHint)
+        .accessibilityHint(presentation.accessibilityHint(using: voiceOver))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -151,12 +152,20 @@ struct BookCardView: View {
         .contentShape(.rect)
         .disabled(isWishlistUpdating)
         .accessibilityLabel(wishlistAccessibilityLabel)
-        .accessibilityValue(requiresWishlistLogin ? "" : (isWishlisted ? "담김" : "담기지 않음"))
+        .accessibilityValue(requiresWishlistLogin ? "" : wishlistAccessibilityValue)
     }
 
     private var wishlistAccessibilityLabel: String {
-        if requiresWishlistLogin { return "로그인 후 위시리스트에 추가" }
-        return isWishlisted ? "위시리스트에서 제거" : "위시리스트에 추가"
+        if requiresWishlistLogin { return voiceOver("books.wishlist.guest", "로그인 후 위시리스트에 추가") }
+        return isWishlisted
+            ? voiceOver("books.wishlist.remove", "위시리스트에서 제거")
+            : voiceOver("books.wishlist.add", "위시리스트에 추가")
+    }
+
+    private var wishlistAccessibilityValue: String {
+        isWishlisted
+            ? voiceOver("books.wishlist.added", "담김")
+            : voiceOver("books.wishlist.notAdded", "담기지 않음")
     }
 
     /// 책 제목과 작가 정보
@@ -235,11 +244,11 @@ private extension BookCardView.Presentation {
         }
     }
 
-    var accessibilityHint: String {
+    func accessibilityHint(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
-        case .bookcase, .wishlist: "책 상세 보기"
-        case .roomSelection: "교환독서 책 선택"
-        case .homeRecommendation: "책장으로 이동"
+        case .bookcase, .wishlist: voiceOver("books.card.details", "책 상세 보기")
+        case .roomSelection: voiceOver("creation.books.cardHint", "교환독서 책 선택")
+        case .homeRecommendation: voiceOver("books.card.bookshelf", "책장으로 이동")
         }
     }
 }

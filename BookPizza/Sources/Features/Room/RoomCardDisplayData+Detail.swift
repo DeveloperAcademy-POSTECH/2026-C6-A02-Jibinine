@@ -29,7 +29,7 @@ extension RoomCardDisplayData {
             mode: detail.mode,
             overallProgress: detailViewModel.overallProgress,
             myProgress: detailViewModel.myProgress,
-            readButtonTitle: detailViewModel.isMyReadingFinished ? "책 읽기" : "책 이어 읽기",
+            readingAction: detailViewModel.isMyReadingFinished ? .read : .resume,
             myMemberId: detailViewModel.myMember?.userId,
             hasUnreadNotifications: hasUnreadNotifications
         )

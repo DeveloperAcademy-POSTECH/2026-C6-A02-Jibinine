@@ -11,6 +11,7 @@ import SwiftUI
 struct BookReviewView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoFolded) private var isDuoFolded
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Bindable var viewModel: BookReviewViewModel
     let toppings: [RoomCardCharacter]
     let onComplete: (Review) -> Void
@@ -78,11 +79,13 @@ struct BookReviewView: View {
                     .tracking(-0.56)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityLabel(voiceOver("books.reviewForm.title", "완독을 축하합니다!"))
 
                 Text("책에 대한 별점과 한줄평을 남겨 주세요.")
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
                     .frame(height: 20)
+                    .accessibilityLabel(voiceOver("books.reviewForm.instructions", "책에 대한 별점과 한줄평을 남겨 주세요."))
             }
             .multilineTextAlignment(.center)
         }
@@ -102,7 +105,7 @@ struct BookReviewView: View {
         .frame(height: 40, alignment: .topLeading)
         .padding(20)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityLabel("한줄평, 선택 입력")
+        .accessibilityLabel(voiceOver("books.reviewForm.comment", "한줄평, 선택 입력"))
     }
 
     private var actions: some View {
@@ -126,9 +129,9 @@ struct BookReviewView: View {
             }
             .buttonStyle(.primary)
             .disabled(!viewModel.canComplete)
-            .accessibilityLabel("리뷰 작성 완료")
-            .accessibilityValue(viewModel.isSubmitting ? "저장 중" : "")
-            .accessibilityHint(viewModel.rating == nil ? "별점을 먼저 선택해 주세요." : "")
+            .accessibilityLabel(voiceOver("books.reviewForm.complete", "리뷰 작성 완료"))
+            .accessibilityValue(viewModel.isSubmitting ? voiceOver("books.reviewForm.saving", "저장 중") : "")
+            .accessibilityHint(viewModel.rating == nil ? voiceOver("books.reviewForm.ratingRequired", "별점을 먼저 선택해 주세요.") : "")
 
             Button("나중에 할게요") {
                 isContentFocused = false
@@ -139,7 +142,8 @@ struct BookReviewView: View {
             .frame(height: 20)
             .buttonStyle(.plain)
             .disabled(viewModel.isSubmitting)
-            .accessibilityHint("입력 내용을 저장하지 않고 닫아요.")
+            .accessibilityLabel(voiceOver("books.reviewForm.later", "나중에 할게요"))
+            .accessibilityHint(voiceOver("books.reviewForm.laterHint", "입력 내용을 저장하지 않고 닫아요."))
         }
         .padding(.horizontal, windowLayout.horizontalPadding)
         .padding(.vertical, 12)

@@ -10,6 +10,7 @@ import SwiftUI
 /// 대화의 장 전체보기의 대화 카드. 카드 전체를 누르면 그 대화가 있는 쪽을 펼치고 대화를 연다.
 /// - 방 상세 미리보기 카드(RoomDiscussionCardView)와 달리 제목을 크게, 본문 한 줄을 함께 보여준다.
 struct RoomDiscussionListCardView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let data: RoomDiscussionDisplayData
     let onOpenDiscussion: () -> Void
 
@@ -43,8 +44,8 @@ struct RoomDiscussionListCardView: View {
         }
         .buttonStyle(.plain)
         // children: .combine은 안의 아이콘 이름(chevron-right, vote, comments)까지 이어 읽어서, 라벨을 직접 정한다
-        .accessibilityLabel(data.accessibilitySummary(includesBody: true))
-        .accessibilityHint("이 대화가 있는 쪽을 펼쳐요")
+        .accessibilityLabel(data.accessibilitySummary(using: voiceOver, includesBody: true))
+        .accessibilityHint(voiceOver("room.discussion.open.hint", "이 대화가 있는 쪽을 펼쳐요"))
     }
 
     private var header: some View {
