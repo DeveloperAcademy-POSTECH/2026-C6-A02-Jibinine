@@ -38,7 +38,7 @@ struct RoomCreationBookPickerView: View {
             .frame(minHeight: Layout.searchModeButtonSize)
             
             if viewModel.bookSelectionPolicy == .locked {
-                selectedBookRow
+                RoomCreationSelectedBookRow(viewModel: viewModel)
             } else {
                 switch viewModel.selectionMode {
                 case .wishlist:
@@ -90,7 +90,6 @@ struct RoomCreationBookPickerView: View {
     
     private var wishlistSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.labelSpacing) {
-            selectedBookRow
             if shouldShowWishlistPanel {
                 wishlistPanel
             }
@@ -103,50 +102,10 @@ struct RoomCreationBookPickerView: View {
         viewModel.wishlistLoadState != .loaded || !viewModel.wishlistBooks.isEmpty
     }
     
-    private var selectedBookRow: some View {
-        HStack(spacing: Layout.inlineSpacing) {
-            panelTitle("선택한 책", iconName: "book")
-                .accessibilityLabel(voiceOver("creation.books.selected", "선택한 책"))
-            
-            Spacer(minLength: Layout.inlineSpacing)
-            
-            if let book = viewModel.selectedBook {
-                Text("\(book.title) (\(book.author))")
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(1)
-                
-                if viewModel.bookSelectionPolicy == .editable {
-                    Button(action: viewModel.clearSelection) {
-                        Image("x")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 18, height: 18)
-                            .foregroundStyle(.accent)
-                    }
-                    .buttonStyle(.plain)
-                    .frame(width: 34, height: 34)
-                    .contentShape(Circle())
-                    .platformGlassEffect(interactive: true, in: Circle())
-                    .accessibilityLabel(voiceOver("creation.books.clearSelection", "선택한 책 해제"))
-                }
-            } else {
-                Text("아직 선택한 책이 없어요.")
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textSecondary)
-                    .accessibilityLabel(voiceOver("creation.books.noSelection", "아직 선택한 책이 없어요."))
-            }
-        }
-        .padding(.horizontal, Layout.controlHorizontalPadding)
-        .frame(maxWidth: .infinity, minHeight: Layout.controlHeight)
-        .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
-    }
-    
     @ViewBuilder
     private var wishlistPanel: some View {
         VStack(alignment: .leading, spacing: Layout.panelSpacing) {
-            panelTitle("내 위시리스트", iconName: "heart-fill")
+            RoomCreationPanelTitle(title: "내 위시리스트", iconName: "heart-fill")
                 .accessibilityLabel(voiceOver("creation.books.wishlist", "내 위시리스트"))
             
             switch viewModel.wishlistLoadState {
@@ -180,7 +139,7 @@ struct RoomCreationBookPickerView: View {
     @ViewBuilder
     private var allBooksPanel: some View {
         VStack(alignment: .leading, spacing: Layout.panelSpacing) {
-            panelTitle("전체 책 목록", iconName: "book")
+            RoomCreationPanelTitle(title: "전체 책 목록", iconName: "book")
                 .accessibilityLabel(voiceOver("creation.books.all", "전체 책 목록"))
             
             switch viewModel.allBooksLoadState {
@@ -217,21 +176,6 @@ struct RoomCreationBookPickerView: View {
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
     
-    /// 선택한 책·위시리스트·전체 책 목록 제목 (아이콘은 앱 에셋 사용)
-    private func panelTitle(_ title: LocalizedStringKey, iconName: String) -> some View {
-        Label {
-            Text(title)
-                .font(Font.Pretendard.headline)
-        } icon: {
-            Image(iconName)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.panelIconSize, height: Layout.panelIconSize)
-        }
-        .foregroundStyle(Color.textAccent)
-    }
-
     private var searchSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
             BookSearchControlsView(
@@ -335,6 +279,77 @@ struct RoomCreationBookPickerView: View {
         )
     }
 }
+
+/// 방 만들기에서 고른 책을 보여주고 선택을 해제하는 영역
+/// - 책 목록을 스크롤해도 보이도록 하단 다음 버튼 위에 고정해서 사용
+struct RoomCreationSelectedBookRow: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    let viewModel: RoomCreationViewModel
+
+    var body: some View {
+        HStack(spacing: RoomCreationBookPickerView.Layout.inlineSpacing) {
+            RoomCreationPanelTitle(title: "선택한 책", iconName: "book")
+                .accessibilityLabel(voiceOver("creation.books.selected", "선택한 책"))
+            
+            Spacer(minLength: RoomCreationBookPickerView.Layout.inlineSpacing)
+            
+            if let book = viewModel.selectedBook {
+                Text("\(book.title) (\(book.author))")
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .lineLimit(1)
+                
+                if viewModel.bookSelectionPolicy == .editable {
+                    Button(action: viewModel.clearSelection) {
+                        Image("x")
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: 34, height: 34)
+                    .contentShape(Circle())
+                    .platformGlassEffect(interactive: true, in: Circle())
+                    .accessibilityLabel(voiceOver("creation.books.clearSelection", "선택한 책 해제"))
+                }
+            } else {
+                Text("아직 선택한 책이 없어요.")
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(voiceOver("creation.books.noSelection", "아직 선택한 책이 없어요."))
+            }
+        }
+        .padding(.horizontal, RoomCreationBookPickerView.Layout.controlHorizontalPadding)
+        .frame(maxWidth: .infinity, minHeight: RoomCreationBookPickerView.Layout.controlHeight)
+        .background(Color.surfaceCard, in: .rect(cornerRadius: RoomCreationBookPickerView.Layout.cornerRadius))
+    }
+}
+
+/// 선택한 책·위시리스트·전체 책 목록 제목 (아이콘은 앱 에셋 사용)
+private struct RoomCreationPanelTitle: View {
+    let title: LocalizedStringKey
+    let iconName: String
+
+    var body: some View {
+        Label {
+            Text(title)
+                .font(Font.Pretendard.headline)
+        } icon: {
+            Image(iconName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(
+                    width: RoomCreationBookPickerView.Layout.panelIconSize,
+                    height: RoomCreationBookPickerView.Layout.panelIconSize
+                )
+        }
+        .foregroundStyle(Color.textAccent)
+    }
+}
+
 private extension RoomCreationBookPickerView {
     enum Layout {
         static let labelSpacing: CGFloat = 16
