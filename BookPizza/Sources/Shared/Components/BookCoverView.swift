@@ -367,7 +367,7 @@ private extension BookCoverView {
     }
 
     enum Layout {
-        static let defaultCornerRadius: CGFloat = 8
+        static let defaultCornerRadius: CGFloat = 12
         static let titleLineLimit = 3
         static let minimumTitleScale: CGFloat = 0.65
         static let hashOffsetBasis: UInt64 = 14_695_981_039_346_656_037

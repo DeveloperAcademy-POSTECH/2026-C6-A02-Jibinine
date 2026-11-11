@@ -124,7 +124,7 @@ struct RoomInvitationCodeView: View {
                         .renderingMode(.template)
                 }
             }
-            .buttonStyle(.secondary)
+            .buttonStyle(.secondary(cornerRadius: 12))
             .accessibilityLabel(voiceOver("creation.invitation.copy", "복사하기"))
             .accessibilityHint(voiceOver("creation.invitation.copyHint", "초대 코드를 클립보드에 복사"))
         }
@@ -176,7 +176,7 @@ private extension RoomInvitationCodeView {
         static let cardPadding: CGFloat = 20
         static let codeSpacing: CGFloat = 12
         static let codeIconSize: CGFloat = 20
-        static let cornerRadius: CGFloat = 16
+        static let cornerRadius: CGFloat = 12 + cardPadding
         static let shadowRadius: CGFloat = 10
         static let feedbackBottomPadding: CGFloat = 12
         static let feedbackAnimationDuration: Double = 0.2

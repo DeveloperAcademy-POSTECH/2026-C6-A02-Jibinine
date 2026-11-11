@@ -70,7 +70,7 @@ struct RoomDiscussionsView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 32)
                 .fill(Color.surfaceEmphasized)
                 .shadow(color: .shadowCard, radius: 10)
         }

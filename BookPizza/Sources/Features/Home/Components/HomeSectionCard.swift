@@ -18,6 +18,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
     let titleColor: Color
     private let titleLineLimit: Int?
     private let titleMinimumScaleFactor: CGFloat
+    private let cornerRadius: CGFloat
     private let content: Content
     private let accessory: Accessory
 
@@ -29,9 +30,11 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
         titleColor: Color = .textAccent,
         titleLineLimit: Int? = nil,
         titleMinimumScaleFactor: CGFloat = 1,
+        cornerRadius: CGFloat = 16,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder content: () -> Content
     ) {
+        self.cornerRadius = cornerRadius
         self.title = title
         self.accessibilityTitle = accessibilityTitle
         self.iconName = iconName
@@ -64,7 +67,7 @@ struct HomeSectionCard<Content: View, Accessory: View>: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(Color.surfaceEmphasized)
                 .shadow(color: .shadowCard, radius: 10)
         }
@@ -110,6 +113,7 @@ extension HomeSectionCard where Accessory == EmptyView {
         iconName: String,
         iconColor: Color = .iconAccent,
         titleColor: Color = .textAccent,
+        cornerRadius: CGFloat = 16,
         @ViewBuilder content: () -> Content
     ) {
         self.init(
@@ -118,6 +122,7 @@ extension HomeSectionCard where Accessory == EmptyView {
             iconName: iconName,
             iconColor: iconColor,
             titleColor: titleColor,
+            cornerRadius: cornerRadius,
             accessory: { EmptyView() },
             content: content
         )
