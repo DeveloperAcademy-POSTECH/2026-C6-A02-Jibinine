@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// 마이페이지 탭
-/// - 프로필(닉네임) / 책 위시리스트 / 내가 쓴 리뷰 / 하단 약관 링크
+/// - 계정관리(닉네임) / 책 위시리스트 / 내가 쓴 리뷰 / 하단 약관 링크
 struct MyPageView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
@@ -117,12 +117,17 @@ struct MyPageView: View {
         }
     }
     
-    // MARK: - 프로필
+    // MARK: - 계정관리
     
     private var profileSection: some View {
         HStack {
-            MyPageSectionHeader(title: "프로필", showsChevron: false)
-                .accessibilityLabel(voiceOver("profile.section", "프로필"))
+            // 위시리스트·리뷰처럼 섹션 제목을 눌러도 설정(계정관리)으로 이동
+            NavigationLink(value: Route.settings) {
+                MyPageSectionHeader(title: "계정관리")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(voiceOver("profile.section", "계정관리"))
+            .accessibilityHint(voiceOver("profile.settings.linkHint", "닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요"))
             
             Spacer()
             
