@@ -365,10 +365,10 @@ private extension RoomCreationBookPickerView {
         static let shadowRadius: CGFloat = 20
         static let searchModeButtonSize: CGFloat = 48
         static let panelIconSize: CGFloat = 20
-        /// 방 선택 카드 너비(112)를 기준으로 화면 폭에 맞춰 열 수를 정한다
+        /// 방 선택 카드 너비를 기준으로 화면 폭에 맞춰 열 수를 정한다
         static let bookGridSpacing: CGFloat = 8
         static let bookGridColumns = [
-            GridItem(.adaptive(minimum: 112), spacing: bookGridSpacing, alignment: .top)
+            GridItem(.adaptive(minimum: BookCardView.roomSelectionWidth), spacing: bookGridSpacing, alignment: .top)
         ]
     }
 }

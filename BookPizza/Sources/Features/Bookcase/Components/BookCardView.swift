@@ -253,6 +253,11 @@ private extension BookCardView.Presentation {
     }
 }
 
+extension BookCardView {
+    /// 방 만들기 책 그리드 열 너비 기준 (방 선택 카드 너비)
+    static var roomSelectionWidth: CGFloat { Presentation.roomSelection.cardWidth }
+}
+
 #Preview("Bookcase") {
     @Previewable @State var isSelected = false
 
