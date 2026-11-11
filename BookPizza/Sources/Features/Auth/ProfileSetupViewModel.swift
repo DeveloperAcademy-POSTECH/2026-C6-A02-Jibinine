@@ -82,6 +82,8 @@ final class ProfileSetupViewModel {
         )
         do {
             try await userService.createUser(user, termsVersion: PolicyInfo.effectiveDate)
+            // 동의 기록은 서버(termsVersion)에 남았으니, 기기 기록은 지워서 다음 가입에 다시 쓰이지 않게 한다
+            SignUpConsentStore.clearAgreement()
             return true
         } catch {
             errorMessage = "프로필을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
