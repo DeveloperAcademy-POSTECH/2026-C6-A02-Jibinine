@@ -299,6 +299,9 @@ struct RoomDetailHeaderView: View {
         }
     }
 
+    /// 표지는 세로 길이를 기준으로 두고, 가로는 공통 표지 비율로 계산한다
+    private var bookCoverHeight: CGFloat { usesCompactLayout ? 102 : 231 }
+
     private var bookCover: some View {
         BookCoverView(
             bookID: data.bookId,
@@ -307,8 +310,7 @@ struct RoomDetailHeaderView: View {
             coverImageURL: data.coverImageURL,
             coverAssetName: coverAssetName
         )
-        .frame(width: usesCompactLayout ? 56 : 127,
-               height: BookCoverView.height(forWidth: usesCompactLayout ? 56 : 127))
+        .frame(width: BookCoverView.width(forHeight: bookCoverHeight), height: bookCoverHeight)
         .clipped()
         // 제목·저자는 옆의 책 정보 버튼에서 읽으므로 표지는 건너뛴다 (방 카드와 같은 방식)
         .accessibilityHidden(true)

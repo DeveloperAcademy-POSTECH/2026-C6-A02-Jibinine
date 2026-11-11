@@ -77,7 +77,7 @@ private extension GuestHomeView {
             Button("로그인하고 함께 읽기") {
                 requestAuthentication()
             }
-            .buttonStyle(.primary)
+            .buttonStyle(.primary(cornerRadius: 12))
             .accessibilityLabel(voiceOver("home.guest.signIn", "로그인하고 함께 읽기"))
         }
         .padding(Layout.cardPadding)
@@ -172,7 +172,7 @@ private extension GuestHomeView {
         static let introductionSpacing: CGFloat = 30
         static let messageSpacing: CGFloat = 8
         static let cardPadding: CGFloat = 20
-        static let cardCornerRadius: CGFloat = 16
+        static let cardCornerRadius: CGFloat = 12 + cardPadding
         static let cardShadowRadius: CGFloat = 10
         static let introductionImageWidth: CGFloat = 130
         static let accessorySpacing: CGFloat = 4

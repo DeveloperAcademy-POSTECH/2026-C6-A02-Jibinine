@@ -21,6 +21,10 @@ struct MyPageEmptyView: View {
     var spokenButtonTitle: String? = nil
     var action: () -> Void = {}
 
+    private var cardCornerRadius: CGFloat {
+        buttonTitle == nil ? Layout.cornerRadius : 12 + Layout.padding
+    }
+
     var body: some View {
         VStack(spacing: Layout.sectionSpacing) {
             VStack(spacing: Layout.messageSpacing) {
@@ -41,14 +45,14 @@ struct MyPageEmptyView: View {
 
             if let buttonTitle {
                 Button(buttonTitle, action: action)
-                    .buttonStyle(.primary)
+                    .buttonStyle(.primary(cornerRadius: 12))
                     .accessibilityLabel(spokenButtonTitle ?? buttonTitle)
                     .accessibilityHint(buttonHint ?? "")
             }
         }
         .padding(Layout.padding)
         .frame(maxWidth: .infinity, minHeight: Layout.minimumHeight)
-        .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+        .background(Color.surfaceCard, in: .rect(cornerRadius: cardCornerRadius))
     }
 }
 

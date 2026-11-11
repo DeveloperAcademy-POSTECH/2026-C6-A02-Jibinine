@@ -53,8 +53,8 @@ struct RoomDiscussionCardView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         // Button에 라벨만 덮어써서 아이콘·캐릭터 에셋 이름 대신 의미를 읽고, 두 번 탭 동작은 그대로 둔다
