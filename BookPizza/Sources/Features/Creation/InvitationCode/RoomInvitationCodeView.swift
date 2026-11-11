@@ -129,8 +129,11 @@ struct RoomInvitationCodeView: View {
             .accessibilityHint(voiceOver("creation.invitation.copyHint", "초대 코드를 클립보드에 복사"))
         }
         .padding(Layout.cardPadding)
-        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
-        .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
+        .background {
+            RoundedRectangle(cornerRadius: Layout.cornerRadius)
+                .fill(Color.surfaceEmphasized)
+                .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
+        }
     }
 
     private func copyInvitationCode() {
