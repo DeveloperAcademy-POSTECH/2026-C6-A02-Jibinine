@@ -103,13 +103,13 @@ struct HomeNotificationsView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .alert("알림을 모두 지울까요?", isPresented: $isConfirmingDelete) {
-            Button("취소", role: .cancel) { accessibilityFocus = .menuButton }
-            Button("지우기", role: .destructive) {
+        .alert(voiceOver("alert.clearNotifications.title", "알림을 모두 지울까요?"), isPresented: $isConfirmingDelete) {
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) { accessibilityFocus = .menuButton }
+            Button(voiceOver("alert.clearNotifications.clear", "지우기"), role: .destructive) {
                 onClearAll()
             }
         } message: {
-            Text("이 기기의 홈 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요.")
+            Text(voiceOver("alert.clearNotifications.message", "이 기기의 홈 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요."))
         }
         .onChange(of: notifications.isEmpty) { _, isEmpty in
             if isEmpty {

@@ -139,11 +139,14 @@ struct RoomSettingsView: View {
                 // 새 안내가 표시되거나 화면을 떠나면 이전 타이머를 취소한다.
             }
         }
-        .alert("방에서 나갈까요?", isPresented: $isConfirmingLeave) {
-            Button("취소", role: .cancel) {}
-            Button("나가기", role: .destructive) { confirmLeaving() }
+        .alert(voiceOver("alert.leaveRoom.title", "방에서 나갈까요?"), isPresented: $isConfirmingLeave) {
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
+            Button(voiceOver("alert.leaveRoom.leave", "나가기"), role: .destructive) { confirmLeaving() }
         } message: {
-            Text(viewModel.leaveConfirmationMessage)
+            // 한국어 문구는 ViewModel의 leaveConfirmationMessage와 같다
+            Text(viewModel.isLastParticipant
+                ? voiceOver("alert.leaveRoom.message.last", "마지막 참여자가 나가면 방과 방 전용 기록·대화가 삭제돼요. 개인 책 리뷰는 유지돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요.")
+                : voiceOver("alert.leaveRoom.message", "방을 나가면 내가 남긴 메모, 대화, 댓글이 삭제돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요. 개인 책 리뷰는 유지돼요."))
         }
         .fullScreenCover(item: $toppingSelection) { selection in
             NavigationStack {

@@ -57,9 +57,9 @@ struct SettingsView: View {
             await viewModel.load()
         }
         // 로그아웃 확인
-        .alert("로그아웃 하시겠습니까?", isPresented: $viewModel.isConfirmingSignOut) {
-            Button("취소", role: .cancel) {}
-            Button("로그아웃") {
+        .alert(voiceOver("alert.signOut.title", "로그아웃 하시겠습니까?"), isPresented: $viewModel.isConfirmingSignOut) {
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
+            Button(voiceOver("profile.settings.signOut", "로그아웃")) {
                 Task { await session.signOut() }
             }
         }
