@@ -84,7 +84,7 @@ struct RoomInvitationCodeView: View {
                     .accessibilityLabel(voiceOver("creation.invitation.complete", "방 생성 완료!"))
 
                 Text("아래의 초대코드를 복사해 공유하세요.")
-                    .font(Font.Pretendard.caption)
+                    .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
                     .accessibilityLabel(voiceOver("creation.invitation.share", "아래의 초대코드를 복사해 공유하세요."))
             }
