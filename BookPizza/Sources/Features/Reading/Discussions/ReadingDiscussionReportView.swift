@@ -17,7 +17,8 @@ struct ReadingDiscussionReportView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("신고 사유를 입력해 주세요 (1000자 이내)", text: $reason, axis: .vertical)
+                    TextField("", text: $reason, axis: .vertical)
+                        .screenOnlyPlaceholder("신고 사유를 입력해 주세요 (1000자 이내)", isShown: reason.isEmpty, alignment: .topLeading)
                         .accessibilityLabel(voiceOver("reading.discussion.reportReason", "신고 사유를 입력해 주세요 (1000자 이내)"))
                         .lineLimit(5...10)
                 } header: {

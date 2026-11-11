@@ -4104,6 +4104,17 @@
         }
       }
     },
+    "creation.name.limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Up to %lld characters" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "최대 %lld자" }
+        }
+      }
+    },
     "creation.name.required" : {
       "extractionState" : "manual",
       "localizations" : {

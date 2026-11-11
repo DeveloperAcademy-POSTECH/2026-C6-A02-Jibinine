@@ -36,7 +36,8 @@ struct ReadingDiscussionComposerView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("제목", text: $title)
+                    TextField("", text: $title)
+                        .screenOnlyPlaceholder("제목", isShown: title.isEmpty)
                         .accessibilityLabel(voiceOver("reading.discussion.titleField", "제목"))
                         .focused($focusedField, equals: .title)
                         .padding(.horizontal, 20)
@@ -136,7 +137,8 @@ struct ReadingDiscussionComposerView: View {
         Section {
             ForEach($options) { $option in
                 let index = options.firstIndex(where: { $0.id == option.id }) ?? 0
-                TextField("항목 \(index + 1)", text: $option.text)
+                TextField("", text: $option.text)
+                    .screenOnlyPlaceholder("항목 \(index + 1)", isShown: option.text.isEmpty)
                     .accessibilityLabel(voiceOver("reading.discussion.optionField", "항목 \(index + 1)"))
                     .focused($focusedField, equals: .option(option.id))
                     .padding(.horizontal, 20)

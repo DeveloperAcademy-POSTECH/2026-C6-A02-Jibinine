@@ -253,10 +253,12 @@ struct RoomListView: View {
                         .accessibilityHidden(true)
                 }
 
-                TextField(
-                    usesSidebarLayout ? "검색" : "책 제목 또는 방 이름 검색",
-                    text: $viewModel.searchText
-                )
+                // placeholder는 화면에만 (VoiceOver는 아래 라벨만 읽게)
+                TextField("", text: $viewModel.searchText)
+                    .screenOnlyPlaceholder(
+                        usesSidebarLayout ? "검색" : "책 제목 또는 방 이름 검색",
+                        isShown: viewModel.searchText.isEmpty
+                    )
                     .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
                     .frame(minWidth: 0)
                     .foregroundStyle(Color.textPrimary)

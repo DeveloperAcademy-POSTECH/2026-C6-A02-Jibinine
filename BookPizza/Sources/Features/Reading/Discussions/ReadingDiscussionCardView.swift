@@ -297,7 +297,8 @@ struct ReadingDiscussionCardView: View {
 
     private var commentComposer: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            TextField("댓글 달기", text: $model.commentDraft, axis: .vertical)
+            TextField("", text: $model.commentDraft, axis: .vertical)
+                .screenOnlyPlaceholder("댓글 달기", isShown: model.commentDraft.isEmpty, alignment: .topLeading)
                 .accessibilityLabel(voiceOver("reading.discussion.commentField", "댓글 달기"))
                 .focused($isCommentFocused)
                 .font(Font.Pretendard.body).foregroundStyle(Color.textPrimary)

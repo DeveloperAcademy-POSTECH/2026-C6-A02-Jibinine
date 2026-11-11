@@ -172,7 +172,8 @@ struct RoomSettingsView: View {
         return section("방 이름 수정", accessibilityTitle: voiceOver("room.settings.name.heading", "방 이름 수정")) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    TextField("방 이름", text: $viewModel.roomName)
+                    TextField("", text: $viewModel.roomName)
+                        .screenOnlyPlaceholder("방 이름", isShown: viewModel.roomName.isEmpty)
                         .font(Font.Pretendard.body)
                         .foregroundStyle(Color.textPrimary)
                         .autocorrectionDisabled()
