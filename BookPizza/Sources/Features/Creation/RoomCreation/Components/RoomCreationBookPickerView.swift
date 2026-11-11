@@ -181,7 +181,8 @@ struct RoomCreationBookPickerView: View {
             BookSearchControlsView(
                 searchText: searchTextBinding,
                 languageFilter: $viewModel.languageFilter,
-                onClose: { viewModel.setSearchPresented(false) }
+                onClose: { viewModel.setSearchPresented(false) },
+                focusesOnAppear: true
             )
             
             Text("검색결과 \(viewModel.searchResultCount)개")
