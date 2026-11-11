@@ -94,38 +94,38 @@ struct RoomInvitationCodeView: View {
 
     private var invitationCard: some View {
         VStack(spacing: Layout.cardSpacing) {
-            HStack(spacing: Layout.codeSpacing) {
-                Label {
-                    Text("초대코드")
-                } icon: {
-                    Image("invite")
+            Label {
+                Text("초대코드")
+            } icon: {
+                Image("invite")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Layout.codeIconSize, height: Layout.codeIconSize)
+            }
+            .font(Font.Pretendard.headline)
+            .foregroundStyle(Color.textSecondary)
+            .accessibilityLabel(voiceOver("creation.invitation.code", "초대코드"))
+
+            Button(action: copyInvitationCode) {
+                HStack(spacing: Layout.codeSpacing) {
+                    Text(verbatim: room.code)
+                        .font(Font.Pretendard.display)
+                        .tracking(-0.56)
+
+                    Image("copy")
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: Layout.codeIconSize, height: Layout.codeIconSize)
+                        .frame(width: Layout.copyIconSize, height: Layout.copyIconSize)
                 }
-                .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textAccent)
-                .accessibilityLabel(voiceOver("creation.invitation.code", "초대코드"))
-
-                Text(verbatim: room.code)
-                    .speechSpellsOutCharacters()
-                    .font(Font.Pretendard.title)
-                    .tracking(-0.44)
-                    .foregroundStyle(Color.textPrimary)
-                    .textSelection(.enabled)
+                .frame(minHeight: Layout.copyTargetHeight)
+                .contentShape(.rect)
             }
-
-            Button(action: copyInvitationCode) {
-                Label {
-                    Text("복사하기")
-                } icon: {
-                    Image("copy")
-                        .renderingMode(.template)
-                }
-            }
-            .buttonStyle(.secondary(cornerRadius: 12))
+            .buttonStyle(.plain)
             .accessibilityLabel(voiceOver("creation.invitation.copy", "복사하기"))
+            .accessibilityValue(Text(verbatim: room.code).speechSpellsOutCharacters())
             .accessibilityHint(voiceOver("creation.invitation.copyHint", "초대 코드를 클립보드에 복사"))
         }
         .padding(Layout.cardPadding)
@@ -179,6 +179,8 @@ private extension RoomInvitationCodeView {
         static let cardPadding: CGFloat = 20
         static let codeSpacing: CGFloat = 12
         static let codeIconSize: CGFloat = 20
+        static let copyIconSize: CGFloat = 24
+        static let copyTargetHeight: CGFloat = 44
         static let cornerRadius: CGFloat = 12 + cardPadding
         static let shadowRadius: CGFloat = 10
         static let feedbackBottomPadding: CGFloat = 12
