@@ -395,12 +395,13 @@ private struct RoomModeGuideView: View {
             }
             .foregroundStyle(Color.textAccent)
 
-            VStack(alignment: .leading, spacing: Layout.guideSpacing) {
+            Grid(
+                alignment: .leading,
+                horizontalSpacing: Layout.guideTextSpacing,
+                verticalSpacing: Layout.guideSpacing
+            ) {
                 ForEach(RoomMode.allCases, id: \.self) { mode in
-                    HStack(
-                        alignment: .firstTextBaseline,
-                        spacing: Layout.guideTextSpacing
-                    ) {
+                    GridRow(alignment: .firstTextBaseline) {
                         Text(mode.title)
                             .font(Font.Pretendard.headline)
                             .foregroundStyle(Color.textPrimary)
@@ -412,6 +413,7 @@ private struct RoomModeGuideView: View {
                         Text(mode.guideDescription)
                             .font(Font.Pretendard.bodySmall)
                             .foregroundStyle(Color.textPrimary)
+                            .multilineTextAlignment(.leading)
                             .lineLimit(windowLayout.usesCompactLayout ? nil : 1)
                             .fixedSize(horizontal: false, vertical: windowLayout.usesCompactLayout)
                             .minimumScaleFactor(0.8)
