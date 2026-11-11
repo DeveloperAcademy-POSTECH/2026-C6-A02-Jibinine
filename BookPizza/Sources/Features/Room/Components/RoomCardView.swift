@@ -23,7 +23,9 @@ struct RoomCardView: View {
 
     private var cardPadding: CGFloat { usesSidebarLayout ? 16 : 20 }
     private var contentWidth: CGFloat { max(0, availableWidth - cardPadding * 2) }
-    private var bookCoverWidth: CGFloat { usesSidebarLayout ? 40 : (usesCompactLayout ? 64 : 100) }
+    /// 표지는 세로 길이를 기준으로 두고, 가로는 공통 표지 비율로 계산한다
+    private var bookCoverHeight: CGFloat { usesSidebarLayout ? 73 : (usesCompactLayout ? 116 : 182) }
+    private var bookCoverWidth: CGFloat { BookCoverView.width(forHeight: bookCoverHeight) }
     private var showsHorizontalContent: Bool {
         !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
     }
@@ -235,7 +237,7 @@ struct RoomCardView: View {
                     Spacer(minLength: 12)
                     progressSummary
                 }
-                .frame(maxWidth: .infinity, minHeight: BookCoverView.height(forWidth: bookCoverWidth), alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: bookCoverHeight, alignment: .leading)
             }
             actionButtons
         }
@@ -280,7 +282,7 @@ struct RoomCardView: View {
             author: data.bookAuthor,
             coverImageURL: data.coverImageURL
         )
-        .frame(width: bookCoverWidth, height: BookCoverView.height(forWidth: bookCoverWidth))
+        .frame(width: bookCoverWidth, height: bookCoverHeight)
         .clipped()
         .accessibilityHidden(true)
     }
