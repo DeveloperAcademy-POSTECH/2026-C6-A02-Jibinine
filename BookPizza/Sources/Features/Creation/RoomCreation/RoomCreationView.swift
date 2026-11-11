@@ -251,9 +251,11 @@ private struct RoomCreationForm: View {
                 .accessibilityLabel(voiceOver("creation.name", "방 이름"))
                 .accessibilityRotorEntry(id: RoomCreationRotorStop.roomName, in: rotorNamespace)
 
-            TextField(
+            // placeholder는 화면에만. 대신 글자 수 제한은 VoiceOver 힌트로 읽어 준다
+            TextField("", text: roomNameBinding)
+            .screenOnlyPlaceholder(
                 "최대 \(RoomCreationViewModel.maximumRoomNameLength)자",
-                text: roomNameBinding
+                isShown: roomNameBinding.wrappedValue.isEmpty
             )
             .font(Font.Pretendard.body)
             .foregroundStyle(Color.textPrimary)
@@ -267,6 +269,7 @@ private struct RoomCreationForm: View {
                 in: .rect(cornerRadius: Layout.controlCornerRadius)
             )
             .accessibilityLabel(voiceOver("creation.name", "방 이름"))
+            .accessibilityHint(voiceOver("creation.name.limit", "최대 \(RoomCreationViewModel.maximumRoomNameLength)자"))
         }
         .accessibilityElement(children: .contain)
     }

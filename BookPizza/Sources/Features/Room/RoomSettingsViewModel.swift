@@ -97,10 +97,13 @@ final class RoomSettingsViewModel {
         !isBusy && !hasLeftRoom && !normalizedRoomName.isEmpty && normalizedRoomName != savedRoomName
     }
 
+    /// 나가기 확인창에서 "마지막 참여자" 문구를 보여줄지 (영어 VoiceOver 문구를 고를 때도 사용)
+    var isLastParticipant: Bool { participantCount == 1 }
+
     var leaveConfirmationMessage: String {
         // 인원은 확인창을 위한 스냅샷이다. 확인하는 동안 다른 참여자가 나갈 수 있으므로
         // 이 값으로 삭제 방식을 분기하지 않고, 최종 판단은 Service가 하도록 한다.
-        if participantCount == 1 {
+        if isLastParticipant {
             return "마지막 참여자가 나가면 방과 방 전용 기록·대화가 삭제돼요. 개인 책 리뷰는 유지돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요."
         }
         return "방을 나가면 내가 남긴 메모, 대화, 댓글이 삭제돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요. 개인 책 리뷰는 유지돼요."

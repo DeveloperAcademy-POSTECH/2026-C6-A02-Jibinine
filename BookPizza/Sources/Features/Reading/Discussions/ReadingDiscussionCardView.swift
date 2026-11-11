@@ -41,18 +41,18 @@ struct ReadingDiscussionCardView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
-        .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
-            Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
-            Button("취소", role: .cancel) {}
+        .confirmationDialog(voiceOver("alert.discussion.delete.title", "대화를 삭제할까요?"), isPresented: $confirmsDeletion, titleVisibility: .visible) {
+            Button(voiceOver("alert.delete", "삭제하기"), role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
         }
-        .confirmationDialog("댓글을 삭제할까요?", isPresented: Binding(
+        .confirmationDialog(voiceOver("alert.comment.delete.title", "댓글을 삭제할까요?"), isPresented: Binding(
             get: { commentToDelete != nil },
             set: { if !$0 { commentToDelete = nil } }
         ), titleVisibility: .visible, presenting: commentToDelete) { comment in
-            Button("삭제하기", role: .destructive) {
+            Button(voiceOver("alert.delete", "삭제하기"), role: .destructive) {
                 Task { _ = await model.deleteComment(comment) }
             }
-            Button("취소", role: .cancel) {}
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
         }
         .sheet(item: $reportTarget) { target in
             ReadingDiscussionReportView(model: model, target: target)
@@ -297,7 +297,8 @@ struct ReadingDiscussionCardView: View {
 
     private var commentComposer: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            TextField("댓글 달기", text: $model.commentDraft, axis: .vertical)
+            TextField("", text: $model.commentDraft, axis: .vertical)
+                .screenOnlyPlaceholder("댓글 달기", isShown: model.commentDraft.isEmpty, alignment: .topLeading)
                 .accessibilityLabel(voiceOver("reading.discussion.commentField", "댓글 달기"))
                 .focused($isCommentFocused)
                 .font(Font.Pretendard.body).foregroundStyle(Color.textPrimary)

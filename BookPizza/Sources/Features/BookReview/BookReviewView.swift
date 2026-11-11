@@ -92,11 +92,9 @@ struct BookReviewView: View {
     }
 
     private var commentInput: some View {
-        TextField(
-            "",
-            text: $viewModel.content,
-            prompt: Text("책 한줄평 입력하기").foregroundStyle(Color.textTertiary)
-        )
+        // prompt는 VoiceOver가 라벨 뒤에 한 번 더 읽어서, placeholder는 화면에만 그린다
+        TextField("", text: $viewModel.content)
+        .screenOnlyPlaceholder("책 한줄평 입력하기", isShown: viewModel.content.isEmpty)
         .font(Font.Pretendard.body)
         .foregroundStyle(Color.textPrimary)
         .focused($isContentFocused)

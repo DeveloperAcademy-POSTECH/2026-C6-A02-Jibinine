@@ -45,36 +45,38 @@ struct JoinRoomWithCodeModifier: ViewModifier {
                 }
             }
             // 1. 코드 입력
-            .alert("초대코드로 참여하기", isPresented: $isPresented) {
-                TextField("초대 코드", text: $viewModel.code)
+            // 알림창은 화면 글자와 VoiceOver 글자를 따로 둘 수 없어서, 문구 자체를 voiceOver(...)로 고른다
+            // (영어 VoiceOver 모드일 때만 영어로 보이고 읽힌다. 그 밖에는 지금처럼 한국어)
+            .alert(voiceOver("alert.joinRoom.title", "초대코드로 참여하기"), isPresented: $isPresented) {
+                TextField(voiceOver("alert.joinRoom.codeField", "초대 코드"), text: $viewModel.code)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                Button("취소", role: .cancel) {
+                Button(voiceOver("alert.cancel", "취소"), role: .cancel) {
                     viewModel.reset()
                 }
-                Button("입장하기") {
+                Button(voiceOver("alert.joinRoom.join", "입장하기")) {
                     Task { await checkRoom() }
                 }
                 .disabled(!viewModel.canSubmit)
             } message: {
-                Text("방장에게 전달받은 코드 6자리를 입력해 입장하세요.")
+                Text(voiceOver("alert.joinRoom.message", "방장에게 전달받은 코드 6자리를 입력해 입장하세요."))
             }
             // 2. 입장할 수 없을 때 안내
             .alert(
-                "안내",
+                voiceOver("alert.notice", "안내"),
                 isPresented: rejectionBinding,
                 presenting: viewModel.rejection
             ) { rejection in
                 if rejection.allowsRetry {
-                    Button("다시 입력") {
+                    Button(voiceOver("alert.joinRoom.retry", "다시 입력")) {
                         isPresented = true  // 입력한 코드는 남겨둠 (오타만 고치면 되게)
                     }
                 }
-                Button("확인", role: .cancel) {
+                Button(voiceOver("alert.ok", "확인"), role: .cancel) {
                     viewModel.reset()
                 }
             } message: { rejection in
-                Text(rejection.message)
+                Text(rejectionMessage(rejection))
             }
             // 3. 토핑 선택 → 입장
             .fullScreenCover(item: $roomToJoin, onDismiss: finishJoinPresentation) { room in
@@ -103,6 +105,17 @@ struct JoinRoomWithCodeModifier: ViewModifier {
             ProgressView()
                 .controlSize(.large)
                 .accessibilityLabel(voiceOver("creation.join.checking", "초대 코드를 확인하는 중"))
+        }
+    }
+
+    /// 입장할 수 없는 이유 (한국어 문구는 ViewModel의 message와 같다)
+    private func rejectionMessage(_ rejection: JoinRoomViewModel.Rejection) -> String {
+        switch rejection {
+        case .notFound: voiceOver("alert.joinRoom.rejection.notFound", "초대코드를 다시 확인해 주세요.")
+        case .finished: voiceOver("alert.joinRoom.rejection.finished", "이미 완독한 방이에요.")
+        case .alreadyJoined: voiceOver("alert.joinRoom.rejection.alreadyJoined", "이미 참여 중인 방이에요.")
+        case .full: voiceOver("alert.joinRoom.rejection.full", "참여 인원이 가득 찬 방이에요.")
+        case .unknown: voiceOver("alert.joinRoom.rejection.unknown", "방을 찾지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.")
         }
     }
 
