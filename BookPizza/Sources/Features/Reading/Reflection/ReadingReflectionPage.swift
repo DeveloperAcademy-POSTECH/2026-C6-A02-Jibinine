@@ -27,6 +27,8 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         coordinator.onPageSummaryChanged = { [weak self] label in
             guard let self else { return }
             self.memoSummaryButton.accessibilityLabel = label
+            let voiceOver = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+            self.memoSummaryButton.accessibilityHint = voiceOver("reading.memo.page.hint", "두 번 탭하면 메모를 확인합니다.")
             self.memoSummaryButton.isHidden = label == nil
         }
         coordinator.onRestorePageSummary = { [weak self] in
@@ -55,7 +57,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         heading.didMove(toParent: self)
         pageContainer.addSubview(annotationOverlay)
         memoSummaryButton.isHidden = true
-        memoSummaryButton.accessibilityHint = "두 번 탭하면 메모를 확인합니다."
+        memoSummaryButton.accessibilityHint = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.memo.page.hint", "두 번 탭하면 메모를 확인합니다.")
         memoSummaryButton.addTarget(self, action: #selector(openPageMemos), for: .touchUpInside)
         pageContainer.addSubview(memoSummaryButton)
         if let headingView = heading.view {
@@ -102,6 +104,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
 }
 
 private struct ReadingReflectionHeading: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image("pen")
@@ -116,9 +119,11 @@ private struct ReadingReflectionHeading: View {
                     .font(Font.Pretendard.title2)
                     .tracking(-0.36)
                     .foregroundStyle(Color.textAccent)
+                    .accessibilityLabel(voiceOver("reading.reflection.title", "교환독서 소감"))
                 Text("함께 읽은 소감을 자유롭게 남겨 주세요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textTertiary)
+                    .accessibilityLabel(voiceOver("reading.reflection.instructions", "함께 읽은 소감을 자유롭게 남겨 주세요."))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -175,11 +180,13 @@ struct ReadingReflectionControls<Pages: View>: View {
 
 /// 소감 페이지의 다음 단계 버튼. 아이폰에서는 독서 화면이 본문 위 레이어에 직접 올린다.
 struct ReadingReflectionNextButton: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let action: () -> Void
 
     var body: some View {
         Button("다음으로", action: action)
             .buttonStyle(.primary)
+            .accessibilityLabel(voiceOver("reading.reflection.next", "다음으로"))
             .frame(width: 140)
     }
 }

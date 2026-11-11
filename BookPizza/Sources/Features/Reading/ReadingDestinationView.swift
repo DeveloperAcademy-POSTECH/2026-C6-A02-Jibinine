@@ -27,11 +27,15 @@ struct ReadingDestinationView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @StateObject private var epubLoader = EPUBDocumentLoader()
     @State private var content: Content?
-    @State private var errorMessage: String?
+    @State private var errorResource: LocalizedStringResource?
+    private var errorMessage: String? {
+        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+    }
     @State private var hasAnnouncedOpening = false
     @AccessibilityFocusState(for: .voiceOver) private var isErrorFocused: Bool
 
@@ -102,7 +106,7 @@ struct ReadingDestinationView: View {
         do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
         guard shouldAnnounceOpening, !Task.isCancelled else { return }
         hasAnnouncedOpening = true
-        AccessibilityNotification.Announcement(ReadingView.openingStatusMessage).post()
+        AccessibilityNotification.Announcement(voiceOver("reading.loading.opening", "책을 펼치는 중이에요.")).post()
     }
 
     private var placeholder: some View {
@@ -117,7 +121,7 @@ struct ReadingDestinationView: View {
                         .frame(width: 50, height: 50)
                         .modifier(ReadingLoadingBackButtonStyle())
                 }
-                .accessibilityLabel("뒤로")
+                .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))
                 // 참여 정보가 도착하기 전에는 1쪽 진입인지 이어읽기인지 아직 알 수 없다.
                 .accessibilityHidden(errorMessage == nil)
 
@@ -130,6 +134,7 @@ struct ReadingDestinationView: View {
                 if let errorMessage {
                     Text(errorMessage)
                         .font(Font.Pretendard.title2)
+                        .accessibilityLabel(errorResource.map { voiceOver($0) } ?? errorMessage)
                         .accessibilityFocused($isErrorFocused)
                         .task { isErrorFocused = true }
 
@@ -137,6 +142,7 @@ struct ReadingDestinationView: View {
                         Task { await load() }
                     }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 } else {
                     ProgressView()
                         .accessibilityHidden(true)
@@ -151,6 +157,7 @@ struct ReadingDestinationView: View {
                     dismiss()
                 }
                 .font(Font.Pretendard.headline)
+                .accessibilityLabel(voiceOver("reading.loading.return", "돌아가기"))
                 .accessibilityHidden(errorMessage == nil)
             }
             .foregroundStyle(Color.textSecondary)
@@ -161,7 +168,7 @@ struct ReadingDestinationView: View {
 
     /// 방 → (책, 참여자 목록) 순서로 불러온다. 책과 참여자는 서로 상관없어서 동시에 조회
     private func load() async {
-        errorMessage = nil
+        errorResource = nil
 
         do {
             let room = try await services.room.fetchRoom(id: roomId)
@@ -172,7 +179,7 @@ struct ReadingDestinationView: View {
             let (loadedBook, loadedMembers) = try await (book, members)
 
             guard let me = loadedMembers.first(where: { $0.userId == userId }) else {
-                errorMessage = "참여 중인 방이 아니에요."
+                errorResource = LocalizedStringResource("reading.loading.notParticipant", defaultValue: "참여 중인 방이 아니에요.", table: "VoiceOver")
                 return
             }
 
@@ -184,7 +191,7 @@ struct ReadingDestinationView: View {
         } catch is CancellationError {
             return
         } catch {
-            errorMessage = "책을 불러오지 못했어요."
+            errorResource = LocalizedStringResource("reading.loading.failed", defaultValue: "책을 불러오지 못했어요.", table: "VoiceOver")
         }
     }
 }

@@ -9,7 +9,10 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
     @Published private(set) var isRecording = false
     @Published private(set) var duration: TimeInterval = 0
     @Published private(set) var recordedURL: URL?
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var errorResource: LocalizedStringResource?
+    var errorMessage: String? {
+        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+    }
     private var recorder: AVAudioRecorder?
     private var timer: Timer?
     private var notifications: Set<AnyCancellable> = []
@@ -34,9 +37,9 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
     func start() async {
         guard !isRecording, !isRequestingPermission else { return }
         cancel()
-        errorMessage = nil
+        errorResource = nil
         guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil else {
-            errorMessage = "마이크 권한 설정을 확인해 주세요."
+            errorResource = LocalizedStringResource("reading.recording.error.permissionSetup", defaultValue: "마이크 권한 설정을 확인해 주세요.", table: "VoiceOver")
             return
         }
         let id = UUID()
@@ -45,7 +48,10 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
         let granted = await AVAudioApplication.requestRecordPermission()
         guard requestID == id else { return }
         isRequestingPermission = false
-        guard granted else { errorMessage = "마이크 권한을 허용해 주세요."; return }
+        guard granted else {
+            errorResource = LocalizedStringResource("reading.recording.error.permissionRequired", defaultValue: "마이크 권한을 허용해 주세요.", table: "VoiceOver")
+            return
+        }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .default, options: .defaultToSpeaker)
@@ -72,7 +78,7 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
             }
         } catch {
             cancel()
-            errorMessage = "녹음을 시작하지 못했어요."
+            errorResource = LocalizedStringResource("reading.recording.error.startFailed", defaultValue: "녹음을 시작하지 못했어요.", table: "VoiceOver")
         }
     }
 
@@ -85,7 +91,10 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
         timer = nil
         recorder.stop()
         releaseAudioSession()
-        guard duration > 0 else { errorMessage = "녹음된 내용이 없어요."; return }
+        guard duration > 0 else {
+            errorResource = LocalizedStringResource("reading.recording.error.empty", defaultValue: "녹음된 내용이 없어요.", table: "VoiceOver")
+            return
+        }
         recordedURL = recorder.url
     }
 
@@ -109,7 +118,7 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
         Task { @MainActor [weak self] in
             guard let self, self.recorder.map(ObjectIdentifier.init) == id else { return }
             self.cancel()
-            self.errorMessage = "녹음이 중단됐어요."
+            self.errorResource = LocalizedStringResource("reading.recording.error.interrupted", defaultValue: "녹음이 중단됐어요.", table: "VoiceOver")
         }
     }
 

@@ -13,6 +13,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private var mediaBoxes: [String: MediaAnnotationBox] = [:]
     private var createdDiscussionBoxes: [String: ReadingCreatedDiscussionMarkerView] = [:]
     private var observation: AnyCancellable?
+    private var voiceOverObservation: AnyCancellable?
     /// 문단별 목록으로 확인하는 메모만 기존 레이어의 탐색에서 제외해 중복 낭독을 막는다.
     var usesGroupedVoiceOverMemos = false {
         didSet { if usesGroupedVoiceOverMemos != oldValue { render() } }
@@ -37,6 +38,9 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             // @Published의 willChange 시점 이후 값으로 렌더링한다.
             DispatchQueue.main.async { [weak self] in self?.render() }
         }
+        voiceOverObservation = NotificationCenter.default.publisher(for: UIAccessibility.voiceOverStatusDidChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.render() }
         render()
     }
 
@@ -170,6 +174,9 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
 /// 한글 조합과 키보드 포커스를 직접 제어하기 위해 UITextView를 사용한다.
 @MainActor
 private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate {
+    private var voiceOver: VoiceOverLocalization {
+        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+    }
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let editor = UITextView()
@@ -195,7 +202,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
         editor.textContainer.lineFragmentPadding = 0
         editor.delegate = self
-        editor.accessibilityLabel = "페이지 텍스트 메모"
+        editor.accessibilityLabel = voiceOver("reading.annotation.text", "페이지 텍스트 메모")
         addSubview(editor)
 
         blurView.isUserInteractionEnabled = false
@@ -214,16 +221,16 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         addGestureRecognizer(moveGesture)
         // 입력창 스크롤보다 박스 전체 이동을 우선해 글자 위에서도 드래그할 수 있다.
         editor.panGestureRecognizer.require(toFail: moveGesture)
-        editor.accessibilityHint = "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요."
+        editor.accessibilityHint = voiceOver("reading.annotation.text.hint", "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요.")
         deleteButton.setImage(Self.icon(named: "x"), for: .normal)
-        deleteButton.accessibilityLabel = "내 메모 삭제"
+        deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
         addSubview(deleteButton)
         resizeHandle.image = Self.icon(named: "arrow-right-down")
         resizeHandle.contentMode = .center
         resizeHandle.isUserInteractionEnabled = true
         resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
-        resizeHandle.accessibilityLabel = "메모 크기 조절 핸들"
+        resizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize", "메모 크기 조절 핸들")
         addSubview(resizeHandle)
         for control in [deleteButton as UIView, resizeHandle] {
             control.layer.cornerRadius = 12
@@ -287,7 +294,13 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         layer.borderWidth = selected ? 1 : 0
         layer.borderColor = color.cgColor
         blurView.isHidden = !selected
-        editor.accessibilityValue = own ? "내 메모" : "다른 참여자의 메모"
+        editor.accessibilityLabel = voiceOver("reading.annotation.text", "페이지 텍스트 메모")
+        editor.accessibilityHint = voiceOver("reading.annotation.text.hint", "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요.")
+        deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
+        resizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize", "메모 크기 조절 핸들")
+        editor.accessibilityValue = own
+            ? voiceOver("reading.annotation.own", "내 메모")
+            : voiceOver("reading.annotation.other", "다른 참여자의 메모")
         if selected {
             model.registerEditor(id: id) { [weak self] in self?.commitAndResign() }
         } else if editor.isFirstResponder {

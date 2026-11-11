@@ -1,6 +1,1788 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "reading.memo.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notes" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "메모" }
+        }
+      }
+    },
+    "reading.preview.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Book preview" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 미리보기" }
+        }
+      }
+    },
+    "reading.recording.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voice memo" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성 메모" }
+        }
+      }
+    },
+    "reading.annotation.audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voice note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성 메모" }
+        }
+      }
+    },
+    "reading.annotation.audio.play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Play recording" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성 재생" }
+        }
+      }
+    },
+    "reading.annotation.audio.stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Stop recording playback" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성 정지" }
+        }
+      }
+    },
+    "reading.annotation.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Delete my note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 메모 삭제" }
+        }
+      }
+    },
+    "reading.annotation.drawing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pen drawing" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "펜 필기" }
+        }
+      }
+    },
+    "reading.annotation.eraser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Erase my drawing" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 필기 지우개" }
+        }
+      }
+    },
+    "reading.annotation.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Another participant’s note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다른 참여자의 메모" }
+        }
+      }
+    },
+    "reading.annotation.own" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "My note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 메모" }
+        }
+      }
+    },
+    "reading.annotation.photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Photo note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "사진 메모" }
+        }
+      }
+    },
+    "reading.annotation.photo.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap to select. Drag to move the note." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "탭하여 선택하고, 드래그하여 메모를 이동할 수 있어요." }
+        }
+      }
+    },
+    "reading.annotation.photoResize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Photo resize handle" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "사진 크기 조절 핸들" }
+        }
+      }
+    },
+    "reading.annotation.resize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Note resize handle" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "메모 크기 조절 핸들" }
+        }
+      }
+    },
+    "reading.annotation.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page text note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지 텍스트 메모" }
+        }
+      }
+    },
+    "reading.annotation.text.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap to enter text. Drag to move the note." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요." }
+        }
+      }
+    },
+    "reading.annotations.error.drawingSaveFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't save the drawing." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "필기를 저장하지 못했어요." }
+        }
+      }
+    },
+    "reading.annotations.error.fileSaveFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't save the file." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "파일을 저장하지 못했어요." }
+        }
+      }
+    },
+    "reading.annotations.error.loadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the notes." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "메모를 불러오지 못했어요." }
+        }
+      }
+    },
+    "reading.annotations.error.participantsFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load participant information." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여자 정보를 불러오지 못했어요." }
+        }
+      }
+    },
+    "reading.annotations.error.playbackFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't play the voice memo." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성을 재생하지 못했어요." }
+        }
+      }
+    },
+    "reading.annotations.error.saveFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't save the note." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "메모를 저장하지 못했어요." }
+        }
+      }
+    },
+    "reading.discussion.addOption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add an option" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "항목 추가하기" }
+        }
+      }
+    },
+    "reading.discussion.bodyField" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Content" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내용" }
+        }
+      }
+    },
+    "reading.discussion.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cancel" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "취소" }
+        }
+      }
+    },
+    "reading.discussion.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "닫기" }
+        }
+      }
+    },
+    "reading.discussion.closeCard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화 닫기" }
+        }
+      }
+    },
+    "reading.discussion.commentBusy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Processing comment" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 처리 중" }
+        }
+      }
+    },
+    "reading.discussion.commentCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Comment count: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 %lld개" }
+        }
+      }
+    },
+    "reading.discussion.commentField" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add a comment" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 달기" }
+        }
+      }
+    },
+    "reading.discussion.completion.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Finish reading" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "완독하기" }
+        }
+      }
+    },
+    "reading.discussion.completion.instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Marks this book as finished and opens the rating and review screen." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 책을 완독 처리하고,\n별점과 한줄평을 남기는 화면으로 이동해요." }
+        }
+      }
+    },
+    "reading.discussion.completion.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Have you finished this book?" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 책을 다 읽으셨나요?" }
+        }
+      }
+    },
+    "reading.discussion.composer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화의 장" }
+        }
+      }
+    },
+    "reading.discussion.createPoll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Create a poll" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "투표 만들기" }
+        }
+      }
+    },
+    "reading.discussion.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Delete" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "삭제하기" }
+        }
+      }
+    },
+    "reading.discussion.edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Edit discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "글 수정하기" }
+        }
+      }
+    },
+    "reading.discussion.manageOwn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Manage my discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 대화 관리" }
+        }
+      }
+    },
+    "reading.discussion.manageOwnComment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Manage my comment" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 댓글 관리" }
+        }
+      }
+    },
+    "reading.discussion.moveHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap to open the discussion, or drag to move it." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "탭하면 대화를 열고, 드래그하면 위치를 이동합니다." }
+        }
+      }
+    },
+    "reading.discussion.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화의 장 열기" }
+        }
+      }
+    },
+    "reading.discussion.openHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap to open the discussion." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "탭하면 대화를 엽니다." }
+        }
+      }
+    },
+    "reading.discussion.optionField" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Option %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "항목 %lld" }
+        }
+      }
+    },
+    "reading.discussion.poll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Poll" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "투표" }
+        }
+      }
+    },
+    "reading.discussion.report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Report" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "신고하기" }
+        }
+      }
+    },
+    "reading.discussion.reportComment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Report comment" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 신고" }
+        }
+      }
+    },
+    "reading.discussion.reportDiscussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Report discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화 신고" }
+        }
+      }
+    },
+    "reading.discussion.reportReason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reason for reporting, up to 1,000 characters" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "신고 사유를 입력해 주세요 (1000자 이내)" }
+        }
+      }
+    },
+    "reading.discussion.reportReason.comment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reason for reporting the comment" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 신고 사유" }
+        }
+      }
+    },
+    "reading.discussion.reportReason.discussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reason for reporting the discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "글 신고 사유" }
+        }
+      }
+    },
+    "reading.discussion.save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Save" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "저장" }
+        }
+      }
+    },
+    "reading.discussion.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Saving" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "저장 중" }
+        }
+      }
+    },
+    "reading.discussion.selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Selected" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "선택됨" }
+        }
+      }
+    },
+    "reading.discussion.sendComment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Send comment" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "댓글 보내기" }
+        }
+      }
+    },
+    "reading.discussion.submitReport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Submit report" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "신고 접수" }
+        }
+      }
+    },
+    "reading.discussion.submittingReport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Submitting report" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "신고 접수 중" }
+        }
+      }
+    },
+    "reading.discussion.titleField" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Title" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "제목" }
+        }
+      }
+    },
+    "reading.discussion.voteResult" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voter count: %1$lld. %2$lld percent" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$lld명, %2$lld퍼센트" }
+        }
+      }
+    },
+    "reading.document.error.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This book has no readable content." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 본문이 없어요." }
+        }
+      }
+    },
+    "reading.document.error.encoding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't read the book text." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "본문을 읽지 못했어요." }
+        }
+      }
+    },
+    "reading.document.error.fileTooLarge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This book file is too large to open." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 파일이 너무 커서 열 수 없어요." }
+        }
+      }
+    },
+    "reading.document.error.invalidEPUB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Check the EPUB file." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "EPUB 파일을 확인해 주세요." }
+        }
+      }
+    },
+    "reading.document.error.invalidFile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Check the book file." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 파일을 확인해 주세요." }
+        }
+      }
+    },
+    "reading.document.error.invalidPath" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Check the book file location." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 파일 경로를 확인해 주세요." }
+        }
+      }
+    },
+    "reading.document.error.layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This book layout is not supported." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "지원하지 않는 책 레이아웃이에요." }
+        }
+      }
+    },
+    "reading.document.error.missingFileInfo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No book file is available." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 파일 정보가 없어요." }
+        }
+      }
+    },
+    "reading.document.error.pagination" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't prepare the book pages." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지를 나누지 못했어요." }
+        }
+      }
+    },
+    "reading.document.error.protected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Encrypted books are not supported." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "암호화된 책은 지원하지 않아요." }
+        }
+      }
+    },
+    "reading.document.error.reopen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open the book again." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책을 다시 열어 주세요." }
+        }
+      }
+    },
+    "reading.document.error.resource" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load part of the book." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책의 일부 파일을 불러오지 못했어요." }
+        }
+      }
+    },
+    "reading.document.error.resourceTooLarge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "The book file is too large." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 파일이 너무 커요." }
+        }
+      }
+    },
+    "reading.document.error.timedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Opening the book timed out." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책을 여는 시간이 초과됐어요." }
+        }
+      }
+    },
+    "reading.document.error.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the book file." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 파일을 불러오지 못했어요." }
+        }
+      }
+    },
+    "reading.document.openFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't open the book" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책을 열지 못했어요" }
+        }
+      }
+    },
+    "reading.document.pageDisplayFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't display the page." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지를 표시하지 못했어요." }
+        }
+      }
+    },
+    "reading.document.pageReopen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Open the page again." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지를 다시 열어 주세요." }
+        }
+      }
+    },
+    "reading.history.redo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Redo" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다시 실행" }
+        }
+      }
+    },
+    "reading.history.undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Undo" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "실행 취소" }
+        }
+      }
+    },
+    "reading.loading.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the book." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책을 불러오지 못했어요." }
+        }
+      }
+    },
+    "reading.loading.notParticipant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You are not a participant in this room." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여 중인 방이 아니에요." }
+        }
+      }
+    },
+    "reading.loading.opening" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Opening the book." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책을 펼치는 중이에요." }
+        }
+      }
+    },
+    "reading.loading.return" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Go back" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "돌아가기" }
+        }
+      }
+    },
+    "reading.memo.audio.author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voice note by %1$@. Duration: %2$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@님의 음성 메모, %2$@" }
+        }
+      }
+    },
+    "reading.memo.audio.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading audio" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "불러오는 중" }
+        }
+      }
+    },
+    "reading.memo.audio.play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Play audio" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "재생하기" }
+        }
+      }
+    },
+    "reading.memo.audio.playHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Double-tap to play the recording." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "두 번 탭하면 재생합니다." }
+        }
+      }
+    },
+    "reading.memo.audio.playing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Playing. Stop playback" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "재생 중, 중지하기" }
+        }
+      }
+    },
+    "reading.memo.audio.stopHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Double-tap to stop playback." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "두 번 탭하면 중지합니다." }
+        }
+      }
+    },
+    "reading.memo.deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This note has been deleted." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "삭제된 메모예요." }
+        }
+      }
+    },
+    "reading.memo.discussion.author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Discussion by %1$@: %2$@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@님이 연 대화의 장, %2$@" }
+        }
+      }
+    },
+    "reading.memo.discussion.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Double-tap to open the discussion." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "두 번 탭하면 대화의 장을 엽니다." }
+        }
+      }
+    },
+    "reading.memo.duration.minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$lld min %2$lld sec" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$lld분 %2$lld초" }
+        }
+      }
+    },
+    "reading.memo.duration.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld sec" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld초" }
+        }
+      }
+    },
+    "reading.memo.list.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Close notes" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "메모 목록 닫기" }
+        }
+      }
+    },
+    "reading.memo.list.closeHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You can also scrub with two fingers to close." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "두 손가락으로 Z 모양을 그려도 닫을 수 있습니다." }
+        }
+      }
+    },
+    "reading.memo.list.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "There are no notes left at this location." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 위치에 남아 있는 메모가 없어요." }
+        }
+      }
+    },
+    "reading.memo.list.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notes: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "메모 %lld개" }
+        }
+      }
+    },
+    "reading.memo.page.count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notes on this page: %lld." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 페이지에 메모 %lld개가 있습니다." }
+        }
+      }
+    },
+    "reading.memo.page.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Double-tap to view the notes." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "두 번 탭하면 메모를 확인합니다." }
+        }
+      }
+    },
+    "reading.memo.page.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notes on this page: %@. Double-tap to view the notes." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 페이지에 메모 %@개가 있습니다. 두 번 탭하면 메모를 확인합니다." }
+        }
+      }
+    },
+    "reading.memo.paragraph.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notes near this paragraph: %@. Double-tap to view the notes." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 문단 주변에 메모 %@개가 있습니다. 두 번 탭하면 메모를 확인합니다." }
+        }
+      }
+    },
+    "reading.memo.participant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Participant" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "참여자" }
+        }
+      }
+    },
+    "reading.memo.text.author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Text note by %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@님의 텍스트 메모" }
+        }
+      }
+    },
+    "reading.memo.text.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Double-tap to read the full note on a separate screen." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "두 번 탭하면 내용을 별도 화면에서 확인합니다." }
+        }
+      }
+    },
+    "reading.memo.text.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Text note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "텍스트 메모" }
+        }
+      }
+    },
+    "reading.page.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Blank page" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "빈 페이지" }
+        }
+      }
+    },
+    "reading.page.readFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't load the text on this page." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이 페이지의 본문을 읽어오지 못했어요." }
+        }
+      }
+    },
+    "reading.pages.current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@쪽" }
+        }
+      }
+    },
+    "reading.pages.input" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Go to page" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이동할 페이지" }
+        }
+      }
+    },
+    "reading.pages.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Next page" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다음 페이지 넘기기" }
+        }
+      }
+    },
+    "reading.pages.number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld쪽" }
+        }
+      }
+    },
+    "reading.pages.previous" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Previous page" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이전 페이지 넘기기" }
+        }
+      }
+    },
+    "reading.pages.select" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Select page" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지 선택" }
+        }
+      }
+    },
+    "reading.penWidth.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pen width" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "펜 굵기" }
+        }
+      }
+    },
+    "reading.placement.audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap a position on the page to record a voice memo." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "원하는 곳을 터치하여 음성 녹음을 하세요." }
+        }
+      }
+    },
+    "reading.placement.discussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap a position on the page to start a discussion." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "원하는 곳을 터치하여 대화의 장을 만드세요." }
+        }
+      }
+    },
+    "reading.placement.drawing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pages stay still while drawing or erasing. Select reading mode to turn pages." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요." }
+        }
+      }
+    },
+    "reading.placement.image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Tap a position on the page to add an image." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "원하는 곳을 터치하여 이미지를 첨부하세요." }
+        }
+      }
+    },
+    "reading.presence.bookmark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page read by %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@가 읽은 페이지" }
+        }
+      }
+    },
+    "reading.presence.currentPage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@, currently reading page %2$lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@, 현재 %2$lld쪽 읽는 중" }
+        }
+      }
+    },
+    "reading.presence.goToPage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Go to page %2$lld, where %1$@ is reading" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@님이 읽는 %2$lld쪽으로 이동" }
+        }
+      }
+    },
+    "reading.presence.page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld쪽" }
+        }
+      }
+    },
+    "reading.preview.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Preparing the book preview" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "책 미리보기 준비 중" }
+        }
+      }
+    },
+    "reading.preview.page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Preview. Page %2$lld of %1$lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "미리보기 %1$lld쪽 중 %2$lld쪽" }
+        }
+      }
+    },
+    "reading.progress.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Saving your reading progress" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "독서 진도 저장 중" }
+        }
+      }
+    },
+    "reading.recording.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cancel recording" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "취소" }
+        }
+      }
+    },
+    "reading.recording.duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Recording duration in seconds: %lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "녹음 시간 %lld초" }
+        }
+      }
+    },
+    "reading.recording.error.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "There is no recorded audio." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "녹음된 내용이 없어요." }
+        }
+      }
+    },
+    "reading.recording.error.interrupted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Recording was interrupted." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "녹음이 중단됐어요." }
+        }
+      }
+    },
+    "reading.recording.error.permissionRequired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Allow microphone access to record a voice memo." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "마이크 권한을 허용해 주세요." }
+        }
+      }
+    },
+    "reading.recording.error.permissionSetup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Check the microphone permission settings." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "마이크 권한 설정을 확인해 주세요." }
+        }
+      }
+    },
+    "reading.recording.error.startFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't start recording." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "녹음을 시작하지 못했어요." }
+        }
+      }
+    },
+    "reading.recording.permission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Checking microphone permission" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "마이크 권한 확인 중" }
+        }
+      }
+    },
+    "reading.recording.retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Retry saving" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다시 저장" }
+        }
+      }
+    },
+    "reading.recording.saveFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't save the recording." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "녹음을 저장하지 못했어요." }
+        }
+      }
+    },
+    "reading.recording.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Saving the voice memo" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성 메모 저장 중" }
+        }
+      }
+    },
+    "reading.recording.start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Start recording" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "녹음 시작" }
+        }
+      }
+    },
+    "reading.recording.stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Stop recording" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "정지" }
+        }
+      }
+    },
+    "reading.reflection.instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Share your thoughts about reading together." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "함께 읽은 소감을 자유롭게 남겨 주세요." }
+        }
+      }
+    },
+    "reading.reflection.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Next" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "다음으로" }
+        }
+      }
+    },
+    "reading.reflection.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading reflections" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "교환독서 소감" }
+        }
+      }
+    },
+    "reading.textSize.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Text size" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "글자 크기" }
+        }
+      }
+    },
+    "reading.textSize.value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld points" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld포인트" }
+        }
+      }
+    },
+    "reading.tool.audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voice note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "음성 메모" }
+        }
+      }
+    },
+    "reading.tool.discussion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add a discussion" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화의 장 추가" }
+        }
+      }
+    },
+    "reading.tool.discussionPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add a discussion position" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "대화 위치 추가" }
+        }
+      }
+    },
+    "reading.tool.eraser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Erase my handwriting" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "내 필기 지우개" }
+        }
+      }
+    },
+    "reading.tool.hideAnnotations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Hide annotations" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "필기 숨기기" }
+        }
+      }
+    },
+    "reading.tool.image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Photo note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "사진 메모" }
+        }
+      }
+    },
+    "reading.tool.pen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Draw with pen" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "펜 필기" }
+        }
+      }
+    },
+    "reading.tool.penWidth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Adjust pen width" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "펜 굵기 조절" }
+        }
+      }
+    },
+    "reading.tool.read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading mode, turn pages" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽기 모드, 페이지 넘기기" }
+        }
+      }
+    },
+    "reading.tool.showAnnotations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Show annotations" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "필기 보이기" }
+        }
+      }
+    },
+    "reading.tool.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Text note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "텍스트 메모" }
+        }
+      }
+    },
+    "reading.tool.textSize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Adjust text size" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "글자 크기 조절" }
+        }
+      }
+    },
+    "reading.tool.turnPages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Turn pages" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "페이지 넘기기" }
+        }
+      }
+    },
+    "reading.toolbar.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Back" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "뒤로" }
+        }
+      }
+    },
+    "reading.toolbar.history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Undo and redo" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "실행 취소와 다시 실행" }
+        }
+      }
+    },
+    "reading.toolbar.more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "More reading tools" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽기 도구 더보기" }
+        }
+      }
+    },
+    "reading.toolbar.pageProgress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Current page: %1$@. Total pages: %2$lld" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$@ / %2$lld쪽" }
+        }
+      }
+    },
+    "reading.toolbar.tools" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading tools" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽기 도구" }
+        }
+      }
+    },
     "auth.consent.age" : {
       "extractionState" : "manual",
       "localizations" : {

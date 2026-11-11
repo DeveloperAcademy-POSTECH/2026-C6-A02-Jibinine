@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 텍스트 도구를 다시 눌렀을 때 표시하는 글자 크기 조절 패널.
 struct ReadingTextSizeControl: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Binding var size: Double
     let color: Color
 
@@ -21,7 +22,8 @@ struct ReadingTextSizeControl: View {
                 .accessibilityHidden(true)
         }
         .tint(Color.iconAccent)
-        .accessibilityValue("\(Int(size))포인트")
+        .accessibilityLabel(voiceOver("reading.textSize.label", "글자 크기"))
+        .accessibilityValue(voiceOver("reading.textSize.value", "\(Int(size))포인트"))
         .padding(.horizontal, 20)
         .frame(height: Self.height)
         .platformGlassEffect(in: Capsule())

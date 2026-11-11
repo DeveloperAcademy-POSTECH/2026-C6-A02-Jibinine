@@ -37,3 +37,18 @@ extension EnvironmentValues {
         VoiceOverLocalization(isVoiceOverEnabled: accessibilityVoiceOverEnabled)
     }
 }
+
+extension View {
+    /// 시스템 제목으로 변환되면서 접근성 라벨이 사라지지 않도록 제목 뷰를 직접 제공한다.
+    func voiceOverNavigationTitle(_ title: String, accessibilityTitle: String) -> some View {
+        navigationTitle("")
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(verbatim: title)
+                        .font(.headline)
+                        .accessibilityLabel(accessibilityTitle)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+}

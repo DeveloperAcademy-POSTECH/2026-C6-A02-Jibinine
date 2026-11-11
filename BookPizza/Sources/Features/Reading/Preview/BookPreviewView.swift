@@ -11,6 +11,7 @@ struct BookPreviewView: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @StateObject private var documentLoader = EPUBDocumentLoader()
     @State private var currentPageIndex = 0
     @State private var windowSize: CGSize?
@@ -65,12 +66,13 @@ private extension BookPreviewView {
                 Color.white.ignoresSafeArea()
                 previewContent
             }
-            .navigationTitle("책 미리보기")
+            .voiceOverNavigationTitle("책 미리보기", accessibilityTitle: voiceOver("reading.preview.title", "책 미리보기"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("닫기", systemImage: "xmark", action: dismiss.callAsFunction)
                         .labelStyle(.iconOnly)
+                        .accessibilityLabel(voiceOver("creation.close", "닫기"))
                 }
 
                 if let onStartExchangeReading {
@@ -86,6 +88,7 @@ private extension BookPreviewView {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(Color.actionPrimaryBackground)
+                        .accessibilityLabel(voiceOver("books.details.startReading", "교환독서 시작하기"))
                     }
                 }
             }
@@ -101,6 +104,7 @@ private extension BookPreviewView {
 
             Color.white.ignoresSafeArea()
             ProgressView()
+                .accessibilityLabel(voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
         }
     }
 
@@ -123,8 +127,10 @@ private extension BookPreviewView {
         } else if let errorMessage = documentLoader.errorMessage {
             ContentUnavailableView {
                 Label("책을 열지 못했어요", systemImage: "book.closed")
+                    .accessibilityLabel(voiceOver("reading.document.openFailed", "책을 열지 못했어요"))
             } description: {
                 Text(errorMessage)
+                    .accessibilityLabel(documentLoader.errorResource.map { voiceOver($0) } ?? errorMessage)
             } actions: {
                 Button("다시 시도") {
                     Task {
@@ -135,6 +141,7 @@ private extension BookPreviewView {
                         )
                     }
                 }
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
         } else {
             previewLoadingView
@@ -146,6 +153,6 @@ private extension BookPreviewView {
             .font(Font.Pretendard.body)
             .foregroundStyle(Color.textSecondary)
             .frame(minHeight: 36)
-            .accessibilityLabel("미리보기 \(previewPageCount)쪽 중 \(currentPageIndex + 1)쪽")
+            .accessibilityLabel(voiceOver("reading.preview.page", "미리보기 \(previewPageCount)쪽 중 \(currentPageIndex + 1)쪽"))
     }
 }

@@ -25,6 +25,7 @@ struct ReadingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
@@ -718,11 +719,14 @@ struct ReadingView: View {
         // 마지막 쪽수를 저장하는 동안 추가 터치로 페이지가 바뀌지 않게 한다.
         .allowsHitTesting(!isSavingProgress)
         .overlay {
-            if isSavingProgress { ProgressView() }
+            if isSavingProgress {
+                ProgressView()
+                    .accessibilityLabel(voiceOver("reading.progress.saving", "독서 진도 저장 중"))
+            }
         }
         .overlay(alignment: .top) {
             if let message = annotations.placementHintMessage {
-                ReadingPlacementHintView(message: message)
+                ReadingPlacementHintView(message: message, spokenMessage: placementAccessibilityHint)
                     .padding(.horizontal, usesCompactLayout ? 16 : 0)
                     .padding(.top, 9)
             }
@@ -746,6 +750,15 @@ struct ReadingView: View {
         return discussion.page == firstPage ? .topLeading : .topTrailing
     }
 
+    private var placementAccessibilityHint: String {
+        switch annotations.tool {
+        case .discussion: voiceOver("reading.placement.discussion", "원하는 곳을 터치하여 대화의 장을 만드세요.")
+        case .image: voiceOver("reading.placement.image", "원하는 곳을 터치하여 이미지를 첨부하세요.")
+        case .audio: voiceOver("reading.placement.audio", "원하는 곳을 터치하여 음성 녹음을 하세요.")
+        default: voiceOver("reading.placement.drawing", "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요.")
+        }
+    }
+
     private func annotationDetail(_ note: Annotation) -> some View {
         NavigationStack {
             ScrollView {
@@ -760,11 +773,12 @@ struct ReadingView: View {
                         .padding(24)
                 }
             }
-            .navigationTitle("메모")
+            .voiceOverNavigationTitle("메모", accessibilityTitle: voiceOver("reading.memo.title", "메모"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("닫기") { annotations.dismissInspection() }
+                        .accessibilityLabel(voiceOver("creation.close", "닫기"))
                 }
             }
         }
@@ -802,9 +816,11 @@ struct ReadingView: View {
         if annotations.areAnnotationsVisible, let message = annotations.errorMessage {
             HStack(alignment: .top, spacing: 12) {
                 Text(message).font(.caption).foregroundStyle(.red)
+                    .accessibilityLabel(annotations.errorResource.map { voiceOver($0) } ?? message)
                 Spacer(minLength: 0)
                 Button("재시도") { annotations.retry() }.font(.caption)
                     .frame(minHeight: 44)
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }.padding(.horizontal)
         }
     }
@@ -851,10 +867,12 @@ struct ReadingView: View {
         } else if let message = epubLoader.errorMessage {
             ContentUnavailableView {
                 Label("책을 열지 못했어요", systemImage: "book.closed")
+                    .accessibilityLabel(voiceOver("reading.document.openFailed", "책을 열지 못했어요"))
                     .accessibilityFocused($isDocumentErrorFocused)
                     .task { isDocumentErrorFocused = true }
             } description: {
                 Text(message)
+                    .accessibilityLabel(epubLoader.errorResource.map { voiceOver($0) } ?? message)
             } actions: {
                 Button("다시 시도") {
                     Task {
@@ -862,6 +880,7 @@ struct ReadingView: View {
                                               documentURL: documentURL, force: true)
                     }
                 }
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
         } else {
             ZStack {
@@ -890,7 +909,7 @@ struct ReadingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: -1, displaysTwoPages: displaysTwoPages) == nil)
-            .accessibilityLabel("이전 페이지 넘기기")
+            .accessibilityLabel(voiceOver("reading.pages.previous", "이전 페이지 넘기기"))
 
             pageNumberControl(displaysTwoPages: displaysTwoPages)
 
@@ -902,7 +921,7 @@ struct ReadingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: 1, displaysTwoPages: displaysTwoPages) == nil)
-            .accessibilityLabel("다음 페이지 넘기기")
+            .accessibilityLabel(voiceOver("reading.pages.next", "다음 페이지 넘기기"))
             .accessibilityFocused($isNextPageButtonFocused)
         }
         .buttonStyle(.plain)
@@ -922,7 +941,7 @@ struct ReadingView: View {
         let width = displaysTwoPages ? max(96, CGFloat(label.count) * 12) : 64
 
         // 입력 필드는 계속 유지해 숫자를 누르는 즉시 포커스를 받을 수 있게 함.
-        return TextField("쪽", text: $pageInput)
+        return TextField("", text: $pageInput)
             .keyboardType(.numberPad)
             .multilineTextAlignment(.center)
             .monospacedDigit()
@@ -943,7 +962,7 @@ struct ReadingView: View {
             .opacity(isPageInputFocused ? 1 : 0)
             .allowsHitTesting(isPageInputFocused)
             .accessibilityHidden(!isPageInputFocused)
-            .accessibilityLabel("이동할 페이지")
+            .accessibilityLabel(voiceOver("reading.pages.input", "이동할 페이지"))
             .overlay {
                 if !isPageInputFocused {
                     Button {
@@ -956,8 +975,8 @@ struct ReadingView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("페이지 선택")
-                    .accessibilityValue(label)
+                    .accessibilityLabel(voiceOver("reading.pages.select", "페이지 선택"))
+                    .accessibilityValue(voiceOver("reading.pages.current", "\(label)쪽"))
                 }
             }
             .disabled(pageCount <= 0)

@@ -5,6 +5,7 @@ import UIKit
 struct ReadingPlacementHintView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     let message: String
+    var spokenMessage: String? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -19,6 +20,7 @@ struct ReadingPlacementHintView: View {
                 .font(Font.Pretendard.body)
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: !windowLayout.usesCompactLayout, vertical: true)
+                .accessibilityLabel(spokenMessage ?? message)
         }
         .padding(20)
         .background {
@@ -39,6 +41,9 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
     private let onSelect: () -> Void
     private let onMoveBegan: () -> Bool
     private let onMove: (CGPoint) -> Void
+    private var voiceOver: VoiceOverLocalization {
+        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+    }
     private var canMove = false
     private var initialCenter = CGPoint.zero
     private(set) var isMoving = false
@@ -52,7 +57,7 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         icon.contentMode = .scaleAspectFit
         addSubview(icon)
         addTarget(self, action: #selector(openDiscussion), for: .touchUpInside)
-        accessibilityLabel = "대화의 장 열기"
+        accessibilityLabel = voiceOver("reading.discussion.open", "대화의 장 열기")
         moveGesture.maximumNumberOfTouches = 1
         moveGesture.delegate = self
         addGestureRecognizer(moveGesture)
@@ -65,8 +70,11 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         if moveGesture.isEnabled != canMove { moveGesture.isEnabled = canMove }
         isSelected = selected
         icon.tintColor = color
-        accessibilityValue = selected ? "선택됨" : ""
-        accessibilityHint = canMove ? "탭하면 대화를 열고, 드래그하면 위치를 이동합니다." : "탭하면 대화를 엽니다."
+        accessibilityLabel = voiceOver("reading.discussion.open", "대화의 장 열기")
+        accessibilityValue = selected ? voiceOver("reading.discussion.selected", "선택됨") : ""
+        accessibilityHint = canMove
+            ? voiceOver("reading.discussion.moveHint", "탭하면 대화를 열고, 드래그하면 위치를 이동합니다.")
+            : voiceOver("reading.discussion.openHint", "탭하면 대화를 엽니다.")
     }
 
     override func didMoveToWindow() {

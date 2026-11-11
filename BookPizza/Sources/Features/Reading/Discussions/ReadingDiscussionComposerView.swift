@@ -3,6 +3,7 @@ import SwiftUI
 /// 생성·수정에서 같은 입력 화면을 사용한다. 투표가 시작되면 항목만 잠그고 제목·내용은 편집한다.
 struct ReadingDiscussionComposerView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @ObservedObject var model: ReadingDiscussionsViewModel
     let composer: ReadingDiscussionComposer
     @State private var title: String
@@ -36,6 +37,7 @@ struct ReadingDiscussionComposerView: View {
             Form {
                 Section {
                     TextField("제목", text: $title)
+                        .accessibilityLabel(voiceOver("reading.discussion.titleField", "제목"))
                         .focused($focusedField, equals: .title)
                         .padding(.horizontal, 20)
                         .frame(minHeight: 52)
@@ -48,11 +50,12 @@ struct ReadingDiscussionComposerView: View {
                         if content.isEmpty {
                             Text("내용").foregroundStyle(Color.textTertiary)
                                 .padding(.top, 8).padding(.leading, 5).allowsHitTesting(false)
+                                .accessibilityHidden(true)
                         }
                         TextEditor(text: $content)
                             .scrollContentBackground(.hidden)
                             .focused($focusedField, equals: .content)
-                            .accessibilityLabel("내용")
+                            .accessibilityLabel(voiceOver("reading.discussion.bodyField", "내용"))
                     }
                     .frame(height: 96)
                     .padding(.vertical, 12)
@@ -72,6 +75,7 @@ struct ReadingDiscussionComposerView: View {
                                 Spacer()
                                 ReadingDiscussionIcon("vote", size: 24)
                                 Text("투표 만들기").font(Font.Pretendard.headline)
+                                    .accessibilityLabel(voiceOver("reading.discussion.createPoll", "투표 만들기"))
                             }.foregroundStyle(Color.textAccent)
                         }
                     }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
@@ -85,12 +89,12 @@ struct ReadingDiscussionComposerView: View {
             .scrollDismissesKeyboard(.interactively)
             .listSectionSpacing(16)
             .background(Color.surfaceCanvas)
-            .navigationTitle("대화의 장")
+            .voiceOverNavigationTitle("대화의 장", accessibilityTitle: voiceOver("reading.discussion.composer", "대화의 장"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { model.cancelComposing() } label: { Image(systemName: "xmark") }
-                        .disabled(model.isSaving).accessibilityLabel("닫기")
+                        .disabled(model.isSaving).accessibilityLabel(voiceOver("reading.discussion.close", "닫기"))
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -104,7 +108,8 @@ struct ReadingDiscussionComposerView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(canSave ? Color.iconAccent : Color.iconSecondary)
                     .disabled(!canSave || model.isSaving)
-                    .accessibilityLabel("저장")
+                    .accessibilityLabel(voiceOver("reading.discussion.save", "저장"))
+                    .accessibilityValue(model.isSaving ? voiceOver("reading.discussion.saving", "저장 중") : "")
                 }
             }
             .disabled(model.isSaving)
@@ -132,6 +137,7 @@ struct ReadingDiscussionComposerView: View {
             ForEach($options) { $option in
                 let index = options.firstIndex(where: { $0.id == option.id }) ?? 0
                 TextField("항목 \(index + 1)", text: $option.text)
+                    .accessibilityLabel(voiceOver("reading.discussion.optionField", "항목 \(index + 1)"))
                     .focused($focusedField, equals: .option(option.id))
                     .padding(.horizontal, 20)
                     .frame(minHeight: 52)
@@ -156,6 +162,7 @@ struct ReadingDiscussionComposerView: View {
                         Spacer()
                         ReadingDiscussionIcon("plus", size: 24)
                         Text("항목 추가하기").font(Font.Pretendard.headline)
+                            .accessibilityLabel(voiceOver("reading.discussion.addOption", "항목 추가하기"))
                     }.foregroundStyle(Color.textAccent)
                 }.listRowBackground(Color.surfaceCanvas).listRowInsets(EdgeInsets())
             }
@@ -163,6 +170,7 @@ struct ReadingDiscussionComposerView: View {
             HStack(spacing: 8) {
                 ReadingDiscussionIcon("vote", size: 24)
                 Text("투표").font(Font.Pretendard.title2)
+                    .accessibilityLabel(voiceOver("reading.discussion.poll", "투표"))
             }.foregroundStyle(Color.textPrimary).textCase(nil)
         }
         .listRowBackground(Color.clear)

@@ -3,6 +3,7 @@ import UIKit
 
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     enum Layout {
         case top, headerOnly, trailing
     }
@@ -159,11 +160,11 @@ struct ReadingToolbar: View {
                 .frame(width: 56)
                 .platformGlassEffect(in: .capsule)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("실행 취소와 다시 실행")
+                .accessibilityLabel(voiceOver("reading.toolbar.history", "실행 취소와 다시 실행"))
         }
         .frame(width: 56)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("읽기 도구")
+        .accessibilityLabel(voiceOver("reading.toolbar.tools", "읽기 도구"))
     }
 
     private var verticalToolButtons: some View {
@@ -187,7 +188,7 @@ struct ReadingToolbar: View {
                         .font(.system(size: 20, weight: .medium))
                 }
                 .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
-                .accessibilityLabel("뒤로")
+                .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))
                 .accessibilityRemoveTraits(.isButton)
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -200,6 +201,7 @@ struct ReadingToolbar: View {
                             .font(Font.Pretendard.caption)
                             .foregroundStyle(Color.textSecondary)
                             .fixedSize(horizontal: true, vertical: false)
+                            .accessibilityLabel(voiceOver("reading.toolbar.pageProgress", "\(currentPageLabel) / \(totalPageCount)쪽"))
                     }
                 }
                 .lineLimit(1)
@@ -229,30 +231,30 @@ struct ReadingToolbar: View {
     private var toolButtons: some View {
         Group {
             if roomMode == .basic {
-                iconButton("draw", label: "펜 필기", selected: isDrawToolSelected,
+                iconButton("draw", label: voiceOver("reading.tool.pen", "펜 필기"), selected: isDrawToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
                     .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
-                iconButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected,
+                iconButton("eraser", label: voiceOver("reading.tool.eraser", "내 필기 지우개"), selected: isEraseToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onErase)
-                iconButton("text", label: "텍스트 메모", selected: isTextToolSelected,
+                iconButton("text", label: voiceOver("reading.tool.text", "텍스트 메모"), selected: isTextToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onText)
                     .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
             }
             if roomMode == .basic || roomMode == .image {
-                iconButton("image", label: "사진 메모", selected: isImageToolSelected,
+                iconButton("image", label: voiceOver("reading.tool.image", "사진 메모"), selected: isImageToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onImage)
             }
             if roomMode == .basic || roomMode == .voice {
-                iconButton("mic", label: "음성 메모", selected: isAudioToolSelected,
+                iconButton("mic", label: voiceOver("reading.tool.audio", "음성 메모"), selected: isAudioToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onAudio)
             }
         }
         .disabled(!areAnnotationsVisible)
 
-        iconButton("touch", label: "읽기 모드, 페이지 넘기기",
+        iconButton("touch", label: voiceOver("reading.tool.read", "읽기 모드, 페이지 넘기기"),
                    selected: isReadToolSelected,
                    usesCompactSize: true, usesIndividualGlass: false, action: onRead)
-        iconButton("comment-plus", label: "대화 위치 추가", selected: isDiscussionToolSelected,
+        iconButton("comment-plus", label: voiceOver("reading.tool.discussionPosition", "대화 위치 추가"), selected: isDiscussionToolSelected,
                    usesCompactSize: true, usesIndividualGlass: false, action: onDiscussion)
             .disabled(!areAnnotationsVisible)
     }
@@ -260,7 +262,7 @@ struct ReadingToolbar: View {
     private func annotationVisibilityButton(usesCompactSize: Bool = false,
                                             usesIndividualGlass: Bool = true) -> some View {
         iconButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                   label: areAnnotationsVisible ? "필기 보이기" : "필기 숨기기",
+                   label: areAnnotationsVisible ? voiceOver("reading.tool.showAnnotations", "필기 보이기") : voiceOver("reading.tool.hideAnnotations", "필기 숨기기"),
                    selected: areAnnotationsVisible, usesCompactSize: usesCompactSize,
                    usesIndividualGlass: usesIndividualGlass, action: onToggleAnnotations)
     }
@@ -275,26 +277,29 @@ struct ReadingToolbar: View {
             Group {
                 if roomMode == .basic {
                     menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
+                               spokenLabel: isDrawToolSelected ? voiceOver("reading.tool.penWidth", "펜 굵기 조절") : voiceOver("reading.tool.pen", "펜 필기"),
                                selected: isDrawToolSelected, action: onDraw)
-                    menuButton("eraser", label: "내 필기 지우개", selected: isEraseToolSelected, action: onErase)
+                    menuButton("eraser", label: "내 필기 지우개", spokenLabel: voiceOver("reading.tool.eraser", "내 필기 지우개"), selected: isEraseToolSelected, action: onErase)
                     menuButton("text", label: isTextToolSelected ? "글자 크기 조절" : "텍스트 메모",
+                               spokenLabel: isTextToolSelected ? voiceOver("reading.tool.textSize", "글자 크기 조절") : voiceOver("reading.tool.text", "텍스트 메모"),
                                selected: isTextToolSelected, action: onText)
                 }
                 if roomMode == .basic || roomMode == .image {
-                    menuButton("image", label: "사진 메모", selected: isImageToolSelected, action: onImage)
+                    menuButton("image", label: "사진 메모", spokenLabel: voiceOver("reading.tool.image", "사진 메모"), selected: isImageToolSelected, action: onImage)
                 }
                 if roomMode == .basic || roomMode == .voice {
-                    menuButton("mic", label: "음성 메모", selected: isAudioToolSelected, action: onAudio)
+                    menuButton("mic", label: "음성 메모", spokenLabel: voiceOver("reading.tool.audio", "음성 메모"), selected: isAudioToolSelected, action: onAudio)
                 }
             }
             .disabled(!areAnnotationsVisible)
             Divider()
-            menuButton("touch", label: "페이지 넘기기", selected: isReadToolSelected, action: onRead)
-            menuButton("comment-plus", label: "대화의 장 추가", selected: isDiscussionToolSelected,
+            menuButton("touch", label: "페이지 넘기기", spokenLabel: voiceOver("reading.tool.turnPages", "페이지 넘기기"), selected: isReadToolSelected, action: onRead)
+            menuButton("comment-plus", label: "대화의 장 추가", spokenLabel: voiceOver("reading.tool.discussion", "대화의 장 추가"), selected: isDiscussionToolSelected,
                        action: onDiscussion)
                 .disabled(!areAnnotationsVisible)
             menuButton(areAnnotationsVisible ? "eye-on" : "eye-off",
                        label: areAnnotationsVisible ? "필기 보이기" : "필기 숨기기",
+                       spokenLabel: areAnnotationsVisible ? voiceOver("reading.tool.showAnnotations", "필기 보이기") : voiceOver("reading.tool.hideAnnotations", "필기 숨기기"),
                        selected: false, action: onToggleAnnotations)
         } label: {
             Image(systemName: "ellipsis")
@@ -305,20 +310,21 @@ struct ReadingToolbar: View {
         .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
         .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
         .disabled(!isReady)
-        .accessibilityLabel("읽기 도구 더보기")
+        .accessibilityLabel(voiceOver("reading.toolbar.more", "읽기 도구 더보기"))
         .accessibilityRemoveTraits(.isButton)
     }
 
-    private func menuButton(_ asset: String, label: String, selected: Bool,
+    private func menuButton(_ asset: String, label: String, spokenLabel: String, selected: Bool,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label {
                 Text(selected ? "\(label) ✓" : label)
+                    .accessibilityLabel(Text(verbatim: spokenLabel))
             } icon: {
                 Image(asset).renderingMode(.template)
             }
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel(spokenLabel)
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

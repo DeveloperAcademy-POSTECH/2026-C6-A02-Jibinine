@@ -654,7 +654,7 @@ private final class EPUBCurlLeafController: UIViewController {
         view.addSubview(indexHost.view)
         indexHost.didMove(toParent: self)
         view.accessibilityElements = [content.view!, indexHost.view!]
-        view.accessibilityLabel = "\(logicalIndex + 1)쪽"
+        view.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.pages.number", "\(logicalIndex + 1)쪽")
     }
 
     func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool,

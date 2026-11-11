@@ -15,7 +15,10 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var penWidth: Double
     @Published private(set) var textFontSize: Double = 18
     @Published private(set) var areAnnotationsVisible = true
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var errorResource: LocalizedStringResource?
+    var errorMessage: String? {
+        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+    }
     @Published private(set) var inspectedAnnotation: Annotation?
     @Published private(set) var participantColors: [String: ParticipantColor] = [:]
     @Published private(set) var attachmentPlacement: AnnotationPlacement?
@@ -126,7 +129,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                 }
                 self.refresh()
             case .failure:
-                self.errorMessage = "메모를 불러오지 못했어요."
+                self.errorResource = LocalizedStringResource("reading.annotations.error.loadFailed", defaultValue: "메모를 불러오지 못했어요.", table: "VoiceOver")
             }
         }
     }
@@ -160,7 +163,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             switch result {
             case .success(let colors): self.participantColors = colors
             case .failure:
-                self.errorMessage = "참여자 정보를 불러오지 못했어요."
+                self.errorResource = LocalizedStringResource("reading.annotations.error.participantsFailed", defaultValue: "참여자 정보를 불러오지 못했어요.", table: "VoiceOver")
             }
         }
     }
@@ -319,7 +322,10 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             x: min(placement.x, 1 - width), y: min(placement.y, 1 - height),
             width: width, height: height, fontSize: 18, createdAt: .now, updatedAt: .now
         )
-        guard value.isValid else { errorMessage = "파일을 저장하지 못했어요."; return false }
+        guard value.isValid else {
+            errorResource = LocalizedStringResource("reading.annotations.error.fileSaveFailed", defaultValue: "파일을 저장하지 못했어요.", table: "VoiceOver")
+            return false
+        }
         uploads.insert(placement.id)
         defer { uploads.remove(placement.id) }
         do {
@@ -330,7 +336,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             recordHistory(before: nil, after: value)
             return true
         } catch {
-            errorMessage = "파일을 저장하지 못했어요."
+            errorResource = LocalizedStringResource("reading.annotations.error.fileSaveFailed", defaultValue: "파일을 저장하지 못했어요.", table: "VoiceOver")
             return false
         }
     }
@@ -361,7 +367,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                 self.playingAudioID = id
             } catch is CancellationError {
             } catch {
-                if self.audioRequestID == request { self.errorMessage = "음성을 재생하지 못했어요." }
+                if self.audioRequestID == request { self.errorResource = LocalizedStringResource("reading.annotations.error.playbackFailed", defaultValue: "음성을 재생하지 못했어요.", table: "VoiceOver") }
             }
             if self.audioRequestID == request { self.loadingAudioID = nil }
         }
@@ -432,7 +438,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func saveStroke(id: String, pageKey: String, data: Data) -> Bool {
         guard canUseTool(.draw) else { return false }
         guard !data.isEmpty, data.count <= 512 * 1024 else {
-            errorMessage = "필기를 저장하지 못했어요."
+            errorResource = LocalizedStringResource("reading.annotations.error.drawingSaveFailed", defaultValue: "필기를 저장하지 못했어요.", table: "VoiceOver")
             return false
         }
         if var value = editable(id) {
@@ -659,7 +665,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func retry() {
-        errorMessage = nil
+        errorResource = nil
         subscription = nil
         colorSubscription = nil
         colorObservationID = UUID()
@@ -756,7 +762,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
                 } catch {
                     // 실패한 이전 요청보다 나중에 실행 취소가 들어왔다면 최신 상태를 먼저 반영한다.
                     if revisions[id] != revision { continue }
-                    errorMessage = "메모를 저장하지 못했어요."
+                    errorResource = LocalizedStringResource("reading.annotations.error.saveFailed", defaultValue: "메모를 저장하지 못했어요.", table: "VoiceOver")
                     refresh()
                     return // 초안 유지. 사용자가 재시도하면 다시 전송한다.
                 }

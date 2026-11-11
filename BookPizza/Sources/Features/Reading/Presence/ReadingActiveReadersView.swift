@@ -9,6 +9,7 @@ struct ReadingActiveReader: Identifiable, Equatable {
 
 /// 현재 독서 중인 참여자의 캐릭터. 상세 말풍선은 독서 화면 전체의 오버레이에서 표시한다.
 struct ReadingActiveReadersView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let readers: [ReadingActiveReader]
     let selectedID: String?
     let onSelect: (String) -> Void
@@ -30,7 +31,7 @@ struct ReadingActiveReadersView: View {
                     .buttonStyle(.plain)
                     .contentShape(Circle())
                     .anchorPreference(key: ReadingPresenceAnchorKey.self, value: .bounds) { [reader.id: $0] }
-                    .accessibilityLabel("\(reader.nickname), 현재 \(reader.currentPage)쪽 읽는 중")
+                    .accessibilityLabel(voiceOver("reading.presence.currentPage", "\(reader.nickname), 현재 \(reader.currentPage)쪽 읽는 중"))
                     .accessibilityRemoveTraits(.isButton)
                     .accessibilityAddTraits(selectedID == reader.id ? .isSelected : [])
                 }
@@ -41,6 +42,7 @@ struct ReadingActiveReadersView: View {
 }
 
 struct ReadingPresencePopover: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let reader: ReadingActiveReader
     var pointerOffset: CGFloat = 0
     let onNavigate: () -> Void
@@ -64,6 +66,7 @@ struct ReadingPresencePopover: View {
                         // 좁은 화면에서도 쪽수가 세로로 줄바꿈되지 않고 한 줄로 보이게 한다
                         .lineLimit(1)
                         .fixedSize()
+                        .accessibilityLabel(voiceOver("reading.presence.page", "\(reader.currentPage)쪽"))
                     Button(action: onNavigate) {
                         Image("chevron-right").renderingMode(.template)
                             .resizable().scaledToFit().frame(width: 18, height: 18)
@@ -71,7 +74,7 @@ struct ReadingPresencePopover: View {
                             .padding(8).contentShape(Rectangle()).padding(-8)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(reader.nickname)님이 읽는 \(reader.currentPage)쪽으로 이동")
+                    .accessibilityLabel(voiceOver("reading.presence.goToPage", "\(reader.nickname)님이 읽는 \(reader.currentPage)쪽으로 이동"))
                 }
             }
             .padding(16)

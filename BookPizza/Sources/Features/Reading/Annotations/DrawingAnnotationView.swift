@@ -4,6 +4,9 @@ import UIKit
 /// 한 페이지의 펜 입력과 지우개 입력을 담당한다. 저장 요청은 ViewModel에 전달한다.
 @MainActor
 final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
+    private var voiceOver: VoiceOverLocalization {
+        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+    }
     private struct StrokeKey: Hashable {
         let createdAt: Date
         let seed: UInt32
@@ -56,8 +59,6 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             drawingCanvas.isRulerActive = false
             addSubview(drawingCanvas)
         }
-        canvas.accessibilityLabel = "펜 필기"
-        eraserCanvas.accessibilityLabel = "내 필기 지우개"
         eraserCanvas.tool = PKEraserTool(.vector)
         render()
     }
@@ -97,6 +98,8 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
 
     /// 도구 선택·참여자 색·펜 굵기를 캔버스에 반영한다.
     func render() {
+        canvas.accessibilityLabel = voiceOver("reading.annotation.drawing", "펜 필기")
+        eraserCanvas.accessibilityLabel = voiceOver("reading.annotation.eraser", "내 필기 지우개")
         let enabled = model.tool == .draw
         let erasing = model.tool == .erase
         if !enabled, canvas.isDrawingEnabled { commitDrawing() }

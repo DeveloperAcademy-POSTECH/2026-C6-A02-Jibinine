@@ -50,6 +50,7 @@ struct ReadingMemberProgressIndexView: View {
 }
 
 private struct ReadingMemberProgressIndexItem: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let marker: ReadingMemberProgressMarker
     let side: ReadingMemberProgressIndexView.Side
     var scale: CGFloat = 1
@@ -80,7 +81,7 @@ private struct ReadingMemberProgressIndexItem: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(marker.nickname)가 읽은 페이지")
+        .accessibilityLabel(voiceOver("reading.presence.bookmark", "\(marker.nickname)가 읽은 페이지"))
         .popover(isPresented: $showsNickname) {
             Text(marker.nickname)
                 .font(.custom("Pretendard-SemiBold", size: 14))

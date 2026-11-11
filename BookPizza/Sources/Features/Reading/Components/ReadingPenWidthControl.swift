@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ReadingPenWidthControl: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Binding var width: Double
     let color: Color
 
@@ -26,6 +27,7 @@ struct ReadingPenWidthControl: View {
                 .fill(color)
                 .frame(width: 12, height: 12)
         }
+        .accessibilityLabel(voiceOver("reading.penWidth.label", "펜 굵기"))
         .padding(.horizontal, 20)
         .frame(height: Self.height)
         .platformGlassEffect(in: Capsule())
