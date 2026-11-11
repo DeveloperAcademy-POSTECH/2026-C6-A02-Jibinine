@@ -119,39 +119,14 @@ struct MyPageView: View {
     
     // MARK: - 계정관리
     
+    /// 섹션 제목만 두고, 누르면 설정(계정관리)으로 이동 (위시리스트·리뷰와 같은 방식)
     private var profileSection: some View {
-        HStack {
-            // 위시리스트·리뷰처럼 섹션 제목을 눌러도 설정(계정관리)으로 이동
-            NavigationLink(value: Route.settings) {
-                MyPageSectionHeader(title: "계정관리")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(voiceOver("profile.section", "계정관리"))
-            .accessibilityHint(voiceOver("profile.settings.linkHint", "닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요"))
-            
-            Spacer()
-            
-            // 닉네임 + 연필 → 설정 (닉네임 수정)
-            NavigationLink(value: Route.settings) {
-                HStack(spacing: Layout.profileSpacing) {
-                    Text(viewModel.nickname)
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textPrimary)
-                    
-                    Image("gear")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Layout.penIconSize, height: Layout.penIconSize)
-                        .foregroundStyle(Color.iconSecondary)
-                        .accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(voiceOver("profile.settings.link", "닉네임: \(viewModel.nickname), 설정"))
-            // 톱니바퀴만 보고는 무엇이 있는지 알 수 없어서 설정 화면의 내용을 미리 알려준다
-            .accessibilityHint(voiceOver("profile.settings.linkHint", "닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요"))
+        NavigationLink(value: Route.settings) {
+            MyPageSectionHeader(title: "계정관리")
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(voiceOver("profile.section", "계정관리"))
+        .accessibilityHint(voiceOver("profile.settings.linkHint", "닉네임 수정, 앱 알림 설정, 로그아웃, 회원 탈퇴를 할 수 있어요"))
     }
     
     // MARK: - 책 위시리스트
@@ -278,8 +253,6 @@ private extension MyPageView {
         static let sectionSpacing: CGFloat = 32
         /// 섹션 제목과 내용 사이
         static let sectionHeaderSpacing: CGFloat = 12
-        static let profileSpacing: CGFloat = 10
-        static let penIconSize: CGFloat = 20
         static let bookSpacing: CGFloat = 16
         static let reviewSpacing: CGFloat = 16
         static let reviewColumns = [
