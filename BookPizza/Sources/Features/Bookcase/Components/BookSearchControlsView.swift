@@ -12,8 +12,11 @@ struct BookSearchControlsView: View {
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     @Binding var searchText: String
     @Binding var languageFilter: BookLanguageFilter
-    /// 검색 닫기 동작. 있으면 취소 버튼을 모든 크기에서 보여 주고 검색 화면을 닫는다 (방 만들기)
+    /// 검색 닫기 동작. 있으면 검색창 포커스 중 취소 버튼을 모든 크기에서 보여 주고 검색 화면을 닫는다 (방 만들기)
+    /// - 검색어 없이 포커스가 풀려도 검색 화면을 닫아, 취소 버튼이 숨은 채 검색 화면에 남지 않게 한다
     var onClose: (() -> Void)? = nil
+    /// 화면에 나타나자마자 검색창에 포커스를 줄지 여부 (방 만들기 검색 진입)
+    var focusesOnAppear = false
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -23,12 +26,22 @@ struct BookSearchControlsView: View {
 
             searchFieldView
 
-            if onClose != nil || (!usesCompactLayout && isSearchFocused) {
+            // 교환독서·책장 탭처럼 검색창을 눌러 활성화된 동안에만 취소 버튼을 보여 준다
+            if isSearchFocused && (onClose != nil || !usesCompactLayout) {
                 cancelButton
             }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
+        .onAppear {
+            guard focusesOnAppear else { return }
+            // 화면 전환이 끝난 뒤에 포커스를 줘야 키보드가 정상적으로 올라온다
+            DispatchQueue.main.async { isSearchFocused = true }
+        }
+        .onChange(of: isSearchFocused) { _, isFocused in
+            guard !isFocused, searchText.isEmpty else { return }
+            onClose?()
+        }
     }
 
     /// 검색 아이콘과 입력창을 포함한 시스템 텍스트 필드

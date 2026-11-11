@@ -83,7 +83,7 @@ private struct RoomCreationForm: View {
         .scrollDismissesKeyboard(.interactively)
         // 방 이름 입력 중에도 다음 버튼이 키보드 위로 따라 올라오지 않게 한다
         .keyboardStableBottomBar(spacing: 0) {
-            nextButton
+            bottomBar
         }
         .accessibilityElement(children: .contain)
         .accessibilityRotor(voiceOver("creation.rotor", "방 만들기 단계")) {
@@ -274,6 +274,20 @@ private struct RoomCreationForm: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// 선택한 책을 다음 버튼 바로 위에 고정해 목록을 스크롤해도 확인할 수 있게 한다
+    private var bottomBar: some View {
+        VStack(spacing: Layout.bottomBarSpacing) {
+            if viewModel.bookSelectionPolicy == .editable {
+                RoomCreationSelectedBookRow(viewModel: viewModel)
+            }
+
+            nextButton
+        }
+        .padding(.horizontal, windowLayout.horizontalPadding)
+        .padding(.vertical, Layout.bottomButtonPadding)
+        .background(Color.surfaceCanvas)
+    }
+
     private var nextButton: some View {
         Button("다음") {
             guard let book = viewModel.selectedBook else { return }
@@ -289,9 +303,6 @@ private struct RoomCreationForm: View {
         .accessibilityLabel(voiceOver("creation.next", "다음"))
         .accessibilityValue(nextAccessibilityValue)
         .accessibilityRotorEntry(id: RoomCreationRotorStop.next, in: rotorNamespace)
-        .padding(.horizontal, windowLayout.horizontalPadding)
-        .padding(.vertical, Layout.bottomButtonPadding)
-        .background(Color.surfaceCanvas)
     }
 
     private var nextAccessibilityValue: String {
@@ -329,6 +340,7 @@ private extension RoomCreationForm {
         static let modeInfoIconSize: CGFloat = 20
         static let modeChevronSize: CGFloat = 24
         static let bottomButtonPadding: CGFloat = 12
+        static let bottomBarSpacing: CGFloat = 12
     }
 }
 
