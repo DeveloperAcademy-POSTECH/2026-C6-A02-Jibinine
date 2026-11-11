@@ -105,9 +105,7 @@ struct RoomCreationBookPickerView: View {
     
     private var selectedBookRow: some View {
         HStack(spacing: Layout.inlineSpacing) {
-            Label("선택한 책", systemImage: "book.closed.fill")
-                .font(Font.Pretendard.headline)
-                .foregroundStyle(Color.textAccent)
+            panelTitle("선택한 책", iconName: "book")
                 .accessibilityLabel(voiceOver("creation.books.selected", "선택한 책"))
             
             Spacer(minLength: Layout.inlineSpacing)
@@ -148,9 +146,7 @@ struct RoomCreationBookPickerView: View {
     @ViewBuilder
     private var wishlistPanel: some View {
         VStack(alignment: .leading, spacing: Layout.panelSpacing) {
-            Label("내 위시리스트", systemImage: "heart.fill")
-                .font(Font.Pretendard.headline)
-                .foregroundStyle(Color.textAccent)
+            panelTitle("내 위시리스트", iconName: "heart-fill")
                 .accessibilityLabel(voiceOver("creation.books.wishlist", "내 위시리스트"))
             
             switch viewModel.wishlistLoadState {
@@ -184,9 +180,7 @@ struct RoomCreationBookPickerView: View {
     @ViewBuilder
     private var allBooksPanel: some View {
         VStack(alignment: .leading, spacing: Layout.panelSpacing) {
-            Label("전체 책 목록", systemImage: "book.closed.fill")
-                .font(Font.Pretendard.headline)
-                .foregroundStyle(Color.textAccent)
+            panelTitle("전체 책 목록", iconName: "book")
                 .accessibilityLabel(voiceOver("creation.books.all", "전체 책 목록"))
             
             switch viewModel.allBooksLoadState {
@@ -223,6 +217,21 @@ struct RoomCreationBookPickerView: View {
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
     
+    /// 선택한 책·위시리스트·전체 책 목록 제목 (아이콘은 앱 에셋 사용)
+    private func panelTitle(_ title: LocalizedStringKey, iconName: String) -> some View {
+        Label {
+            Text(title)
+                .font(Font.Pretendard.headline)
+        } icon: {
+            Image(iconName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Layout.panelIconSize, height: Layout.panelIconSize)
+        }
+        .foregroundStyle(Color.textAccent)
+    }
+
     private var searchSelectionContent: some View {
         VStack(alignment: .leading, spacing: Layout.searchContentSpacing) {
             BookSearchControlsView(
@@ -327,6 +336,7 @@ private extension RoomCreationBookPickerView {
         static let searchResultsHeight: CGFloat = 226
         static let shadowRadius: CGFloat = 20
         static let searchModeButtonSize: CGFloat = 48
+        static let panelIconSize: CGFloat = 20
     }
 }
 
