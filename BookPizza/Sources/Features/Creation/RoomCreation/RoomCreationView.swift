@@ -468,7 +468,7 @@ private struct RoomModeGuideView: View {
 private extension RoomMode {
     func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
-        case .basic: voiceOver("creation.mode.basic", "기본")
+        case .basic: voiceOver("creation.mode.basic", "기본모드")
         case .voice: voiceOver("creation.mode.voice", "음성모드")
         case .image: voiceOver("creation.mode.image", "이미지모드")
         }
@@ -476,9 +476,9 @@ private extension RoomMode {
 
     func accessibilityGuide(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
-        case .basic: voiceOver("room.settings.mode.basic", "기본, 텍스트, 필기를 포함한 모든 기능을 사용할 수 있어요.")
-        case .voice: voiceOver("room.settings.mode.voice", "음성모드, 오직 음성메모만 사용할 수 있어요.")
-        case .image: voiceOver("room.settings.mode.image", "이미지모드, 오직 이미지, 사진만 첨부할 수 있어요.")
+        case .basic: voiceOver("room.settings.mode.basic", "기본모드, 글, 필기, 음성, 이미지로 기록할 수 있어요.")
+        case .voice: voiceOver("room.settings.mode.voice", "음성모드, 음성메모로만 기록할 수 있어요.")
+        case .image: voiceOver("room.settings.mode.image", "이미지모드, 이미지, 사진으로만 기록할 수 있어요.")
         }
     }
 }
