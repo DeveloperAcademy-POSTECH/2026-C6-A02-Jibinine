@@ -208,7 +208,7 @@ struct RoomCreationBookPickerView: View {
                         .accessibilityLabel(voiceOver("creation.books.empty", "등록된 책이 없어요."))
                         .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
                 } else {
-                    bookScroller(books: viewModel.allBooks)
+                    bookGrid(books: viewModel.allBooks)
                 }
             }
         }
@@ -301,13 +301,7 @@ struct RoomCreationBookPickerView: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(books) { book in
-                    BookCardView(
-                        book: book,
-                        coverAssetName: coverAssetNames[book.id],
-                        isSelected: viewModel.selectedBook?.id == book.id,
-                        presentation: .roomSelection,
-                        onSelect: { viewModel.toggleSelection(book) }
-                    )
+                    bookCard(book)
                 }
             }
         }
@@ -315,6 +309,25 @@ struct RoomCreationBookPickerView: View {
         .frame(height: Layout.bookListHeight)
     }
     
+    /// 전체 책 목록은 화면 스크롤을 따라 세로로 이어지는 그리드로 표시
+    private func bookGrid(books: [Book]) -> some View {
+        LazyVGrid(columns: Layout.bookGridColumns, alignment: .leading, spacing: Layout.bookGridSpacing) {
+            ForEach(books) { book in
+                bookCard(book)
+            }
+        }
+    }
+
+    private func bookCard(_ book: Book) -> some View {
+        BookCardView(
+            book: book,
+            coverAssetName: coverAssetNames[book.id],
+            isSelected: viewModel.selectedBook?.id == book.id,
+            presentation: .roomSelection,
+            onSelect: { viewModel.toggleSelection(book) }
+        )
+    }
+
     private var searchTextBinding: Binding<String> {
         Binding(
             get: { viewModel.searchText },
@@ -337,6 +350,11 @@ private extension RoomCreationBookPickerView {
         static let shadowRadius: CGFloat = 20
         static let searchModeButtonSize: CGFloat = 48
         static let panelIconSize: CGFloat = 20
+        /// 방 선택 카드 너비(112)를 기준으로 화면 폭에 맞춰 열 수를 정한다
+        static let bookGridSpacing: CGFloat = 8
+        static let bookGridColumns = [
+            GridItem(.adaptive(minimum: 112), spacing: bookGridSpacing, alignment: .top)
+        ]
     }
 }
 
