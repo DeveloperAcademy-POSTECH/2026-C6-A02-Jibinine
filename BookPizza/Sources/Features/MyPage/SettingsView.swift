@@ -168,15 +168,19 @@ struct SettingsView: View {
 
     private var accountButtons: some View {
         HStack(spacing: Layout.accountButtonSpacing) {
-            Button("로그아웃") {
+            Button {
                 viewModel.isConfirmingSignOut = true
+            } label: {
+                accountButtonLabel("로그아웃")
             }
             .accessibilityLabel(voiceOver("profile.settings.signOut", "로그아웃"))
             .accessibilityHint(voiceOver("profile.settings.signOut.hint", "누르면 한 번 더 확인해요"))
 
             // 탈퇴 안내(정책) 화면을 거쳐서 탈퇴
-            NavigationLink("탈퇴하기") {
+            NavigationLink {
                 AccountDeletionView(viewModel: viewModel)
+            } label: {
+                accountButtonLabel("탈퇴하기")
             }
             .accessibilityLabel(voiceOver("profile.settings.delete", "탈퇴하기"))
             .accessibilityHint(voiceOver("profile.settings.delete.hint", "탈퇴하기 전 안내를 확인하는 화면으로 이동해요"))
@@ -186,6 +190,14 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
         .padding(.bottom, Layout.bottomPadding)
+    }
+
+    /// 작은 글자 크기만큼만 눌리던 문제를 막기 위해 글자 주변까지 최소 44pt 터치 영역을 둔다
+    private func accountButtonLabel(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .padding(.horizontal, Layout.accountButtonHorizontalInset)
+            .frame(minWidth: Layout.minimumHitArea, minHeight: Layout.minimumHitArea)
+            .contentShape(.rect)
     }
 
     // MARK: - Private
@@ -212,8 +224,12 @@ private extension SettingsView {
         static let nicknameSpacing: CGFloat = 16
         static let saveButtonWidth: CGFloat = 140
         static let notificationTextSpacing: CGFloat = 4
-        static let accountButtonSpacing: CGFloat = 40
-        static let bottomPadding: CGFloat = 12
+        /// 글자 사이 간격 40pt에서 버튼 좌우 터치 여백(8pt씩)을 뺀 값
+        static let accountButtonSpacing: CGFloat = 24
+        static let accountButtonHorizontalInset: CGFloat = 8
+        /// 44pt 터치 영역 안에서 글자가 가운데 오므로, 글자 위치가 기존과 비슷하도록 아래 여백을 줄임
+        static let bottomPadding: CGFloat = 0
+        static let minimumHitArea: CGFloat = 44
     }
 }
 
