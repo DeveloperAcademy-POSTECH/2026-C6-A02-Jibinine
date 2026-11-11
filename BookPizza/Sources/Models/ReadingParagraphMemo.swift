@@ -7,7 +7,7 @@ nonisolated struct ReadingParagraphMemo: Identifiable, Equatable {
     let id: String
     let sourceID: String
     let kind: Kind
-    let authorName: String
+    let authorName: String?
     let title: String
     let body: String
     let duration: Double?
@@ -16,11 +16,41 @@ nonisolated struct ReadingParagraphMemo: Identifiable, Equatable {
     let y: Double
 
     var accessibilityLabel: String {
+        let authorName = authorName ?? "참여자"
         switch kind {
-        case .text: "\(authorName)님의 텍스트 메모"
-        case .audio: "\(authorName)님의 음성 메모, \(durationLabel)"
-        case .discussion: "\(authorName)님이 연 대화의 장, \(title)"
+        case .text: return "\(authorName)님의 텍스트 메모"
+        case .audio: return "\(authorName)님의 음성 메모, \(durationLabel)"
+        case .discussion: return "\(authorName)님이 연 대화의 장, \(title)"
         }
+    }
+
+    func accessibilityLabel(using voiceOver: VoiceOverLocalization) -> String {
+        let author = authorName ?? voiceOver("reading.memo.participant", "참여자")
+        switch kind {
+        case .text:
+            return voiceOver("reading.memo.text.author", "\(author)님의 텍스트 메모")
+        case .audio:
+            let duration = durationLabel(using: voiceOver)
+            return voiceOver("reading.memo.audio.author", "\(author)님의 음성 메모, \(duration)")
+        case .discussion:
+            return voiceOver("reading.memo.discussion.author", "\(author)님이 연 대화의 장, \(title)")
+        }
+    }
+
+    func accessibilityReadingLabel(using voiceOver: VoiceOverLocalization) -> String {
+        let label = accessibilityLabel(using: voiceOver)
+        switch kind {
+        case .text, .discussion: return "\(label). \(body)"
+        case .audio: return label
+        }
+    }
+
+    private func durationLabel(using voiceOver: VoiceOverLocalization) -> String {
+        let seconds = durationSeconds
+        if seconds >= 60 {
+            return voiceOver("reading.memo.duration.minutes", "\(seconds / 60)분 \(seconds % 60)초")
+        }
+        return voiceOver("reading.memo.duration.seconds", "\(seconds)초")
     }
 
     /// 목록의 항목에 초점이 오면 별도 탭 없이 작성자와 전체 내용을 읽는다.
@@ -32,8 +62,12 @@ nonisolated struct ReadingParagraphMemo: Identifiable, Equatable {
         }
     }
 
+    private var durationSeconds: Int {
+        Int(min(max(duration ?? 0, 0), 86_400).rounded())
+    }
+
     var durationLabel: String {
-        let seconds = Int(min(max(duration ?? 0, 0), 86_400).rounded())
+        let seconds = durationSeconds
         return seconds >= 60 ? "\(seconds / 60)분 \(seconds % 60)초" : "\(seconds)초"
     }
 }

@@ -5,6 +5,7 @@ struct ReadingDiscussionReportView: View {
     @ObservedObject var model: ReadingDiscussionsViewModel
     let target: DiscussionReport.Target
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var reason = ""
     @State private var showsResult = false
     @State private var didSubmit = false
@@ -16,18 +17,22 @@ struct ReadingDiscussionReportView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("신고 사유를 입력해 주세요 (1000자 이내)", text: $reason, axis: .vertical)
+                    TextField("", text: $reason, axis: .vertical)
+                        .screenOnlyPlaceholder("신고 사유를 입력해 주세요 (1000자 이내)", isShown: reason.isEmpty, alignment: .topLeading)
+                        .accessibilityLabel(voiceOver("reading.discussion.reportReason", "신고 사유를 입력해 주세요 (1000자 이내)"))
                         .lineLimit(5...10)
                 } header: {
                     Text(target.kind == .discussion ? "글 신고 사유" : "댓글 신고 사유")
+                        .accessibilityLabel(target.kind == .discussion ? voiceOver("reading.discussion.reportReason.discussion", "글 신고 사유") : voiceOver("reading.discussion.reportReason.comment", "댓글 신고 사유"))
                 }
             }
             .disabled(model.isSubmittingReport || didSubmit)
-            .navigationTitle("신고하기")
+            .voiceOverNavigationTitle("신고하기", accessibilityTitle: voiceOver("reading.discussion.report", "신고하기"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("취소") { dismiss() }
+                        .accessibilityLabel(voiceOver("reading.discussion.cancel", "취소"))
                         .disabled(model.isSubmittingReport || didSubmit)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -48,7 +53,8 @@ struct ReadingDiscussionReportView: View {
                     }
                     .disabled(trimmedReason.isEmpty || trimmedReason.count > 1000
                               || model.isSubmittingReport || didSubmit)
-                    .accessibilityLabel("신고 접수")
+                    .accessibilityLabel(voiceOver("reading.discussion.submitReport", "신고 접수"))
+                    .accessibilityValue(model.isSubmittingReport ? voiceOver("reading.discussion.submittingReport", "신고 접수 중") : "")
                 }
             }
             .alert(didSubmit ? "신고가 접수됐어요" : "신고를 접수하지 못했어요", isPresented: $showsResult) {

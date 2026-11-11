@@ -73,8 +73,8 @@ nonisolated enum ReadingParagraphMemoScript {
             else paragraph.element.after(button);
             paragraph.button = button;
         }
-        const label = (paragraph.fallback ? "이 페이지에 메모 " : "이 문단 주변에 메모 ") + ids.length +
-            "개가 있습니다. 두 번 탭하면 메모를 확인합니다.";
+        const template = paragraph.fallback ? memoLabels.page : memoLabels.paragraph;
+        const label = template.replace(memoLabels.countToken, String(ids.length));
         button.setAttribute("aria-label", label);
         const last = paragraph.fragments[paragraph.fragments.length - 1];
         const origin = (button.offsetParent || document.documentElement).getBoundingClientRect();

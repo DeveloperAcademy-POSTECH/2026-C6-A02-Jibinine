@@ -11,6 +11,8 @@ import SwiftUI
 /// - 닉네임 수정 / 앱 알림 설정 / 하단 로그아웃 · 탈퇴하기(→ AccountDeletionView)
 struct SettingsView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(SessionStore.self) private var session
     @State private var viewModel: SettingsViewModel
 
@@ -35,6 +37,7 @@ struct SettingsView: View {
                     .tracking(Layout.displayTracking)
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityLabel(voiceOver("profile.settings.title", "설정"))
 
                 nicknameSection
                 notificationSection
@@ -54,9 +57,9 @@ struct SettingsView: View {
             await viewModel.load()
         }
         // 로그아웃 확인
-        .alert("로그아웃 하시겠습니까?", isPresented: $viewModel.isConfirmingSignOut) {
-            Button("취소", role: .cancel) {}
-            Button("로그아웃") {
+        .alert(voiceOver("alert.signOut.title", "로그아웃 하시겠습니까?"), isPresented: $viewModel.isConfirmingSignOut) {
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
+            Button(voiceOver("profile.settings.signOut", "로그아웃")) {
                 Task { await session.signOut() }
             }
         }
@@ -83,6 +86,7 @@ struct SettingsView: View {
                 .tracking(Layout.titleTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(voiceOver("profile.settings.nickname", "닉네임 수정"))
 
             let layout = stacksNicknameFields
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.nicknameSpacing))
@@ -92,8 +96,8 @@ struct SettingsView: View {
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
                     text: $viewModel.nickname,
                     maxLength: ProfileSetupViewModel.nicknameMaxLength,
-                    fieldName: "닉네임",
-                    fieldHint: "최대 \(ProfileSetupViewModel.nicknameMaxLength)자"
+                    fieldName: voiceOver("auth.field.nickname", "닉네임"),
+                    fieldHint: voiceOver("auth.field.nicknameLimit", "최대 \(ProfileSetupViewModel.nicknameMaxLength)자")
                 )
                 .textContentType(.name)
                 .submitLabel(.done)
@@ -115,7 +119,9 @@ struct SettingsView: View {
                 .frame(width: saveButtonWidth)
                 .disabled(!viewModel.canSaveNickname)
                 // "수정하기"만으로는 대상을 알기 어렵고, 저장 중에는 스피너만 있어서 이름이 사라진다
-                .accessibilityLabel(viewModel.isSavingNickname ? "닉네임 저장 중" : "닉네임 수정하기")
+                .accessibilityLabel(viewModel.isSavingNickname
+                    ? voiceOver("profile.settings.nicknameSaving", "닉네임 저장 중")
+                    : voiceOver("profile.settings.nicknameSave", "닉네임 수정하기"))
             }
         }
     }
@@ -142,8 +148,9 @@ struct SettingsView: View {
             Toggle("앱 알림 설정", isOn: notificationBinding)
                 .labelsHidden()
                 .tint(Color.actionPrimaryBackground)
+                .accessibilityLabel(voiceOver("profile.settings.notifications", "앱 알림 설정"))
                 // "앱 알림 설정, 스위치, 켬" → (쉬고) 설명
-                .accessibilityHint("앱에서 제공하는 푸시알림을 받습니다.")
+                .accessibilityHint(voiceOver("profile.settings.notifications.hint", "앱에서 제공하는 푸시알림을 받습니다."))
         }
     }
 
@@ -164,13 +171,15 @@ struct SettingsView: View {
             Button("로그아웃") {
                 viewModel.isConfirmingSignOut = true
             }
-            .accessibilityHint("누르면 한 번 더 확인해요")
+            .accessibilityLabel(voiceOver("profile.settings.signOut", "로그아웃"))
+            .accessibilityHint(voiceOver("profile.settings.signOut.hint", "누르면 한 번 더 확인해요"))
 
             // 탈퇴 안내(정책) 화면을 거쳐서 탈퇴
             NavigationLink("탈퇴하기") {
                 AccountDeletionView(viewModel: viewModel)
             }
-            .accessibilityHint("탈퇴하기 전 안내를 확인하는 화면으로 이동해요")
+            .accessibilityLabel(voiceOver("profile.settings.delete", "탈퇴하기"))
+            .accessibilityHint(voiceOver("profile.settings.delete.hint", "탈퇴하기 전 안내를 확인하는 화면으로 이동해요"))
         }
         .font(Font.Pretendard.caption)
         .foregroundStyle(Color.textSecondary)
@@ -186,7 +195,9 @@ struct SettingsView: View {
         if let updatedUser = await viewModel.saveNickname() {
             session.updateCurrentUser(updatedUser)
             // 성공하면 화면에 따로 안내가 없어서, VoiceOver 사용자는 저장됐는지 알 수 없다 → 결과를 읽어준다
-            AccessibilityNotification.Announcement("닉네임이 수정되었어요. 새 닉네임: \(updatedUser.nickname)").post()
+            guard isVoiceOverEnabled else { return }
+            let announcement = voiceOver("profile.settings.nicknameSaved", "닉네임이 수정되었어요. 새 닉네임: \(updatedUser.nickname)")
+            AccessibilityNotification.Announcement(announcement).post()
         }
     }
 }

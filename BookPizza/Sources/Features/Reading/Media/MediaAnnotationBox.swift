@@ -4,6 +4,9 @@ import SwiftUI
 /// 페이지 위의 사진 또는 음성 메모 하나. 내 메모만 이동·삭제할 수 있다.
 @MainActor
 final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
+    private var voiceOver: VoiceOverLocalization {
+        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+    }
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let imageView = UIImageView()
@@ -45,7 +48,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         audioBadge.addSubview(timeLabel)
         addSubview(spinner)
         deleteButton.addTarget(self, action: #selector(deleteNote), for: .touchUpInside)
-        deleteButton.accessibilityLabel = "내 메모 삭제"
+        deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
         addSubview(deleteButton)
         resizeHandle.image = Self.icon(named: "arrow-right-down")
         resizeHandle.contentMode = .center
@@ -55,7 +58,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         let resizePan = UIPanGestureRecognizer(target: self, action: #selector(resize(_:)))
         resizePan.maximumNumberOfTouches = 1
         resizeHandle.addGestureRecognizer(resizePan)
-        resizeHandle.accessibilityLabel = "사진 크기 조절 핸들"
+        resizeHandle.accessibilityLabel = voiceOver("reading.annotation.photoResize", "사진 크기 조절 핸들")
         addSubview(resizeHandle)
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.delegate = self
@@ -81,6 +84,8 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     /// 메모 종류에 따라 사진 또는 재생 버튼을 표시하고, 선택한 내 메모에 편집 핸들을 붙인다.
     func configure(_ value: Annotation, selected: Bool) {
         self.value = value
+        deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
+        resizeHandle.accessibilityLabel = voiceOver("reading.annotation.photoResize", "사진 크기 조절 핸들")
         guard let attachment = value.attachment else { return }
         let participantColor = model.displayColor(for: value)
         let color = participantColor.annotationUIColor
@@ -107,11 +112,11 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             resizeHandle.backgroundColor = color
             resizeHandle.layer.borderColor = color.cgColor
             resizeHandle.tintColor = UIColor(Color.iconOnAccent)
-            accessibilityLabel = "사진 메모"
-            accessibilityHint = "탭하여 선택하고, 드래그하여 메모를 이동할 수 있어요."
+            accessibilityLabel = voiceOver("reading.annotation.photo", "사진 메모")
+            accessibilityHint = voiceOver("reading.annotation.photo.hint", "탭하여 선택하고, 드래그하여 메모를 이동할 수 있어요.")
             loadImage(attachment.storagePath, note: value)
         } else {
-            accessibilityLabel = "음성 메모"
+            accessibilityLabel = voiceOver("reading.annotation.audio", "음성 메모")
             accessibilityHint = nil
             audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor.withAlphaComponent(0.95)
             timeLabel.textColor = color
@@ -121,7 +126,9 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             audioIcon.image = isLoading ? nil : (isPlaying ? UIImage(systemName: "stop.fill")
                 : UIImage(named: "mic")?.withRenderingMode(.alwaysTemplate))
             audioIcon.tintColor = color
-            playButton.accessibilityLabel = isPlaying ? "음성 정지" : "음성 재생"
+            playButton.accessibilityLabel = isPlaying
+                ? voiceOver("reading.annotation.audio.stop", "음성 정지")
+                : voiceOver("reading.annotation.audio.play", "음성 재생")
             deleteButton.setImage(Self.imageDeleteIcon, for: .normal)
             deleteButton.tintColor = UIColor(Color.iconOnAccent)
             deleteButton.backgroundColor = color

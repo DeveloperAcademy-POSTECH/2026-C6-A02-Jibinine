@@ -12,6 +12,7 @@ import SwiftUI
 /// - 보고 있는 동안: 당겨서 새로고침, 이 방에 새 대화의 장·댓글 알림이 오면 자동으로 다시 불러온다
 /// - 카드를 누르면 onOpenDiscussion(대화 ID, 쪽) → 읽기 화면에서 그 쪽을 펼치고 대화를 연다
 struct RoomDiscussionListView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     private enum LoadState {
         case loading, loaded, failed
@@ -45,6 +46,7 @@ struct RoomDiscussionListView: View {
                         .font(Font.Pretendard.display)
                         .tracking(-0.56)
                         .foregroundStyle(Color.textPrimary)
+                        .accessibilityLabel(voiceOver("room.discussion.heading", "대화의 장"))
                         .accessibilityAddTraits(.isHeader)
 
                     content
@@ -91,19 +93,22 @@ struct RoomDiscussionListView: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // 기본으로는 "진행 중"만 읽혀서 무엇을 기다리는지 알려준다
-                .accessibilityLabel("대화를 불러오는 중이에요")
+                .accessibilityLabel(voiceOver("room.discussion.loading", "대화를 불러오는 중이에요"))
         case .failed where discussions.isEmpty:
             VStack(spacing: 16) {
                 Text("대화를 불러오지 못했어요.")
+                    .accessibilityLabel(voiceOver("room.discussion.loadFailed", "대화를 불러오지 못했어요."))
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
                 Button("다시 시도") { reloadID = UUID() }
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                     .buttonStyle(.borderedProminent)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         default:
             if discussions.isEmpty {
                 Text("아직 대화의 장이 없어요.")
+                    .accessibilityLabel(voiceOver("room.discussion.empty", "아직 대화의 장이 없어요."))
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

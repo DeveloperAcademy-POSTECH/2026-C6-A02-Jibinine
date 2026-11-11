@@ -20,7 +20,7 @@ final class BookDetailViewModel {
     /// 리뷰와 작성자 닉네임의 화면 표시용 조합
     struct ReviewItem: Identifiable, Equatable {
         let review: Review
-        let authorNickname: String
+        let authorNickname: String?
 
         var id: Review.ID { review.id }
     }
@@ -114,7 +114,7 @@ final class BookDetailViewModel {
             reviewItems = fetchedReviews.map { review in
                 ReviewItem(
                     review: review,
-                    authorNickname: nicknameByUserID[review.userId] ?? "알 수 없음"
+                    authorNickname: nicknameByUserID[review.userId]
                 )
             }
             loadState = .loaded

@@ -14,10 +14,12 @@ struct TabScreenTitle: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
     let title: String
     private let anchorsAccessibilityTitle: Bool
+    private let accessibilityTitle: String?
 
-    init(_ title: String, anchorsAccessibilityTitle: Bool = false) {
+    init(_ title: String, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil) {
         self.title = title
         self.anchorsAccessibilityTitle = anchorsAccessibilityTitle
+        self.accessibilityTitle = accessibilityTitle
     }
 
     var body: some View {
@@ -26,6 +28,7 @@ struct TabScreenTitle: View {
                 .font(Font.Pretendard.display)
                 .tracking(TabScreenLayout.titleTracking)
                 .foregroundStyle(Color.textPrimary)
+                .accessibilityLabel(accessibilityTitle ?? "", isEnabled: accessibilityTitle != nil)
                 .accessibilityAddTraits(.isHeader)
                 .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
         }
@@ -45,8 +48,15 @@ enum TabScreenLayout {
 
 extension View {
     /// 일반 iPhone 메인 화면에서 로고와 불투명한 배경을 스크롤 영역 밖에 고정한다.
-    func phoneTabHeader(_ title: String, anchorsAccessibilityTitle: Bool = false) -> some View {
-        modifier(PhoneTabHeader(title: title, anchorsAccessibilityTitle: anchorsAccessibilityTitle))
+    func phoneTabHeader(
+        _ title: String,
+        anchorsAccessibilityTitle: Bool = false,
+        accessibilityTitle: String? = nil
+    ) -> some View {
+        modifier(PhoneTabHeader(
+            accessibilityTitle: accessibilityTitle ?? "RETO, \(title)",
+            anchorsAccessibilityTitle: anchorsAccessibilityTitle
+        ))
     }
 
     /// 메인 탭 화면 내용에 공통 여백 적용 (좌우 · 위아래) + 가로 전체 폭 사용
@@ -89,7 +99,7 @@ private struct TabScreenPadding: ViewModifier {
 
 private struct PhoneTabHeader: ViewModifier {
     @Environment(\.isDuoDevice) private var isDuoDevice
-    let title: String
+    let accessibilityTitle: String
     let anchorsAccessibilityTitle: Bool
 
     @ViewBuilder
@@ -104,7 +114,7 @@ private struct PhoneTabHeader: ViewModifier {
                     .padding(.top, 12)
                     .padding(.bottom, 20)
                     .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
-                    .accessibilityLabel("RETO, \(title)")
+                    .accessibilityLabel(accessibilityTitle)
                     .accessibilityAddTraits(.isHeader)
                     .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
             }

@@ -4,6 +4,7 @@ import UIKit
 struct ReadingDiscussionCardView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @ObservedObject var model: ReadingDiscussionsViewModel
     let discussion: Discussion
     var keyboardOverlap: CGFloat = 0
@@ -53,20 +54,20 @@ struct ReadingDiscussionCardView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             isScreenKeyboardVisible = false
         }
-        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
-        .confirmationDialog("대화를 삭제할까요?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
-            Button("삭제하기", role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
-            Button("취소", role: .cancel) {}
+        .confirmationDialog(voiceOver("alert.discussion.delete.title", "대화를 삭제할까요?"), isPresented: $confirmsDeletion, titleVisibility: .visible) {
+            Button(voiceOver("alert.delete", "삭제하기"), role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
         }
-        .confirmationDialog("댓글을 삭제할까요?", isPresented: Binding(
+        .confirmationDialog(voiceOver("alert.comment.delete.title", "댓글을 삭제할까요?"), isPresented: Binding(
             get: { commentToDelete != nil },
             set: { if !$0 { commentToDelete = nil } }
         ), titleVisibility: .visible, presenting: commentToDelete) { comment in
-            Button("삭제하기", role: .destructive) {
+            Button(voiceOver("alert.delete", "삭제하기"), role: .destructive) {
                 Task { _ = await model.deleteComment(comment) }
             }
-            Button("취소", role: .cancel) {}
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
         }
         .sheet(item: $reportTarget) { target in
             ReadingDiscussionReportView(model: model, target: target)
@@ -80,6 +81,7 @@ struct ReadingDiscussionCardView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         originalPost.background(Color.surfaceCard)
                         Text("댓글 \(model.visibleComments.count)개")
+                            .accessibilityLabel(voiceOver("reading.discussion.commentCount", "댓글 \(model.visibleComments.count)개"))
                             .font(Font.Pretendard.label)
                             .foregroundStyle(Color.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,23 +153,37 @@ struct ReadingDiscussionCardView: View {
     private var header: some View {
         HStack {
             Button { model.close() } label: { ReadingDiscussionIcon("x", size: 24) }
-                .frame(width: 44, height: 44).accessibilityLabel("대화 닫기")
+                .frame(width: 44, height: 44).accessibilityLabel(voiceOver("reading.discussion.closeCard", "대화 닫기"))
             Spacer(minLength: 0)
             Text("대화의 장").font(Font.Pretendard.title2)
+                .accessibilityLabel(voiceOver("reading.discussion.composer", "대화의 장"))
             Spacer(minLength: 0)
             if discussion.authorId == model.userID {
                 Menu {
-                    Button("글 수정하기") { model.beginEditing(expectedID: discussion.id) }
-                    Button("삭제하기", role: .destructive) { confirmsDeletion = true }
-                } label: { ReadingDiscussionIcon("more", size: 24).frame(width: 44, height: 44) }
-                .disabled(model.isDeleting || model.isSaving || isCommentBusy).accessibilityLabel("내 대화 관리")
-            } else {
-                Menu {
-                    Button("신고하기", role: .destructive) {
-                        reportTarget = DiscussionReport.Target(discussion: discussion)
+                    Button {
+                        model.beginEditing(expectedID: discussion.id)
+                    } label: {
+                        Text("글 수정하기")
+                            .accessibilityLabel(Text(verbatim: voiceOver("reading.discussion.edit", "글 수정하기")))
+                    }
+                    Button(role: .destructive) {
+                        confirmsDeletion = true
+                    } label: {
+                        Text("삭제하기")
+                            .accessibilityLabel(Text(verbatim: voiceOver("reading.discussion.delete", "삭제하기")))
                     }
                 } label: { ReadingDiscussionIcon("more", size: 24).frame(width: 44, height: 44) }
-                .disabled(model.isDeleting).accessibilityLabel("대화 신고")
+                .disabled(model.isDeleting || model.isSaving || isCommentBusy).accessibilityLabel(voiceOver("reading.discussion.manageOwn", "내 대화 관리"))
+            } else {
+                Menu {
+                    Button(role: .destructive) {
+                        reportTarget = DiscussionReport.Target(discussion: discussion)
+                    } label: {
+                        Text("신고하기")
+                            .accessibilityLabel(Text(verbatim: voiceOver("reading.discussion.report", "신고하기")))
+                    }
+                } label: { ReadingDiscussionIcon("more", size: 24).frame(width: 44, height: 44) }
+                .disabled(model.isDeleting).accessibilityLabel(voiceOver("reading.discussion.reportDiscussion", "대화 신고"))
             }
         }
         .buttonStyle(.plain).foregroundStyle(Color.textPrimary)
@@ -177,10 +193,18 @@ struct ReadingDiscussionCardView: View {
     private func commentMenu(_ comment: DiscussionComment) -> some View {
         Menu {
             if comment.authorId == model.userID {
-                Button("삭제하기", role: .destructive) { commentToDelete = comment }
+                Button(role: .destructive) {
+                    commentToDelete = comment
+                } label: {
+                    Text("삭제하기")
+                        .accessibilityLabel(Text(verbatim: voiceOver("reading.discussion.delete", "삭제하기")))
+                }
             } else {
-                Button("신고하기", role: .destructive) {
+                Button(role: .destructive) {
                     reportTarget = DiscussionReport.Target(comment: comment, discussion: discussion)
+                } label: {
+                    Text("신고하기")
+                        .accessibilityLabel(Text(verbatim: voiceOver("reading.discussion.report", "신고하기")))
                 }
             }
         } label: {
@@ -188,7 +212,9 @@ struct ReadingDiscussionCardView: View {
                 .foregroundStyle(Color.textSecondary)
         }
         .disabled(model.isDeleting || isCommentBusy)
-        .accessibilityLabel(comment.authorId == model.userID ? "내 댓글 관리" : "댓글 신고")
+        .accessibilityLabel(comment.authorId == model.userID
+            ? voiceOver("reading.discussion.manageOwnComment", "내 댓글 관리")
+            : voiceOver("reading.discussion.reportComment", "댓글 신고"))
     }
 
     /// 원글은 기존 크기로, 댓글 작성자는 더 작은 캐릭터·닉네임으로 구분한다.
@@ -235,6 +261,7 @@ struct ReadingDiscussionCardView: View {
             HStack(spacing: 8) {
                 ReadingDiscussionIcon("vote", size: 18)
                 Text("투표").font(Font.Pretendard.label)
+                    .accessibilityLabel(voiceOver("reading.discussion.poll", "투표"))
             }.foregroundStyle(Color.textAccent)
             VStack(spacing: 8) {
                 ForEach(discussion.options) { option in
@@ -278,15 +305,18 @@ struct ReadingDiscussionCardView: View {
         }
         .buttonStyle(.plain)
         .disabled(model.isVoting || model.isDeleting || model.members[model.userID] == nil)
+        .accessibilityLabel(option.text)
         .accessibilityValue(showsResults
-                            ? "\(discussion.voteCount(for: option.id))명, \(discussion.percentage(for: option.id))퍼센트"
-                            : "")
+            ? voiceOver("reading.discussion.voteResult", "\(discussion.voteCount(for: option.id))명, \(discussion.percentage(for: option.id))퍼센트")
+            : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var commentComposer: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            TextField("댓글 달기", text: $model.commentDraft, axis: .vertical)
+            TextField("", text: $model.commentDraft, axis: .vertical)
+                .screenOnlyPlaceholder("댓글 달기", isShown: model.commentDraft.isEmpty, alignment: .topLeading)
+                .accessibilityLabel(voiceOver("reading.discussion.commentField", "댓글 달기"))
                 .focused($isCommentFocused)
                 .font(Font.Pretendard.body).foregroundStyle(Color.textPrimary)
                 .tint(Color.iconAccent).lineLimit(1...3)
@@ -318,7 +348,8 @@ struct ReadingDiscussionCardView: View {
             .disabled(model.commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                       || model.commentDraft.count > 2000
                       || isCommentBusy || model.isDeleting || model.members[model.userID] == nil)
-            .accessibilityLabel("댓글 보내기")
+            .accessibilityLabel(voiceOver("reading.discussion.sendComment", "댓글 보내기"))
+            .accessibilityValue(isCommentBusy ? voiceOver("reading.discussion.commentBusy", "댓글 처리 중") : "")
         }
         .padding(20).background(Color.surfaceCanvas)
     }

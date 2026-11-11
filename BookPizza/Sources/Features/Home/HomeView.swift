@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
     @State private var viewModel: HomeViewModel
@@ -57,7 +58,7 @@ struct HomeView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    TabScreenTitle("홈")
+                    TabScreenTitle("홈", accessibilityTitle: voiceOver("tab.home", "홈"))
 
                     if !viewModel.loadState.hasLoadedContent {
                         ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
@@ -102,7 +103,7 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
-        .phoneTabHeader("홈")
+        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
@@ -127,7 +128,11 @@ struct HomeView: View {
 
         return layout {
             if AppLayout.isPhone || usesCompactLayout { notificationsSection }
-            HomeSectionCard(title: "함께 구운 피자", iconName: "pizza") {
+            HomeSectionCard(
+                title: "함께 구운 피자",
+                accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
+                iconName: "pizza"
+            ) {
                 HomeCompletedPizzasView(
                     rooms: viewModel.completedRooms,
                     onOpenRoom: onOpenRoom

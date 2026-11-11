@@ -13,6 +13,7 @@ struct BookcaseView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openRoom) private var openRoom
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
 
     @State private var viewModel: BookcaseViewModel
@@ -108,7 +109,7 @@ struct BookcaseView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     VStack(alignment: .leading, spacing: 32) {
-                        TabScreenTitle("책장")
+                        TabScreenTitle("책장", accessibilityTitle: voiceOver("tab.bookcase", "책장"))
 
                         VStack(alignment: .leading, spacing: 16) {
                             BookSearchControlsView(
@@ -120,6 +121,7 @@ struct BookcaseView: View {
                                 Text("검색결과 0개")
                                     .font(Font.Pretendard.caption)
                                     .foregroundStyle(Color.textSecondary)
+                                    .accessibilityLabel(voiceOver("creation.books.searchCount", "검색결과 \(0)개"))
                             }
                         }
                     }
@@ -142,7 +144,7 @@ struct BookcaseView: View {
             }
             .environment(\.appWindowLayout, layout)
         }
-        .phoneTabHeader("책장")
+        .phoneTabHeader("책장", accessibilityTitle: voiceOver("books.library.phoneTitle", "RETO, 책장"))
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
@@ -312,6 +314,7 @@ private extension BookcaseView {
             FeedbackToastView(
                 message: feedbackMessage(for: feedback.kind)
             )
+            .accessibilityLabel(feedbackAccessibilityLabel(for: feedback.kind))
             .padding(
                 .bottom,
                 Layout.feedbackBottomPadding
@@ -336,6 +339,14 @@ private extension BookcaseView {
 
         case .wishlistUpdateFailed:
             "위시리스트를 변경하지 못했어요."
+        }
+    }
+
+    func feedbackAccessibilityLabel(for kind: BookcaseViewModel.Feedback.Kind) -> String {
+        switch kind {
+        case .wishlistAdded: voiceOver("books.wishlist.addedFeedback", "위시리스트에 추가되었어요.")
+        case .wishlistRemoved: voiceOver("books.wishlist.removedFeedback", "위시리스트에서 삭제되었어요.")
+        case .wishlistUpdateFailed: voiceOver("books.wishlist.failed", "위시리스트를 변경하지 못했어요.")
         }
     }
 
@@ -403,7 +414,7 @@ private extension BookcaseView {
             if viewModel.isSearchResultEmpty {
                 BookcaseStateView(state: .searchEmpty)
             } else if viewModel.isFilterResultEmpty {
-                BookcaseStateView(state: .filterEmpty(viewModel.languageFilter.emptyTitle))
+                BookcaseStateView(state: .filterEmpty(viewModel.languageFilter))
             } else {
                 bookGrid(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
             }

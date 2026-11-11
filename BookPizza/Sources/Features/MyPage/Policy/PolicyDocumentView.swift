@@ -13,6 +13,7 @@ struct PolicyDocumentView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     /// 화면 큰 제목 (예: "이용약관")
     let title: String
+    var spokenTitle: String? = nil
     let document: PolicyDocument
 
     var body: some View {
@@ -22,6 +23,7 @@ struct PolicyDocumentView: View {
                 .tracking(Layout.displayTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(spokenTitle ?? title)
 
             PolicyDocumentBox(document: document)
         }

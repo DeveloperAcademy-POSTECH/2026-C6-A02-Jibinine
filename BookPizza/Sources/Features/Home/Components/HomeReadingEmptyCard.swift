@@ -9,12 +9,17 @@ import SwiftUI
 
 /// 완독한 방만 남았을 때, 피자 목록 위에 표시하는 진행 중인 방 안내 카드.
 struct HomeReadingEmptyCard: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let availableWidth: CGFloat
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
     var body: some View {
-        HomeSectionCard(title: "진행 중인 교환독서", iconName: "book") {
+        HomeSectionCard(
+            title: "진행 중인 교환독서",
+            accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
+            iconName: "book"
+        ) {
             VStack(spacing: 20) {
                 VStack(spacing: 12) {
                     Image("firepot")
@@ -28,6 +33,7 @@ struct HomeReadingEmptyCard: View {
                         .foregroundStyle(Color.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(voiceOver("home.reading.empty", "진행 중인 교환독서가 없어요."))
                 }
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 220)
@@ -42,11 +48,13 @@ struct HomeReadingEmptyCard: View {
                         buttonLabel("새 방 만들기", iconName: "book")
                     }
                     .buttonStyle(.primary)
+                    .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
 
                     Button(action: onJoinWithCode) {
                         buttonLabel("초대코드로 참여하기", iconName: "invite")
                     }
                     .buttonStyle(.secondary)
+                    .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
                 }
             }
         }

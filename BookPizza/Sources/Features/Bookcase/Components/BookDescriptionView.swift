@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 축약과 전체 표시를 지원하는 책 소개 영역
 struct BookDescriptionView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let summary: String
 
     /// 책 소개 확장 상태
@@ -22,6 +23,7 @@ struct BookDescriptionView: View {
                 .font(Font.Pretendard.title2)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(voiceOver("books.details.description", "책 소개"))
 
             VStack(alignment: .trailing, spacing: Layout.contentSpacing) {
                 summaryText
@@ -37,7 +39,9 @@ struct BookDescriptionView: View {
                     .font(Font.Pretendard.label)
                     .foregroundStyle(Color.textAccent)
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isExpanded ? "책 소개 접기" : "책 소개 전체보기")
+                    .accessibilityLabel(isExpanded
+                        ? voiceOver("books.details.description.collapse", "책 소개 접기")
+                        : voiceOver("books.details.description.expand", "책 소개 전체보기"))
                 }
             }
             .padding(.horizontal, Layout.horizontalPadding)

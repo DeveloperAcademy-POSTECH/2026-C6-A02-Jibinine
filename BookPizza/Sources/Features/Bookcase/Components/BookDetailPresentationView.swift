@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 수평 책 상세 시트 목록과 드래그 종료 동작을 관리
 struct BookDetailPresentationView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let books: [Book]
     let initialBookID: Book.ID
     let userID: AppUser.ID?
@@ -14,6 +15,7 @@ struct BookDetailPresentationView: View {
     let coverAssetNames: [Book.ID: String]
     let isWishlisted: (Book) -> Bool
     let isWishlistUpdating: (Book) -> Bool
+    let showsPreviewAction: Bool
     let onToggleWishlist: (Book) -> Void
     let onStartExchangeReading: (Book) -> Void
     let onPreviewBook: (Book) -> Void
@@ -38,6 +40,7 @@ struct BookDetailPresentationView: View {
         coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
         isWishlistUpdating: @escaping (Book) -> Bool,
+        showsPreviewAction: Bool = true,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
         onPreviewBook: @escaping (Book) -> Void,
@@ -52,6 +55,7 @@ struct BookDetailPresentationView: View {
         self.coverAssetNames = coverAssetNames
         self.isWishlisted = isWishlisted
         self.isWishlistUpdating = isWishlistUpdating
+        self.showsPreviewAction = showsPreviewAction
         self.onToggleWishlist = onToggleWishlist
         self.onStartExchangeReading = onStartExchangeReading
         self.onPreviewBook = onPreviewBook
@@ -71,6 +75,7 @@ struct BookDetailPresentationView: View {
         coverAssetNames: [Book.ID: String] = [:],
         isWishlisted: @escaping (Book) -> Bool,
         isWishlistUpdating: @escaping (Book) -> Bool,
+        showsPreviewAction: Bool = true,
         onToggleWishlist: @escaping (Book) -> Void,
         onStartExchangeReading: @escaping (Book) -> Void,
         onPreviewBook: @escaping (Book) -> Void,
@@ -86,6 +91,7 @@ struct BookDetailPresentationView: View {
             coverAssetNames: coverAssetNames,
             isWishlisted: isWishlisted,
             isWishlistUpdating: isWishlistUpdating,
+            showsPreviewAction: showsPreviewAction,
             onToggleWishlist: onToggleWishlist,
             onStartExchangeReading: onStartExchangeReading,
             onPreviewBook: onPreviewBook,
@@ -246,6 +252,7 @@ private extension BookDetailPresentationView {
                 coverAssetName: coverAssetNames[book.id],
                 isWishlisted: isWishlisted(book),
                 isWishlistUpdating: isWishlistUpdating(book),
+                showsPreviewAction: showsPreviewAction,
                 onToggleWishlist: {
                     onToggleWishlist(book)
                 },
@@ -318,7 +325,7 @@ private extension BookDetailPresentationView {
         .contentShape(.rect)
         .simultaneousGesture(dismissalGesture)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("책 상세보기 닫기")
+        .accessibilityLabel(voiceOver("books.details.close", "책 상세보기 닫기"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, onDismiss)
     }

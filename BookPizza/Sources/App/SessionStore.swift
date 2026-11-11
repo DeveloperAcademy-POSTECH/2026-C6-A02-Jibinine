@@ -21,7 +21,7 @@ enum SessionState: Equatable {
     /// 로그인 + 프로필 완료 → 메인 탭
     case signedIn(AppUser)
     /// 사용자 정보를 불러오지 못함 (네트워크 등)
-    case failed(String)
+    case failed
 }
 
 /// 로그인 상태를 앱 전체에서 공유하는 저장소
@@ -75,7 +75,7 @@ final class SessionStore {
         } catch ServiceError.notFound {
             state = .needsProfile(authUser)
         } catch {
-            state = .failed("사용자 정보를 불러오지 못했어요.")
+            state = .failed
         }
     }
 

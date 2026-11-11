@@ -9,12 +9,14 @@ import SwiftUI
 
 /// 교환독서 방 상세. 표시 정보와 화면 이동 동작을 외부에서 주입받는다.
 struct RoomDetailView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var viewModel: RoomDetailViewModel
     @State private var selectedBookDetail: BookDetailSelection?
     @State private var selectedReview: ReviewPresentation?
     @State private var showsMissingUserAlert = false
     @State private var showsSettings = false
     @Environment(\.services) private var services
+    @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
@@ -60,8 +62,9 @@ struct RoomDetailView: View {
                         myProgress: viewModel.myProgress,
                         availableWidth: contentWidth,
                         readingPeriodText: viewModel.readingPeriodText,
-                        readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText,
+                        readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver),
                         readButtonTitle: viewModel.readButtonTitle,
+                        isMyReadingFinished: viewModel.isMyReadingFinished,
                         isRoomFinished: viewModel.isRoomFinished,
                         showsReviewButton: viewModel.showsReviewButton,
                         coverAssetName: coverAssetName,
@@ -94,8 +97,8 @@ struct RoomDetailView: View {
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
                 }
-                .accessibilityLabel("방 설정")
-                .accessibilityHint("방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요")
+                .accessibilityLabel(voiceOver("room.settings.title", "방 설정"))
+                .accessibilityHint(voiceOver("room.settings.hint", "방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요"))
             }
         }
         .navigationDestination(isPresented: $showsSettings) {
@@ -120,11 +123,6 @@ struct RoomDetailView: View {
                 },
                 onRoomLeft: onRoomLeft
             )
-        }
-        .fullScreenCover(item: $selectedBookDetail) { selection in
-            RoomBookDetailView(bookID: selection.id, userID: selection.userID, services: services) {
-                selectedBookDetail = nil
-            }
         }
         .fullScreenCover(item: $selectedReview) { selection in
             BookReviewView(
@@ -162,7 +160,7 @@ struct RoomDetailView: View {
                 showsProgress: viewModel.showsProgress,
                 progressForMember: { viewModel.progress(for: $0) },
                 readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
-                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText
+                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver)
             )
             .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
 
@@ -209,8 +207,18 @@ struct RoomDetailView: View {
             return
         }
         // 커버는 애니메이션 없이 열고, 시트만 BookDetailCoverContainer가 올린다
-        withoutAnimation {
-            selectedBookDetail = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
+        let selection = BookDetailSelection(id: viewModel.detail.bookId, userID: userID)
+        selectedBookDetail = selection
+
+        detailOverlay.present {
+            RoomBookDetailView(
+                bookID: selection.id,
+                userID: selection.userID,
+                services: services,
+                onClose: detailOverlay.dismiss
+            )
+        } onDismissCompleted: {
+            selectedBookDetail = nil
         }
     }
 }
@@ -277,6 +285,7 @@ private struct RoomDetailPreview: View {
         .onChange(of: scenario) { _, _ in updatePreview() }
         .onChange(of: showsEmptyDiscussions) { _, _ in updatePreview() }
         .environment(\.services, services)
+        .environment(BookDetailOverlayCoordinator())
     }
 
     private func updatePreview() {

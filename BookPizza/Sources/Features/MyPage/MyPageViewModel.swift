@@ -35,8 +35,22 @@ final class MyPageViewModel {
 
     /// 화면 하단 토스트로 한 번 보여줄 안내
     struct Feedback: Identifiable, Equatable {
+        enum Kind: Equatable {
+            case wishlistAdded
+            case wishlistRemoved
+            case wishlistUpdateFailed
+        }
+
         let id = UUID()
-        let message: String
+        let kind: Kind
+
+        var message: String {
+            switch kind {
+            case .wishlistAdded: "위시리스트에 추가되었어요."
+            case .wishlistRemoved: "위시리스트에서 삭제되었어요."
+            case .wishlistUpdateFailed: "위시리스트를 변경하지 못했어요."
+            }
+        }
     }
 
     // MARK: - 화면 상태
@@ -155,10 +169,10 @@ final class MyPageViewModel {
 
         do {
             try await userService.removeFromWishlist(userId: userId, bookId: book.id)
-            feedback = Feedback(message: "위시리스트에서 삭제되었어요.")
+            feedback = Feedback(kind: .wishlistRemoved)
         } catch {
             wishlistBooks.insert(book, at: min(index, wishlistBooks.count))
-            feedback = Feedback(message: "위시리스트를 변경하지 못했어요.")
+            feedback = Feedback(kind: .wishlistUpdateFailed)
         }
     }
 
@@ -168,10 +182,10 @@ final class MyPageViewModel {
 
         do {
             try await userService.addToWishlist(userId: userId, bookId: book.id)
-            feedback = Feedback(message: "위시리스트에 추가되었어요.")
+            feedback = Feedback(kind: .wishlistAdded)
         } catch {
             wishlistBooks.removeAll { $0.id == book.id }
-            feedback = Feedback(message: "위시리스트를 변경하지 못했어요.")
+            feedback = Feedback(kind: .wishlistUpdateFailed)
         }
     }
 

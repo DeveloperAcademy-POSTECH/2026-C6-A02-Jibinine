@@ -20,8 +20,22 @@ final class RoomBookDetailViewModel {
     }
 
     struct Feedback: Identifiable {
+        enum Kind {
+            case wishlistAdded
+            case wishlistRemoved
+            case wishlistUpdateFailed
+        }
+
         let id = UUID()
-        let message: String
+        let kind: Kind
+
+        var message: String {
+            switch kind {
+            case .wishlistAdded: "위시리스트에 추가되었어요."
+            case .wishlistRemoved: "위시리스트에서 삭제되었어요."
+            case .wishlistUpdateFailed: "위시리스트를 변경하지 못했어요."
+            }
+        }
     }
 
     let userID: AppUser.ID
@@ -68,14 +82,14 @@ final class RoomBookDetailViewModel {
         do {
             if wasWishlisted {
                 try await userService.removeFromWishlist(userId: userID, bookId: book.id)
-                feedback = Feedback(message: "위시리스트에서 삭제되었어요.")
+                feedback = Feedback(kind: .wishlistRemoved)
             } else {
                 try await userService.addToWishlist(userId: userID, bookId: book.id)
-                feedback = Feedback(message: "위시리스트에 추가되었어요.")
+                feedback = Feedback(kind: .wishlistAdded)
             }
         } catch {
             isWishlisted = wasWishlisted
-            feedback = Feedback(message: "위시리스트를 변경하지 못했어요.")
+            feedback = Feedback(kind: .wishlistUpdateFailed)
         }
     }
 

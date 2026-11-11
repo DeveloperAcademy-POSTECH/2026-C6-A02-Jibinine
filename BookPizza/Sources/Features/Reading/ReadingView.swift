@@ -25,6 +25,7 @@ struct ReadingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
@@ -37,6 +38,8 @@ struct ReadingView: View {
     @State private var hasFinishedInitialBodyFocus = false
     @State private var selectedActiveReaderID: String?
     @State private var presencePopoverSize = CGSize(width: 200, height: 66)
+    @State private var lastReaderControlInteractionAt = Date.distantPast
+    @State private var pendingHistoryAction: Task<Void, Never>?
     /// 아이폰 소감 페이지에서 다음으로 버튼을 쪽 이동 컨트롤 바로 위에 두기 위한 컨트롤 높이
     @State private var pageControlsHeight: CGFloat = 0
     // 이 화면에 들어온 '내 참여 정보'의 로컬 상태. currentPage는 1쪽부터 센다.
@@ -56,6 +59,8 @@ struct ReadingView: View {
     @AccessibilityFocusState(for: .voiceOver) private var isNextPageButtonFocused: Bool
     /// 대화의 장 전체보기에서 들어왔을 때 펼칠 쪽과 열 대화 (열고 나면 nil)
     @State private var pendingDiscussion: ReadingDiscussionTarget?
+    /// 음성 명령 "다음/이전 페이지"를 리더에 전달하는 연결 고리
+    @State private var voicePageTurner = ReadingVoicePageTurner()
 
     init(
         book: Book,
@@ -342,6 +347,7 @@ struct ReadingView: View {
             }
         }
         .onDisappear {
+            pendingHistoryAction?.cancel()
             isReaderVisible = false
             isPageCurling = false
             readingPresence.stop()
@@ -420,6 +426,7 @@ struct ReadingView: View {
         .navigationBarBackButtonHidden()
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .navigationBar)
+        .voicePageTurner(voicePageTurner)
     }
 
     private func readerToolbar(layout: ReadingToolbar.Layout) -> some View {
@@ -438,6 +445,7 @@ struct ReadingView: View {
             isDiscussionToolSelected: annotations.tool == .discussion,
             onBack: saveProgressAndDismiss,
             onText: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 isPenWidthPresented = false
                 if annotations.tool == .text {
@@ -448,6 +456,7 @@ struct ReadingView: View {
                 }
             },
             onDraw: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 isTextSizePresented = false
                 if annotations.tool == .draw {
@@ -458,32 +467,39 @@ struct ReadingView: View {
                 }
             },
             onErase: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.erase)
             },
             onImage: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.image)
             },
             onAudio: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.audio)
             },
             onRead: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.read)
             },
             onDiscussion: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.setTool(.discussion)
             },
             onToggleAnnotations: {
+                registerReaderControlInteraction()
                 isPageInputFocused = false
                 annotations.toggleAnnotationsVisibility()
             },
             activeReaders: activeReaders,
             selectedActiveReaderID: selectedActiveReaderID,
             onSelectActiveReader: { id in
+                registerReaderControlInteraction()
                 isPenWidthPresented = false
                 isTextSizePresented = false
                 selectedActiveReaderID = selectedActiveReaderID == id ? nil : id
@@ -491,8 +507,8 @@ struct ReadingView: View {
             layout: layout,
             canUndo: annotations.canUndo && !isSavingProgress,
             canRedo: annotations.canRedo && !isSavingProgress,
-            onUndo: { performHistoryAction(undoing: true) },
-            onRedo: { performHistoryAction(undoing: false) }
+            onUndo: { requestHistoryAction(undoing: true) },
+            onRedo: { requestHistoryAction(undoing: false) }
         )
     }
 
@@ -685,8 +701,8 @@ struct ReadingView: View {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
                         canRedo: annotations.canRedo && !isSavingProgress,
-                        onUndo: { performHistoryAction(undoing: true) },
-                        onRedo: { performHistoryAction(undoing: false) }
+                        onUndo: { requestHistoryAction(undoing: true) },
+                        onRedo: { requestHistoryAction(undoing: false) }
                     )
                     .padding(.top, 6).padding(.trailing, 16)
                     // 넘김 중에는 종이 뒤로 보내고, 완료·취소 후 원래 레이어로 돌린다.
@@ -712,11 +728,14 @@ struct ReadingView: View {
         // 마지막 쪽수를 저장하는 동안 추가 터치로 페이지가 바뀌지 않게 한다.
         .allowsHitTesting(!isSavingProgress)
         .overlay {
-            if isSavingProgress { ProgressView() }
+            if isSavingProgress {
+                ProgressView()
+                    .accessibilityLabel(voiceOver("reading.progress.saving", "독서 진도 저장 중"))
+            }
         }
         .overlay(alignment: .top) {
             if let message = annotations.placementHintMessage {
-                ReadingPlacementHintView(message: message)
+                ReadingPlacementHintView(message: message, spokenMessage: placementAccessibilityHint)
                     .accessibilityHidden(isDiscussionPresented)
                     .padding(.horizontal, usesCompactLayout ? 16 : 0)
                     .padding(.top, 9)
@@ -741,6 +760,15 @@ struct ReadingView: View {
         return discussion.page == firstPage ? .topLeading : .topTrailing
     }
 
+    private var placementAccessibilityHint: String {
+        switch annotations.tool {
+        case .discussion: voiceOver("reading.placement.discussion", "원하는 곳을 터치하여 대화의 장을 만드세요.")
+        case .image: voiceOver("reading.placement.image", "원하는 곳을 터치하여 이미지를 첨부하세요.")
+        case .audio: voiceOver("reading.placement.audio", "원하는 곳을 터치하여 음성 녹음을 하세요.")
+        default: voiceOver("reading.placement.drawing", "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요.")
+        }
+    }
+
     private func annotationDetail(_ note: Annotation) -> some View {
         NavigationStack {
             ScrollView {
@@ -755,11 +783,12 @@ struct ReadingView: View {
                         .padding(24)
                 }
             }
-            .navigationTitle("메모")
+            .voiceOverNavigationTitle("메모", accessibilityTitle: voiceOver("reading.memo.title", "메모"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("닫기") { annotations.dismissInspection() }
+                        .accessibilityLabel(voiceOver("creation.close", "닫기"))
                 }
             }
         }
@@ -797,9 +826,11 @@ struct ReadingView: View {
         if annotations.areAnnotationsVisible, let message = annotations.errorMessage {
             HStack(alignment: .top, spacing: 12) {
                 Text(message).font(.caption).foregroundStyle(.red)
+                    .accessibilityLabel(annotations.errorResource.map { voiceOver($0) } ?? message)
                 Spacer(minLength: 0)
                 Button("재시도") { annotations.retry() }.font(.caption)
                     .frame(minHeight: 44)
+                    .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }.padding(.horizontal)
         }
     }
@@ -838,6 +869,7 @@ struct ReadingView: View {
                 animatesPageChanges: !isPageInputFocused,
                 focusesReadingStart: focusesSavedPageBody,
                 isReadingAccessibilityEnabled: !isDiscussionPresented,
+                voicePageTurner: voicePageTurner,
                 onCurlStateChange: { isPageCurling = $0 },
                 onVoiceOverPageEnd: { isNextPageButtonFocused = true },
                 onReadingStartFinished: { hasFinishedInitialBodyFocus = true }
@@ -846,10 +878,12 @@ struct ReadingView: View {
         } else if let message = epubLoader.errorMessage {
             ContentUnavailableView {
                 Label("책을 열지 못했어요", systemImage: "book.closed")
+                    .accessibilityLabel(voiceOver("reading.document.openFailed", "책을 열지 못했어요"))
                     .accessibilityFocused($isDocumentErrorFocused)
                     .task { isDocumentErrorFocused = true }
             } description: {
                 Text(message)
+                    .accessibilityLabel(epubLoader.errorResource.map { voiceOver($0) } ?? message)
             } actions: {
                 Button("다시 시도") {
                     Task {
@@ -857,6 +891,7 @@ struct ReadingView: View {
                                               documentURL: documentURL, force: true)
                     }
                 }
+                .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
         } else {
             ZStack {
@@ -885,7 +920,7 @@ struct ReadingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: -1, displaysTwoPages: displaysTwoPages) == nil)
-            .accessibilityLabel("이전 페이지 넘기기")
+            .accessibilityLabel(voiceOver("reading.pages.previous", "이전 페이지 넘기기"))
 
             pageNumberControl(displaysTwoPages: displaysTwoPages)
 
@@ -897,7 +932,7 @@ struct ReadingView: View {
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: 1, displaysTwoPages: displaysTwoPages) == nil)
-            .accessibilityLabel("다음 페이지 넘기기")
+            .accessibilityLabel(voiceOver("reading.pages.next", "다음 페이지 넘기기"))
             .accessibilityFocused($isNextPageButtonFocused)
         }
         .buttonStyle(.plain)
@@ -917,7 +952,7 @@ struct ReadingView: View {
         let width = displaysTwoPages ? max(96, CGFloat(label.count) * 12) : 64
 
         // 입력 필드는 계속 유지해 숫자를 누르는 즉시 포커스를 받을 수 있게 함.
-        return TextField("쪽", text: $pageInput)
+        return TextField("", text: $pageInput)
             .keyboardType(.numberPad)
             .multilineTextAlignment(.center)
             .monospacedDigit()
@@ -938,7 +973,7 @@ struct ReadingView: View {
             .opacity(isPageInputFocused ? 1 : 0)
             .allowsHitTesting(isPageInputFocused)
             .accessibilityHidden(!isPageInputFocused)
-            .accessibilityLabel("이동할 페이지")
+            .accessibilityLabel(voiceOver("reading.pages.input", "이동할 페이지"))
             .overlay {
                 if !isPageInputFocused {
                     Button {
@@ -951,8 +986,8 @@ struct ReadingView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("페이지 선택")
-                    .accessibilityValue(label)
+                    .accessibilityLabel(voiceOver("reading.pages.select", "페이지 선택"))
+                    .accessibilityValue(voiceOver("reading.pages.current", "\(label)쪽"))
                 }
             }
             .disabled(pageCount <= 0)
@@ -982,6 +1017,32 @@ struct ReadingView: View {
 
         guard (1...pageCount).contains(target) else { return nil }
         return target
+    }
+
+    private func registerReaderControlInteraction() {
+        lastReaderControlInteractionAt = Date()
+        pendingHistoryAction?.cancel()
+        pendingHistoryAction = nil
+    }
+
+    /// 도구·실시간 현황을 누른 가ᄐ은 탭이 같은 실행 처리되지 않도록 한 후 실행한다.
+    private func requestHistoryAction(undoing: Bool) {
+        let requestedAt = Date()
+        pendingHistoryAction?.cancel()
+        pendingHistoryAction = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(100))
+            } catch {
+                return
+            }
+
+            guard requestedAt.timeIntervalSince(lastReaderControlInteractionAt) > 0.15 else {
+                return
+            }
+
+            performHistoryAction(undoing: undoing)
+            pendingHistoryAction = nil
+        }
     }
 
     private func performHistoryAction(undoing: Bool) {

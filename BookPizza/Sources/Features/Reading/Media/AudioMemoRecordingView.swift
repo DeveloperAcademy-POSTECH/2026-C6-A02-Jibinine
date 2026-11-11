@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 녹음 시작·정지·저장을 연결하는 시트. 실제 마이크 제어는 AudioMemoRecorder가 담당한다.
 struct AudioMemoRecordingView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let color: Color
     let onSave: @MainActor (AnnotationMediaFile) async -> Bool
     let onCancel: () -> Void
@@ -14,8 +15,12 @@ struct AudioMemoRecordingView: View {
             VStack(spacing: 20) {
                 Text(AnnotationTime.label(recorder.duration))
                     .font(.title.monospacedDigit())
+                    .accessibilityLabel(voiceOver("reading.recording.duration", "녹음 시간 \(Int(recorder.duration))초"))
                 if isSaving || recorder.isRequestingPermission {
                     ProgressView()
+                        .accessibilityLabel(isSaving
+                            ? voiceOver("reading.recording.saving", "음성 메모 저장 중")
+                            : voiceOver("reading.recording.permission", "마이크 권한 확인 중"))
                 } else if recorder.isRecording {
                     Button {
                         recorder.stop()
@@ -23,29 +28,37 @@ struct AudioMemoRecordingView: View {
                         Label("정지", systemImage: "stop.fill")
                     }
                     .tint(.red)
+                    .accessibilityLabel(voiceOver("reading.recording.stop", "정지"))
                 } else if saveFailed {
                     Button("다시 저장") { saveRecording() }
+                        .accessibilityLabel(voiceOver("reading.recording.retry", "다시 저장"))
                 } else {
                     Button {
                         Task { await recorder.start() }
                     } label: {
                         Label("녹음 시작", systemImage: "mic.fill")
                     }
+                    .accessibilityLabel(voiceOver("reading.recording.start", "녹음 시작"))
                 }
                 if let message = recorder.errorMessage {
                     Text(message).font(.caption).foregroundStyle(.red)
+                        .accessibilityLabel(recorder.errorResource.map { voiceOver($0) } ?? message)
                 }
-                if saveFailed { Text("녹음을 저장하지 못했어요.").font(.caption).foregroundStyle(.red) }
+                if saveFailed {
+                    Text("녹음을 저장하지 못했어요.").font(.caption).foregroundStyle(.red)
+                        .accessibilityLabel(voiceOver("reading.recording.saveFailed", "녹음을 저장하지 못했어요."))
+                }
             }
             .buttonStyle(.borderedProminent)
             .tint(color)
             .padding(.vertical, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("음성 메모")
+            .voiceOverNavigationTitle("음성 메모", accessibilityTitle: voiceOver("reading.recording.title", "음성 메모"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("취소") { recorder.cancel(); onCancel() }.disabled(isSaving)
+                        .accessibilityLabel(voiceOver("reading.recording.cancel", "취소"))
                 }
             }
         }

@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 방 상세 상단의 책 표지, 방·책 정보와 상태별 피자·읽기·리뷰 버튼.
 struct RoomDetailHeaderView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoDevice) private var isDuoDevice
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
@@ -21,6 +22,7 @@ struct RoomDetailHeaderView: View {
     /// VoiceOver용 기간 문장 (완독 방의 "2026/10/25~10/25" 같은 기호를 말로 풀어 읽기)
     let readingPeriodAccessibilityText: String
     let readButtonTitle: String
+    let isMyReadingFinished: Bool
     let isRoomFinished: Bool
     let showsReviewButton: Bool
     let coverAssetName: String?
@@ -70,7 +72,8 @@ struct RoomDetailHeaderView: View {
                         .font(Font.Pretendard.caption)
                         .foregroundStyle(Color.textAccent)
                         .lineLimit(2)
-                        .roomNameAccessibility(data.name)
+                        .accessibilityLabel(voiceOver("room.card.name", "방 이름: \(data.name)"))
+                        .accessibilityAddTraits(.isHeader)
                     Button(action: onOpenBook) {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .center, spacing: 4) {
@@ -90,7 +93,8 @@ struct RoomDetailHeaderView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .bookButtonAccessibility(title: data.bookTitle, subtitle: bookAccessibilitySubtitle)
+                    .accessibilityLabel(bookAccessibilityLabel)
+                    .accessibilityHint(voiceOver("room.detail.book.hint", "책 상세 정보 보기"))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.trailing, 108)
@@ -107,7 +111,7 @@ struct RoomDetailHeaderView: View {
                 .offset(y: phoneIllustrationOffset)
                 .allowsHitTesting(isRoomFinished)
                 // 전원 완독 피자박스는 자체 버튼 안내를 쓰고, 그 외에는 내 피자 단계를 한 문장으로 읽는다
-                .myPizzaAccessibility(myPizzaAccessibilityContent)
+                .myPizzaAccessibility(myPizzaAccessibilityContent, hint: pizzaAccessibilityHint)
             }
             actionButtons
         }
@@ -123,7 +127,7 @@ struct RoomDetailHeaderView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     pizzaIllustration
-                        .myPizzaAccessibility(myPizzaAccessibilityContent)
+                        .myPizzaAccessibility(myPizzaAccessibilityContent, hint: pizzaAccessibilityHint)
                 }
                 .frame(minHeight: 130, alignment: .top)
 
@@ -146,7 +150,7 @@ struct RoomDetailHeaderView: View {
             }
 
             pizzaIllustration
-                .myPizzaAccessibility(myPizzaAccessibilityContent)
+                .myPizzaAccessibility(myPizzaAccessibilityContent, hint: pizzaAccessibilityHint)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             actionButtons
         }
@@ -245,7 +249,8 @@ struct RoomDetailHeaderView: View {
                     .font(Font.Pretendard.headline)
                     .foregroundStyle(Color.textAccent)
                     .fixedSize(horizontal: false, vertical: true)
-                    .roomNameAccessibility(data.name)
+                    .accessibilityLabel(voiceOver("room.card.name", "방 이름: \(data.name)"))
+                    .accessibilityAddTraits(.isHeader)
 
                 HStack(alignment: .top, spacing: 6) {
                     Image("flag")
@@ -262,7 +267,7 @@ struct RoomDetailHeaderView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("교환독서 기간: \(readingPeriodAccessibilityText)")
+                .accessibilityLabel(voiceOver("room.detail.period", "교환독서 기간: \(readingPeriodAccessibilityText)"))
             }
 
             Button(action: onOpenBook) {
@@ -289,7 +294,8 @@ struct RoomDetailHeaderView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .bookButtonAccessibility(title: data.bookTitle, subtitle: bookAccessibilitySubtitle)
+            .accessibilityLabel(bookAccessibilityLabel)
+            .accessibilityHint(voiceOver("room.detail.book.hint", "책 상세 정보 보기"))
         }
     }
 
@@ -331,8 +337,10 @@ struct RoomDetailHeaderView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(readButtonTitle)
-        .accessibilityHint("\(data.bookTitle) 책을 펼쳐요")
+        .accessibilityLabel(isMyReadingFinished
+            ? voiceOver("room.action.read", "책 읽기")
+            : voiceOver("room.detail.resume", "책 이어읽기"))
+        .accessibilityHint(voiceOver("room.detail.read.hint", "\(data.bookTitle) 책을 펼쳐요"))
     }
 
     private var reviewButton: some View {
@@ -355,15 +363,22 @@ struct RoomDetailHeaderView: View {
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("완독 리뷰 남기기")
-        .accessibilityHint("이 책의 별점과 리뷰를 남겨요")
+        .accessibilityLabel(voiceOver("room.detail.review", "완독 리뷰 남기기"))
+        .accessibilityHint(voiceOver("room.detail.review.hint", "이 책의 별점과 리뷰를 남겨요"))
     }
 
     // MARK: - VoiceOver
 
     /// 책 정보 버튼에서 제목 다음에 읽을 문장. 예) "한강 지음. 문학동네, 2014년 출판"
-    private var bookAccessibilitySubtitle: String {
-        data.bookAccessibilitySubtitle ?? "작가 및 출판 정보: \(data.bookSubtitle)"
+    private var bookAccessibilityLabel: String {
+        if voiceOver.locale.language.languageCode?.identifier == "ko", let subtitle = data.bookAccessibilitySubtitle {
+            return "책 제목: \(data.bookTitle). \(subtitle)"
+        }
+        return voiceOver("room.card.bookInformation", "책 제목: \(data.bookTitle). 작가 및 출판 정보: \(data.bookSubtitle)")
+    }
+
+    private var pizzaAccessibilityHint: String {
+        voiceOver("room.detail.pizza.hint", "진도가 오를수록 피자가 도우, 소스, 토핑, 화덕 순서로 만들어지고, 다 읽으면 완성돼요")
     }
 
     /// 내 피자(내 진도에 따라 바뀌는 그림)를 VoiceOver로 읽을 내용. 전원 완독 피자박스는 자체 안내를 쓰므로 nil
@@ -372,37 +387,24 @@ struct RoomDetailHeaderView: View {
     private var myPizzaAccessibilityContent: (label: String, value: String)? {
         if isRoomFinished { return nil }
         if data.members.contains(where: { $0.id == data.myMemberId && $0.finishedAt != nil }) {
-            return ("내 진도 100%", "완독, 접시에 담긴 피자")
+            return (voiceOver("room.detail.progress.complete", "내 진도 100%"), voiceOver("room.detail.pizza.complete", "완독, 접시에 담긴 피자"))
         }
-        guard let readingIllustrationStage, let myProgress else { return ("내 진도 정보 없음", "") }
+        guard let readingIllustrationStage, let myProgress else { return (voiceOver("room.detail.progress.unknown", "내 진도 정보 없음"), "") }
         let percent = myProgress.formatted(.percent.precision(.fractionLength(0)))
-        return ("내 진도 \(percent)", "피자 \(readingIllustrationStage.title) 단계")
+        return (voiceOver("room.detail.progress.percent", "내 진도 \(percent)"), readingIllustrationStage.accessibilityDescription(using: voiceOver))
     }
 }
 
 private extension View {
-    /// 방 이름을 화면 제목(헤더)으로 읽는다. 헤더로 지정하면 VoiceOver 로터의 "제목"으로 바로 이동할 수 있다
-    func roomNameAccessibility(_ name: String) -> some View {
-        accessibilityLabel("방 이름: \(name)")
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    /// 책 정보 버튼. 제목과 저자·출판 정보를 한 번에 읽고, 누르면 책 상세가 열린다는 걸 알려준다
-    /// - Button에 라벨만 덮어쓴다: 화살표 아이콘 이름은 읽지 않고, 두 번 탭하면 버튼 동작은 그대로 실행된다
-    func bookButtonAccessibility(title: String, subtitle: String) -> some View {
-        accessibilityLabel("책 제목: \(title). \(subtitle)")
-            .accessibilityHint("책 상세 정보 보기")
-    }
-
     /// 내 피자 그림을 한 요소로 묶어 진도와 단계만 읽는다 (애니메이션 속 손·연기 같은 부분은 읽지 않음)
     /// - nil이면(전원 완독 피자박스) 그대로 둔다
     @ViewBuilder
-    func myPizzaAccessibility(_ content: (label: String, value: String)?) -> some View {
+    func myPizzaAccessibility(_ content: (label: String, value: String)?, hint: String) -> some View {
         if let content {
             accessibilityElement(children: .ignore)
                 .accessibilityLabel(content.label)
                 .accessibilityValue(content.value)
-                .accessibilityHint("진도가 오를수록 피자가 도우, 소스, 토핑, 화덕 순서로 만들어지고, 다 읽으면 완성돼요")
+                .accessibilityHint(hint)
         } else {
             self
         }

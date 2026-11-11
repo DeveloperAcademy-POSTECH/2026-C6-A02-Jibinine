@@ -83,6 +83,7 @@ struct ReadingCompletionAlertPresenter: UIViewControllerRepresentable {
 }
 
 private struct ReadingCompletionAlert: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
@@ -93,18 +94,22 @@ private struct ReadingCompletionAlert: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("이 책을 다 읽으셨나요?")
                         .font(.headline)
+                        .accessibilityLabel(voiceOver("reading.discussion.completion.title", "이 책을 다 읽으셨나요?"))
                     Text("이 책을 완독 처리하고,\n별점과 한줄평을 남기는 화면으로 이동해요.")
                         .font(.body)
+                        .accessibilityLabel(voiceOver("reading.discussion.completion.instructions", "이 책을 완독 처리하고,\n별점과 한줄평을 남기는 화면으로 이동해요."))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
 
                 HStack(spacing: 16) {
                     Button("취소", role: .cancel, action: onCancel)
+                        .accessibilityLabel(voiceOver("reading.discussion.cancel", "취소"))
                         .foregroundStyle(Color.primary)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(Color(uiColor: .secondarySystemFill), in: Capsule())
                     Button("완독하기", action: onConfirm)
+                        .accessibilityLabel(voiceOver("reading.discussion.completion.confirm", "완독하기"))
                         .foregroundStyle(Color.textOnAccent)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(Color.actionPrimaryBackground, in: Capsule())

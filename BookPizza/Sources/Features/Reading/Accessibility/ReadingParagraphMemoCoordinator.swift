@@ -6,6 +6,9 @@ import WebKit
 /// 본문 문단의 안내 버튼과 기존 메모 모델·목록을 연결한다. 페이지마다 하나씩 소유한다.
 @MainActor
 final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, UIAdaptivePresentationControllerDelegate {
+    private var voiceOver: VoiceOverLocalization {
+        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+    }
     var onGroupingChanged: ((Bool) -> Void)?
     var onPageSummaryChanged: ((String?) -> Void)?
     var onRestorePageSummary: (() -> Void)?
@@ -80,7 +83,7 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
         let items = ReadingParagraphMemoSource.items(model: model, pageKey: pageKey)
         guard let webView else {
             groups = items.isEmpty ? [:] : ["page": items.map(\.id)]
-            onPageSummaryChanged?(items.isEmpty ? nil : "이 페이지에 메모 \(items.count)개가 있습니다.")
+            onPageSummaryChanged?(items.isEmpty ? nil : voiceOver("reading.memo.page.count", "이 페이지에 메모 \(items.count)개가 있습니다."))
             onGroupingChanged?(!items.isEmpty)
             return
         }
@@ -106,7 +109,14 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
                     const reading = (() => { \(ReadingPageVoiceOverScript.snapshot) })();
                     return { groups, reading };
                     """
-                    let value = try await Self.runScript(script, arguments: ["memos": points], in: webView)
+                    // 번역 문구는 JavaScript 소스에 끼워 넣지 않고 인자로 전달한다.
+                    let countToken = "{memo-count}"
+                    let labels = [
+                        "countToken": countToken,
+                        "page": voiceOver("reading.memo.page.summary", "이 페이지에 메모 \(countToken)개가 있습니다. 두 번 탭하면 메모를 확인합니다."),
+                        "paragraph": voiceOver("reading.memo.paragraph.summary", "이 문단 주변에 메모 \(countToken)개가 있습니다. 두 번 탭하면 메모를 확인합니다.")
+                    ]
+                    let value = try await Self.runScript(script, arguments: ["memos": points, "memoLabels": labels], in: webView)
                     guard self.isVisible, UIAccessibility.isVoiceOverRunning else { return }
                     if self.pendingItems != nil { continue }
                     let allowed = Set(snapshot.map(\.id))
@@ -126,7 +136,7 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
                     // 실패했을 때 장 전체 WebView를 다시 노출하면 화면 밖 본문으로 이동하므로 쪽 안의 오류만 제공한다.
                     self.onGroupingChanged?(false)
                     self.updateReadingElements([["id": "bp-reading-error", "kind": "paragraph",
-                        "text": "이 페이지의 본문을 읽어오지 못했어요.",
+                        "text": voiceOver("reading.page.readFailed", "이 페이지의 본문을 읽어오지 못했어요."),
                         "rect": ["x": 24, "y": 24, "width": 400, "height": 44]]])
                 }
             }
@@ -166,7 +176,7 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
         if next.isEmpty {
             let empty = readingElementCache["bp-reading-empty"]
                 ?? ReadingPageAccessibilityElement(id: "bp-reading-empty", kind: "paragraph", container: readingContainer)
-            empty.readingText = "빈 페이지"
+            empty.readingText = voiceOver("reading.page.empty", "빈 페이지")
             empty.accessibilityFrameInContainerSpace = CGRect(x: 24, y: 24, width: 240, height: 44)
             next.append(empty)
             readingElementCache[empty.readingID] = empty

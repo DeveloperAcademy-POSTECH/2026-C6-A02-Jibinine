@@ -437,6 +437,17 @@ final class EPUBPageCurlController: UIPageViewController,
         turnPageForVoiceOver(forward: true)
     }
 
+    /// 음성 명령("다음 페이지" / "이전 페이지")으로 넘긴다
+    /// - VoiceOver 스와이프 넘김과 같은 길(turnPageForVoiceOver)을 써서, 넘긴 뒤 새 페이지 본문으로 초점이 가 바로 읽는다
+    /// - 못 넘긴 이유를 나눠 돌려준다: 끝 페이지면 "마지막 페이지예요"라고 알려줄 수 있게
+    func turnPageForVoiceCommand(forward: Bool) -> ReadingVoicePageTurnResult {
+        guard let first = visibleSpreadStart else { return .unavailable }
+        let target = first + (forward ? pagesPerSpread : -pagesPerSpread)
+        if target < 0 { return .firstPage }
+        if target >= logicalPageCount { return .lastPage }
+        return turnPageForVoiceOver(forward: forward) ? .turned : .unavailable
+    }
+
     @discardableResult
     private func turnPageForVoiceOver(forward: Bool) -> Bool {
         guard UIAccessibility.isVoiceOverRunning, canFocusInitialReading, pagingEnabled,
@@ -581,6 +592,8 @@ private final class EPUBCurlLeafController: UIViewController {
     private let placement: ReadingPagePlacement
     private let spineDivider = UIView()
     private var memberMarkers: [ReadingMemberProgressMarker] = []
+    /// 책갈피에 적용한 페이지 표시 배율
+    private var indexScale: CGFloat = 1
     private var pageReady = true
     var readingContentView: UIView? { isReadyForVoiceOver ? content?.viewIfLoaded : nil }
     var isReadyForVoiceOver: Bool {
@@ -599,7 +612,7 @@ private final class EPUBCurlLeafController: UIViewController {
         guard memberMarkers != markers else { return }
         memberMarkers = markers
         guard isViewLoaded, content != nil else { return }
-        indexHost.rootView = ReadingMemberProgressIndexView(markers: markers, side: indexSide)
+        indexHost.rootView = ReadingMemberProgressIndexView(markers: markers, side: indexSide, scale: indexScale)
         indexHost.view.isHidden = markers.isEmpty || !pageReady
         view.setNeedsLayout()
     }
@@ -658,7 +671,7 @@ private final class EPUBCurlLeafController: UIViewController {
         view.addSubview(indexHost.view)
         indexHost.didMove(toParent: self)
         view.accessibilityElements = [content.view!, indexHost.view!]
-        view.accessibilityLabel = "\(logicalIndex + 1)쪽"
+        view.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.pages.number", "\(logicalIndex + 1)쪽")
     }
 
     func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool,
@@ -696,9 +709,15 @@ private final class EPUBCurlLeafController: UIViewController {
         super.viewDidLayoutSubviews()
         let page = placement.frame(pageSize: EPUBLayoutProfile.shared.pageSize, in: view.bounds)
         if content != nil {
-            let width = min(ReadingMemberProgressIndexView.itemWidth, view.bounds.width)
-            let height = CGFloat(memberMarkers.count) * ReadingMemberProgressIndexView.itemHeight
-                + CGFloat(max(memberMarkers.count - 1, 0)) * ReadingMemberProgressIndexView.itemSpacing
+            // 본문과 같은 표시 배율로 책갈피 크기를 맞춘다.
+            let scale = page.width / EPUBLayoutProfile.shared.width
+            if indexScale != scale {
+                indexScale = scale
+                indexHost.rootView = ReadingMemberProgressIndexView(markers: memberMarkers, side: indexSide, scale: scale)
+            }
+            let size = ReadingMemberProgressIndexView.size(count: memberMarkers.count, scale: scale)
+            let width = min(size.width, view.bounds.width)
+            let height = size.height
             // 본문의 고정 비율 여백과 무관하게 각 종이의 화면 바깥쪽 끝에 붙인다.
             let x = indexSide == .left ? view.bounds.minX : view.bounds.maxX - width
             // 두 쪽 보기에서는 상단 도구와 거리를 더 두고, 낮은 창에서는 기존 위치까지만 되돌린다.

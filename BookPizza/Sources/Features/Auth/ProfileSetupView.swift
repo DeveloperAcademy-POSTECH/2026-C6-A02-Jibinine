@@ -11,6 +11,7 @@ import SwiftUI
 /// - 이 기기에 가입 동의 기록이 없으면 닉네임 입력 전에 가입 안내·동의 화면을 먼저 보여준다
 struct ProfileSetupView: View {
     @Environment(SessionStore.self) private var session
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var viewModel: ProfileSetupViewModel
 
     init(viewModel: ProfileSetupViewModel) {
@@ -36,8 +37,8 @@ struct ProfileSetupView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                 }
-                .accessibilityLabel("로그인 화면으로 돌아가기")
-                .accessibilityHint("로그아웃돼요. 다시 로그인하면 닉네임 설정부터 이어서 해요")
+                .accessibilityLabel(voiceOver("auth.profile.back", "로그인 화면으로 돌아가기"))
+                .accessibilityHint(voiceOver("auth.profile.backHint", "로그아웃돼요. 다시 로그인하면 닉네임 설정부터 이어서 해요"))
             }
         }
         .alert(
@@ -62,19 +63,21 @@ struct ProfileSetupView: View {
             title: "환영합니다!",
             headerImage: "reto-illust-logo",
             buttonTitle: "회원가입 완료",
+            spokenTitle: voiceOver("auth.profile.welcome", "환영합니다!"),
+            spokenButtonTitle: voiceOver("auth.profile.complete", "회원가입 완료"),
             isButtonEnabled: viewModel.canComplete,
             isLoading: viewModel.isLoading,
-            buttonHint: "닉네임을 입력하면 누를 수 있어요"
+            buttonHint: voiceOver("auth.profile.nicknameRequired", "닉네임을 입력하면 누를 수 있어요")
         ) {
             Task { await complete() }
         } content: {
-            AuthFieldSection(title: "닉네임을 입력해 주세요.") {
+            AuthFieldSection(title: "닉네임을 입력해 주세요.", spokenTitle: voiceOver("auth.profile.nicknamePrompt", "닉네임을 입력해 주세요.")) {
                 AuthTextField(
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
                     text: $viewModel.nickname,
                     maxLength: ProfileSetupViewModel.nicknameMaxLength,
-                    fieldName: "닉네임",
-                    fieldHint: "최대 \(ProfileSetupViewModel.nicknameMaxLength)자"
+                    fieldName: voiceOver("auth.field.nickname", "닉네임"),
+                    fieldHint: voiceOver("auth.field.nicknameLimit", "최대 \(ProfileSetupViewModel.nicknameMaxLength)자")
                 )
                 .textContentType(.name)
             }

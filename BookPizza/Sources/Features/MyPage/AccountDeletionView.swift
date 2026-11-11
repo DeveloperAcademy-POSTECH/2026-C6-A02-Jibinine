@@ -12,6 +12,7 @@ import SwiftUI
 /// - 설정 화면과 같은 SettingsViewModel을 넘겨받아 사용 (탈퇴 로직은 그대로 재사용)
 struct AccountDeletionView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(SessionStore.self) private var session
     let viewModel: SettingsViewModel
 
@@ -24,6 +25,7 @@ struct AccountDeletionView: View {
                 .tracking(Layout.displayTracking)
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityLabel(voiceOver("profile.delete.title", "탈퇴하기 전 확인해 주세요."))
 
             PolicyDocumentBox(document: .accountDeletion)
                 .padding(.bottom, Layout.boxBottomPadding)
@@ -37,8 +39,9 @@ struct AccountDeletionView: View {
                 viewModel.requestDeletion()
             }
             .buttonStyle(.primary)
+            .accessibilityLabel(voiceOver("profile.delete.read", "상기 내용을 확인했습니다."))
             // 이 버튼이 바로 탈퇴는 아니라는 걸 알려준다 (확인창 → 본인 확인 → 탈퇴)
-            .accessibilityHint("누르면 탈퇴를 한 번 더 확인해요")
+            .accessibilityHint(voiceOver("profile.delete.confirmHint", "누르면 탈퇴를 한 번 더 확인해요"))
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.vertical, Layout.bottomButtonPadding)
             .background(Color.surfaceCanvas)
@@ -48,39 +51,39 @@ struct AccountDeletionView: View {
             if viewModel.isProcessing {
                 ProgressView()
                     .controlSize(.large)
-                    .accessibilityLabel("탈퇴 처리 중")
+                    .accessibilityLabel(voiceOver("profile.delete.processing", "탈퇴 처리 중"))
             }
         }
         // 탈퇴 확인 (Apple 계정): 확인 후 Apple 로그인으로 본인 확인
-        .alert("정말 탈퇴하시겠습니까?", isPresented: $viewModel.isConfirmingAppleDeletion) {
-            Button("취소", role: .cancel) {}
-            Button("탈퇴하기", role: .destructive) {
+        .alert(voiceOver("alert.deleteAccount.title", "정말 탈퇴하시겠습니까?"), isPresented: $viewModel.isConfirmingAppleDeletion) {
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
+            Button(voiceOver("profile.settings.delete", "탈퇴하기"), role: .destructive) {
                 Task { await deleteAccount { await viewModel.deleteWithApple() } }
             }
         } message: {
-            Text("이 작업은 취소할 수 없어요.\n본인 확인을 위해 Apple 로그인을 한 번 더 진행해요.")
+            Text(voiceOver("alert.deleteAccount.message.apple", "이 작업은 취소할 수 없어요.\n본인 확인을 위해 Apple 로그인을 한 번 더 진행해요."))
         }
         // 탈퇴 확인 + 비밀번호 입력 (이메일 계정)
-        .alert("정말 탈퇴하시겠습니까?", isPresented: $viewModel.isAskingPassword) {
-            SecureField("비밀번호", text: $viewModel.password)
-            Button("취소", role: .cancel) {
+        .alert(voiceOver("alert.deleteAccount.title", "정말 탈퇴하시겠습니까?"), isPresented: $viewModel.isAskingPassword) {
+            SecureField(voiceOver("alert.deleteAccount.passwordField", "비밀번호"), text: $viewModel.password)
+            Button(voiceOver("alert.cancel", "취소"), role: .cancel) {
                 viewModel.password = ""
             }
-            Button("탈퇴하기", role: .destructive) {
+            Button(voiceOver("profile.settings.delete", "탈퇴하기"), role: .destructive) {
                 Task { await deleteAccount { await viewModel.deleteWithPassword() } }
             }
         } message: {
-            Text("이 작업은 취소할 수 없어요.\n본인 확인을 위해 비밀번호를 입력해 주세요.")
+            Text(voiceOver("alert.deleteAccount.message.password", "이 작업은 취소할 수 없어요.\n본인 확인을 위해 비밀번호를 입력해 주세요."))
         }
         // 탈퇴 실패 안내
         .alert(
-            "탈퇴 실패",
+            voiceOver("alert.deleteAccount.failed", "탈퇴 실패"),
             isPresented: Binding(
                 get: { viewModel.deletionErrorMessage != nil },
                 set: { if !$0 { viewModel.deletionErrorMessage = nil } }
             )
         ) {
-            Button("확인", role: .cancel) {}
+            Button(voiceOver("alert.ok", "확인"), role: .cancel) {}
         } message: {
             Text(viewModel.deletionErrorMessage ?? "")
         }

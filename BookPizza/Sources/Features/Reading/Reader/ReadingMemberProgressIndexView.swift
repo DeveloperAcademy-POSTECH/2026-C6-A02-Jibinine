@@ -12,25 +12,55 @@ struct ReadingMemberProgressIndexView: View {
     static let itemWidth: CGFloat = 70
     static let itemHeight: CGFloat = 40
     static let itemSpacing: CGFloat = 8
+    static let iconSize: CGFloat = 24
+    static let minimumHitSide: CGFloat = 44
 
     let markers: [ReadingMemberProgressMarker]
     let side: Side
+    /// 페이지 표시 배율. 음성 메모처럼 페이지가 작게 보이면 책갈피도 함께 줄인다 (1 이상은 기존 크기 유지)
+    var scale: CGFloat = 1
+
+    /// 보이는 책갈피 크기
+    static func visualSize(scale: CGFloat) -> CGSize {
+        let scale = min(max(scale, 0.01), 1)
+        return CGSize(width: itemWidth * scale, height: itemHeight * scale)
+    }
+
+    /// 책갈피 한 줄이 차지하는 영역. 보이는 크기가 줄어도 누르는 영역은 44pt 이상으로 둔다.
+    static func rowSize(scale: CGFloat) -> CGSize {
+        let visual = visualSize(scale: scale)
+        let spacing = itemSpacing * min(max(scale, 0.01), 1)
+        return CGSize(width: max(visual.width, minimumHitSide),
+                      height: max(visual.height + spacing, minimumHitSide))
+    }
+
+    /// 책갈피 전체 영역 크기 (마지막 줄 아래 간격은 빼지 않는다)
+    static func size(count: Int, scale: CGFloat) -> CGSize {
+        let row = rowSize(scale: scale)
+        return CGSize(width: row.width, height: row.height * CGFloat(count))
+    }
 
     var body: some View {
-        VStack(spacing: Self.itemSpacing) {
+        VStack(spacing: 0) {
             ForEach(markers, id: \.id) { marker in
-                ReadingMemberProgressIndexItem(marker: marker, side: side)
+                ReadingMemberProgressIndexItem(marker: marker, side: side, scale: scale)
             }
         }
     }
 }
 
 private struct ReadingMemberProgressIndexItem: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let marker: ReadingMemberProgressMarker
     let side: ReadingMemberProgressIndexView.Side
+    var scale: CGFloat = 1
     @State private var showsNickname = false
 
     var body: some View {
+        let visual = ReadingMemberProgressIndexView.visualSize(scale: scale)
+        let row = ReadingMemberProgressIndexView.rowSize(scale: scale)
+        let iconScale = visual.height / ReadingMemberProgressIndexView.itemHeight
+        let edge: Alignment = side == .right ? .trailing : .leading
         Button {
             showsNickname = true
         } label: {
@@ -38,19 +68,20 @@ private struct ReadingMemberProgressIndexItem: View {
                 .renderingMode(.original)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 24, height: 24)
-                .padding(side == .right ? .trailing : .leading, 10)
-                .frame(width: ReadingMemberProgressIndexView.itemWidth,
-                       height: ReadingMemberProgressIndexView.itemHeight,
-                       alignment: side == .right ? .trailing : .leading)
+                .frame(width: ReadingMemberProgressIndexView.iconSize * iconScale,
+                       height: ReadingMemberProgressIndexView.iconSize * iconScale)
+                .padding(side == .right ? .trailing : .leading, 10 * iconScale)
+                .frame(width: visual.width, height: visual.height, alignment: edge)
                 .readingProgressIndexBackground(
                     Color(uiColor: marker.character.participantColor.annotationBackgroundUIColor),
                     in: ReadingMemberProgressIndexShape(side: side)
                 )
+                // 보이는 책갈피는 화면 바깥쪽 끝에 붙이고, 누르는 영역은 줄 전체로 넓힌다.
+                .frame(width: row.width, height: row.height, alignment: edge)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(marker.nickname)가 읽은 페이지")
+        .accessibilityLabel(voiceOver("reading.presence.bookmark", "\(marker.nickname)가 읽은 페이지"))
         .popover(isPresented: $showsNickname) {
             Text(marker.nickname)
                 .font(.custom("Pretendard-SemiBold", size: 14))

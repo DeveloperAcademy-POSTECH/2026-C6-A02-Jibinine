@@ -10,6 +10,7 @@ import SwiftUI
 /// 별의 왼쪽 절반은 0.5점, 오른쪽 절반은 1점 단위로 선택한다.
 struct BookReviewRatingPicker: View {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.voiceOverLocalization) private var voiceOver
 
     let rating: Double?
     let onSelectRating: (Double) -> Void
@@ -28,14 +29,15 @@ struct BookReviewRatingPicker: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("별점")
+            .accessibilityLabel(voiceOver("books.rating.label", "별점"))
             .accessibilityValue(accessibilityRatingValue)
             .accessibilityAdjustableAction(adjustRating)
     }
 
     private var accessibilityRatingValue: String {
-        guard let rating else { return "선택 안 됨" }
-        return "\(rating.formatted(.number.precision(.fractionLength(0...1))))점"
+        guard let rating else { return voiceOver("books.reviewForm.ratingUnselected", "선택 안 됨") }
+        let formattedRating = rating.formatted(.number.precision(.fractionLength(0...1)).locale(voiceOver.locale))
+        return voiceOver("books.reviewForm.ratingValue", "\(formattedRating)점")
     }
 
     private func adjustRating(_ direction: AccessibilityAdjustmentDirection) {

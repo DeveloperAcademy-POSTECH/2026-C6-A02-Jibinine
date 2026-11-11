@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 현재 펼침에서 한 내 작업만 되돌린다. 대화의 장에는 적용하지 않는다.
 struct ReadingHistoryControls: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let canUndo: Bool
     let canRedo: Bool
     let onUndo: () -> Void
@@ -14,8 +15,8 @@ struct ReadingHistoryControls: View {
             ? AnyLayout(VStackLayout(spacing: 6))
             : AnyLayout(HStackLayout(spacing: 10))
         layout {
-            historyButton("undo", label: "실행 취소", enabled: canUndo, action: onUndo)
-            historyButton("redo", label: "다시 실행", enabled: canRedo, action: onRedo)
+            historyButton("undo", label: voiceOver("reading.history.undo", "실행 취소"), enabled: canUndo, action: onUndo)
+            historyButton("redo", label: voiceOver("reading.history.redo", "다시 실행"), enabled: canRedo, action: onRedo)
         }
         .padding(.horizontal, usesGlassBackground ? 6 : 0)
         .frame(height: axis == .horizontal ? 50 : nil)
@@ -46,7 +47,7 @@ private struct HistoryGlassStyle: ViewModifier {
         if !isEnabled {
             content
         } else if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.tint(Color.iconOnAccent).interactive(), in: Capsule())
+            content.glassEffect(.regular.tint(Color.iconOnAccent), in: Capsule())
         } else {
             content.background(.regularMaterial, in: Capsule())
         }

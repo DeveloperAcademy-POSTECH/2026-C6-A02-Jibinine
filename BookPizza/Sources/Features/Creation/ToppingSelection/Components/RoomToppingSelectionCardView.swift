@@ -8,6 +8,7 @@ import SwiftUI
 /// 방 입장과 설정의 토핑 상태 선택 카드
 struct RoomToppingSelectionCardView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     enum State {
         case available
         case selected
@@ -40,9 +41,9 @@ struct RoomToppingSelectionCardView: View {
         }
         .buttonStyle(.plain)
         .disabled(state == .unavailable)
-        .accessibilityLabel("\(character.nickname) 토핑")
+        .accessibilityLabel(voiceOver("creation.topping.card", "\(character.nickname) 토핑"))
         .accessibilityValue(accessibilityValue)
-        .accessibilityHint(state == .selected ? "다시 선택하면 선택이 해제돼요." : "")
+        .accessibilityHint(state == .selected ? voiceOver("creation.topping.clearHint", "다시 선택하면 선택이 해제돼요.") : "")
         .accessibilityAddTraits(state == .selected ? .isSelected : [])
     }
 
@@ -107,9 +108,9 @@ struct RoomToppingSelectionCardView: View {
 
     private var accessibilityValue: String {
         switch state {
-        case .available: "선택 가능"
+        case .available: voiceOver("creation.topping.available", "선택 가능")
         case .selected: ""
-        case .unavailable: "다른 참여자가 사용 중"
+        case .unavailable: voiceOver("creation.topping.unavailable", "다른 참여자가 사용 중")
         }
     }
 }

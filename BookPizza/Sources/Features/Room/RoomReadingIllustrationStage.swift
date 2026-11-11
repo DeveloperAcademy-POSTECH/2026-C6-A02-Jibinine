@@ -20,6 +20,16 @@ nonisolated enum RoomReadingIllustrationStage: Int, CaseIterable {
         }
     }
 
+    func accessibilityDescription(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .spinningDough: voiceOver("room.detail.pizza.stage.spinningDough", "피자 도우 회전 단계")
+        case .sauce: voiceOver("room.detail.pizza.stage.sauce", "피자 소스 바르기 단계")
+        case .toppings: voiceOver("room.detail.pizza.stage.toppings", "피자 전체 멤버 토핑 올리기 단계")
+        case .baking: voiceOver("room.detail.pizza.stage.baking", "피자 화덕에 굽기 단계")
+        case .baked: voiceOver("room.detail.pizza.stage.baked", "피자 화덕에서 나온 피자 단계")
+        }
+    }
+
     var title: String {
         switch self {
         case .spinningDough: "도우 회전"

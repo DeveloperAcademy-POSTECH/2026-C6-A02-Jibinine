@@ -121,7 +121,10 @@ final class EPUBDocumentLoader: ObservableObject {
 
     @Published private(set) var document: EPUBReadingDocument?
     @Published private(set) var preparationController: EPUBHTMLPageController?
-    @Published private(set) var errorMessage: String?
+    @Published private(set) var errorResource: LocalizedStringResource?
+    var errorMessage: String? {
+        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+    }
     private var loadID = UUID()
     private var loadedSource: Source?
     private let paginationCache = EPUBPaginationCache()
@@ -149,7 +152,7 @@ final class EPUBDocumentLoader: ObservableObject {
         let identifier = UUID()
         loadID = identifier
         document = nil
-        errorMessage = nil
+        errorResource = nil
 
         do {
             let url = try await PerformanceSignpost.measureLoading("EPUB.FileReady") {
@@ -297,9 +300,35 @@ final class EPUBDocumentLoader: ObservableObject {
             PerformanceSignpost.loadingEvent("EPUB.LoadFailed")
             preparationController?.cancelPreparation()
             preparationController = nil
-            errorMessage = (error as? BookDocumentError)?.errorDescription
-                ?? (error as? EPUBReadingError)?.errorDescription ?? "책 파일을 확인해 주세요."
+            errorResource = Self.errorResource(for: error)
         }
+    }
+
+    private static func errorResource(for error: Error) -> LocalizedStringResource {
+        if let error = error as? BookDocumentError {
+            return switch error {
+            case .missingStoragePath: LocalizedStringResource("reading.document.error.missingFileInfo", defaultValue: "책 파일 정보가 없어요.", table: "VoiceOver")
+            case .invalidStoragePath: LocalizedStringResource("reading.document.error.invalidPath", defaultValue: "책 파일 경로를 확인해 주세요.", table: "VoiceOver")
+            case .invalidFile: LocalizedStringResource("reading.document.error.invalidEPUB", defaultValue: "EPUB 파일을 확인해 주세요.", table: "VoiceOver")
+            case .fileTooLarge: LocalizedStringResource("reading.document.error.fileTooLarge", defaultValue: "책 파일이 너무 커서 열 수 없어요.", table: "VoiceOver")
+            case .unavailable: LocalizedStringResource("reading.document.error.unavailable", defaultValue: "책 파일을 불러오지 못했어요.", table: "VoiceOver")
+            }
+        }
+        if let error = error as? EPUBReadingError {
+            return switch error {
+            case .invalidFile: LocalizedStringResource("reading.document.error.invalidFile", defaultValue: "책 파일을 확인해 주세요.", table: "VoiceOver")
+            case .noReadableContent: LocalizedStringResource("reading.document.error.empty", defaultValue: "책 본문이 없어요.", table: "VoiceOver")
+            case .protectedBook: LocalizedStringResource("reading.document.error.protected", defaultValue: "암호화된 책은 지원하지 않아요.", table: "VoiceOver")
+            case .unsupportedLayout: LocalizedStringResource("reading.document.error.layout", defaultValue: "지원하지 않는 책 레이아웃이에요.", table: "VoiceOver")
+            case .unsupportedResource: LocalizedStringResource("reading.document.error.resource", defaultValue: "책의 일부 파일을 불러오지 못했어요.", table: "VoiceOver")
+            case .unsupportedEncoding: LocalizedStringResource("reading.document.error.encoding", defaultValue: "본문을 읽지 못했어요.", table: "VoiceOver")
+            case .resourceTooLarge: LocalizedStringResource("reading.document.error.resourceTooLarge", defaultValue: "책 파일이 너무 커요.", table: "VoiceOver")
+            case .invalidPagination: LocalizedStringResource("reading.document.error.pagination", defaultValue: "페이지를 나누지 못했어요.", table: "VoiceOver")
+            case .layoutTimedOut: LocalizedStringResource("reading.document.error.timedOut", defaultValue: "책을 여는 시간이 초과됐어요.", table: "VoiceOver")
+            case .renderingStopped: LocalizedStringResource("reading.document.error.reopen", defaultValue: "책을 다시 열어 주세요.", table: "VoiceOver")
+            }
+        }
+        return LocalizedStringResource("reading.document.error.invalidFile", defaultValue: "책 파일을 확인해 주세요.", table: "VoiceOver")
     }
 
     /// 파일 이름이 같아도 내용이 다르면 다른 판본으로 구분하도록 원본 데이터의 해시를 만든다.

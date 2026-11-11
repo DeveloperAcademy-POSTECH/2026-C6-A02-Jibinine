@@ -152,6 +152,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             } catch {
                 guard self.initialTaskID == identifier else { return }
                 self.errorLabel.text = "페이지를 표시하지 못했어요."
+                self.errorLabel.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.document.pageDisplayFailed", "페이지를 표시하지 못했어요.")
                 self.errorLabel.isHidden = false
                 self.onReadingContentUnavailable?()
             }
@@ -512,6 +513,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         if continuation != nil { finish(.failure(EPUBReadingError.renderingStopped)) }
         else {
             errorLabel.text = "페이지를 다시 열어 주세요."
+            errorLabel.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.document.pageReopen", "페이지를 다시 열어 주세요.")
             errorLabel.isHidden = false
             onReadingContentUnavailable?()
         }

@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 홈 상단에서 진행 중인 방의 책 정보·피자 진도와 방 선택 메뉴를 표시한다.
 struct HomeReadingRoomCard: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isDuoDevice) private var isDuoDevice
@@ -34,9 +35,14 @@ struct HomeReadingRoomCard: View {
     private var coverWidth: CGFloat { usesCompactLayout ? 64 : 127 }
 
     var body: some View {
-        HomeSectionCard(title: "진행 중인 교환독서", iconName: "book", titleLineLimit: usesCompactLayout ? 1 : nil, accessory: {
+        HomeSectionCard(
+            title: "진행 중인 교환독서",
+            accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
+            iconName: "book",
+            titleLineLimit: usesCompactLayout ? 1 : nil
+        ) {
             if !stacksRoomPicker { roomPicker }
-        }) {
+        } content: {
             VStack(alignment: .leading, spacing: 16) {
                 if stacksRoomPicker {
                     roomPicker
@@ -121,25 +127,30 @@ struct HomeReadingRoomCard: View {
                 actionLabel(data.readButtonTitle, iconName: "book")
             }
             .buttonStyle(HomeReadingActionButtonStyle(isPrimary: true))
+            .accessibilityLabel(data.accessibilityReadAction(using: voiceOver))
             .accessibilitySortPriority(2)
 
             Button { onOpenRoom(data.id) } label: {
                 actionLabel("방 들어가기", iconName: "room")
             }
             .buttonStyle(HomeReadingActionButtonStyle(isPrimary: false))
+            .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
             .accessibilitySortPriority(1)
         }
     }
 
     private var roomPicker: some View {
         Menu {
-            Picker("교환독서 방", selection: Binding(
+            Picker(selection: Binding(
                 get: { data.id },
                 set: onSelectRoom
             )) {
                 ForEach(rooms) { room in
                     Text(room.name).tag(room.id)
                 }
+            } label: {
+                Text("교환독서 방")
+                    .accessibilityLabel(voiceOver("home.roomPicker.name", "교환독서 방"))
             }
         } label: {
             HStack(spacing: 6) {
@@ -160,8 +171,8 @@ struct HomeReadingRoomCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("교환독서 방: \(data.name)")
-        .accessibilityHint("진행 중인 교환독서 방을 선택할 수 있어요.")
+        .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(data.name)"))
+        .accessibilityHint(voiceOver("home.roomPicker.hint", "진행 중인 교환독서 방을 선택할 수 있어요."))
     }
 
     private var bookInformation: some View {
@@ -179,7 +190,7 @@ struct HomeReadingRoomCard: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(data.accessibilityDetails)
+        .accessibilityLabel(data.accessibilityDetails(using: voiceOver))
         .accessibilitySortPriority(5)
     }
 
@@ -191,7 +202,7 @@ struct HomeReadingRoomCard: View {
             RoomProgressView(
                 roomId: data.id,
                 toppings: data.members.compactMap(\.character),
-                title: "전체 진도",
+                kind: .overall,
                 progress: data.overallProgress,
                 usesInlineLayout: usesCompactLayout
             )
@@ -199,7 +210,7 @@ struct HomeReadingRoomCard: View {
             RoomProgressView(
                 roomId: data.id,
                 toppings: data.myCharacter.map { [$0] } ?? [],
-                title: "내 진도",
+                kind: .personal,
                 progress: data.myProgress,
                 usesInlineLayout: usesCompactLayout
             )

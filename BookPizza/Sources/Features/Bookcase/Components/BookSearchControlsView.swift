@@ -8,6 +8,7 @@ import SwiftUI
 /// 제목과 작가를 함께 찾는 검색창과 국문·영문 필터를 조합한 책 검색 컨트롤
 struct BookSearchControlsView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.voiceOverLocalization) private var voiceOver
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
     @Binding var searchText: String
     @Binding var languageFilter: BookLanguageFilter
@@ -22,7 +23,7 @@ struct BookSearchControlsView: View {
 
             searchFieldView
 
-            if onClose != nil || !usesCompactLayout {
+            if onClose != nil || (!usesCompactLayout && isSearchFocused) {
                 cancelButton
             }
         }
@@ -39,13 +40,15 @@ struct BookSearchControlsView: View {
                 .foregroundStyle(.accent)
                 .accessibilityHidden(true)
 
-            TextField("책 제목, 작가 검색", text: $searchText)
+            // placeholder는 화면에만 (VoiceOver는 아래 라벨만 읽게)
+            TextField("", text: $searchText)
+                .screenOnlyPlaceholder("책 제목, 작가 검색", isShown: searchText.isEmpty)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textPrimary)
                 .textFieldStyle(.plain)
                 .focused($isSearchFocused)
                 .submitLabel(.search)
-                .accessibilityLabel("책 제목 또는 작가 검색")
+                .accessibilityLabel(voiceOver("books.search.field", "책 제목 또는 작가 검색"))
             if usesCompactLayout && !searchText.isEmpty {
                 Button(action: cancelSearch) {
                     Image(systemName: "xmark.circle.fill")
@@ -54,7 +57,7 @@ struct BookSearchControlsView: View {
                         .accessibilityHidden(true)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("검색어 지우기")
+                .accessibilityLabel(voiceOver("books.search.clear", "검색어 지우기"))
             }
         }
         .padding(.horizontal, Layout.searchHorizontalPadding)
@@ -78,7 +81,9 @@ struct BookSearchControlsView: View {
         .frame(width: Layout.controlHeight, height: Layout.controlHeight)
         .contentShape(Circle())
         .platformGlassEffect(interactive: true, in: Circle())
-        .accessibilityLabel(onClose == nil ? "검색 취소" : "검색 닫기")
+        .accessibilityLabel(onClose == nil
+            ? voiceOver("books.search.cancel", "검색 취소")
+            : voiceOver("books.search.close", "검색 닫기"))
     }
 
     /// 교환독서 목록의 상태 필터와 같은 형태의 국문·영문 필터
@@ -86,9 +91,12 @@ struct BookSearchControlsView: View {
         Menu {
             Picker("언어", selection: $languageFilter) {
                 ForEach(BookLanguageFilter.allCases) { filter in
-                    Text(filter.title).tag(filter)
+                    Text(verbatim: filter.title)
+                        .accessibilityLabel(Text(verbatim: filter.accessibilityTitle(using: voiceOver)))
+                        .tag(filter)
                 }
             }
+            .accessibilityLabel(Text(verbatim: voiceOver("books.search.language", "언어")))
         } label: {
             HStack(spacing: 6) {
                 Text(languageFilter.title)
@@ -107,9 +115,9 @@ struct BookSearchControlsView: View {
         }
         .buttonStyle(.plain)
         .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel("언어 필터")
-        .accessibilityValue(languageFilter.title)
-        .accessibilityHint("목록에 표시할 책의 언어를 선택해요.")
+        .accessibilityLabel(voiceOver("books.search.languageFilter", "언어 필터"))
+        .accessibilityValue(languageFilter.accessibilityTitle(using: voiceOver))
+        .accessibilityHint(voiceOver("books.search.languageHint", "목록에 표시할 책의 언어를 선택해요."))
     }
 
     /// 검색어 초기화와 키보드 포커스 해제
@@ -127,6 +135,16 @@ private extension BookSearchControlsView {
         static let searchHorizontalPadding: CGFloat = 16
         static let filterHorizontalPadding: CGFloat = 12
         static let chevronSize: CGFloat = 18
+    }
+}
+
+private extension BookLanguageFilter {
+    func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .all: voiceOver("books.search.language.all", "전체")
+        case .korean: voiceOver("books.search.language.korean", "국문")
+        case .english: voiceOver("books.search.language.english", "영문")
+        }
     }
 }
 

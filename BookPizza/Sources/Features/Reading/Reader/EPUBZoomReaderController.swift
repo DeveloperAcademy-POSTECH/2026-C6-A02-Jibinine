@@ -46,6 +46,11 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         pageController.setMemberProgressMarkers(markers)
     }
 
+    /// 음성 명령으로 페이지 넘기기. 실제 넘김은 페이지 컨트롤러가 한다
+    func turnPageForVoiceCommand(forward: Bool) -> ReadingVoicePageTurnResult {
+        pageController.turnPageForVoiceCommand(forward: forward)
+    }
+
     init(pageCount: Int, selectedPageIndex: Int, displaysTwoPages: Bool,
          focusesReadingStart: Bool = false,
          makePage: @escaping (Int) -> UIViewController) {

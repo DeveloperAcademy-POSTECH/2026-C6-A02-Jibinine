@@ -12,6 +12,7 @@ import SwiftUI
 /// - ">" 를 누르면 해당 문서를 시트로 보여준다
 /// - 피그마: 로그인 및 회원가입 > 약관동의 (회원가입 / iPad Portrait / Default)
 struct SignUpConsentView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var viewModel: SignUpConsentViewModel
     /// 시트로 열어 둔 문서 (nil이면 닫힘)
     @State private var presentedDocument: ConsentDocument?
@@ -36,34 +37,40 @@ struct SignUpConsentView: View {
         AuthFormScaffold(
             title: "\(PolicyInfo.appName) 시작하기",
             buttonTitle: "동의하고 계속",
+            spokenTitle: voiceOver("auth.consent.title", "\(PolicyInfo.appName) 시작하기"),
+            spokenButtonTitle: voiceOver("auth.consent.continue", "동의하고 계속"),
             isButtonEnabled: viewModel.canContinue,
             isLoading: isLoading,
-            buttonHint: "필수 항목에 모두 동의하면 누를 수 있어요",
+            buttonHint: voiceOver("auth.consent.required", "필수 항목에 모두 동의하면 누를 수 있어요"),
             action: onContinue
         ) {
             VStack(alignment: .leading, spacing: ConsentLayout.allToItemsSpacing) {
                 ConsentCheckRow(
                     title: "전체 동의하기",
+                    spokenTitle: voiceOver("auth.consent.all", "전체 동의하기"),
                     isChecked: $viewModel.isAllAgreed,
                     isEmphasized: true,
-                    hint: "아래 필수 항목에 한 번에 동의해요"
+                    hint: voiceOver("auth.consent.allHint", "아래 필수 항목에 한 번에 동의해요")
                 )
 
                 VStack(alignment: .leading, spacing: ConsentLayout.itemSpacing) {
                     ConsentCheckRow(
                         title: "(필수) 만 14세 이상입니다.",
+                        spokenTitle: voiceOver("auth.consent.age", "필수, 만 14세 이상입니다."),
                         isChecked: $viewModel.isAgeConfirmed
                     )
                     ConsentCheckRow(
                         title: "(필수) 서비스 이용약관에 동의합니다.",
+                        spokenTitle: voiceOver("auth.consent.terms", "필수, 서비스 이용약관에 동의합니다."),
                         isChecked: $viewModel.isTermsAgreed,
-                        documentTitle: ConsentDocument.terms.title,
+                        documentButtonLabel: voiceOver("auth.consent.document.terms", "서비스 이용약관 전문 보기"),
                         onOpenDocument: { presentedDocument = .terms }
                     )
                     ConsentCheckRow(
                         title: "(필수) 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다.",
+                        spokenTitle: voiceOver("auth.consent.personalInfo", "필수, 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다."),
                         isChecked: $viewModel.isPersonalInfoAgreed,
-                        documentTitle: ConsentDocument.personalInfo.title,
+                        documentButtonLabel: voiceOver("auth.consent.document.personalInfo", "회원가입을 위한 개인정보 수집·이용 동의 전문 보기"),
                         onOpenDocument: { presentedDocument = .personalInfo }
                     )
                 }
@@ -95,8 +102,8 @@ struct SignUpConsentView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("개인정보 처리방침 보기")
-        .accessibilityHint("개인정보를 처리하는 자세한 내용을 확인할 수 있어요")
+        .accessibilityLabel(voiceOver("auth.consent.privacy", "개인정보 처리방침 보기"))
+        .accessibilityHint(voiceOver("auth.consent.privacyHint", "개인정보를 처리하는 자세한 내용을 확인할 수 있어요"))
     }
 }
 
@@ -105,21 +112,17 @@ struct SignUpConsentView: View {
 /// 체크박스 + 문구 (+ 문서 보기 ">")
 /// - 체크박스와 문구 어디를 눌러도 체크, ">"는 문서 시트를 연다
 private struct ConsentCheckRow: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let title: String
+    let spokenTitle: String
     @Binding var isChecked: Bool
     /// "전체 동의하기"처럼 굵고 진한 글씨
     var isEmphasized = false
     /// VoiceOver 힌트 (예: 전체 동의하기 → "아래 필수 항목에 한 번에 동의해요")
     var hint: String? = nil
-    /// ">" 버튼을 VoiceOver로 읽을 때 쓸 문서 이름 (예: "서비스 이용약관")
-    var documentTitle: String? = nil
+    var documentButtonLabel: String? = nil
     /// 있으면 오른쪽에 ">" 버튼을 보여준다
     var onOpenDocument: (() -> Void)?
-
-    /// "(필수) 만 14세 이상입니다." → "필수, 만 14세 이상입니다." (괄호 대신 쉼표로 끊어 읽기)
-    private var accessibilityTitle: String {
-        title.replacingOccurrences(of: "(필수) ", with: "필수, ")
-    }
 
     var body: some View {
         HStack(spacing: ConsentLayout.chevronSpacing) {
@@ -147,17 +150,17 @@ private struct ConsentCheckRow: View {
             .buttonStyle(.plain)
             // VoiceOver: 체크한 상태와 안 한 상태를 모두 말로 알려준다
             // (선택됨 특성만 쓰면 체크하지 않았을 때는 아무 말이 없어 상태를 알 수 없다)
-            .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue(isChecked ? "동의함" : "동의 안 함")
+            .accessibilityLabel(spokenTitle)
+            .accessibilityValue(isChecked ? voiceOver("auth.consent.checked", "동의함") : voiceOver("auth.consent.unchecked", "동의 안 함"))
             .accessibilityHint(hint ?? "")
 
-            if let onOpenDocument {
+            if let onOpenDocument, let documentButtonLabel {
                 Button(action: onOpenDocument) {
                     ConsentChevron()
                 }
                 .buttonStyle(.plain)
                 // "전문 보기"만으로는 어느 문서인지 알 수 없어서 문서 이름을 함께 읽는다
-                .accessibilityLabel(documentTitle.map { "\($0) 전문 보기" } ?? "전문 보기")
+                .accessibilityLabel(documentButtonLabel)
             }
         }
     }

@@ -14,13 +14,24 @@ enum AppTab: Hashable, CaseIterable {
     case bookcase
     case myPage
 
-    /// VoiceOver에 전달하는 탭 이름.
     var title: String {
+        accessibilityTitle(isVoiceOverEnabled: false)
+    }
+
+    func accessibilityTitle(isVoiceOverEnabled: Bool) -> String {
+        VoiceOverLocalization.string(titleResource, isVoiceOverEnabled: isVoiceOverEnabled)
+    }
+
+    private var titleResource: LocalizedStringResource {
         switch self {
-        case .home: "홈"
-        case .exchange: "교환독서"
-        case .bookcase: "책장"
-        case .myPage: "마이페이지"
+        case .home:
+            LocalizedStringResource("tab.home", defaultValue: "홈", table: "VoiceOver")
+        case .exchange:
+            LocalizedStringResource("tab.exchange", defaultValue: "교환독서", table: "VoiceOver")
+        case .bookcase:
+            LocalizedStringResource("tab.bookcase", defaultValue: "책장", table: "VoiceOver")
+        case .myPage:
+            LocalizedStringResource("tab.myPage", defaultValue: "마이페이지", table: "VoiceOver")
         }
     }
 

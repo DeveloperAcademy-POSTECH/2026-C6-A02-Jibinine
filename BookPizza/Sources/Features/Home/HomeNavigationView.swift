@@ -13,6 +13,7 @@ struct HomeNavigationView: View {
     @State private var viewModel: HomeViewModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.voiceOverLocalization) private var voiceOver
     /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰에서는 nil)
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 교환독서 탭과 같은 객체, 프리뷰에서는 nil)
@@ -240,8 +241,8 @@ struct HomeNavigationView: View {
         guard let first = arrivals.first else { return }
 
         let message = arrivals.count == 1
-            ? "새 알림\n\(first.authorName)\(first.message)\n방 이름: \(first.roomName)"
-            : "새 알림 \(arrivals.count)개가 도착했어요."
+            ? first.accessibilityArrival(using: voiceOver)
+            : voiceOver("home.notifications.arrived", "새 알림 \(arrivals.count)개가 도착했어요.")
         // 사용자가 탐색 중인 요소의 낭독을 끊지 않도록 안내를 대기열에 넣는다.
         var announcement = AttributedString(message)
         announcement.accessibilitySpeechAnnouncementPriority = .low
