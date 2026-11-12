@@ -1,6 +1,39 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "notifications.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notifications" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림" }
+        }
+      }
+    },
+    "notifications.button.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld unread" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽지 않은 알림 %lld개" }
+        }
+      }
+    },
+    "notifications.button.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No new notifications" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "새 알림 없음" }
+        }
+      }
+    },
     "alert.cancel" : {
       "extractionState" : "manual",
       "localizations" : {

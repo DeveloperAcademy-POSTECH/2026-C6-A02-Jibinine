@@ -133,7 +133,7 @@ struct HomeNotificationsView: View {
             VStack(spacing: 0) {
                 ForEach(notifications) { notification in
                     Button { onOpenNotification(notification) } label: {
-                        HomeNotificationRow(data: notification)
+                        NotificationRow(data: notification)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -160,49 +160,6 @@ struct HomeNotificationsView: View {
         // 알림 개수와 관계없이 레이아웃별 높이를 유지하고, 내용이 넘칠 때만 안쪽에서 스크롤한다.
         .frame(height: contentHeight)
         .scrollDisabled(notificationContentHeight <= contentHeight)
-    }
-}
-
-private struct HomeNotificationRow: View {
-    let data: HomeNotificationDisplayData
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(data.iconName)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(Color.iconAccent)
-                .frame(width: 24, height: 24)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(Text(data.authorName).font(Font.Pretendard.headline))\(data.message)")
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textPrimary)
-                        .lineLimit(1)
-                        .frame(height: 20, alignment: .leading)
-
-                    Text(data.bodyText)
-                        .font(Font.Pretendard.bodySmall)
-                        .foregroundStyle(Color.textSecondary)
-                        .lineLimit(1)
-                        .frame(height: 17, alignment: .leading)
-                }
-
-                if let contextText = data.contextText {
-                    Text(contextText)
-                        .font(Font.Pretendard.caption2)
-                        .foregroundStyle(Color.textTertiary)
-                        .lineLimit(1)
-                        .frame(height: 14, alignment: .leading)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-        // 아이콘과 본문만 흐리게 하고, 구분선은 그대로 유지한다.
-        .opacity(data.isRead ? 0.4 : 1)
     }
 }
 

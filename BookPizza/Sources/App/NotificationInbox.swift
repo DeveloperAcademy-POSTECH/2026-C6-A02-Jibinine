@@ -11,7 +11,8 @@ import Observation
 /// 로그인 사용자의 앱 안 알림함 (users/{uid}/notifications 실시간 구독)
 /// - MainTabView가 로그인 동안 한 번만 구독하고, 환경값으로 홈·교환독서 탭에 같이 내려준다
 ///   → 어느 탭에 있어도 새 알림을 받는다 (예전에는 홈 탭이 보일 때만 구독)
-/// - 홈 알림 목록, 방 카드의 종 표시, 입장 알림에 따른 방 갱신이 모두 이 목록을 본다
+/// - 상단 알림 버튼(NotificationBellButton)의 목록·안 읽음 점, 입장 알림에 따른 방 갱신이 모두 이 목록을 본다
+/// - "모두 지우기"는 서버 알림을 지우지 않고 이 기기의 목록에서만 숨긴다 (HomeNotificationVisibilityStore, 계정별)
 @MainActor
 @Observable
 final class NotificationInbox {
@@ -30,6 +31,21 @@ final class NotificationInbox {
     /// - nil: 아직 첫 목록을 받기 전
     @ObservationIgnored private var knownNotificationIDs: Set<String>? // 지금까지 본 알림 ID
 
+    /// 이 기기에서 목록에서 지운 알림 ID (서버 알림과 읽음 상태는 그대로)
+    private(set) var hiddenNotificationIDs: Set<String> = []
+    @ObservationIgnored private let visibility: HomeNotificationVisibilityStore
+
+    /// 알림 목록에 보여줄 알림 (지운 것 제외, 최신순)
+    var visibleNotifications: [HomeNotificationDisplayData] {
+        notifications.filter { !hiddenNotificationIDs.contains($0.id) }
+    }
+
+    /// 알림 버튼의 점 표시·VoiceOver 개수
+    /// - 지운 알림은 읽음 상태가 그대로라서 세지 않는다 (지웠는데 점이 계속 남지 않게)
+    var unreadCount: Int {
+        visibleNotifications.filter { !$0.isRead }.count
+    }
+
     /// 이 방의 안 읽은 알림 개수 (방 상세가 떠 있는 동안 새 알림이 오면 다시 읽음 처리하는 데 씀)
     func unreadCount(inRoom roomId: String) -> Int {
         notifications.filter { $0.roomId == roomId && !$0.isRead }.count
@@ -39,9 +55,16 @@ final class NotificationInbox {
     @ObservationIgnored private let service: any HomeNotificationService // 관찰대상이 아니라서 불필요한 추적에서 없앰
 
     // 의존성 주입
-    init(userId: String, service: any HomeNotificationService) {
+    /// - visibility: 지운 알림 기록. 이 계정에서 전에 지운 알림을 처음부터 숨긴다
+    init(
+        userId: String,
+        service: any HomeNotificationService,
+        visibility: HomeNotificationVisibilityStore = HomeNotificationVisibilityStore()
+    ) {
         self.userId = userId
         self.service = service
+        self.visibility = visibility
+        hiddenNotificationIDs = visibility.hiddenIDs(userId: userId)
     }
 
     /// 실시간 구독. 부른 쪽의 task가 취소되면 스트림이 끝나면서 Firestore listener도 해제된다
@@ -111,6 +134,26 @@ final class NotificationInbox {
     /// 알림을 눌렀을 때 이동할 곳 (방·대화가 아직 있는지 서버에서 확인)
     func destination(for notification: HomeNotificationDisplayData) async throws -> HomeNotificationDestination {
         try await service.destination(userId: userId, notification: notification)
+    }
+
+    /// 알림 열기: 갈 곳을 확인하고 읽음 처리한 뒤 갈 곳을 돌려준다
+    func open(_ notification: HomeNotificationDisplayData) async throws -> HomeNotificationDestination {
+        let destination = try await destination(for: notification)
+        try await markRead(ids: [notification.id])
+        return destination
+    }
+
+    /// 목록에 보이는 알림을 모두 읽음 처리
+    func markAllAsRead() async throws {
+        try await markRead(ids: visibleNotifications.filter { !$0.isRead }.map(\.id))
+    }
+
+    /// 목록에 보이는 알림을 이 기기에서 모두 지운다 (서버 알림·읽음 상태는 그대로, 새로 오는 알림은 계속 보임)
+    func hideAll() {
+        let ids = Set(visibleNotifications.map(\.id))
+        guard !ids.isEmpty else { return }
+        hiddenNotificationIDs.formUnion(ids)
+        visibility.hide(ids: ids, userId: userId)
     }
 }
 
