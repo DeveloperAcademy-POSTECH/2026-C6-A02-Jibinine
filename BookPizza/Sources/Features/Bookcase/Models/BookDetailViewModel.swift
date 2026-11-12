@@ -112,9 +112,12 @@ final class BookDetailViewModel {
                 try await reviewService.fetchReviews(bookId: book.id)
             }
 
-            // 다른 책에서 이미 받은 작성자는 다시 조회하지 않는다 (모두 알고 있으면 요청 생략)
-            let missingReviewerIDs = Array(Set(fetchedReviews.map(\.userId)))
-                .filter { nicknameCache.nickname(for: $0) == nil }
+            // 리뷰에 저장된 닉네임을 먼저 쓰고, 닉네임이 없는 기존 리뷰의 작성자만 조회
+            // 다른 책에서 이미 받은 작성자도 다시 조회하지 않는다 (모두 알고 있으면 요청 생략)
+            let missingReviewerIDs = Array(Set(
+                fetchedReviews.filter { $0.authorNickname == nil }.map(\.userId)
+            ))
+            .filter { nicknameCache.nickname(for: $0) == nil }
             if !missingReviewerIDs.isEmpty {
                 let reviewers = try await PerformanceSignpost.measureLoading("BookDetail.ReviewersFetch") {
                     try await userService.fetchUsers(ids: missingReviewerIDs)
@@ -125,7 +128,7 @@ final class BookDetailViewModel {
             reviewItems = fetchedReviews.map { review in
                 ReviewItem(
                     review: review,
-                    authorNickname: nicknameCache.nickname(for: review.userId)
+                    authorNickname: review.authorNickname ?? nicknameCache.nickname(for: review.userId)
                 )
             }
             loadState = .loaded
