@@ -12,6 +12,11 @@ struct BookCoverView: View {
     /// - 각 화면은 표지 세로 길이를 정하고 가로는 이 비율로 계산한다
     static let aspectRatio: CGFloat = 2 / 3
 
+    /// 미리 받기 등 화면 밖에서 쓰는 표지 주소 (표시할 때와 같은 검사 규칙)
+    static func coverURL(for book: Book) -> URL? {
+        makeCoverURL(from: book.coverImageURL)
+    }
+
     static func height(forWidth width: CGFloat) -> CGFloat {
         width / aspectRatio
     }

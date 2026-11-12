@@ -27,6 +27,15 @@ actor BookCoverImageCache {
         images.image(for: url)
     }
 
+    /// 곧 보일 표지를 미리 받아 둔다. 실패해도 화면에 나타날 때 다시 시도하므로 무시한다.
+    func prefetch(_ urls: [URL]) async {
+        await withTaskGroup(of: Void.self) { group in
+            for url in urls where images.image(for: url) == nil {
+                group.addTask { _ = try? await self.image(for: url) }
+            }
+        }
+    }
+
     func image(for url: URL) async throws -> UIImage {
         if let cachedImage = images.image(for: url) {
             return cachedImage
