@@ -79,8 +79,6 @@ final class BookcaseViewModel {
     @ObservationIgnored private var allBooks: [Book] = []
     /// 검색어만 반영한 책 목록 (언어 필터 적용 전)
     private var matchedBooks: [Book] = []
-    @ObservationIgnored private var searchTask: Task<Void, Never>?
-    @ObservationIgnored private var searchRevision = 0
 
     init(
         userID: AppUser.ID,
@@ -137,7 +135,8 @@ final class BookcaseViewModel {
 
     // MARK: - 검색
 
-    /// 입력값 변경과 검색 예약
+    /// 입력값 변경과 즉시 검색
+    /// - 책장 진입 때 불러온 전체 책에서 바로 걸러내므로 서버 요청·디바운스가 필요 없음
     func updateSearchText(_ text: String) {
         searchText = text
 
@@ -146,27 +145,23 @@ final class BookcaseViewModel {
             return
         }
 
-        // 초기 조회 완료 전 입력 보관 및 조회 완료 후 검색 실행
-        guard loadState == .loaded else {
-            cancelScheduledSearch()
-            return
-        }
+        // 초기 조회 완료 전 입력은 보관했다가 조회가 끝나면 load()에서 반영
+        guard loadState == .loaded else { return }
 
-        scheduleSearch()
+        applySearch()
     }
 
     /// 검색 취소와 전체 목록 복원
     func clearSearch() {
-        cancelScheduledSearch()
         searchText = ""
         searchState = .idle
         matchedBooks = allBooks
     }
 
-    /// 검색 실패 이후의 즉시 재시도
+    /// 검색 실패 이후의 재시도
     func retrySearch() {
         guard hasSearchKeyword, loadState == .loaded else { return }
-        scheduleSearch(delay: .zero)
+        applySearch()
     }
 
     // MARK: - 위시리스트
@@ -225,7 +220,6 @@ final class BookcaseViewModel {
 
     /// 인증 사용자는 책·사용자 정보를 동시에 조회하고 Guest는 공개 책 목록만 조회합니다.
     private func load() async {
-        cancelScheduledSearch()
         searchState = .idle
         loadState = .loading
 
@@ -248,9 +242,7 @@ final class BookcaseViewModel {
 
             // 로딩 중 입력된 현재 검색 조건의 즉시 반영
             guard hasSearchKeyword else { return }
-            searchRevision += 1
-            let revision = searchRevision
-            await search(revision: revision)
+            applySearch()
         } catch {
             allBooks = []
             matchedBooks = []
@@ -259,57 +251,18 @@ final class BookcaseViewModel {
         }
     }
 
-    /// 연속 입력 요청을 줄이기 위한 디바운스 검색 예약
-    private func scheduleSearch(delay: Duration = .milliseconds(300)) {
-        searchTask?.cancel()
-        searchRevision += 1
-        let revision = searchRevision
-
-        searchTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: delay)
-                guard !Task.isCancelled else { return }
-                await self?.search(revision: revision)
-            } catch {
-                return
-            }
-        }
-    }
-
-    /// 예약된 검색 취소와 이전 검색 결과 무효화
-    private func cancelScheduledSearch() {
-        searchTask?.cancel()
-        searchTask = nil
-        searchRevision += 1
-    }
-
     /// 공백과 줄바꿈을 제외한 유효 검색어 존재 여부
     private var hasSearchKeyword: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// 최신 요청 여부를 검증하는 검색 결과 반영
-    private func search(revision: Int) async {
+    /// 이미 불러온 전체 책에서 제목·작가로 검색
+    /// - 기존에는 검색마다 Firestore에서 전체 책을 다시 받아온 뒤 앱에서 걸러냈음
+    private func applySearch() {
         let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard !keyword.isEmpty else {
-            matchedBooks = allBooks
-            searchState = .idle
-            return
-        }
-
-        searchState = .searching
-
-        do {
-            let results = try await bookService.searchBooks(keyword: keyword)
-            guard revision == searchRevision else { return }
-            matchedBooks = results
-            searchState = .idle
-        } catch is CancellationError {
-            return
-        } catch {
-            guard revision == searchRevision else { return }
-            searchState = .failed
-        }
+        matchedBooks = keyword.isEmpty
+            ? allBooks
+            : allBooks.filter { $0.matches(keyword: keyword) }
+        searchState = .idle
     }
 }
