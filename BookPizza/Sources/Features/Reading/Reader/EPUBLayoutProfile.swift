@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// 페이지 크기·서체·분할 CSS를 변경하면 저장된 필기와 구분하도록 identifier도 변경한다.
+/// 줄높이의 OS별 소수점 처리만 보정할 때는 기존 메모 연결을 유지하고 스크립트 해시로 쪽수 캐시를 갱신한다.
 struct EPUBLayoutProfile {
     static let shared = Self()
 
@@ -27,13 +28,19 @@ struct EPUBLayoutProfile {
             };
             const contentWidth = profile.width - 2 * profile.margin;
             const contentHeight = profile.height - 2 * profile.margin;
+            // OS가 계산한 line-height를 다시 반올림하지 않고, 공통 설정에서 직접 정수 px를 만든다.
+            function fixedLineHeight(fontSize) {
+                const size = parseFloat(fontSize);
+                return Number.isFinite(size) && size >= 0 ? Math.round(size * profile.lineHeight) : null;
+            }
+            const bodyLineHeight = fixedLineHeight(profile.fontSize);
             const namespace = "http://www.w3.org/1999/xhtml";
             const knownCount = window.__bpKnownPageCount;
             const hasKnownCount = Number.isInteger(knownCount) && knownCount > 0 && knownCount <= 5000;
             const state = {
                 count: hasKnownCount ? knownCount : 0, error: null, ready: null, column: 0,
                 timings: { stylesMs: 0, fontsMs: 0, imagesMs: 0, framesMs: 0, scanMs: 0, scanCalls: 0,
-                           reusedCount: hasKnownCount ? 1 : 0 }
+                           reusedCount: hasKnownCount ? 1 : 0, visibleImagesMs: 0, decodedImages: 0 }
             };
             window.__bpLayout = state;
 
@@ -73,6 +80,14 @@ struct EPUBLayoutProfile {
                     fail("본문에 앱이 예약한 HTML 식별자가 있어요.");
                 }
 
+                // atDocumentEnd는 HTML 파싱 완료 시점이다. 출판사 CSS가 준비되기 전에
+                // 임시 글자 크기(예: 16px)로 줄높이를 고정하지 않도록 리소스 로드를 기다린다.
+                if (document.readyState !== "complete") {
+                    await withTimeout(new Promise(resolve => {
+                        window.addEventListener("load", resolve, { once: true });
+                    }), "본문 스타일");
+                }
+
                 for (const element of [root, body]) {
                     const style = getComputedStyle(element);
                     if (style.writingMode !== "horizontal-tb" || style.direction === "rtl") {
@@ -106,7 +121,7 @@ struct EPUBLayoutProfile {
                         display: block !important; overflow: hidden !important;
                         font-family: Georgia, "Times New Roman", serif !important;
                         font-size: ${profile.fontSize}px !important;
-                        line-height: ${profile.lineHeight} !important;
+                        line-height: ${bodyLineHeight}px !important;
                         -webkit-text-size-adjust: 100% !important;
                         text-size-adjust: 100% !important;
                         background: #fff !important;
@@ -131,7 +146,7 @@ struct EPUBLayoutProfile {
                         transform: translateX(0); transform-origin: left top !important;
                         font-family: Georgia, "Times New Roman", serif !important;
                         font-size: ${profile.fontSize}px !important;
-                        line-height: ${profile.lineHeight} !important;
+                        line-height: ${bodyLineHeight}px !important;
                     }
                     #bp-flow, #bp-flow * { overflow-wrap: anywhere !important; }
                     #bp-flow img, #bp-flow svg, #bp-flow video, #bp-flow canvas {
@@ -150,41 +165,50 @@ struct EPUBLayoutProfile {
                 `;
                 document.head.appendChild(style);
 
-                // 출판사의 페이지 나눔 설정을 앱의 가로 단 나눔으로 바꾼다.
-                // 마지막에 생긴 빈 단은 아래에서 실제 글자·이미지 위치를 측정해 제외한다.
-                const stylesStarted = performance.now();
-                const elements = Array.from(flow.querySelectorAll("*"));
-                const breakValues = ["page", "always", "left", "right", "recto", "verso"];
-                const breakChanges = [];
-                for (const element of elements) {
-                    const computed = getComputedStyle(element);
-                    const hidden = computed.display === "none" || computed.visibility === "hidden";
-                    if (!hidden && (computed.writingMode !== "horizontal-tb" || computed.direction === "rtl")) {
-                        fail("세로쓰기 또는 오른쪽에서 왼쪽으로 쓰는 본문은 아직 지원하지 않아요.");
+                function normalizeStyles() {
+                    // 출판사의 페이지 나눔 설정을 앱의 가로 단 나눔으로 바꾼다.
+                    // 마지막에 생긴 빈 단은 아래에서 실제 글자·이미지 위치를 측정해 제외한다.
+                    const stylesStarted = performance.now();
+                    const elements = Array.from(flow.querySelectorAll("*"));
+                    const breakValues = ["page", "always", "left", "right", "recto", "verso"];
+                    const styleChanges = [{ element: flow, before: false, after: false,
+                        lineHeight: bodyLineHeight }];
+                    for (const element of elements) {
+                        const computed = getComputedStyle(element);
+                        const hidden = computed.display === "none" || computed.visibility === "hidden";
+                        if (!hidden && (computed.writingMode !== "horizontal-tb" || computed.direction === "rtl")) {
+                            fail("세로쓰기 또는 오른쪽에서 왼쪽으로 쓰는 본문은 아직 지원하지 않아요.");
+                        }
+                        // getComputedStyle은 live 객체이므로 바꿀 값만 먼저 복사한다.
+                        styleChanges.push({ element,
+                            before: breakValues.includes(computed.breakBefore),
+                            after: breakValues.includes(computed.breakAfter),
+                            lineHeight: parseFloat(computed.lineHeight) === 0 ? 0 : fixedLineHeight(computed.fontSize) });
                     }
-                    // getComputedStyle은 live 객체이므로 바꿀 값만 먼저 복사한다.
-                    breakChanges.push({ element,
-                        before: breakValues.includes(computed.breakBefore),
-                        after: breakValues.includes(computed.breakAfter) });
-                }
-                // 읽기와 쓰기를 분리해 요소마다 스타일 재계산을 반복하지 않는다.
-                for (const change of breakChanges) {
-                    if (change.before) change.element.style.setProperty("break-before", "column", "important");
-                    if (change.after) change.element.style.setProperty("break-after", "column", "important");
-                }
+                    // 읽기와 쓰기를 분리해 요소마다 스타일 재계산을 반복하지 않는다.
+                    for (const change of styleChanges) {
+                        if (change.before) change.element.style.setProperty("break-before", "column", "important");
+                        if (change.after) change.element.style.setProperty("break-after", "column", "important");
+                        // normal이나 책 자체의 줄높이 설정도 공통 비율로 확정한다. 폰트·글자 크기는 바꾸지 않는다.
+                        // 제목은 자신의 글자 크기로 계산하며, 명시적인 0 높이는 유지한다.
+                        if (Number.isFinite(change.lineHeight) && change.lineHeight >= 0) {
+                            change.element.style.setProperty("line-height", change.lineHeight + "px", "important");
+                        }
+                    }
 
-                // 본문 HTML 파일마다 이미 새 쪽에서 시작하므로,
-                // 첫 요소의 강제 나눔 때문에 맨 앞에 빈 쪽이 하나 더 생기지 않게 한다.
-                let firstContainer = flow;
-                while (firstContainer) {
-                    const first = Array.from(firstContainer.children).find(element =>
-                        !["SCRIPT", "STYLE", "LINK", "NOSCRIPT"].includes(element.tagName.toUpperCase()) &&
-                        !isHidden(element));
-                    if (!first) break;
-                    first.style.setProperty("break-before", "auto", "important");
-                    firstContainer = first;
+                    // 본문 HTML 파일마다 이미 새 쪽에서 시작하므로,
+                    // 첫 요소의 강제 나눔 때문에 맨 앞에 빈 쪽이 하나 더 생기지 않게 한다.
+                    let firstContainer = flow;
+                    while (firstContainer) {
+                        const first = Array.from(firstContainer.children).find(element =>
+                            !["SCRIPT", "STYLE", "LINK", "NOSCRIPT"].includes(element.tagName.toUpperCase()) &&
+                            !isHidden(element));
+                        if (!first) break;
+                        first.style.setProperty("break-before", "auto", "important");
+                        firstContainer = first;
+                    }
+                    state.timings.stylesMs = performance.now() - stylesStarted;
                 }
-                state.timings.stylesMs = performance.now() - stylesStarted;
 
                 // 서로 독립적인 폰트 준비와 이미지 준비를 동시에 기다린다.
                 const prepareFonts = async () => {
@@ -208,15 +232,19 @@ struct EPUBLayoutProfile {
                             }), "이미지");
                         }
                         if (!image.naturalWidth || !image.naturalHeight) fail("본문 이미지가 손상됐거나 경로가 잘못됐어요.");
-                        if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
+                        // 쪽수 계산에는 원본 크기만 필요하다. 화면 밖 이미지의 픽셀 디코딩은 강제하지 않는다.
                     }));
                     state.timings.imagesMs = performance.now() - imagesStarted;
                 };
                 await Promise.all([prepareFonts(), prepareImages()]);
-                const framesStarted = performance.now();
+                let framesStarted = performance.now();
+                // viewport와 폰트가 반영된 스타일에서 값을 읽고, 변경 후 한 프레임 더 기다린다.
                 await nextFrame();
+                const firstFrameMs = performance.now() - framesStarted;
+                normalizeStyles();
+                framesStarted = performance.now();
                 await nextFrame();
-                state.timings.framesMs = performance.now() - framesStarted;
+                state.timings.framesMs = firstFrameMs + performance.now() - framesStarted;
 
                 function actualContentCount() {
                     const flowBounds = flow.getBoundingClientRect();
@@ -281,6 +309,21 @@ struct EPUBLayoutProfile {
                     flow.style.setProperty("transform", "translateX(" + (-column * profile.width) + "px)", "important");
                     return count;
                 };
+                state.decodeVisibleImages = async () => {
+                    const started = performance.now();
+                    const bounds = viewport.getBoundingClientRect();
+                    const visible = Array.from(flow.querySelectorAll("img")).filter(image => {
+                        if (isHidden(image)) return false;
+                        return Array.from(image.getClientRects()).some(rect =>
+                            Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left) > 0.5 &&
+                            Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top) > 0.5);
+                    });
+                    await Promise.all(visible.map(async image => {
+                        if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
+                    }));
+                    state.timings.decodedImages = visible.length;
+                    state.timings.visibleImagesMs = performance.now() - started;
+                };
                 state.count = state.measure();
                 return state.count;
             })().catch(error => {
@@ -290,6 +333,24 @@ struct EPUBLayoutProfile {
         })();
         """#
     }
+
+    #if DEBUG
+    /// OS 간 배치 차이를 비교하기 위한 수치만 수집한다. 책 본문은 로그에 포함하지 않는다.
+    static let layoutMetricsScript = #"""
+    const flow = document.getElementById("bp-flow");
+    const sample = flow && (flow.querySelector("p") || flow);
+    const sampleStyle = sample && getComputedStyle(sample);
+    const metrics = flow && sampleStyle ? {
+        policy: "settled-font-size-integer-line-height-v3",
+        viewportWidth: window.innerWidth, viewportHeight: window.innerHeight,
+        flowWidth: flow.clientWidth, flowHeight: flow.clientHeight,
+        fontFamily: sampleStyle.fontFamily, fontSize: sampleStyle.fontSize,
+        lineHeight: sampleStyle.lineHeight, fontWeight: sampleStyle.fontWeight,
+        marginTop: sampleStyle.marginTop, marginBottom: sampleStyle.marginBottom,
+        letterSpacing: sampleStyle.letterSpacing, wordSpacing: sampleStyle.wordSpacing
+    } : null;
+    """#
+    #endif
 
     /// 폰트·이미지 배치가 끝난 뒤 현재 HTML이 총 몇 쪽인지 반환한다.
     static var measureScript: String {
@@ -309,7 +370,9 @@ struct EPUBLayoutProfile {
         if (!layout) throw new Error("EPUB 페이지 구성 스크립트가 준비되지 않았어요.");
         await layout.ready;
         if (layout.error) throw new Error(layout.error);
-        return layout.show(\#(column));
+        const count = layout.show(\#(column));
+        await layout.decodeVisibleImages();
+        return count;
         """#
     }
 }

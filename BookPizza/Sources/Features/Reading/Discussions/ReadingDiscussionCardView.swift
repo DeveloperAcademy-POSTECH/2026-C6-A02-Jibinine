@@ -3,6 +3,7 @@ import UIKit
 
 struct ReadingDiscussionCardView: View {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.voiceOverLocalization) private var voiceOver
     @ObservedObject var model: ReadingDiscussionsViewModel
     let discussion: Discussion
@@ -15,6 +16,7 @@ struct ReadingDiscussionCardView: View {
     @State private var commentToDelete: DiscussionComment?
     @State private var reportTarget: DiscussionReport.Target?
     @FocusState private var isCommentFocused: Bool
+    @AccessibilityFocusState(for: .voiceOver) private var isDiscussionTitleFocused: Bool
     private enum ScrollTarget { static let latestComment = "discussion-comments-bottom" }
     private var isCommentBusy: Bool { model.isSendingComment || model.isDeletingComment }
     // 외장 키보드의 작은 단축키 막대는 화면 키보드로 간주하지 않는다.
@@ -31,6 +33,19 @@ struct ReadingDiscussionCardView: View {
                 .layoutPriority(1)
         }
         .background(Color.surfaceCard)
+        // 카드 안에서만 탐색한다. 댓글 구독·키보드 갱신마다 제목으로 되돌리지는 않는다.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .task(id: isVoiceOverEnabled) {
+            guard isVoiceOverEnabled else { return }
+            await Task.yield()
+            guard !Task.isCancelled, model.selectedID == discussion.id else { return }
+            isDiscussionTitleFocused = true
+        }
+        .accessibilityAction(.escape) {
+            guard reportTarget == nil, model.composer == nil, !confirmsDeletion, commentToDelete == nil else { return }
+            model.close()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
             guard windowLayout.usesCompactLayout,
                   let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -226,6 +241,8 @@ struct ReadingDiscussionCardView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(discussion.title).font(Font.Pretendard.title2)
                         .tracking(-0.36)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($isDiscussionTitleFocused)
                     Text(discussion.body).font(Font.Pretendard.body)
                 }
                 .foregroundStyle(Color.textPrimary)

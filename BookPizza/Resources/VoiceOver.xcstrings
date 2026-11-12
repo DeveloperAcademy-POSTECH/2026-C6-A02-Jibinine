@@ -1237,10 +1237,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Opening the book." }
+          "stringUnit" : { "state" : "translated", "value" : "Loading the book." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "책을 펼치는 중이에요." }
+          "stringUnit" : { "state" : "translated", "value" : "책을 불러오고 있어요." }
         }
       }
     },
@@ -2381,10 +2381,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Sign in with Apple. If this is your first time, review and accept the terms first." }
+          "stringUnit" : { "state" : "translated", "value" : "Sign in with Apple. If you’re new, you’ll accept the terms and set a nickname after signing in." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "Apple 계정으로 로그인해요. 처음이면 가입 안내와 약관 동의부터 진행해요" }
+          "stringUnit" : { "state" : "translated", "value" : "Apple 계정으로 로그인해요. 처음이면 로그인한 뒤 약관 동의와 닉네임 설정을 진행해요" }
         }
       }
     },

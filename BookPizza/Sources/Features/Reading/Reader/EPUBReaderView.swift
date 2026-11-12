@@ -15,11 +15,13 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     var displaysTwoPages = false
     var animatesPageChanges = true
     var focusesReadingStart = false
+    var isReadingAccessibilityEnabled = true
     /// 음성 명령 "다음/이전 페이지"와 이 리더를 이어 주는 연결 고리
     var voicePageTurner: ReadingVoicePageTurner?
     var onCurlStateChange: (Bool) -> Void = { _ in }
     var onVoiceOverPageEnd: () -> Void = {}
     var onReadingStartFinished: () -> Void = {}
+    var onInitialLoadingFinished: () -> Void = {}
 
     init(
         document: EPUBReadingDocument,
@@ -28,10 +30,12 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         displaysTwoPages: Bool = false,
         animatesPageChanges: Bool = true,
         focusesReadingStart: Bool = false,
+        isReadingAccessibilityEnabled: Bool = true,
         voicePageTurner: ReadingVoicePageTurner? = nil,
         onCurlStateChange: @escaping (Bool) -> Void = { _ in },
         onVoiceOverPageEnd: @escaping () -> Void = {},
-        onReadingStartFinished: @escaping () -> Void = {}
+        onReadingStartFinished: @escaping () -> Void = {},
+        onInitialLoadingFinished: @escaping () -> Void = {}
     ) {
         self.document = document
         _currentPageIndex = currentPageIndex
@@ -40,10 +44,12 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         self.displaysTwoPages = displaysTwoPages
         self.animatesPageChanges = animatesPageChanges
         self.focusesReadingStart = focusesReadingStart
+        self.isReadingAccessibilityEnabled = isReadingAccessibilityEnabled
         self.voicePageTurner = voicePageTurner
         self.onCurlStateChange = onCurlStateChange
         self.onVoiceOverPageEnd = onVoiceOverPageEnd
         self.onReadingStartFinished = onReadingStartFinished
+        self.onInitialLoadingFinished = onInitialLoadingFinished
     }
 
     init(
@@ -89,11 +95,15 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         controller.onReadingStartFinished = { [weak coordinator = context.coordinator] in
             coordinator?.publishReadingStartFinished()
         }
+        controller.onInitialLoadingFinished = { [weak coordinator = context.coordinator] in
+            coordinator?.publishInitialLoadingFinished()
+        }
         // 음성 명령 "다음/이전 페이지": 이 리더로 넘기는 방법을 연결 고리에 넣어 둔다
         voicePageTurner?.connect { [weak controller] forward in
             controller?.turnPageForVoiceCommand(forward: forward) ?? .unavailable
         }
 
+        controller.setReadingAccessibilityEnabled(isReadingAccessibilityEnabled)
         if let annotations {
             controller.onPencilDoubleTap = { [weak annotations] in
                 guard let annotations else { return }
@@ -111,6 +121,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: EPUBZoomReaderController, context: Context) {
         context.coordinator.parent = self
+        controller.setReadingAccessibilityEnabled(isReadingAccessibilityEnabled)
 
         if let annotations {
             var markers: [Int: [ReadingMemberProgressMarker]] = [:]
@@ -193,6 +204,13 @@ struct EPUBReaderView: UIViewControllerRepresentable {
                 self.parent.onReadingStartFinished()
             }
         }
+
+        func publishInitialLoadingFinished() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive else { return }
+                self.parent.onInitialLoadingFinished()
+            }
+        }
     }
 }
 
@@ -206,6 +224,21 @@ struct EPUBPageRequestTracker {
         guard pageIndex != lastPageIndex else { return false }
         lastPageIndex = pageIndex
         return true
+    }
+}
+
+/// 두 측정 화면을 실제 화면 계층 안에 나란히 둬 WebKit의 프레임 준비가 계속 실행되게 한다.
+struct EPUBPreparationViews: View {
+    let controllers: [EPUBHTMLPageController]
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(controllers, id: \.self) { controller in
+                EPUBPreparationView(controller: controller)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

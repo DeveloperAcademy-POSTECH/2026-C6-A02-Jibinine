@@ -12,6 +12,11 @@ struct BookCoverView: View {
     /// - 각 화면은 표지 세로 길이를 정하고 가로는 이 비율로 계산한다
     static let aspectRatio: CGFloat = 2 / 3
 
+    /// 미리 받기 등 화면 밖에서 쓰는 표지 주소 (표시할 때와 같은 검사 규칙)
+    static func coverURL(for book: Book) -> URL? {
+        makeCoverURL(from: book.coverImageURL)
+    }
+
     static func height(forWidth width: CGFloat) -> CGFloat {
         width / aspectRatio
     }
@@ -248,7 +253,17 @@ private struct CachedRemoteBookCover: View {
     let fallbackAssetName: String?
     let progressTint: Color
 
-    @State private var state = State.loading
+    @State private var state: State
+
+    init(url: URL, fallbackAssetName: String?, progressTint: Color) {
+        self.url = url
+        self.fallbackAssetName = fallbackAssetName
+        self.progressTint = progressTint
+        // 이미 받아 둔 표지면 로딩 표시 없이 첫 화면부터 표지를 그린다
+        _state = SwiftUI.State(
+            initialValue: BookCoverImageCache.shared.cachedImage(for: url).map(State.loaded) ?? .loading
+        )
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -291,6 +306,10 @@ private struct CachedRemoteBookCover: View {
             )
         }
         .task(id: url) {
+            if let cachedImage = BookCoverImageCache.shared.cachedImage(for: url) {
+                state = .loaded(cachedImage)
+                return
+            }
             state = .loading
 
             do {

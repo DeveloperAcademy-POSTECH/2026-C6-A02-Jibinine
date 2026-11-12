@@ -30,6 +30,7 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
     private var groups: [String: [String]] = [:]
     private var pendingItems: [ReadingParagraphMemo]?
     private var refreshTask: Task<Void, Never>?
+    private var refreshID = UUID()
     private var restoreTask: Task<Void, Never>?
     private var restoreID = UUID()
     private var listController: UIViewController?
@@ -59,6 +60,26 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
             }.store(in: &observations)
     }
 
+    // WebKit를 다시 열면 문단의 DOM·접근성 요소도 새로 만든다. 이전 비동기 결과는 버린다.
+    func pageWillReload() {
+        isReady = false
+        refreshID = UUID()
+        refreshTask?.cancel()
+        refreshTask = nil
+        pendingItems = nil
+        appliedItems = nil
+        groups = [:]
+        readingElementCache = [:]
+        paragraphOrder = []
+        readingElements = []
+        hasReadingSnapshot = false
+        restoreID = UUID()
+        restoreTask?.cancel()
+        restoreTask = nil
+        onGroupingChanged?(false)
+        onReadingElementsChanged?(nil)
+    }
+
     func pageReady() { isReady = true; refresh() }
 
     func setVisible(_ visible: Bool) {
@@ -70,7 +91,7 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
     func openPageSummary() { open(groupID: "page") }
 
     private func refresh() {
-        if let pendingReturnGroup, model.discussions?.selectedID == nil, listController == nil {
+        if isReady, let pendingReturnGroup, model.discussions?.selectedID == nil, listController == nil {
             restoreFocus(to: pendingReturnGroup)
         }
         guard isReady, isVisible, UIAccessibility.isVoiceOverRunning else {
@@ -95,12 +116,14 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
         }
         pendingItems = items
         guard refreshTask == nil else { return }
+        let identifier = refreshID
         refreshTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            defer { self.refreshTask = nil }
+            defer { if self.refreshID == identifier { self.refreshTask = nil } }
             while let snapshot = self.pendingItems {
                 self.pendingItems = nil
-                guard self.isVisible, UIAccessibility.isVoiceOverRunning else { return }
+                guard !Task.isCancelled, self.refreshID == identifier, self.isReady,
+                      self.isVisible, UIAccessibility.isVoiceOverRunning else { return }
                 let points = snapshot.map { ["id": $0.id, "x": $0.x, "y": $0.y] as [String: Any] }
                 do {
                     // 같은 왕복에서 현재 쪽의 문단과 메모 순서를 함께 받는다.
@@ -117,7 +140,8 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
                         "paragraph": voiceOver("reading.memo.paragraph.summary", "이 문단 주변에 메모 \(countToken)개가 있습니다. 두 번 탭하면 메모를 확인합니다.")
                     ]
                     let value = try await Self.runScript(script, arguments: ["memos": points, "memoLabels": labels], in: webView)
-                    guard self.isVisible, UIAccessibility.isVoiceOverRunning else { return }
+                    guard !Task.isCancelled, self.refreshID == identifier, self.isReady,
+                      self.isVisible, UIAccessibility.isVoiceOverRunning else { return }
                     if self.pendingItems != nil { continue }
                     let allowed = Set(snapshot.map(\.id))
                     var nextGroups: [String: [String]] = [:]
@@ -133,6 +157,7 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
                     self.onGroupingChanged?(!nextGroups.isEmpty)
                     self.updateReadingElements(response["reading"] as? [[String: Any]] ?? [])
                 } catch {
+                    guard !Task.isCancelled, self.refreshID == identifier, self.isReady else { return }
                     // 실패했을 때 장 전체 WebView를 다시 노출하면 화면 밖 본문으로 이동하므로 쪽 안의 오류만 제공한다.
                     self.onGroupingChanged?(false)
                     self.updateReadingElements([["id": "bp-reading-error", "kind": "paragraph",

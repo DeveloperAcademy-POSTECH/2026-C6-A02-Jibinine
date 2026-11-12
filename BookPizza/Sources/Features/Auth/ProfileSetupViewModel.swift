@@ -19,7 +19,7 @@ final class ProfileSetupViewModel {
     var nickname = ""
 
     /// 가입 안내·동의를 이 기기에서 마쳤는지
-    /// - 보통은 가입 첫 단계(이메일) 또는 Apple 로그인 전에 이미 동의한 상태
+    /// - 이메일 가입은 첫 단계에서 이미 동의한 상태. Apple로 새로 가입하면 여기서 동의를 받는다
     /// - 앱을 다시 설치했거나 다른 기기에서 인증을 마친 경우 false → 닉네임 전에 동의 화면을 다시 보여준다
     private(set) var hasAgreedToTerms = SignUpConsentStore.hasAgreedToCurrentVersion
 
@@ -82,6 +82,8 @@ final class ProfileSetupViewModel {
         )
         do {
             try await userService.createUser(user, termsVersion: PolicyInfo.effectiveDate)
+            // 동의 기록은 서버(termsVersion)에 남았으니, 기기 기록은 지워서 다음 가입에 다시 쓰이지 않게 한다
+            SignUpConsentStore.clearAgreement()
             return true
         } catch {
             errorMessage = "프로필을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."

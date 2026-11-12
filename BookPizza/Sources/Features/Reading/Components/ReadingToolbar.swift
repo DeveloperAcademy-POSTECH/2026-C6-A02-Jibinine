@@ -151,15 +151,17 @@ struct ReadingToolbar: View {
             .padding(.vertical, 6)
             .frame(width: 56)
             .platformGlassEffect(interactive: true, in: .capsule)
-            // 자주 쓰는 실행 취소/다시 실행은 도구 목록을 스크롤해도 고정한다.
-            ReadingHistoryControls(canUndo: canUndo, canRedo: canRedo, onUndo: onUndo, onRedo: onRedo,
-                                   axis: .vertical, usesGlassBackground: false)
-                // 실시간 현황 말풍선이 열려 있을 때는 실행 취소가 같이 눌리지 않게 한다
-                .allowsHitTesting(selectedActiveReaderID == nil)
-                .frame(width: 56)
-                .platformGlassEffect(in: .capsule)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(voiceOver("reading.toolbar.history", "실행 취소와 다시 실행"))
+            if isDrawToolSelected || isEraseToolSelected {
+                // 자주 쓰는 실행 취소/다시 실행은 도구 목록을 스크롤해도 고정한다.
+                ReadingHistoryControls(canUndo: canUndo, canRedo: canRedo, onUndo: onUndo, onRedo: onRedo,
+                                       axis: .vertical, usesGlassBackground: false)
+                    // 실시간 현황 말풍선이 열려 있을 때는 실행 취소가 같이 눌리지 않게 한다
+                    .allowsHitTesting(selectedActiveReaderID == nil)
+                    .frame(width: 56)
+                    .platformGlassEffect(in: .capsule)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(voiceOver("reading.toolbar.history", "실행 취소와 다시 실행"))
+            }
         }
         .frame(width: 56)
         .accessibilityElement(children: .contain)

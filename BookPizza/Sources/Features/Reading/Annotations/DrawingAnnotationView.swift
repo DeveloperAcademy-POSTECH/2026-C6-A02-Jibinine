@@ -115,7 +115,8 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         }
         canvas.isDrawingEnabled = enabled
         canvas.isUserInteractionEnabled = enabled
-        canvas.isHidden = erasing
+        // 입력 캔버스는 펜 사용 중에만 표시한다. 다른 도구에서는 아래의 저장된 필기 이미지를 보여 준다.
+        canvas.isHidden = !enabled
         eraserCanvas.isDrawingEnabled = erasing
         eraserCanvas.isUserInteractionEnabled = erasing
         eraserCanvas.isHidden = !erasing

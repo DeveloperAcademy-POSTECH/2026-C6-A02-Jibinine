@@ -136,6 +136,14 @@ struct RoomDetailView: View {
             )
         }
         .task { await viewModel.refreshReviews(using: services.review) }
+        // 방 상세에 들어오면 이어읽기에 쓸 EPUB을 미리 받는다 (책 정보는 미리 불러온 목록을 먼저 사용)
+        .task(id: viewModel.detail.bookId) {
+            let bookId = viewModel.detail.bookId
+            var book = try? await services.book.fetchBooks().first { $0.id == bookId }
+            if book == nil { book = try? await services.book.fetchBook(id: bookId) }
+            guard let book else { return }
+            await EPUBPrefetcher.prefetch(book, using: services.bookDocument)
+        }
         .alert("사용자 정보를 확인할 수 없어요.", isPresented: $showsMissingUserAlert) {
             Button("확인", role: .cancel) {}
         } message: {
@@ -194,7 +202,8 @@ struct RoomDetailView: View {
         selectedReview = ReviewPresentation(
             viewModel: BookReviewViewModel(
                 roomId: viewModel.detail.id, bookId: viewModel.detail.bookId, userId: userId,
-                roomService: services.room, reviewService: services.review
+                roomService: services.room, reviewService: services.review,
+                userService: services.user
             ),
             toppings: viewModel.detail.members.compactMap(\.character)
         )

@@ -42,6 +42,11 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         set { pageController.onReadingStartFinished = newValue }
     }
 
+    var onInitialLoadingFinished: (() -> Void)? {
+        get { pageController.onInitialLoadingFinished }
+        set { pageController.onInitialLoadingFinished = newValue }
+    }
+
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
         pageController.setMemberProgressMarkers(markers)
     }
@@ -119,6 +124,10 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         pageController.view.layoutIfNeeded()
         textKeyboardAvoidance.endLayoutChange()
         updateGestures()
+    }
+
+    func setReadingAccessibilityEnabled(_ enabled: Bool) {
+        pageController.setReadingAccessibilityEnabled(enabled)
     }
 
     func setInteraction(pageTurningEnabled: Bool, zoomingEnabled: Bool) {
