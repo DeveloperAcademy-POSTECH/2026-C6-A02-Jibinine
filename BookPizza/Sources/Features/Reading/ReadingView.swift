@@ -577,7 +577,8 @@ struct ReadingView: View {
 
     private var activeReaders: [ReadingActiveReader] {
         readingPresence.activeReaders.compactMap { presence in
-            guard let member = discussions.members[presence.userId],
+            guard presence.userId != participant.userId,
+                  let member = discussions.members[presence.userId],
                   member.participant.roomId == participant.roomId,
                   let character = RoomCardCharacter(participantColor: member.participant.color) else { return nil }
             let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
