@@ -367,16 +367,13 @@ private extension BookcaseView {
 
     // MARK: - Bookcase Content
 
-    /// 검색 중이나 실패 상태에는 빈 결과 레이아웃을 적용하지 않는다.
     var isShowingEmptySearchResults: Bool {
         viewModel.isSearchResultEmpty
-            && viewModel.searchState == .idle
     }
 
     /// 검색 결과 또는 언어 필터 결과가 비어 안내를 가운데에 놓는 상태
     var isShowingEmptyResults: Bool {
-        isShowingEmptySearchResults
-            || (viewModel.isFilterResultEmpty && viewModel.searchState == .idle)
+        isShowingEmptySearchResults || viewModel.isFilterResultEmpty
     }
 
     /// ViewModel 상태 기반 책장 콘텐츠 분기
@@ -398,26 +395,15 @@ private extension BookcaseView {
         }
     }
 
-    /// 초기 조회 완료 이후 검색 상태 분기
+    /// 초기 조회 완료 이후 검색·필터 결과 분기
     @ViewBuilder
     func loadedContent(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
-        switch viewModel.searchState {
-        case .searching:
-            BookcaseStateView(state: .searching)
-
-        case .failed:
-            BookcaseStateView(state: .searchFailed) {
-                viewModel.retrySearch()
-            }
-
-        case .idle:
-            if viewModel.isSearchResultEmpty {
-                BookcaseStateView(state: .searchEmpty)
-            } else if viewModel.isFilterResultEmpty {
-                BookcaseStateView(state: .filterEmpty(viewModel.languageFilter))
-            } else {
-                bookGrid(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
-            }
+        if viewModel.isSearchResultEmpty {
+            BookcaseStateView(state: .searchEmpty)
+        } else if viewModel.isFilterResultEmpty {
+            BookcaseStateView(state: .filterEmpty(viewModel.languageFilter))
+        } else {
+            bookGrid(availableWidth: availableWidth, usesCompactLayout: usesCompactLayout)
         }
     }
 
