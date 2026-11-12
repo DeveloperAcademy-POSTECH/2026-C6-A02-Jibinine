@@ -53,3 +53,78 @@ extension View {
         modifier(RoomAddFloatingButtonModifier(onCreateRoom: onCreateRoom, onJoinWithCode: onJoinWithCode))
     }
 }
+
+// MARK: - 방 만들기·참여 흐름까지 포함한 버전 (책장·마이페이지 탭)
+
+/// 플로팅 버튼 + 방 만들기·초대코드 참여 흐름
+/// - 로그인한 경우에만 버튼을 붙인다. 게스트(로그인 전)면 화면을 그대로 둔다
+/// - 방을 만들거나 참여하면 교환독서 탭으로 옮겨 그 방을 연다 (@Environment(\.openRoom), MainTabView)
+///   → 책장·마이페이지에는 방 상세 화면이 없어서, 방은 교환독서 탭에서 연다
+private struct RoomAddFloatingButtonWithFlowModifier: ViewModifier {
+    /// 로그인 상태 (RootView가 내려줌. 프리뷰처럼 없으면 nil → 버튼 없음)
+    @Environment(SessionStore.self) private var session: SessionStore?
+
+    func body(content: Content) -> some View {
+        if let session, let user = session.currentUser {
+            content.modifier(RoomEntryFlowModifier(userID: user.id, services: session.services))
+        } else {
+            content
+        }
+    }
+}
+
+/// 로그인한 사용자의 방 만들기·초대코드 참여 흐름 (홈·교환독서 탭과 같은 흐름)
+private struct RoomEntryFlowModifier: ViewModifier {
+    let userID: AppUser.ID
+    let services: AppServices
+
+    /// 교환독서 탭으로 옮겨 방 상세를 여는 동작 (MainTabView가 내려줌)
+    @Environment(\.openRoom) private var openRoom
+    @State private var showsCreation = false
+    @State private var showsJoinWithCode = false
+    /// 방 만들기를 마치고 "입장하기"를 누른 방 (전체 화면이 닫힌 뒤 연다)
+    @State private var createdRoomIDToOpen: Room.ID?
+
+    func body(content: Content) -> some View {
+        content
+            .roomAddFloatingButton(
+                onCreateRoom: { showsCreation = true },
+                onJoinWithCode: { showsJoinWithCode = true }
+            )
+            // 방 만들기 → 토핑 선택 → 초대코드. 전체 화면이 완전히 닫힌 뒤 방을 연다 (두 화면 전환이 겹치지 않게)
+            .fullScreenCover(isPresented: $showsCreation, onDismiss: openCreatedRoomIfNeeded) {
+                RoomCreationFlowView(
+                    userID: userID,
+                    services: services,
+                    onDismiss: { showsCreation = false },
+                    onEnterRoom: { room in
+                        createdRoomIDToOpen = room.id
+                        showsCreation = false
+                    }
+                )
+                .environment(\.services, services)
+            }
+            // 초대코드 입력 → 토핑 선택 → 입장. joinRoomWithCode가 전체 화면이 닫힌 뒤 onEnterRoom을 부른다
+            .joinRoomWithCode(
+                isPresented: $showsJoinWithCode,
+                userID: userID,
+                services: services,
+                onEnterRoom: { room in openRoom(room.id) }
+            )
+    }
+
+    private func openCreatedRoomIfNeeded() {
+        guard let roomID = createdRoomIDToOpen else { return }
+        createdRoomIDToOpen = nil
+        openRoom(roomID)
+    }
+}
+
+extension View {
+    /// 이 화면에 방 만들기·참여 플로팅 버튼(+)과 그 흐름을 붙인다 (로그인한 경우에만 보임)
+    /// - 방을 만들거나 참여하면 교환독서 탭에서 그 방을 연다
+    /// - 자기 화면 안에서 방을 여는 탭(홈)은 roomAddFloatingButton(onCreateRoom:onJoinWithCode:)을 쓴다
+    func roomAddFloatingButton() -> some View {
+        modifier(RoomAddFloatingButtonWithFlowModifier())
+    }
+}

@@ -168,6 +168,8 @@ struct BookcaseView: View {
                 )
             }
         }
+        // 방 만들기·참여 플로팅 버튼 (로그인한 경우에만). 방에 들어가면 교환독서 탭에서 연다
+        .roomAddFloatingButton()
         .onAppear {
             PerformanceSignpost.loadingEvent(
                 "BookcaseRootAppeared",

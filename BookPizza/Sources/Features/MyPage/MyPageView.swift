@@ -73,6 +73,8 @@ struct MyPageView: View {
                     PerformanceSignpost.loadingEvent("MyPageLoadState", detail: "state=\(viewModel.loadState)")
                 }
             }
+            // 방 만들기·참여 플로팅 버튼. 방에 들어가면 교환독서 탭에서 연다
+            .roomAddFloatingButton()
             .onAppear {
                 PerformanceSignpost.loadingEvent("MyPageRootAppeared", detail: "active=\(isActive) state=\(viewModel.loadState)")
             }
