@@ -44,7 +44,8 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         playButton.addSubview(audioIcon)
         timeLabel.font = UIFont(name: "Pretendard-Regular", size: 14) ?? .systemFont(ofSize: 14)
         timeLabel.textAlignment = .left
-        audioBadge.addSubview(timeLabel)
+        playButton.addSubview(timeLabel)
+        spinner.isUserInteractionEnabled = false
         addSubview(spinner)
         deleteButton.addTarget(self, action: #selector(deleteNote), for: .touchUpInside)
         deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
@@ -121,6 +122,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor.withAlphaComponent(0.95)
             timeLabel.textColor = color
             timeLabel.text = AnnotationTime.label(attachment.duration ?? 0, padsMinutes: true)
+            playButton.accessibilityValue = timeLabel.text
             let isPlaying = model.playingAudioID == id
             let isLoading = model.loadingAudioID == id
             audioIcon.image = isLoading ? nil : (isPlaying ? UIImage(systemName: "stop.fill")
@@ -149,7 +151,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             let height = min(bounds.height, 36)
             audioBadge.frame = CGRect(x: 0, y: (bounds.height - height) / 2, width: width, height: height)
             audioBadge.layer.cornerRadius = height / 2
-            playButton.frame = CGRect(x: 0, y: 0, width: 36, height: height)
+            playButton.frame = audioBadge.bounds
             audioIcon.frame = CGRect(x: 12, y: (height - 20) / 2, width: 20, height: 20)
             timeLabel.frame = CGRect(x: 40, y: 0, width: max(width - 52, 0), height: height)
             spinner.center = convert(CGPoint(x: 22, y: height / 2), from: audioBadge)
@@ -194,6 +196,11 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard !model.usesDrawingCanvas || touch.type == .direct else { return false }
         if gestureRecognizer.view === resizeHandle { return true }
+        if gestureRecognizer === movePan || gestureRecognizer is UILongPressGestureRecognizer {
+            // 재생 영역에서도 이동·길게 누르기를 받는다. 드래그가 시작되면 버튼 탭은 취소된다.
+            return touch.view !== deleteButton && touch.view?.isDescendant(of: deleteButton) != true
+                && touch.view !== resizeHandle
+        }
         guard !(touch.view is UIControl), touch.view?.isDescendant(of: playButton) != true,
               touch.view !== resizeHandle else { return false }
         return true
@@ -243,7 +250,11 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         else if value?.attachment?.kind == .audio { return }
         else { model.inspect(id) }
     }
-    @objc private func playAudio() { model.toggleAudio(id) }
+    @objc private func playAudio() {
+        // 영역 전체가 재생 버튼이므로, 내 음성은 탭할 때 선택도 함께 해 삭제·이동을 유지한다.
+        if value?.authorId == model.userID { model.select(id) }
+        model.toggleAudio(id)
+    }
     @objc private func deleteNote() {
         guard value?.authorId == model.userID else { return }
         model.delete(id)
