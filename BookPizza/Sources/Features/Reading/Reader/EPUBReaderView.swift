@@ -214,6 +214,21 @@ struct EPUBPageRequestTracker {
     }
 }
 
+/// 두 측정 화면을 실제 화면 계층 안에 나란히 둬 WebKit의 프레임 준비가 계속 실행되게 한다.
+struct EPUBPreparationViews: View {
+    let controllers: [EPUBHTMLPageController]
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(controllers, id: \.self) { controller in
+                EPUBPreparationView(controller: controller)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// 준비용 WebKit도 실제 화면 계층에 유지. 위에 진행 표시를 덮어 보여 줌.
 struct EPUBPreparationView: UIViewControllerRepresentable {
     let controller: EPUBHTMLPageController

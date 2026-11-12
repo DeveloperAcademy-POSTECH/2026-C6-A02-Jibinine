@@ -61,6 +61,11 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     private var fixedViewport: CGSize?
     private var voiceOverFocusTask: Task<Void, Never>?
     private var paragraphMemos: ReadingParagraphMemoCoordinator?
+    private var lifecycleObservers: [NSObjectProtocol] = []
+    private var isVisible = false
+    private var backgroundRevision: UInt = 0
+    private var needsRecovery = false
+    private var automaticRecoveryAttempts = 0
 
     init(server: EPUBResourceServer, layout: EPUBLayoutProfile, page: (Link, Int)? = nil,
          annotations: ReadingAnnotationsViewModel? = nil, annotationPageKey: String? = nil) {
@@ -73,6 +78,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         } else { annotationOverlay = nil }
         super.init(nibName: nil, bundle: nil)
         webView.navigationDelegate = self
+        observeApplicationLifecycle()
         if !server.isFixedLayout, page != nil, let annotations, let annotationPageKey {
             let coordinator = ReadingParagraphMemoCoordinator(owner: self, model: annotations,
                                                              pageKey: annotationPageKey, webView: webView,
@@ -98,6 +104,47 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    deinit {
+        for observer in lifecycleObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    private func observeApplicationLifecycle() {
+        lifecycleObservers.append(NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.backgroundRevision &+= 1
+                // 백그라운드에서 멈춘 WebKit 프레임을 기다리며 시간 초과시키지 않는다.
+                // prepare()가 앱 복귀 후 현재 HTML만 다시 준비한다.
+                if self.continuation != nil {
+                    self.finish(.failure(EPUBReadingError.renderingStopped))
+                    self.webView.stopLoading()
+                }
+            }
+        })
+        lifecycleObservers.append(NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isVisible else { return }
+                self.automaticRecoveryAttempts = 0
+                if self.needsRecovery { self.recoverVisiblePageIfNeeded() }
+                else { self.startInitialPreparationIfNeeded() }
+            }
+        })
+    }
+
+    private func recoverVisiblePageIfNeeded() {
+        guard isVisible, viewIfLoaded?.window != nil, UIApplication.shared.applicationState == .active,
+              initialPage != nil, needsRecovery, initialPreparationTask == nil,
+              automaticRecoveryAttempts < 1 else { return }
+        automaticRecoveryAttempts += 1
+        needsRecovery = false
+        PerformanceSignpost.loadingEvent("EPUB.PageRecovery")
+        startInitialPreparationIfNeeded()
+    }
 
     override func loadView() {
         let container = UIView()
@@ -125,19 +172,25 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        startInitialPreparationIfNeeded()
+        isVisible = true
+        automaticRecoveryAttempts = 0
+        if needsRecovery { recoverVisiblePageIfNeeded() }
+        else { startInitialPreparationIfNeeded() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        startInitialPreparationIfNeeded()
+        isVisible = true
+        if needsRecovery { recoverVisiblePageIfNeeded() }
+        else { startInitialPreparationIfNeeded() }
         if paragraphMemos != nil, UIAccessibility.isVoiceOverRunning { webView.accessibilityElementsHidden = true }
         paragraphMemos?.setVisible(true)
     }
 
     private func startInitialPreparationIfNeeded() {
         // UIKit이 캐시에 미리 만든 화면 밖 페이지에서는 WebKit 프레임을 기다리지 않음.
-        guard let (link, column) = initialPage,
+        guard isVisible, UIApplication.shared.applicationState == .active,
+              let (link, column) = initialPage,
               !didPrepareInitialPage, initialPreparationTask == nil else { return }
         let identifier = UUID()
         initialTaskID = identifier
@@ -147,7 +200,9 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                 _ = try await self.prepare(link: link, column: column)
                 try Task.checkCancellation()
                 guard self.initialTaskID == identifier else { return }
+                guard self.isPageReady else { throw EPUBReadingError.renderingStopped }
                 self.didPrepareInitialPage = true
+                self.needsRecovery = false
             } catch is CancellationError {
             } catch {
                 guard self.initialTaskID == identifier else { return }
@@ -156,12 +211,16 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                 self.errorLabel.isHidden = false
                 self.onReadingContentUnavailable?()
             }
-            if self.initialTaskID == identifier { self.initialPreparationTask = nil }
+            if self.initialTaskID == identifier {
+                self.initialPreparationTask = nil
+                self.recoverVisiblePageIfNeeded()
+            }
         }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        isVisible = false
         paragraphMemos?.setVisible(false)
         voiceOverFocusTask?.cancel()
         voiceOverFocusTask = nil
@@ -301,14 +360,22 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     /// HTML과 폰트·이미지가 준비될 때까지 기다린다. 반환값은 이 HTML의 분할 페이지 수다.
     /// column이 있으면 해당 쪽을 표시하고, 없으면 전체 쪽수만 측정한다.
     func prepare(link: Link, column: Int? = nil) async throws -> Int {
-        // 쪽수 측정용 HTML과 실제 표시할 페이지의 준비 시간을 구분한다.
-        if column == nil {
-            return try await PerformanceSignpost.measureLoading("EPUB.MeasureHTML") {
-                try await prepareContent(link: link, column: column)
+        let name: StaticString = column == nil ? "EPUB.MeasureHTML" : "EPUB.PageReady"
+        return try await PerformanceSignpost.measureLoading(name) {
+            // 새 백그라운드 전환으로 중단된 준비만 복귀 후 다시 한다. 같은 오류는 반복하지 않는다.
+            while true {
+                while UIApplication.shared.applicationState != .active {
+                    try Task.checkCancellation()
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                let revision = backgroundRevision
+                do { return try await prepareContent(link: link, column: column) }
+                catch {
+                    try Task.checkCancellation()
+                    guard backgroundRevision != revision else { throw error }
+                    PerformanceSignpost.loadingEvent("EPUB.PreparationResumed")
+                }
             }
-        }
-        return try await PerformanceSignpost.measureLoading("EPUB.PageReady") {
-            try await prepareContent(link: link, column: column)
         }
     }
 
@@ -319,6 +386,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         cancelPreparation()
         loadViewIfNeeded()
         isPageReady = false
+        paragraphMemos?.pageWillReload()
         pageContainer.accessibilityElementsHidden = true
         let url = try server.url(for: link)
         let identifier = UUID()
@@ -416,7 +484,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                     return
                 }
                 if let timings = response["timings"] as? [String: Any] {
-                    let detail = ["stylesMs", "fontsMs", "imagesMs", "framesMs", "scanMs", "scanCalls", "reusedCount"].map {
+                    let detail = ["stylesMs", "fontsMs", "imagesMs", "visibleImagesMs", "decodedImages", "framesMs", "scanMs", "scanCalls", "reusedCount"].map {
                         "\($0)=\((timings[$0] as? NSNumber)?.doubleValue ?? 0)"
                     }.joined(separator: " ")
                     PerformanceSignpost.loadingEvent("EPUB.HTMLTimings", detail: detail)
@@ -509,7 +577,9 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         didPrepareInitialPage = false
+        needsRecovery = true
         isPageReady = false
+        PerformanceSignpost.loadingEvent("EPUB.WebProcessTerminated")
         if continuation != nil { finish(.failure(EPUBReadingError.renderingStopped)) }
         else {
             errorLabel.text = "페이지를 다시 열어 주세요."
@@ -517,6 +587,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             errorLabel.isHidden = false
             onReadingContentUnavailable?()
         }
+        recoverVisiblePageIfNeeded()
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,

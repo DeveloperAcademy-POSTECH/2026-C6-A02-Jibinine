@@ -895,9 +895,8 @@ struct ReadingView: View {
             }
         } else {
             ZStack {
-                if let controller = epubLoader.preparationController {
-                    EPUBPreparationView(controller: controller)
-                        .id(ObjectIdentifier(controller))
+                if !epubLoader.preparationControllers.isEmpty {
+                    EPUBPreparationViews(controllers: epubLoader.preparationControllers)
                         .accessibilityHidden(true)
                 }
                 Rectangle().fill(.background)

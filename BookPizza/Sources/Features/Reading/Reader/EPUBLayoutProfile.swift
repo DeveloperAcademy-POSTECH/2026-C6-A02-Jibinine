@@ -33,7 +33,7 @@ struct EPUBLayoutProfile {
             const state = {
                 count: hasKnownCount ? knownCount : 0, error: null, ready: null, column: 0,
                 timings: { stylesMs: 0, fontsMs: 0, imagesMs: 0, framesMs: 0, scanMs: 0, scanCalls: 0,
-                           reusedCount: hasKnownCount ? 1 : 0 }
+                           reusedCount: hasKnownCount ? 1 : 0, visibleImagesMs: 0, decodedImages: 0 }
             };
             window.__bpLayout = state;
 
@@ -208,7 +208,7 @@ struct EPUBLayoutProfile {
                             }), "이미지");
                         }
                         if (!image.naturalWidth || !image.naturalHeight) fail("본문 이미지가 손상됐거나 경로가 잘못됐어요.");
-                        if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
+                        // 쪽수 계산에는 원본 크기만 필요하다. 화면 밖 이미지의 픽셀 디코딩은 강제하지 않는다.
                     }));
                     state.timings.imagesMs = performance.now() - imagesStarted;
                 };
@@ -281,6 +281,21 @@ struct EPUBLayoutProfile {
                     flow.style.setProperty("transform", "translateX(" + (-column * profile.width) + "px)", "important");
                     return count;
                 };
+                state.decodeVisibleImages = async () => {
+                    const started = performance.now();
+                    const bounds = viewport.getBoundingClientRect();
+                    const visible = Array.from(flow.querySelectorAll("img")).filter(image => {
+                        if (isHidden(image)) return false;
+                        return Array.from(image.getClientRects()).some(rect =>
+                            Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left) > 0.5 &&
+                            Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top) > 0.5);
+                    });
+                    await Promise.all(visible.map(async image => {
+                        if (image.decode) await withTimeout(image.decode(), "이미지 디코딩");
+                    }));
+                    state.timings.decodedImages = visible.length;
+                    state.timings.visibleImagesMs = performance.now() - started;
+                };
                 state.count = state.measure();
                 return state.count;
             })().catch(error => {
@@ -309,7 +324,9 @@ struct EPUBLayoutProfile {
         if (!layout) throw new Error("EPUB 페이지 구성 스크립트가 준비되지 않았어요.");
         await layout.ready;
         if (layout.error) throw new Error(layout.error);
-        return layout.show(\#(column));
+        const count = layout.show(\#(column));
+        await layout.decodeVisibleImages();
+        return count;
         """#
     }
 }
