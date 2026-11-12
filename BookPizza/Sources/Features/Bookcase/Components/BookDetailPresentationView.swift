@@ -228,6 +228,16 @@ private extension BookDetailPresentationView {
             .task(id: visibleBookID) {
                 await preloadAdjacentReviews(around: visibleBookID)
             }
+            // 한 책에 잠시 머물면 미리보기에 쓸 EPUB을 미리 받는다 (빠르게 넘기는 중에는 받지 않음)
+            .task(id: visibleBookID) {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled,
+                      let book = books.first(where: { $0.id == visibleBookID })
+                else {
+                    return
+                }
+                await EPUBPrefetcher.prefetch(book, using: services.bookDocument)
+            }
         }
     }
 
