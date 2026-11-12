@@ -270,6 +270,7 @@ final class EPUBDocumentLoader: ObservableObject {
             try Task.checkCancellation()
             guard loadID == identifier else { return }
             if let cachedCounts {
+                reportPagination(cachedCounts, key: cacheKey)
                 let pages = cachedCounts.enumerated().flatMap { spineIndex, count in
                     (0..<count).map {
                         EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: hrefs[spineIndex])
@@ -324,6 +325,7 @@ final class EPUBDocumentLoader: ObservableObject {
             }
             try Task.checkCancellation()
             guard loadID == identifier else { return }
+            reportPagination(counts, key: cacheKey)
             let pages = counts.enumerated().flatMap { index, count in
                 (0..<count).map { EPUBPageLocation(spineIndex: index, columnIndex: $0, href: hrefs[index]) }
             }
@@ -352,6 +354,18 @@ final class EPUBDocumentLoader: ObservableObject {
             clearPreparationControllers()
             errorResource = Self.errorResource(for: error)
         }
+    }
+
+    /// 서로 다른 OS가 같은 파일·배치 코드를 사용했는지, 어느 HTML에서 쪽수가 갈리는지 비교한다.
+    private func reportPagination(_ counts: [Int], key: EPUBPaginationCache.Key) {
+        #if DEBUG
+        let values: [String: Any] = ["fingerprint": key.fingerprint, "script": key.scriptDigest,
+                                    "layout": key.layoutID, "os": key.rendererVersion, "counts": counts]
+        if let data = try? JSONSerialization.data(withJSONObject: values, options: [.sortedKeys]),
+           let detail = String(data: data, encoding: .utf8) {
+            PerformanceSignpost.loadingEvent("EPUB.PaginationDetails", detail: detail)
+        }
+        #endif
     }
 
     private static func errorResource(for error: Error) -> LocalizedStringResource {

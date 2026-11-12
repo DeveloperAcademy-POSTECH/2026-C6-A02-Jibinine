@@ -467,10 +467,16 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             return
         }
         let pageScript = column.map { layout.pageScript(column: $0) } ?? EPUBLayoutProfile.measureScript
+        #if DEBUG
+        let metricsScript = EPUBLayoutProfile.layoutMetricsScript
+        #else
+        let metricsScript = "const metrics = null;"
+        #endif
         // JS 내부의 실제 소요 시간을 같은 응답에 담아 추가 WebKit 왕복 없이 기록한다.
         let script = """
         const count = await (async () => { \(pageScript) })();
-        return { count, timings: window.__bpLayout.timings };
+        \(metricsScript)
+        return { count, timings: window.__bpLayout.timings, metrics };
         """
         webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .defaultClient) {
             [weak self] result in
@@ -489,6 +495,21 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                     }.joined(separator: " ")
                     PerformanceSignpost.loadingEvent("EPUB.HTMLTimings", detail: detail)
                 }
+                #if DEBUG
+                if var metrics = response["metrics"] as? [String: Any] {
+                    metrics["os"] = ProcessInfo.processInfo.operatingSystemVersionString
+                    metrics["appBuild"] = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+                    metrics["html"] = webView.url?.path ?? "unknown"
+                    metrics["count"] = number.intValue
+                    metrics["webViewWidth"] = Double(webView.bounds.width)
+                    metrics["webViewHeight"] = Double(webView.bounds.height)
+                    metrics["webViewZoom"] = Double(webView.scrollView.zoomScale)
+                    if let data = try? JSONSerialization.data(withJSONObject: metrics, options: [.sortedKeys]),
+                       let detail = String(data: data, encoding: .utf8) {
+                        PerformanceSignpost.loadingEvent("EPUB.LayoutMetrics", detail: detail)
+                    }
+                }
+                #endif
                 self.finishWithAccessibleContent(number.intValue, identifier: identifier)
             case .failure(let error):
                 self.finish(.failure(error))
