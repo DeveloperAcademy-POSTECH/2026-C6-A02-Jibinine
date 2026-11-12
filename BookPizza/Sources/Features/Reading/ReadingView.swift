@@ -12,10 +12,11 @@ import Combine
 /// 독서 화면 전체를 조립한다. 본문 표시, 상단 도구, 페이지 입력, 첨부 화면을 연결한다.
 /// 메모의 편집·저장은 annotations가, EPUB 파일 준비는 epubLoader가 담당한다.
 struct ReadingView: View {
-    static let openingStatusMessage = "책을 펼치는 중이에요."
+    static let openingStatusMessage = "책을 불러오고 있어요."
 
     let book: Book
     let documentURL: URL?
+    private let onInitialLoadingFinished: () -> Void
     private let focusesSavedPageBody: Bool
     @ObservedObject private var epubLoader: EPUBDocumentLoader
     @StateObject private var annotations: ReadingAnnotationsViewModel
@@ -68,12 +69,14 @@ struct ReadingView: View {
         epubLoader: EPUBDocumentLoader,
         room: Room? = nil,
         documentURL: URL? = nil,
-        openingDiscussion: ReadingDiscussionTarget? = nil
+        openingDiscussion: ReadingDiscussionTarget? = nil,
+        onInitialLoadingFinished: @escaping () -> Void = {}
     ) {
         self.book = book
         self.epubLoader = epubLoader
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
+        self.onInitialLoadingFinished = onInitialLoadingFinished
         // 1쪽 진입은 기존 탐색 순서. 이후 쪽에서 이어 읽을 때만 본문을 시작점으로 삼는다.
         focusesSavedPageBody = participant.currentPage > 1 && openingDiscussion == nil
         _hasFinishedInitialBodyFocus = State(initialValue: !UIAccessibility.isVoiceOverRunning)
@@ -872,7 +875,8 @@ struct ReadingView: View {
                 voicePageTurner: voicePageTurner,
                 onCurlStateChange: { isPageCurling = $0 },
                 onVoiceOverPageEnd: { isNextPageButtonFocused = true },
-                onReadingStartFinished: { hasFinishedInitialBodyFocus = true }
+                onReadingStartFinished: { hasFinishedInitialBodyFocus = true },
+                onInitialLoadingFinished: onInitialLoadingFinished
             )
             .id("\(document.id)-\(displaysTwoPages)")
         } else if let message = epubLoader.errorMessage {
@@ -900,10 +904,7 @@ struct ReadingView: View {
                         .accessibilityHidden(true)
                 }
                 Rectangle().fill(.background)
-                ProgressView()
-                    // 로딩 안내는 ReadingDestinationView에서 음성으로 전달한다.
-                    // 중앙 인디케이터를 초점으로 삼으면 사라질 때 가까운 본문으로 옮겨갈 수 있다.
-                    .accessibilityHidden(true)
+                // 로딩 안내는 ReadingDestinationView의 단일 화면에서 표시한다.
             }
         }
     }

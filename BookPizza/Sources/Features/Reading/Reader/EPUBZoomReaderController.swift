@@ -42,6 +42,11 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         set { pageController.onReadingStartFinished = newValue }
     }
 
+    var onInitialLoadingFinished: (() -> Void)? {
+        get { pageController.onInitialLoadingFinished }
+        set { pageController.onInitialLoadingFinished = newValue }
+    }
+
     func setMemberProgressMarkers(_ markers: [Int: [ReadingMemberProgressMarker]]) {
         pageController.setMemberProgressMarkers(markers)
     }

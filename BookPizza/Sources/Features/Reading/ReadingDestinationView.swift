@@ -37,6 +37,7 @@ struct ReadingDestinationView: View {
         errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
     }
     @State private var hasAnnouncedOpening = false
+    @State private var hasFinishedInitialLoading = false
     @AccessibilityFocusState(for: .voiceOver) private var isErrorFocused: Bool
 
     private let roomId: String
@@ -45,7 +46,7 @@ struct ReadingDestinationView: View {
     private let openingDiscussion: ReadingDiscussionTarget?
 
     private var isOpeningBook: Bool {
-        errorMessage == nil && epubLoader.errorMessage == nil && epubLoader.document == nil
+        errorMessage == nil && epubLoader.errorMessage == nil && !hasFinishedInitialLoading
     }
 
     private var shouldAnnounceOpening: Bool {
@@ -72,13 +73,36 @@ struct ReadingDestinationView: View {
                     participant: content.participant,
                     epubLoader: epubLoader,
                     room: content.room,
-                    openingDiscussion: openingDiscussion
+                    openingDiscussion: openingDiscussion,
+                    onInitialLoadingFinished: { hasFinishedInitialLoading = true }
                 )
                 // 읽는 화면 음성 도움말: 책(EPUB)이 다 펼쳐진 뒤에 처음 한 번 안내, 매직 탭으로 다시 듣기
                 // (ReadingView 안을 고치지 않고 바깥에서 붙인다)
-                .voiceHelp(.reading, isEnabled: epubLoader.document != nil)
+                .voiceHelp(.reading, isEnabled: hasFinishedInitialLoading && epubLoader.document != nil)
             } else {
                 placeholder
+            }
+        }
+        // 방 조회부터 실제 본문 표시까지 같은 안내를 유지한다. 뒤의 WebView는 계속 준비된다.
+        .overlay {
+            if isOpeningBook {
+                VStack(spacing: 0) {
+                    loadingBackButton
+                    VStack(spacing: 12) {
+                        ProgressView().tint(Color.iconAccent)
+                            .padding(.bottom, 8)
+                        Text(ReadingView.openingStatusMessage)
+                            .font(Font.Pretendard.headline)
+                            .foregroundStyle(Color.textPrimary)
+                        Text("잠시만 기다려 주세요.")
+                            .font(Font.Pretendard.body)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // 중앙 안내가 사라질 때 VoiceOver 초점이 임의의 본문으로 옮겨가지 않게 한다.
+                    .accessibilityHidden(true)
+                }
+                .background(Color.surfaceCanvas.ignoresSafeArea())
             }
         }
         // 로딩 전후 동일하게 시스템 Navigation Bar를 숨긴다.
@@ -106,29 +130,31 @@ struct ReadingDestinationView: View {
         do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
         guard shouldAnnounceOpening, !Task.isCancelled else { return }
         hasAnnouncedOpening = true
-        AccessibilityNotification.Announcement(voiceOver("reading.loading.opening", "책을 펼치는 중이에요.")).post()
+        AccessibilityNotification.Announcement(voiceOver("reading.loading.opening", "책을 불러오고 있어요.")).post()
+    }
+
+    private var loadingBackButton: some View {
+        HStack {
+            Button(action: { dismiss() }) {
+                Image(systemName: "chevron.backward")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(Color.iconPrimary)
+                    .frame(width: 50, height: 50)
+                    .modifier(ReadingLoadingBackButtonStyle())
+            }
+            .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))
+            // 참여 정보가 도착하기 전에는 1쪽 진입인지 이어읽기인지 아직 알 수 없다.
+            .accessibilityHidden(errorMessage == nil)
+
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
     }
 
     private var placeholder: some View {
         VStack(spacing: 0) {
-
-            // 로딩 중에도 ReadingToolbar와 동일한 뒤로가기 버튼을 표시한다.
-            HStack {
-                Button(action: { dismiss() }) {
-                    Image(systemName: "chevron.backward")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(Color.iconPrimary)
-                        .frame(width: 50, height: 50)
-                        .modifier(ReadingLoadingBackButtonStyle())
-                }
-                .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))
-                // 참여 정보가 도착하기 전에는 1쪽 진입인지 이어읽기인지 아직 알 수 없다.
-                .accessibilityHidden(errorMessage == nil)
-
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+            loadingBackButton
 
             VStack(spacing: 24) {
                 if let errorMessage {
@@ -143,22 +169,15 @@ struct ReadingDestinationView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
-                } else {
-                    ProgressView()
-                        .accessibilityHidden(true)
-
-                    Text(ReadingView.openingStatusMessage)
-                        .font(Font.Pretendard.body)
-                        // 화면 중앙으로 초점을 이동하지 않고 announceOpeningIfNeeded()로만 안내한다.
-                        .accessibilityHidden(true)
                 }
 
-                Button("돌아가기") {
-                    dismiss()
+                if errorMessage != nil {
+                    Button("돌아가기") {
+                        dismiss()
+                    }
+                    .font(Font.Pretendard.headline)
+                    .accessibilityLabel(voiceOver("reading.loading.return", "돌아가기"))
                 }
-                .font(Font.Pretendard.headline)
-                .accessibilityLabel(voiceOver("reading.loading.return", "돌아가기"))
-                .accessibilityHidden(errorMessage == nil)
             }
             .foregroundStyle(Color.textSecondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

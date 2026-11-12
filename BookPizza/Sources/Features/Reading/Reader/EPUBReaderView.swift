@@ -21,6 +21,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
     var onCurlStateChange: (Bool) -> Void = { _ in }
     var onVoiceOverPageEnd: () -> Void = {}
     var onReadingStartFinished: () -> Void = {}
+    var onInitialLoadingFinished: () -> Void = {}
 
     init(
         document: EPUBReadingDocument,
@@ -33,7 +34,8 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         voicePageTurner: ReadingVoicePageTurner? = nil,
         onCurlStateChange: @escaping (Bool) -> Void = { _ in },
         onVoiceOverPageEnd: @escaping () -> Void = {},
-        onReadingStartFinished: @escaping () -> Void = {}
+        onReadingStartFinished: @escaping () -> Void = {},
+        onInitialLoadingFinished: @escaping () -> Void = {}
     ) {
         self.document = document
         _currentPageIndex = currentPageIndex
@@ -47,6 +49,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         self.onCurlStateChange = onCurlStateChange
         self.onVoiceOverPageEnd = onVoiceOverPageEnd
         self.onReadingStartFinished = onReadingStartFinished
+        self.onInitialLoadingFinished = onInitialLoadingFinished
     }
 
     init(
@@ -91,6 +94,9 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         }
         controller.onReadingStartFinished = { [weak coordinator = context.coordinator] in
             coordinator?.publishReadingStartFinished()
+        }
+        controller.onInitialLoadingFinished = { [weak coordinator = context.coordinator] in
+            coordinator?.publishInitialLoadingFinished()
         }
         // 음성 명령 "다음/이전 페이지": 이 리더로 넘기는 방법을 연결 고리에 넣어 둔다
         voicePageTurner?.connect { [weak controller] forward in
@@ -196,6 +202,13 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.isActive else { return }
                 self.parent.onReadingStartFinished()
+            }
+        }
+
+        func publishInitialLoadingFinished() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive else { return }
+                self.parent.onInitialLoadingFinished()
             }
         }
     }

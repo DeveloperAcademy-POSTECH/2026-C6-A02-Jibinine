@@ -15,6 +15,8 @@ final class EPUBPageCurlController: UIPageViewController,
     var onCurlStateChange: ((Bool) -> Void)?
     var onVoiceOverPageEnd: (() -> Void)?
     var onReadingStartFinished: (() -> Void)?
+    var onInitialLoadingFinished: (() -> Void)?
+    private var hasFinishedInitialLoading = false
 
     private let logicalPageCount: Int
     private let displaysTwoPages: Bool
@@ -104,6 +106,7 @@ final class EPUBPageCurlController: UIPageViewController,
             guard let self, self.isActive, self.initialFocusRequestID == identifier,
                   self.viewIfLoaded?.window != nil else { return }
             self.hasAppeared = true
+            self.finishInitialLoadingIfNeeded()
             self.refreshVoiceOverOrder()
             self.focusInitialReadingStartIfNeeded()
         }
@@ -153,6 +156,7 @@ final class EPUBPageCurlController: UIPageViewController,
         onCurlStateChange = nil
         onVoiceOverPageEnd = nil
         onReadingStartFinished = nil
+        onInitialLoadingFinished = nil
         pendingVoiceOverPageIndex = nil
         for observer in voiceOverObservers { NotificationCenter.default.removeObserver(observer) }
         voiceOverObservers.removeAll()
@@ -236,6 +240,7 @@ final class EPUBPageCurlController: UIPageViewController,
             self.isTurning = false
             self.onCurlStateChange?(false)
             self.prunePages()
+            self.finishInitialLoadingIfNeeded()
             self.disableTapToTurn()
             self.synchronizePages(animated: false)
             self.focusInitialReadingStartIfNeeded()
@@ -251,12 +256,18 @@ final class EPUBPageCurlController: UIPageViewController,
             ? (index.isMultiple(of: 2) ? .trailing : .leading) : .centered
         let page = EPUBCurlLeafController(logicalIndex: index, content: content, placement: placement)
         page.onContentReady = { [weak self] in
+            self?.finishInitialLoadingIfNeeded()
             self?.refreshVoiceOverOrder()
             self?.focusInitialReadingStartIfNeeded()
             self?.finishVoiceOverPageTurnIfReady()
         }
         page.onContentUnavailable = { [weak self] in
             guard let self else { return }
+            if let first = self.visibleSpreadStart,
+               index >= first, index < first + self.pagesPerSpread {
+                // 실패 안내까지 로딩 화면으로 가리지 않는다.
+                self.finishInitialLoadingIfNeeded()
+            }
             let isInitialTarget = self.needsInitialVoiceOverFocus && self.selectedPageIndex == index
             let isPendingTarget = self.pendingVoiceOverPageIndex.map {
                 index >= $0 && index < min($0 + self.pagesPerSpread, self.logicalPageCount)
@@ -267,6 +278,15 @@ final class EPUBPageCurlController: UIPageViewController,
         page.setMemberProgressMarkers(memberProgressMarkers[index] ?? [])
         pages[index] = page
         return page
+    }
+
+    private func finishInitialLoadingIfNeeded() {
+        guard isActive, !hasFinishedInitialLoading, hasAppeared, !isTurning else { return }
+        let visible = visibleReadingPages
+        guard !visible.isEmpty,
+              visible.contains(where: \.hasContentFailed) || visible.allSatisfy(\.isContentReady) else { return }
+        hasFinishedInitialLoading = true
+        onInitialLoadingFinished?()
     }
 
     private func focusInitialReadingStartIfNeeded() {
@@ -595,6 +615,8 @@ private final class EPUBCurlLeafController: UIViewController {
     /// 책갈피에 적용한 페이지 표시 배율
     private var indexScale: CGFloat = 1
     private var pageReady = true
+    var isContentReady: Bool { pageReady }
+    private(set) var hasContentFailed = false
     var readingContentView: UIView? { isReadyForVoiceOver ? content?.viewIfLoaded : nil }
     var isReadyForVoiceOver: Bool {
         pageReady && (content as? EPUBHTMLPageController)?.isReadyForVoiceOver != false
@@ -640,7 +662,10 @@ private final class EPUBCurlLeafController: UIViewController {
         spineDivider.isHidden = placement == .centered
         view.addSubview(spineDivider)
         guard let content else { return }
-        (content as? EPUBHTMLPageController)?.onReadingContentUnavailable = { [weak self] in self?.onContentUnavailable?() }
+        (content as? EPUBHTMLPageController)?.onReadingContentUnavailable = { [weak self] in
+            self?.hasContentFailed = true
+            self?.onContentUnavailable?()
+        }
         (content as? ReadingPagePositioning)?.pagePlacement = placement
         if let loadingPage = content as? ReadingPageReadiness {
             pageReady = loadingPage.isPageReady
@@ -648,6 +673,7 @@ private final class EPUBCurlLeafController: UIViewController {
             loadingPage.onPageReadinessChanged = { [weak self] ready in
                 guard let self else { return }
                 self.pageReady = ready
+                if ready { self.hasContentFailed = false }
                 self.spineDivider.isHidden = self.placement == .centered || !ready
                 self.indexHost.view.isHidden = !ready || self.memberMarkers.isEmpty
                 if ready { self.onContentReady?() }
