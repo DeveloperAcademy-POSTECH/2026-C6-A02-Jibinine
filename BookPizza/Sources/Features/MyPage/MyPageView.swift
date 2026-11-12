@@ -52,6 +52,10 @@ struct MyPageView: View {
                     // 내용이 짧아도 하단 링크가 화면 맨 아래에 붙도록 최소 높이 = 화면 높이
                     .frame(minHeight: geometry.size.height, alignment: .top)
                 }
+                // 플로팅 버튼(+) 높이만큼 스크롤 끝에 여백을 더한다
+                // - 하단 링크는 처음 화면에서는 원래 자리(맨 아래)에 있고, 끝까지 스크롤하면 버튼 위로 올라와 가리지 않는다
+                // - safeAreaInset으로 화면 자체를 줄이면 geometry.size.height가 작아져 하단 링크가 위로 밀려서 이 방식을 쓴다
+                .contentMargins(.bottom, RoomListAddMenuView.reservedBottomSpace(for: windowLayout), for: .scrollContent)
             }
             .phoneTabHeader("마이페이지", anchorsAccessibilityTitle: true, accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지"))
             .background(Color.surfaceCanvas)
@@ -79,7 +83,9 @@ struct MyPageView: View {
                 tabTitle: RoomAddButtonTabTitle(
                     phone: voiceOver("profile.phoneTitle", "RETO, 마이페이지"),
                     tablet: voiceOver("tab.myPage", "마이페이지")
-                )
+                ),
+                // 하단 링크 위치를 지키려고 화면 높이는 그대로 두고, 위의 contentMargins로 스크롤 여백만 준다
+                reservesBottomSpace: false
             )
             .onAppear {
                 PerformanceSignpost.loadingEvent("MyPageRootAppeared", detail: "active=\(isActive) state=\(viewModel.loadState)")

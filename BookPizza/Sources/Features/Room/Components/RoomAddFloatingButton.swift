@@ -29,6 +29,10 @@ struct RoomAddButtonTabTitle {
 ///   (제목 쪽에서는 anchorsAccessibilityTitle: true로 원래 제목을 VoiceOver에서 숨기고 위치만 알려 준다)
 private struct RoomAddFloatingButtonModifier: ViewModifier {
     let tabTitle: RoomAddButtonTabTitle?
+    /// true면 화면 아래에 버튼 높이만큼 안전 영역을 늘린다 (보통 화면)
+    /// false면 늘리지 않는다: 화면 높이에 맞춰 맨 아래에 붙여 둔 내용(마이페이지 하단 링크 등)이 위로 밀리지 않게.
+    ///   이때는 화면 쪽에서 스크롤 끝 여백(contentMargins)을 따로 준다
+    let reservesBottomSpace: Bool
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
@@ -42,7 +46,7 @@ private struct RoomAddFloatingButtonModifier: ViewModifier {
             content
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     Color.clear
-                        .frame(height: RoomListAddMenuView.reservedBottomSpace(for: layout))
+                        .frame(height: reservesBottomSpace ? RoomListAddMenuView.reservedBottomSpace(for: layout) : 0)
                         .allowsHitTesting(false)
                 }
                 .allowsHitTesting(!isMenuPresented)
@@ -87,12 +91,19 @@ extension View {
     ///   (이때 화면의 TabScreenTitle·phoneTabHeader에 anchorsAccessibilityTitle: true를 같이 줘야 한다)
     /// - onCreateRoom: "새 방 만들기"를 눌렀을 때
     /// - onJoinWithCode: "초대코드로 참여하기"를 눌렀을 때
+    /// - reservesBottomSpace: false면 화면 아래 여백을 늘리지 않는다 (위 modifier 설명 참고)
     func roomAddFloatingButton(
         tabTitle: RoomAddButtonTabTitle? = nil,
+        reservesBottomSpace: Bool = true,
         onCreateRoom: @escaping () -> Void,
         onJoinWithCode: @escaping () -> Void
     ) -> some View {
-        modifier(RoomAddFloatingButtonModifier(tabTitle: tabTitle, onCreateRoom: onCreateRoom, onJoinWithCode: onJoinWithCode))
+        modifier(RoomAddFloatingButtonModifier(
+            tabTitle: tabTitle,
+            reservesBottomSpace: reservesBottomSpace,
+            onCreateRoom: onCreateRoom,
+            onJoinWithCode: onJoinWithCode
+        ))
     }
 }
 
@@ -104,13 +115,19 @@ extension View {
 ///   → 책장·마이페이지에는 방 상세 화면이 없어서, 방은 교환독서 탭에서 연다
 private struct RoomAddFloatingButtonWithFlowModifier: ViewModifier {
     let tabTitle: RoomAddButtonTabTitle?
+    let reservesBottomSpace: Bool
 
     /// 로그인 상태 (RootView가 내려줌. 프리뷰처럼 없으면 nil → 버튼 없음)
     @Environment(SessionStore.self) private var session: SessionStore?
 
     func body(content: Content) -> some View {
         if let session, let user = session.currentUser {
-            content.modifier(RoomEntryFlowModifier(tabTitle: tabTitle, userID: user.id, services: session.services))
+            content.modifier(RoomEntryFlowModifier(
+                tabTitle: tabTitle,
+                reservesBottomSpace: reservesBottomSpace,
+                userID: user.id,
+                services: session.services
+            ))
         } else {
             content
         }
@@ -120,6 +137,7 @@ private struct RoomAddFloatingButtonWithFlowModifier: ViewModifier {
 /// 로그인한 사용자의 방 만들기·초대코드 참여 흐름 (홈·교환독서 탭과 같은 흐름)
 private struct RoomEntryFlowModifier: ViewModifier {
     let tabTitle: RoomAddButtonTabTitle?
+    let reservesBottomSpace: Bool
     let userID: AppUser.ID
     let services: AppServices
 
@@ -134,6 +152,7 @@ private struct RoomEntryFlowModifier: ViewModifier {
         content
             .roomAddFloatingButton(
                 tabTitle: tabTitle,
+                reservesBottomSpace: reservesBottomSpace,
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true }
             )
@@ -171,7 +190,10 @@ extension View {
     /// - 방을 만들거나 참여하면 교환독서 탭에서 그 방을 연다
     /// - 자기 화면 안에서 방을 여는 탭(홈)은 roomAddFloatingButton(tabTitle:onCreateRoom:onJoinWithCode:)을 쓴다
     /// - tabTitle: 위와 같음 (VoiceOver 순서). 게스트일 때는 버튼이 없으니 제목도 anchor하지 않게 주의
-    func roomAddFloatingButton(tabTitle: RoomAddButtonTabTitle? = nil) -> some View {
-        modifier(RoomAddFloatingButtonWithFlowModifier(tabTitle: tabTitle))
+    func roomAddFloatingButton(
+        tabTitle: RoomAddButtonTabTitle? = nil,
+        reservesBottomSpace: Bool = true
+    ) -> some View {
+        modifier(RoomAddFloatingButtonWithFlowModifier(tabTitle: tabTitle, reservesBottomSpace: reservesBottomSpace))
     }
 }
