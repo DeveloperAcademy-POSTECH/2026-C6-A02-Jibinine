@@ -474,14 +474,36 @@
         }
       }
     },
-    "reading.annotation.resize" : {
+    "reading.annotation.resize.left" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Note resize handle" }
+          "stringUnit" : { "state" : "translated", "value" : "Adjust text width from the left" }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "메모 크기 조절 핸들" }
+          "stringUnit" : { "state" : "translated", "value" : "텍스트 왼쪽 너비 조절" }
+        }
+      }
+    },
+    "reading.annotation.resize.right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Adjust text width from the right" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "텍스트 오른쪽 너비 조절" }
+        }
+      }
+    },
+    "reading.annotation.resize.widthHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Swipe up to widen the text box, or down to narrow it." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위로 쓸면 너비가 넓어지고, 아래로 쓸면 좁아집니다." }
         }
       }
     },
