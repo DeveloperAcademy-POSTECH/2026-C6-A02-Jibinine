@@ -4,7 +4,6 @@
 //
 
 import Combine
-import CryptoKit
 import Foundation
 import ReadiumShared
 import ReadiumStreamer
@@ -193,7 +192,7 @@ final class EPUBDocumentLoader: ObservableObject {
             PerformanceSignpost.loadingEvent("EPUB.Layout", detail: "fixed=\(server.isFixedLayout) resources=\(readingOrder.count)")
             // 캐시 조회 전에 원본 내용을 확인한다. 경로가 같아도 파일이 다르면 재계산한다.
             let fingerprint = try await PerformanceSignpost.measureLoading("EPUB.Fingerprint") {
-                try Self.fingerprint(url)
+                try await EPUBFingerprintStore.shared.fingerprint(for: url)
             }
             if server.isFixedLayout {
                 // 이미 나뉜 HTML 한 개가 한 쪽이다. 텍스트처럼 다시 단을 측정하지 않는다.
@@ -329,17 +328,6 @@ final class EPUBDocumentLoader: ObservableObject {
             }
         }
         return LocalizedStringResource("reading.document.error.invalidFile", defaultValue: "책 파일을 확인해 주세요.", table: "VoiceOver")
-    }
-
-    /// 파일 이름이 같아도 내용이 다르면 다른 판본으로 구분하도록 원본 데이터의 해시를 만든다.
-    private static func fingerprint(_ url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hash = SHA256()
-        while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
-            hash.update(data: data)
-        }
-        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 
