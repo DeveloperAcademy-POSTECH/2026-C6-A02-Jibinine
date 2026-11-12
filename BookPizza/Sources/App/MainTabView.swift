@@ -302,6 +302,12 @@ struct MainTabView: View {
                 }
             }
         }
+        // 앱 시작 때 책 목록과 표지를 미리 받아 둔다 → 책장 탭을 처음 열 때 기다리지 않음
+        // 실패해도 각 화면이 열릴 때 다시 조회하므로 결과는 무시한다
+        .task {
+            guard let books = try? await session.services.book.fetchBooks() else { return }
+            await BookCoverImageCache.shared.prefetch(books.compactMap(BookCoverView.coverURL(for:)))
+        }
         // 로그인 완료 후 메인 탭이 생기거나, 작성·읽기 화면을 닫았을 때도 대기 요청을 처리한다.
         .task(
             id: scenePhase == .active && !roomJoinPushRouter.isDeferred

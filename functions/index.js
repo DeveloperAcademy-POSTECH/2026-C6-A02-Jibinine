@@ -2,13 +2,16 @@
 // 배포: 프로젝트 루트에서 `firebase deploy --only functions`
 // 로그: `firebase functions:log` 또는 Firebase 콘솔 → Functions → 로그
 
-const { onDocumentCreated, onDocumentDeleted } = require("firebase-functions/v2/firestore");
+const {
+  onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten,
+} = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { createMemberDepartureHandlers } = require("./memberDepartureCleanup");
 const { createReportRetentionHandler } = require("./retention");
+const { createReviewDenormalizationHandlers } = require("./reviewDenormalization");
 
 initializeApp();
 
@@ -38,6 +41,20 @@ exports.cleanUpDeletedUser = onDocumentDeleted(
 exports.setReportRetention = onDocumentCreated(
   { document: "reports/{reportId}", region: "asia-northeast3", retry: true },
   createReportRetentionHandler({ db: getFirestore() })
+);
+
+const reviewData = createReviewDenormalizationHandlers({ db: getFirestore() });
+
+/** 닉네임 변경 시 내 리뷰의 작성자 닉네임(authorNickname) 갱신 → 책 상세에서 작성자 조회 생략 */
+exports.syncReviewAuthorNickname = onDocumentUpdated(
+  { document: "users/{userId}", region: "asia-northeast3", retry: true },
+  reviewData.userUpdated
+);
+
+/** 리뷰 작성·수정·삭제 시 책의 별점 합계·리뷰 수(ratingSum, reviewCount) 다시 계산 → 상세에서 별점 바로 표시 */
+exports.updateBookRating = onDocumentWritten(
+  { document: "reviews/{reviewId}", region: "asia-northeast3", retry: true },
+  reviewData.reviewWritten
 );
 
 /**

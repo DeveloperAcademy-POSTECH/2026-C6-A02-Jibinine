@@ -32,6 +32,10 @@ struct BookDetailPresentationView: View {
     /// 헤더 하향 드래그에 따른 전체 시트 이동 거리
     @State private var dismissalOffset: CGFloat = 0
 
+    /// 책별 상세 ViewModel 보관소
+    /// - LazyHStack이 화면 밖 페이지를 해제해도 리뷰를 다시 조회하지 않도록 상세가 열려 있는 동안 유지
+    @State private var viewModelStore = BookDetailViewModelStore()
+
     init(
         books: [Book],
         initialBookID: Book.ID,
@@ -220,6 +224,41 @@ private extension BookDetailPresentationView {
 
                 onVisibleBookChange(newBookID)
             }
+            // 넘기기 전에 양옆 책의 리뷰를 미리 불러와, 시트가 활성화될 때 로딩 없이 바로 보이게 한다
+            .task(id: visibleBookID) {
+                await preloadAdjacentReviews(around: visibleBookID)
+            }
+            // 한 책에 잠시 머물면 미리보기에 쓸 EPUB을 미리 받는다 (빠르게 넘기는 중에는 받지 않음)
+            .task(id: visibleBookID) {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled,
+                      let book = books.first(where: { $0.id == visibleBookID })
+                else {
+                    return
+                }
+                await EPUBPrefetcher.prefetch(book, using: services.bookDocument)
+            }
+        }
+    }
+
+    /// 현재 책 양옆 2권씩 리뷰·작성자를 미리 조회 (가까운 책부터 요청)
+    /// - 보관 중인 ViewModel을 쓰므로 이미 불러온 책은 다시 조회하지 않음
+    func preloadAdjacentReviews(around bookID: Book.ID?) async {
+        guard userID != nil,
+              let bookID,
+              let index = books.firstIndex(where: { $0.id == bookID })
+        else {
+            return
+        }
+
+        let adjacentViewModels = [index - 1, index + 1, index - 2, index + 2]
+            .filter(books.indices.contains)
+            .map { detailViewModel(for: books[$0]) }
+
+        await withTaskGroup(of: Void.self) { group in
+            for viewModel in adjacentViewModels {
+                group.addTask { await viewModel.loadIfNeeded() }
+            }
         }
     }
 
@@ -288,17 +327,21 @@ private extension BookDetailPresentationView {
     }
 
     /// 인증 여부에 따라 실제 리뷰 서비스 또는 책 정보 전용 Guest ViewModel을 구성합니다.
+    /// - 책마다 한 번만 만들고, 다시 그리거나 같은 책으로 돌아오면 보관한 ViewModel을 그대로 사용
     func detailViewModel(for book: Book) -> BookDetailViewModel {
-        guard userID != nil else {
-            return BookDetailViewModel(book: book)
-        }
+        viewModelStore.viewModel(for: book) {
+            guard userID != nil else {
+                return BookDetailViewModel(book: book)
+            }
 
-        return BookDetailViewModel(
-            book: book,
-            reviewService: services.review,
-            userService: services.user,
-            completedReadingCount: nil
-        )
+            return BookDetailViewModel(
+                book: book,
+                reviewService: services.review,
+                userService: services.user,
+                completedReadingCount: nil,
+                nicknameCache: viewModelStore.nicknameCache
+            )
+        }
     }
 
     /// Figma 시트의 Grabber와 제목 영역
@@ -418,4 +461,26 @@ private extension BookDetailPresentationView {
         onDismiss: {}
     )
     .background(Color.surfaceCanvas)
+}
+
+/// 상세가 열려 있는 동안 책별 상세 ViewModel을 보관
+/// - 화면 갱신과 무관한 캐시라 관찰 대상에서 제외한 일반 클래스로 둔다
+@MainActor
+private final class BookDetailViewModelStore {
+    private var viewModels: [Book.ID: BookDetailViewModel] = [:]
+    /// 넘겨 보는 책들이 함께 쓰는 리뷰 작성자 닉네임
+    let nicknameCache = ReviewerNicknameCache()
+
+    func viewModel(
+        for book: Book,
+        makeViewModel: () -> BookDetailViewModel
+    ) -> BookDetailViewModel {
+        if let viewModel = viewModels[book.id] {
+            return viewModel
+        }
+
+        let viewModel = makeViewModel()
+        viewModels[book.id] = viewModel
+        return viewModel
+    }
 }
