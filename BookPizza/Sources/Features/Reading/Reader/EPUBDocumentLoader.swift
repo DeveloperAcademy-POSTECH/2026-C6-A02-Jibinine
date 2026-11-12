@@ -216,7 +216,7 @@ final class EPUBDocumentLoader: ObservableObject {
             let cacheKey = EPUBPaginationCache.Key(
                 fingerprint: fingerprint, layoutID: layout.identifier,
                 scripts: layout.installScript + "\n" + EPUBLayoutProfile.measureScript + "\n" + layout.pageScript(column: 0),
-                rendererVersion: ProcessInfo.processInfo.operatingSystemVersionString
+                rendererVersion: Self.rendererVersion
             )
             // 재시도(force)는 캐시를 건너뛰어 잘못된 계산 결과도 복구할 수 있게 한다.
             let cachedCounts: [Int]?
@@ -301,6 +301,14 @@ final class EPUBDocumentLoader: ObservableObject {
             preparationController = nil
             errorResource = Self.errorResource(for: error)
         }
+    }
+
+    /// 페이지 나누기 결과를 다시 쓸 수 있는 WebKit 기준 버전 (주·부 버전)
+    /// - 전체 버전 문자열(빌드 번호 포함)을 쓰면 보안 패치처럼 화면 배치와 상관없는 업데이트에도 모든 책을 다시 측정함
+    /// - 글자 배치가 바뀔 수 있는 26.1 → 26.2 같은 업데이트에서는 다시 측정한다
+    private static var rendererVersion: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(version.majorVersion).\(version.minorVersion)"
     }
 
     private static func errorResource(for error: Error) -> LocalizedStringResource {
