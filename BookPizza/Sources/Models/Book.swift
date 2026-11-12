@@ -52,7 +52,18 @@ nonisolated struct Book: Identifiable, Codable, Hashable {
     /// EPUB 원문 출처 URL
     let sourceURL: String?
 
-    // 평균 별점, 평가 수는 저장하지 않음 → Review에서 bookId로 조회해 계산
+    /// 리뷰 별점 합계·리뷰 수. 리뷰가 바뀌면 Cloud Function(updateBookRating)이 갱신
+    /// - 앱은 읽기만 하고, 값이 없는 예전 문서는 nil → 리뷰를 불러와 계산
+    var ratingSum: Double? = nil
+    var reviewCount: Int? = nil
+}
+
+nonisolated extension Book {
+    /// 책 문서에 저장된 별점 집계 기준 평균 (리뷰가 없거나 집계 전이면 nil)
+    var storedAverageRating: Double? {
+        guard let ratingSum, let reviewCount, reviewCount > 0 else { return nil }
+        return ratingSum / Double(reviewCount)
+    }
 }
 
 nonisolated extension Book {

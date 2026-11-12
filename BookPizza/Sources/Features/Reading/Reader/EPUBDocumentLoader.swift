@@ -4,7 +4,6 @@
 //
 
 import Combine
-import CryptoKit
 import Foundation
 import ReadiumShared
 import ReadiumStreamer
@@ -193,7 +192,7 @@ final class EPUBDocumentLoader: ObservableObject {
             PerformanceSignpost.loadingEvent("EPUB.Layout", detail: "fixed=\(server.isFixedLayout) resources=\(readingOrder.count)")
             // 캐시 조회 전에 원본 내용을 확인한다. 경로가 같아도 파일이 다르면 재계산한다.
             let fingerprint = try await PerformanceSignpost.measureLoading("EPUB.Fingerprint") {
-                try Self.fingerprint(url)
+                try await EPUBFingerprintStore.shared.fingerprint(for: url)
             }
             if server.isFixedLayout {
                 // 이미 나뉜 HTML 한 개가 한 쪽이다. 텍스트처럼 다시 단을 측정하지 않는다.
@@ -217,7 +216,7 @@ final class EPUBDocumentLoader: ObservableObject {
             let cacheKey = EPUBPaginationCache.Key(
                 fingerprint: fingerprint, layoutID: layout.identifier,
                 scripts: layout.installScript + "\n" + EPUBLayoutProfile.measureScript + "\n" + layout.pageScript(column: 0),
-                rendererVersion: ProcessInfo.processInfo.operatingSystemVersionString
+                rendererVersion: Self.rendererVersion
             )
             // 재시도(force)는 캐시를 건너뛰어 잘못된 계산 결과도 복구할 수 있게 한다.
             let cachedCounts: [Int]?
@@ -304,6 +303,14 @@ final class EPUBDocumentLoader: ObservableObject {
         }
     }
 
+    /// 페이지 나누기 결과를 다시 쓸 수 있는 WebKit 기준 버전 (주·부 버전)
+    /// - 전체 버전 문자열(빌드 번호 포함)을 쓰면 보안 패치처럼 화면 배치와 상관없는 업데이트에도 모든 책을 다시 측정함
+    /// - 글자 배치가 바뀔 수 있는 26.1 → 26.2 같은 업데이트에서는 다시 측정한다
+    private static var rendererVersion: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(version.majorVersion).\(version.minorVersion)"
+    }
+
     private static func errorResource(for error: Error) -> LocalizedStringResource {
         if let error = error as? BookDocumentError {
             return switch error {
@@ -329,17 +336,6 @@ final class EPUBDocumentLoader: ObservableObject {
             }
         }
         return LocalizedStringResource("reading.document.error.invalidFile", defaultValue: "책 파일을 확인해 주세요.", table: "VoiceOver")
-    }
-
-    /// 파일 이름이 같아도 내용이 다르면 다른 판본으로 구분하도록 원본 데이터의 해시를 만든다.
-    private static func fingerprint(_ url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hash = SHA256()
-        while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
-            hash.update(data: data)
-        }
-        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 

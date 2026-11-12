@@ -24,4 +24,8 @@ nonisolated struct Review: Identifiable, Codable, Hashable {
     /// 한줄평
     var content: String
     let createdAt: Date
+    /// 작성 당시 작성자 닉네임 (책 상세에서 작성자를 따로 조회하지 않도록 함께 저장)
+    /// - 이 필드가 생기기 전 리뷰는 nil → 기존처럼 users에서 조회
+    /// - 닉네임을 바꾸면 Cloud Function이 함께 갱신
+    var authorNickname: String? = nil
 }

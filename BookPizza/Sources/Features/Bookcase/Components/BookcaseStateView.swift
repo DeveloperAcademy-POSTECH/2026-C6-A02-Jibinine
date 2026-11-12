@@ -10,9 +10,7 @@ struct BookcaseStateView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     enum State: Equatable {
         case loading
-        case searching
         case loadFailed
-        case searchFailed
         case searchEmpty
         /// 언어 필터 결과 없음 (필터별 안내 문구)
         case filterEmpty(BookLanguageFilter)
@@ -42,9 +40,6 @@ struct BookcaseStateView: View {
             case .loading:
                 progressView(accessibilityLabel: voiceOver("books.library.loading", "책장 불러오는 중"))
 
-            case .searching:
-                progressView(accessibilityLabel: voiceOver("books.library.searching", "책 검색 중"))
-
             case .loadFailed:
                 unavailableView(
                     title: "책장을 불러오지 못했어요",
@@ -52,15 +47,6 @@ struct BookcaseStateView: View {
                     description: "네트워크 연결을 확인한 후 다시 시도해 주세요.",
                     spokenTitle: voiceOver("books.library.loadFailed", "책장을 불러오지 못했어요"),
                     spokenDescription: voiceOver("books.library.checkConnection", "네트워크 연결을 확인한 후 다시 시도해 주세요.")
-                )
-
-            case .searchFailed:
-                unavailableView(
-                    title: "검색하지 못했어요",
-                    systemImage: "magnifyingglass",
-                    description: "잠시 후 다시 검색해 주세요.",
-                    spokenTitle: voiceOver("books.library.searchFailed", "검색하지 못했어요"),
-                    spokenDescription: voiceOver("books.library.retrySearch", "잠시 후 다시 검색해 주세요.")
                 )
 
             case .searchEmpty:
