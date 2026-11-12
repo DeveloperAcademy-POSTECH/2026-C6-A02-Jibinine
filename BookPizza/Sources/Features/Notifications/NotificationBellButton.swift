@@ -7,14 +7,27 @@
 
 import SwiftUI
 
-/// 탭 상단 우측의 알림 버튼
-/// - 안 읽은 알림이 있으면 아이콘 오른쪽 위에 점을 찍는다
+/// 알림 버튼 (안 읽은 알림이 있으면 점 표시, 누르면 알림 목록)
+/// - 놓는 자리 (피그마: 탭 바와 같은 줄의 오른쪽 끝)
+///   - iPad: 떠 있는 탭 바가 내비게이션 바 줄에 놓여서, 그 줄 오른쪽 끝 툴바 버튼으로 둔다 → .notificationBellToolbar()
+///     iOS 26에서는 툴바 버튼이 자동으로 Liquid Glass 원형 버튼이 된다 (피그마 "Button - Liquid Glass - Symbol")
+///   - iPhone: 탭 바가 화면 아래에 있어서, 위쪽 로고 헤더 줄 오른쪽 끝에 둔다 → phoneTabHeader { NotificationBellButton() }
 /// - 누르면 알림 목록: iPad는 버튼 아래 팝오버, iPhone은 아래에서 올라오는 시트
 ///   (.popover는 화면이 좁으면 스스로 시트로 바뀐다. 시트일 때 쓸 높이는 presentationDetents로 정한다)
 /// - 알림함은 로그인했을 때만 있다 (MainTabView가 환경값으로 내려줌) → 게스트면 버튼을 그리지 않는다
 /// - 알림을 누르면 목록을 먼저 닫고 나서 @Environment(\.openNotification)으로 이동한다
 ///   (목록이 떠 있는 채로 화면을 바꾸면 팝오버·시트가 이동한 화면 위에 남거나 전환이 꼬일 수 있다)
 struct NotificationBellButton: View {
+    /// 버튼 모양
+    enum Style {
+        /// 일반 버튼: 아이콘 24 + 누르기 쉬운 44×44 영역 (iPhone 로고 헤더)
+        case plain
+        /// 툴바 버튼: 아이콘만 그리고 크기·배경(유리 원형)은 시스템이 정한다 (iPad 탭 바 줄)
+        case toolbar
+    }
+
+    var style: Style = .plain
+
     @Environment(NotificationInbox.self) private var inbox: NotificationInbox?
     @Environment(\.openNotification) private var openNotification
     @Environment(\.voiceOverLocalization) private var voiceOver
@@ -27,22 +40,7 @@ struct NotificationBellButton: View {
             Button {
                 isPresented = true
             } label: {
-                Image("alarm")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color.iconPrimary)
-                    .frame(width: 24, height: 24)
-                    .overlay(alignment: .topTrailing) {
-                        if inbox.unreadCount > 0 {
-                            Circle()
-                                .fill(Color.iconAccent)
-                                .frame(width: 8, height: 8)
-                                .offset(x: 2, y: -2)
-                        }
-                    }
-                    .frame(width: 44, height: 44) // 누르기 쉬운 최소 크기
-                    .contentShape(Rectangle())
+                label(unreadCount: inbox.unreadCount)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(voiceOver("notifications.button", "알림"))
@@ -66,5 +64,59 @@ struct NotificationBellButton: View {
                 openNotification(destination)
             }
         }
+    }
+
+    /// 종 아이콘 + 안 읽음 점 (아이콘 색은 탭 바 아이콘과 같은 강조색)
+    @ViewBuilder
+    private func label(unreadCount: Int) -> some View {
+        let icon = Image("alarm")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(Color.iconAccent)
+            .frame(width: 24, height: 24)
+            .overlay(alignment: .topTrailing) {
+                if unreadCount > 0 {
+                    Circle()
+                        .fill(Color.iconError)
+                        .frame(width: 8, height: 8)
+                        .offset(x: 1, y: -1)
+                }
+            }
+        switch style {
+        case .plain:
+            icon
+                .frame(width: 44, height: 44) // 누르기 쉬운 최소 크기
+                .contentShape(Rectangle())
+        case .toolbar:
+            icon
+        }
+    }
+}
+
+// MARK: - iPad: 탭 바 줄 오른쪽 끝
+
+/// iPad에서 내비게이션 바 오른쪽 끝(떠 있는 탭 바와 같은 줄)에 알림 버튼을 둔다
+/// - iPhone이거나 로그인 전(알림함 없음)이면 아무것도 넣지 않는다
+///   (빈 툴바 항목을 넣으면 iOS 26에서 빈 유리 버튼이 생길 수 있어서, 항목 자체를 넣지 않는다)
+private struct NotificationBellToolbarModifier: ViewModifier {
+    @Environment(NotificationInbox.self) private var inbox: NotificationInbox?
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if !AppLayout.isPhone, inbox != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NotificationBellButton(style: .toolbar)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    /// iPad 탭 바 줄 오른쪽 끝에 알림 버튼 (탭의 첫 화면에 붙인다)
+    /// - 내비게이션 바가 보여야 한다: .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
+    func notificationBellToolbar() -> some View {
+        modifier(NotificationBellToolbarModifier())
     }
 }
