@@ -10,16 +10,23 @@ import UIKit
 actor BookCoverImageCache {
     static let shared = BookCoverImageCache()
 
-    private let images = NSCache<NSURL, UIImage>()
+    /// 화면이 바로 꺼내 쓸 수 있도록 actor 밖에서도 읽는 메모리 캐시
+    private nonisolated let images = BookCoverMemoryCache(
+        countLimit: CachePolicy.maximumImageCount,
+        costLimit: CachePolicy.maximumMemoryCost
+    )
     private var downloads: [URL: Task<UIImage, Error>] = [:]
 
-    private init() {
-        images.countLimit = CachePolicy.maximumImageCount
-        images.totalCostLimit = CachePolicy.maximumMemoryCost
+    private init() {}
+
+    /// 이미 받아 둔 표지를 기다림 없이 바로 꺼낸다 (없으면 nil)
+    /// - 표지 뷰가 다시 만들어질 때 로딩 표시 없이 첫 화면부터 표지를 그리기 위해 사용
+    nonisolated func cachedImage(for url: URL) -> UIImage? {
+        images.image(for: url)
     }
 
     func image(for url: URL) async throws -> UIImage {
-        if let cachedImage = images.object(forKey: url as NSURL) {
+        if let cachedImage = images.image(for: url) {
             return cachedImage
         }
 
@@ -47,12 +54,30 @@ actor BookCoverImageCache {
         defer { downloads[url] = nil }
 
         let image = try await download.value
-        images.setObject(image, forKey: url as NSURL, cost: image.memoryCost)
+        images.store(image, for: url)
         return image
     }
 }
 
-private extension UIImage {
+/// NSCache는 내부적으로 여러 스레드에서 안전하게 쓸 수 있어 @unchecked Sendable로 감싼다
+nonisolated private final class BookCoverMemoryCache: @unchecked Sendable {
+    private let images = NSCache<NSURL, UIImage>()
+
+    init(countLimit: Int, costLimit: Int) {
+        images.countLimit = countLimit
+        images.totalCostLimit = costLimit
+    }
+
+    func image(for url: URL) -> UIImage? {
+        images.object(forKey: url as NSURL)
+    }
+
+    func store(_ image: UIImage, for url: URL) {
+        images.setObject(image, forKey: url as NSURL, cost: image.memoryCost)
+    }
+}
+
+nonisolated private extension UIImage {
     var memoryCost: Int {
         guard let cgImage else { return 0 }
         return cgImage.bytesPerRow * cgImage.height
@@ -63,7 +88,7 @@ private enum BookCoverImageError: Error {
     case invalidResponse
 }
 
-private enum CachePolicy {
+nonisolated private enum CachePolicy {
     static let maximumImageCount = 100
     static let maximumMemoryCost = 32 * 1024 * 1024
     static let maximumDownloadSize = 5 * 1024 * 1024
