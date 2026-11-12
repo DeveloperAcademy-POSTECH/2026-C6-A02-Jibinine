@@ -88,6 +88,9 @@ final class SessionStore {
 
     func signOut() async {
         try? await services.auth.signOut()
+        // 가입 도중(이메일 인증·닉네임 설정 전) 나간 경우에도 동의 기록이 다음 사람에게 넘어가지 않게 지운다
+        // (다시 가입을 이어 가면 닉네임 설정 전에 동의 화면이 다시 나온다)
+        SignUpConsentStore.clearAgreement()
         state = .signedOut
     }
 }
