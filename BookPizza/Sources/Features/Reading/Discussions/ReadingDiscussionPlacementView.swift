@@ -45,6 +45,7 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
     }
     private var canMove = false
+    private var allowsPencilInteraction = true
     private var initialCenter = CGPoint.zero
     private(set) var isMoving = false
     private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragMarker(_:)))
@@ -65,8 +66,9 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func configure(selected: Bool, color: UIColor, canMove: Bool) {
+    func configure(selected: Bool, color: UIColor, canMove: Bool, allowsPencilInteraction: Bool) {
         self.canMove = canMove
+        self.allowsPencilInteraction = allowsPencilInteraction
         if moveGesture.isEnabled != canMove { moveGesture.isEnabled = canMove }
         isSelected = selected
         icon.tintColor = color
@@ -93,6 +95,16 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer === moveGesture { return canMove && superview?.bounds.isEmpty == false }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        // 펜·지우개에서 Pencil로 아이콘을 건드려도 대화를 열지 않고 필기를 계속한다.
+        guard allowsPencilInteraction || touch.type == .direct else { return false }
+        return super.beginTracking(touch, with: event)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        allowsPencilInteraction || touch.type == .direct
     }
 
     @objc private func dragMarker(_ gesture: UIPanGestureRecognizer) {

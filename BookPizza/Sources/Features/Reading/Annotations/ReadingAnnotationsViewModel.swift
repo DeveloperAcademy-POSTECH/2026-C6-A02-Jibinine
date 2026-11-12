@@ -239,15 +239,15 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func selectDiscussion(_ id: String) {
-        guard areAnnotationsVisible, !usesDrawingCanvas else { return }
+        guard areAnnotationsVisible else { return }
         finishEditing()
         hidePlacementHint()
-        tool = .read
+        // 기록 조회와 도구 선택은 별개다. 대화를 닫은 뒤에도 선택한 펜·지우개를 계속 쓴다.
         discussions?.select(id)
     }
 
     func beginMovingDiscussion(_ id: String, pageKey: String) -> Bool {
-        guard areAnnotationsVisible, !usesDrawingCanvas,
+        guard areAnnotationsVisible,
               discussions?.canMove(id, pageKey: pageKey) == true else { return false }
         finishEditing()
         hidePlacementHint()
@@ -256,7 +256,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     func moveDiscussion(_ id: String, pageKey: String, x: Double, y: Double) {
-        guard areAnnotationsVisible, !usesDrawingCanvas else { return }
+        guard areAnnotationsVisible else { return }
         discussions?.move(id, pageKey: pageKey, x: x, y: y)
     }
 

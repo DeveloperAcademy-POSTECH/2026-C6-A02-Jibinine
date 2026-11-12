@@ -165,12 +165,13 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             }
             box.configure(selected: model.discussions?.selectedID == discussion.id,
                           color: member.participant.color.annotationUIColor,
-                          canMove: model.discussions?.canMove(discussion.id, pageKey: pageKey) == true)
+                          canMove: model.discussions?.canMove(discussion.id, pageKey: pageKey) == true,
+                          allowsPencilInteraction: !model.usesDrawingCanvas)
             box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
             if !box.isMoving {
                 box.place(at: CGPoint(x: discussion.x, y: discussion.y), pageSize: bounds.size, displayScale: displayScale)
             }
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
             drawingView.annotationContentView.bringSubviewToFront(box)
         }
     }

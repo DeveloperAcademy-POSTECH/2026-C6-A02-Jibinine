@@ -92,7 +92,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         let color = participantColor.annotationUIColor
         let isImage = attachment.kind == .image
         let editable = selected && value.authorId == model.userID
-        movePan.isEnabled = editable && !model.usesDrawingCanvas
+        movePan.isEnabled = editable
         imageView.isHidden = !isImage
         audioBadge.isHidden = isImage
         deleteButton.isHidden = !editable
@@ -205,7 +205,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer === movePan {
             return value?.authorId == model.userID
-                && model.selectedID == id && !model.usesDrawingCanvas
+                && model.selectedID == id
         }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
     }
