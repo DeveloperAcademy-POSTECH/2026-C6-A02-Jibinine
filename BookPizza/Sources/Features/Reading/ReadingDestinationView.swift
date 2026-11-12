@@ -167,16 +167,22 @@ struct ReadingDestinationView: View {
     }
 
     /// 방 → (책, 참여자 목록) 순서로 불러온다. 책과 참여자는 서로 상관없어서 동시에 조회
+    /// - 책 정보는 앱 시작 때 미리 불러온 목록을 먼저 써서 서버 요청을 줄인다
+    /// - 책을 알게 되면 참여자 확인을 기다리지 않고 EPUB 파일부터 받기 시작한다
     private func load() async {
         errorResource = nil
 
         do {
             let room = try await services.room.fetchRoom(id: roomId)
 
-            async let book = services.book.fetchBook(id: room.bookId)
             async let members = services.room.fetchParticipants(roomId: roomId)
+            let loadedBook = try await book(id: room.bookId)
 
-            let (loadedBook, loadedMembers) = try await (book, members)
+            // 읽기 화면이 열리면 같은 다운로드를 이어서 쓰므로 결과는 기다리지 않는다
+            let documentService = services.bookDocument
+            Task { _ = try? await documentService.localEPUB(for: loadedBook) }
+
+            let loadedMembers = try await members
 
             guard let me = loadedMembers.first(where: { $0.userId == userId }) else {
                 errorResource = LocalizedStringResource("reading.loading.notParticipant", defaultValue: "참여 중인 방이 아니에요.", table: "VoiceOver")
@@ -193,6 +199,14 @@ struct ReadingDestinationView: View {
         } catch {
             errorResource = LocalizedStringResource("reading.loading.failed", defaultValue: "책을 불러오지 못했어요.", table: "VoiceOver")
         }
+    }
+
+    /// 미리 불러온 책 목록에 있으면 그대로 쓰고, 없으면(숨김 처리된 책 등) 따로 조회한다
+    private func book(id: Book.ID) async throws -> Book {
+        if let book = try? await services.book.fetchBooks().first(where: { $0.id == id }) {
+            return book
+        }
+        return try await services.book.fetchBook(id: id)
     }
 }
 
