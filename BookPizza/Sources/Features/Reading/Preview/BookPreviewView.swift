@@ -91,9 +91,8 @@ private extension BookPreviewView {
 
     var previewLoadingView: some View {
         ZStack {
-            if let controller = documentLoader.preparationController {
-                EPUBPreparationView(controller: controller)
-                    .id(ObjectIdentifier(controller))
+            if !documentLoader.preparationControllers.isEmpty {
+                EPUBPreparationViews(controllers: documentLoader.preparationControllers)
             }
 
             Color.white.ignoresSafeArea()
