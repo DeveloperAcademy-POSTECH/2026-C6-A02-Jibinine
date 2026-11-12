@@ -43,7 +43,7 @@ struct MyPageView: View {
             GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-                        TabScreenTitle("마이페이지", accessibilityTitle: voiceOver("tab.myPage", "마이페이지"))
+                        TabScreenTitle("마이페이지", anchorsAccessibilityTitle: true, accessibilityTitle: voiceOver("tab.myPage", "마이페이지"))
                         content
                         Spacer(minLength: 0)
                         MyPageFooterView()
@@ -53,7 +53,7 @@ struct MyPageView: View {
                     .frame(minHeight: geometry.size.height, alignment: .top)
                 }
             }
-            .phoneTabHeader("마이페이지", accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지"))
+            .phoneTabHeader("마이페이지", anchorsAccessibilityTitle: true, accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지"))
             .background(Color.surfaceCanvas)
             .toolbar(.hidden, for: .navigationBar)
             .minimalNavigationBackButtonTitle()
@@ -74,7 +74,13 @@ struct MyPageView: View {
                 }
             }
             // 방 만들기·참여 플로팅 버튼. 방에 들어가면 교환독서 탭에서 연다
-            .roomAddFloatingButton()
+            // VoiceOver: 마이페이지 제목 → + 버튼 → 본문
+            .roomAddFloatingButton(
+                tabTitle: RoomAddButtonTabTitle(
+                    phone: voiceOver("profile.phoneTitle", "RETO, 마이페이지"),
+                    tablet: voiceOver("tab.myPage", "마이페이지")
+                )
+            )
             .onAppear {
                 PerformanceSignpost.loadingEvent("MyPageRootAppeared", detail: "active=\(isActive) state=\(viewModel.loadState)")
             }

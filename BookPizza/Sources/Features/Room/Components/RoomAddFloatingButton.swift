@@ -7,17 +7,34 @@
 
 import SwiftUI
 
+/// 탭 제목의 VoiceOver 문구 (+ 버튼을 탭 제목 바로 다음에 읽게 할 때 사용)
+/// - 탭 제목은 기기에 따라 다른 곳에 있다: iPhone은 위쪽 고정 헤더(로고), iPad·Duo는 본문의 큰 제목
+/// - 각 탭이 이미 쓰고 있는 문구를 그대로 넘긴다 (예: phone "RETO, 책장", tablet "책장")
+struct RoomAddButtonTabTitle {
+    /// iPhone 고정 헤더의 VoiceOver 문구 (phoneTabHeader의 accessibilityTitle)
+    let phone: String
+    /// iPad·Duo 큰 제목의 VoiceOver 문구 (TabScreenTitle의 accessibilityTitle)
+    let tablet: String
+}
+
 /// 방 만들기·참여 플로팅 버튼(+)을 화면에 붙이는 modifier
 /// - 교환독서 탭의 + 버튼과 같은 RoomListAddMenuView를 써서 모양·위치·메뉴가 같다
 /// - 메뉴가 열리면 아래 화면은 누를 수 없고 VoiceOver에서도 숨긴다 (메뉴에만 집중하게)
 /// - 마지막 콘텐츠가 버튼에 가리지 않게 화면 아래에 버튼 높이만큼 여백을 둔다
 /// - 탭의 첫 화면(NavigationStack의 루트)에 붙인다: 상세 화면으로 들어가면 그 화면이 위를 덮어서 버튼이 보이지 않는다
+///
+/// - VoiceOver 순서: 탭 제목 → + 버튼 → 본문 (교환독서 탭과 같은 순서)
+///   + 버튼은 화면 맨 아래에 그려져서, 그냥 두면 본문(책 목록 등)을 다 지나야 닿는다
+///   → 탭 제목(tabTitle)을 받으면, 화면의 제목 자리에 VoiceOver용 제목을 따로 두고 순서를 정한다
+///   (제목 쪽에서는 anchorsAccessibilityTitle: true로 원래 제목을 VoiceOver에서 숨기고 위치만 알려 준다)
 private struct RoomAddFloatingButtonModifier: ViewModifier {
+    let tabTitle: RoomAddButtonTabTitle?
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
     /// 앱 전체에 내려오는 창 크기 정보 (BookPizzaApp의 AppLayoutReader). 버튼 크기와 아래 여백 계산에 사용
     @Environment(\.appWindowLayout) private var layout
+    @Environment(\.isDuoDevice) private var isDuoDevice
     @State private var isMenuPresented = false
 
     func body(content: Content) -> some View {
@@ -36,7 +53,29 @@ private struct RoomAddFloatingButtonModifier: ViewModifier {
                 onCreateRoom: onCreateRoom,
                 onJoinWithCode: onJoinWithCode
             )
+            // 제목(2) 다음, 본문(0)보다 먼저 (제목을 따로 두지 않으면 기본 순서 그대로)
+            .accessibilitySortPriority(tabTitle == nil ? 0 : 1)
         }
+        // 본문 안 제목의 위치(anchor)를 받아, 같은 자리에 VoiceOver용 제목을 둔다 (RoomListView와 같은 방식)
+        .overlayPreferenceValue(TabScreenTitleAccessibilityAnchor.self) { anchor in
+            if let tabTitle, let anchor, !isMenuPresented {
+                GeometryReader { geometry in
+                    let frame = geometry[anchor].intersection(CGRect(origin: .zero, size: geometry.size))
+                    if !frame.isEmpty {
+                        Color.clear
+                            .frame(width: frame.width, height: frame.height)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(AppLayout.isPhone && !isDuoDevice ? tabTitle.phone : tabTitle.tablet)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilitySortPriority(2)
+                            .position(x: frame.midX, y: frame.midY)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        // sortPriority는 같은 그룹 안에서만 비교된다 → 제목·버튼·본문을 한 그룹으로 묶는다
+        .accessibilityElement(children: .contain)
         // 다른 탭으로 가거나 상세로 들어가면 메뉴를 닫아 둔다
         .onDisappear { isMenuPresented = false }
     }
@@ -44,13 +83,16 @@ private struct RoomAddFloatingButtonModifier: ViewModifier {
 
 extension View {
     /// 이 화면에 방 만들기·참여 플로팅 버튼(+)을 붙인다
+    /// - tabTitle: 넘기면 VoiceOver가 탭 제목 → + 버튼 → 본문 순서로 읽는다
+    ///   (이때 화면의 TabScreenTitle·phoneTabHeader에 anchorsAccessibilityTitle: true를 같이 줘야 한다)
     /// - onCreateRoom: "새 방 만들기"를 눌렀을 때
     /// - onJoinWithCode: "초대코드로 참여하기"를 눌렀을 때
     func roomAddFloatingButton(
+        tabTitle: RoomAddButtonTabTitle? = nil,
         onCreateRoom: @escaping () -> Void,
         onJoinWithCode: @escaping () -> Void
     ) -> some View {
-        modifier(RoomAddFloatingButtonModifier(onCreateRoom: onCreateRoom, onJoinWithCode: onJoinWithCode))
+        modifier(RoomAddFloatingButtonModifier(tabTitle: tabTitle, onCreateRoom: onCreateRoom, onJoinWithCode: onJoinWithCode))
     }
 }
 
@@ -61,12 +103,14 @@ extension View {
 /// - 방을 만들거나 참여하면 교환독서 탭으로 옮겨 그 방을 연다 (@Environment(\.openRoom), MainTabView)
 ///   → 책장·마이페이지에는 방 상세 화면이 없어서, 방은 교환독서 탭에서 연다
 private struct RoomAddFloatingButtonWithFlowModifier: ViewModifier {
+    let tabTitle: RoomAddButtonTabTitle?
+
     /// 로그인 상태 (RootView가 내려줌. 프리뷰처럼 없으면 nil → 버튼 없음)
     @Environment(SessionStore.self) private var session: SessionStore?
 
     func body(content: Content) -> some View {
         if let session, let user = session.currentUser {
-            content.modifier(RoomEntryFlowModifier(userID: user.id, services: session.services))
+            content.modifier(RoomEntryFlowModifier(tabTitle: tabTitle, userID: user.id, services: session.services))
         } else {
             content
         }
@@ -75,6 +119,7 @@ private struct RoomAddFloatingButtonWithFlowModifier: ViewModifier {
 
 /// 로그인한 사용자의 방 만들기·초대코드 참여 흐름 (홈·교환독서 탭과 같은 흐름)
 private struct RoomEntryFlowModifier: ViewModifier {
+    let tabTitle: RoomAddButtonTabTitle?
     let userID: AppUser.ID
     let services: AppServices
 
@@ -88,6 +133,7 @@ private struct RoomEntryFlowModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .roomAddFloatingButton(
+                tabTitle: tabTitle,
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true }
             )
@@ -123,8 +169,9 @@ private struct RoomEntryFlowModifier: ViewModifier {
 extension View {
     /// 이 화면에 방 만들기·참여 플로팅 버튼(+)과 그 흐름을 붙인다 (로그인한 경우에만 보임)
     /// - 방을 만들거나 참여하면 교환독서 탭에서 그 방을 연다
-    /// - 자기 화면 안에서 방을 여는 탭(홈)은 roomAddFloatingButton(onCreateRoom:onJoinWithCode:)을 쓴다
-    func roomAddFloatingButton() -> some View {
-        modifier(RoomAddFloatingButtonWithFlowModifier())
+    /// - 자기 화면 안에서 방을 여는 탭(홈)은 roomAddFloatingButton(tabTitle:onCreateRoom:onJoinWithCode:)을 쓴다
+    /// - tabTitle: 위와 같음 (VoiceOver 순서). 게스트일 때는 버튼이 없으니 제목도 anchor하지 않게 주의
+    func roomAddFloatingButton(tabTitle: RoomAddButtonTabTitle? = nil) -> some View {
+        modifier(RoomAddFloatingButtonWithFlowModifier(tabTitle: tabTitle))
     }
 }
