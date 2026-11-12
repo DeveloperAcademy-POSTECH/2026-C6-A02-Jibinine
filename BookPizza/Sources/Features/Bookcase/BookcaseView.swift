@@ -109,7 +109,8 @@ struct BookcaseView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     VStack(alignment: .leading, spacing: 32) {
-                        TabScreenTitle("책장", accessibilityTitle: voiceOver("tab.bookcase", "책장"))
+                        // 로그인하면 + 버튼이 있어서, VoiceOver 제목은 roomAddFloatingButton이 같은 자리에 대신 둔다 (게스트는 원래 제목)
+                        TabScreenTitle("책장", anchorsAccessibilityTitle: userID != nil, accessibilityTitle: voiceOver("tab.bookcase", "책장"))
 
                         VStack(alignment: .leading, spacing: 16) {
                             BookSearchControlsView(
@@ -144,7 +145,7 @@ struct BookcaseView: View {
             }
             .environment(\.appWindowLayout, layout)
         }
-        .phoneTabHeader("책장", accessibilityTitle: voiceOver("books.library.phoneTitle", "RETO, 책장"))
+        .phoneTabHeader("책장", anchorsAccessibilityTitle: userID != nil, accessibilityTitle: voiceOver("books.library.phoneTitle", "RETO, 책장"))
         .toolbar(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
@@ -168,6 +169,13 @@ struct BookcaseView: View {
                 )
             }
         }
+        // 방 만들기·참여 플로팅 버튼 (로그인한 경우에만). 방에 들어가면 교환독서 탭에서 연다
+        .roomAddFloatingButton(
+            tabTitle: RoomAddButtonTabTitle(
+                phone: voiceOver("books.library.phoneTitle", "RETO, 책장"),
+                tablet: voiceOver("tab.bookcase", "책장")
+            )
+        )
         .onAppear {
             PerformanceSignpost.loadingEvent(
                 "BookcaseRootAppeared",
