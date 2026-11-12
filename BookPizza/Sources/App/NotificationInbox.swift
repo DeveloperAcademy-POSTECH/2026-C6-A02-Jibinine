@@ -30,11 +30,6 @@ final class NotificationInbox {
     /// - nil: 아직 첫 목록을 받기 전
     @ObservationIgnored private var knownNotificationIDs: Set<String>? // 지금까지 본 알림 ID
 
-    /// 안 읽은 알림이 하나라도 있는 방들 (교환독서 탭 방 카드의 종 표시)
-    var unreadRoomIDs: Set<String> {
-        Set(notifications.filter { !$0.isRead }.map(\.roomId))
-    }
-
     /// 이 방의 안 읽은 알림 개수 (방 상세가 떠 있는 동안 새 알림이 오면 다시 읽음 처리하는 데 씀)
     func unreadCount(inRoom roomId: String) -> Int {
         notifications.filter { $0.roomId == roomId && !$0.isRead }.count

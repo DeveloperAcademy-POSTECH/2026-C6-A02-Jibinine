@@ -10,9 +10,8 @@ import Foundation
 extension RoomCardDisplayData {
     /// 방 상세 표시 정보 → 방 카드 (홈·교환독서 탭 공용)
     /// - 진도율, 내 캐릭터, 버튼 문구는 RoomDetailViewModel의 계산을 그대로 사용
-    /// - hasUnreadNotifications: 알림 연결 전까지는 기존 카드 값을 넘겨 유지
     @MainActor
-    init(detail: RoomDetailDisplayData, hasUnreadNotifications: Bool = false) {
+    init(detail: RoomDetailDisplayData) {
         let detailViewModel = RoomDetailViewModel(detail: detail)
         self.init(
             id: detail.id,
@@ -30,8 +29,7 @@ extension RoomCardDisplayData {
             overallProgress: detailViewModel.overallProgress,
             myProgress: detailViewModel.myProgress,
             readingAction: detailViewModel.isMyReadingFinished ? .read : .resume,
-            myMemberId: detailViewModel.myMember?.userId,
-            hasUnreadNotifications: hasUnreadNotifications
+            myMemberId: detailViewModel.myMember?.userId
         )
     }
 }

@@ -12,8 +12,6 @@ import SwiftUI
 /// - 프리뷰: detailForRoom을 넘기면 주입한 목록·상세를 그대로 쓰고 Service로 다시 불러오지 않는다
 struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
-    /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰·게스트에서는 nil)
-    @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 홈 탭과 같은 객체, 프리뷰에서는 nil)
@@ -249,7 +247,6 @@ struct RoomNavigationView: View {
             onJoinWithCode: { showsJoinWithCode = true },
             onRefresh: refreshRooms,
             onRetryLoading: { refreshRequestID = UUID() },
-            unreadRoomIDs: notificationInbox?.unreadRoomIDs,
             usesSidebarLayout: usesSplitLayout,
             selectedRoomID: selectedRoomID
         )

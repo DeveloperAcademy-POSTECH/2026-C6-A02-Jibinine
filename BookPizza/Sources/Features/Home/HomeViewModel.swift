@@ -41,16 +41,9 @@ final class HomeViewModel {
 
     /// 홈에 보여줄 방 (진행 중 + 완독). 저장소의 방이 바뀌면 자동으로 다시 계산된다
     var rooms: [RoomCardDisplayData] {
-        let cards = store?.details
+        store?.details
             .filter { $0.status == .reading || $0.status == .finished }
             .map { RoomCardDisplayData(detail: $0) } ?? localRooms
-        // 홈에서 숨긴 알림도 읽음 상태는 그대로이므로 교환독서 탭과 같은 알림함을 기준으로 본다.
-        let unreadRoomIDs = inbox?.unreadRoomIDs ?? Set(localNotifications.filter { !$0.isRead }.map(\.roomId))
-        return cards.map { card in
-            var card = card
-            card.hasUnreadNotifications = unreadRoomIDs.contains(card.id)
-            return card
-        }
     }
 
     /// 첫 조회 / 재갱신 / 실패 상태 (교환독서 탭과 같은 상태를 본다)

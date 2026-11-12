@@ -5204,17 +5204,6 @@
         }
       }
     },
-    "room.card.noUnreadNotifications" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Notifications: none unread" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "알람: 없음" }
-        }
-      }
-    },
     "room.card.openRoom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5320,17 +5309,6 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "교환독서 방: %@" }
-        }
-      }
-    },
-    "room.card.unreadNotifications" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Notifications: unread" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "알람: 있음" }
         }
       }
     },
