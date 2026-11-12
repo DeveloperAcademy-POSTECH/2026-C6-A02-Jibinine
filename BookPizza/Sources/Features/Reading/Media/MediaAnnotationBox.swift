@@ -10,7 +10,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private let model: ReadingAnnotationsViewModel
     private let id: String
     private let imageView = UIImageView()
-    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+    private let imageBorderView = UIView()
     private let audioBadge = UIView()
     private let playButton = UIButton(type: .system)
     private let audioIcon = UIImageView()
@@ -31,13 +31,12 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         self.id = id
         super.init(frame: .zero)
         layer.cornerRadius = 6
-        blurView.isUserInteractionEnabled = false
-        blurView.clipsToBounds = true
-        blurView.isHidden = true
-        addSubview(blurView)
         imageView.contentMode = .scaleAspectFit
         imageView.clipsToBounds = true
         addSubview(imageView)
+        imageBorderView.isUserInteractionEnabled = false
+        imageBorderView.isHidden = true
+        addSubview(imageBorderView)
         playButton.addTarget(self, action: #selector(playAudio), for: .touchUpInside)
         addSubview(audioBadge)
         audioBadge.addSubview(playButton)
@@ -99,11 +98,10 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         deleteButton.isHidden = !editable
         resizeHandle.isHidden = !editable || !isImage
         deleteButton.tintColor = color
-        layer.cornerRadius = isImage ? 20 : 6
-        // 테두리를 배경에 그려 모서리의 원형 버튼 위로 선이 올라오지 않게 한다.
-        blurView.layer.borderColor = color.cgColor
-        blurView.layer.borderWidth = 1
-        blurView.isHidden = !editable || !isImage
+        // 사진 자체의 사각 테두리만 표시한다. 편집 버튼은 이 테두리보다 위에 둔다.
+        imageBorderView.layer.borderColor = color.cgColor
+        imageBorderView.layer.borderWidth = 1
+        imageBorderView.isHidden = !editable || !isImage
         deleteButton.layer.borderWidth = isImage ? 1 : 0
         if isImage {
             deleteButton.setImage(Self.imageDeleteIcon, for: .normal)
@@ -161,17 +159,15 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                                         width: 24, height: 24)
             return
         }
-        // 이미지 비율에 맞춘 실제 표시 영역에 테두리와 핸들을 붙인다.
-        var imageSize = CGSize(width: max(bounds.width - 24, 0), height: max(bounds.height - 24, 0))
+        // 별도 패딩 없이 실제 사진 가장자리에 테두리와 편집 버튼을 붙인다.
+        var imageSize = bounds.size
         if let image = imageView.image, image.size.width > 0, image.size.height > 0 {
             let scale = min(imageSize.width / image.size.width, imageSize.height / image.size.height)
             imageSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         }
-        imageView.frame = CGRect(origin: CGPoint(x: 12, y: 12), size: imageSize)
-        let imageBounds = CGRect(x: 0, y: 0, width: imageSize.width + 24, height: imageSize.height + 24)
-        blurView.frame = imageBounds
-        blurView.layer.cornerRadius = layer.cornerRadius
-        blurView.layer.cornerCurve = layer.cornerCurve
+        imageView.frame = CGRect(origin: .zero, size: imageSize)
+        let imageBounds = imageView.frame
+        imageBorderView.frame = imageBounds
         spinner.center = CGPoint(x: imageBounds.midX, y: imageBounds.midY)
         let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
         deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
@@ -191,7 +187,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             return resizeHandle
         }
         if value?.attachment?.kind == .audio, !audioBadge.frame.contains(point) { return nil }
-        if value?.attachment?.kind == .image, !blurView.frame.contains(point) { return nil }
+        if value?.attachment?.kind == .image, !imageView.frame.contains(point) { return nil }
         return super.hitTest(point, with: event)
     }
 
@@ -266,7 +262,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         if gesture.state == .began { isResizing = true }
         guard isResizing else { return }
         layoutIfNeeded()
-        let visibleFrame = CGRect(origin: frame.origin, size: blurView.bounds.size)
+        let visibleFrame = CGRect(origin: frame.origin, size: imageView.bounds.size)
         let rect = Self.resizedImageFrame(visibleFrame, by: gesture.translation(in: canvas), in: canvas.bounds)
         // 모델의 페이지 전체 재렌더링을 거치지 않고 손가락 움직임을 즉시 반영한다.
         UIView.performWithoutAnimation {
@@ -285,22 +281,21 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     }
 
     private static func resizedImageFrame(_ visibleFrame: CGRect, by delta: CGPoint, in canvas: CGRect) -> CGRect {
-        let content = CGSize(width: visibleFrame.width - 24, height: visibleFrame.height - 24)
+        let content = visibleFrame.size
         guard content.width > 0, content.height > 0 else { return visibleFrame }
         let proposedScale = 1 + (delta.x * content.width + delta.y * content.height)
             / (content.width * content.width + content.height * content.height)
         let minimumWidth = canvas.width * 0.2
         let minimumHeight = canvas.height * 0.075
         // 저장 영역의 최소 폭·높이는 따로 확보해 이미지 자체가 갑자기 커지지 않게 한다.
-        let minimumScale = min(max(minimumWidth - 24, 1) / content.width,
-                               max(minimumHeight - 24, 1) / content.height)
-        let maximumScale = min((canvas.maxX - visibleFrame.minX - 24) / content.width,
-                               (canvas.maxY - visibleFrame.minY - 24) / content.height)
+        let minimumScale = min(minimumWidth / content.width, minimumHeight / content.height)
+        let maximumScale = min((canvas.maxX - visibleFrame.minX) / content.width,
+                               (canvas.maxY - visibleFrame.minY) / content.height)
         let scale = min(max(proposedScale, minimumScale), maximumScale)
         guard scale > 0 else { return visibleFrame }
         return CGRect(origin: visibleFrame.origin,
-                      size: CGSize(width: max(content.width * scale + 24, minimumWidth),
-                                   height: max(content.height * scale + 24, minimumHeight)))
+                      size: CGSize(width: max(content.width * scale, minimumWidth),
+                                   height: max(content.height * scale, minimumHeight)))
     }
 
     /// 화면 좌표를 0~1 비율로 바꿔 전달하므로, 화면 방향이 달라져도 같은 곳에 표시된다.
