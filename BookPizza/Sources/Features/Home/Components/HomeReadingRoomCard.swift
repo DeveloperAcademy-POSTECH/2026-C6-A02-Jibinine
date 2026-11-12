@@ -27,19 +27,21 @@ struct HomeReadingRoomCard: View {
         AppLayout.isPhone ? (!isDuoDevice || isDuoFolded) : windowLayout.isCompact
     }
 
-    private var coverHeight: CGFloat { BookCoverView.height(forWidth: coverWidth) }
+    /// 표지는 세로 길이를 기준으로 두고, 가로는 공통 표지 비율로 계산한다
+    private var coverHeight: CGFloat { usesCompactLayout ? 116 : 231 }
     private var contentWidth: CGFloat { max(0, availableWidth - 40) }
     // 표지·책 정보·두 피자를 한 행에 표시할 공간이 있을 때만 가로로 배치한다.
     private var showsWideContent: Bool { contentWidth >= 540 }
     private var stacksRoomPicker: Bool { !usesCompactLayout && contentWidth < 420 }
-    private var coverWidth: CGFloat { usesCompactLayout ? 64 : 127 }
+    private var coverWidth: CGFloat { BookCoverView.width(forHeight: coverHeight) }
 
     var body: some View {
         HomeSectionCard(
             title: "진행 중인 교환독서",
             accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
             iconName: "book",
-            titleLineLimit: usesCompactLayout ? 1 : nil
+            titleLineLimit: usesCompactLayout ? 1 : nil,
+            cornerRadius: 32
         ) {
             if !stacksRoomPicker { roomPicker }
         } content: {
@@ -269,7 +271,7 @@ private struct HomeReadingActionButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: usesFlexibleHeight ? nil : 52)
             .frame(minHeight: usesFlexibleHeight ? 52 : nil)
-            .background(background, in: RoundedRectangle(cornerRadius: 16))
+            .background(background, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

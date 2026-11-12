@@ -21,9 +21,13 @@ struct RoomCardView: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var cardPadding: CGFloat { usesSidebarLayout ? 16 : 20 }
+    private let cardPadding: CGFloat = 20
+    // 기본·사이드바 배치 모두 내부 버튼 반경에 카드 여백을 더해 맞춘다.
+    private var cardCornerRadius: CGFloat { 12 + cardPadding }
     private var contentWidth: CGFloat { max(0, availableWidth - cardPadding * 2) }
-    private var bookCoverWidth: CGFloat { usesSidebarLayout ? 40 : (usesCompactLayout ? 64 : 100) }
+    /// 표지는 세로 길이를 기준으로 두고, 가로는 공통 표지 비율로 계산한다
+    private var bookCoverHeight: CGFloat { usesSidebarLayout ? 73 : (usesCompactLayout ? 116 : 182) }
+    private var bookCoverWidth: CGFloat { BookCoverView.width(forHeight: bookCoverHeight) }
     private var showsHorizontalContent: Bool {
         !dynamicTypeSize.isAccessibilitySize && contentWidth >= 447
     }
@@ -45,7 +49,7 @@ struct RoomCardView: View {
         .padding(cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: cardCornerRadius)
                 .fill(isSelected ? Color.selectionBookBackgroundSelected : RoomCardStyle.background)
                 .shadow(color: isSelected ? .clear : .shadowCard, radius: 10)
                 // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
@@ -56,7 +60,7 @@ struct RoomCardView: View {
                 .accessibilityAction { onOpenRoom(data.id) }
                 .accessibilitySortPriority(9)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(RoundedRectangle(cornerRadius: cardCornerRadius))
         .onTapGesture { onOpenRoom(data.id) }
         // 카드 전체 → 내부 정보·버튼 → 다음 카드 전체 순서를 유지한다.
         .accessibilityElement(children: .contain)
@@ -235,7 +239,7 @@ struct RoomCardView: View {
                     Spacer(minLength: 12)
                     progressSummary
                 }
-                .frame(maxWidth: .infinity, minHeight: BookCoverView.height(forWidth: bookCoverWidth), alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: bookCoverHeight, alignment: .leading)
             }
             actionButtons
         }
@@ -280,7 +284,7 @@ struct RoomCardView: View {
             author: data.bookAuthor,
             coverImageURL: data.coverImageURL
         )
-        .frame(width: bookCoverWidth, height: BookCoverView.height(forWidth: bookCoverWidth))
+        .frame(width: bookCoverWidth, height: bookCoverHeight)
         .clipped()
         .accessibilityHidden(true)
     }
@@ -379,7 +383,7 @@ private struct RoomCardButtonStyle: ButtonStyle {
             .padding(.horizontal, 12)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(background, in: RoundedRectangle(cornerRadius: 16))
+            .background(background, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

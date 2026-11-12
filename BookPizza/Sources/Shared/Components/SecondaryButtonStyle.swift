@@ -11,6 +11,7 @@ import SwiftUI
 /// 메인 버튼(.primary) 아래에 함께 쓰는 두 번째 버튼용
 /// 사용: Button("메일 재전송") { ... }.buttonStyle(.secondary)
 struct SecondaryButtonStyle: ButtonStyle {
+    var cornerRadius: CGFloat = 16
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -21,7 +22,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(height: 52)
             .background(
                 isEnabled ? Color.actionSecondaryBackground : Color.actionDisabledBackground,
-                in: RoundedRectangle(cornerRadius: 16)
+                in: RoundedRectangle(cornerRadius: cornerRadius)
             )
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
@@ -29,6 +30,10 @@ struct SecondaryButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == SecondaryButtonStyle {
     static var secondary: SecondaryButtonStyle { SecondaryButtonStyle() }
+
+    static func secondary(cornerRadius: CGFloat) -> SecondaryButtonStyle {
+        SecondaryButtonStyle(cornerRadius: cornerRadius)
+    }
 }
 
 #Preview {

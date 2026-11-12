@@ -83,7 +83,7 @@ private struct RoomCreationForm: View {
         .scrollDismissesKeyboard(.interactively)
         // 방 이름 입력 중에도 다음 버튼이 키보드 위로 따라 올라오지 않게 한다
         .keyboardStableBottomBar(spacing: 0) {
-            nextButton
+            bottomBar
         }
         .accessibilityElement(children: .contain)
         .accessibilityRotor(voiceOver("creation.rotor", "방 만들기 단계")) {
@@ -274,6 +274,20 @@ private struct RoomCreationForm: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// 선택한 책을 다음 버튼 바로 위에 고정해 목록을 스크롤해도 확인할 수 있게 한다
+    private var bottomBar: some View {
+        VStack(spacing: Layout.bottomBarSpacing) {
+            if viewModel.bookSelectionPolicy == .editable {
+                RoomCreationSelectedBookRow(viewModel: viewModel)
+            }
+
+            nextButton
+        }
+        .padding(.horizontal, windowLayout.horizontalPadding)
+        .padding(.vertical, Layout.bottomButtonPadding)
+        .background(Color.surfaceCanvas)
+    }
+
     private var nextButton: some View {
         Button("다음") {
             guard let book = viewModel.selectedBook else { return }
@@ -289,9 +303,6 @@ private struct RoomCreationForm: View {
         .accessibilityLabel(voiceOver("creation.next", "다음"))
         .accessibilityValue(nextAccessibilityValue)
         .accessibilityRotorEntry(id: RoomCreationRotorStop.next, in: rotorNamespace)
-        .padding(.horizontal, windowLayout.horizontalPadding)
-        .padding(.vertical, Layout.bottomButtonPadding)
-        .background(Color.surfaceCanvas)
     }
 
     private var nextAccessibilityValue: String {
@@ -329,6 +340,7 @@ private extension RoomCreationForm {
         static let modeInfoIconSize: CGFloat = 20
         static let modeChevronSize: CGFloat = 24
         static let bottomButtonPadding: CGFloat = 12
+        static let bottomBarSpacing: CGFloat = 12
     }
 }
 
@@ -395,12 +407,13 @@ private struct RoomModeGuideView: View {
             }
             .foregroundStyle(Color.textAccent)
 
-            VStack(alignment: .leading, spacing: Layout.guideSpacing) {
+            Grid(
+                alignment: .leading,
+                horizontalSpacing: Layout.guideTextSpacing,
+                verticalSpacing: Layout.guideSpacing
+            ) {
                 ForEach(RoomMode.allCases, id: \.self) { mode in
-                    HStack(
-                        alignment: .firstTextBaseline,
-                        spacing: Layout.guideTextSpacing
-                    ) {
+                    GridRow(alignment: .firstTextBaseline) {
                         Text(mode.title)
                             .font(Font.Pretendard.headline)
                             .foregroundStyle(Color.textPrimary)
@@ -412,6 +425,7 @@ private struct RoomModeGuideView: View {
                         Text(mode.guideDescription)
                             .font(Font.Pretendard.bodySmall)
                             .foregroundStyle(Color.textPrimary)
+                            .multilineTextAlignment(.leading)
                             .lineLimit(windowLayout.usesCompactLayout ? nil : 1)
                             .fixedSize(horizontal: false, vertical: windowLayout.usesCompactLayout)
                             .minimumScaleFactor(0.8)
@@ -466,7 +480,7 @@ private struct RoomModeGuideView: View {
 private extension RoomMode {
     func accessibilityTitle(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
-        case .basic: voiceOver("creation.mode.basic", "기본")
+        case .basic: voiceOver("creation.mode.basic", "기본모드")
         case .voice: voiceOver("creation.mode.voice", "음성모드")
         case .image: voiceOver("creation.mode.image", "이미지모드")
         }
@@ -474,9 +488,9 @@ private extension RoomMode {
 
     func accessibilityGuide(using voiceOver: VoiceOverLocalization) -> String {
         switch self {
-        case .basic: voiceOver("room.settings.mode.basic", "기본, 텍스트, 필기를 포함한 모든 기능을 사용할 수 있어요.")
-        case .voice: voiceOver("room.settings.mode.voice", "음성모드, 오직 음성메모만 사용할 수 있어요.")
-        case .image: voiceOver("room.settings.mode.image", "이미지모드, 오직 이미지, 사진만 첨부할 수 있어요.")
+        case .basic: voiceOver("room.settings.mode.basic", "기본모드, 글, 필기, 음성, 이미지로 기록할 수 있어요.")
+        case .voice: voiceOver("room.settings.mode.voice", "음성모드, 음성메모로만 기록할 수 있어요.")
+        case .image: voiceOver("room.settings.mode.image", "이미지모드, 이미지, 사진으로만 기록할 수 있어요.")
         }
     }
 }

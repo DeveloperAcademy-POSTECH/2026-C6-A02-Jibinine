@@ -91,7 +91,8 @@ struct HomeEmptyStateView: View {
         HomeSectionCard(
             title: "함께 구운 피자",
             accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
-            iconName: "pizza"
+            iconName: "pizza",
+            cornerRadius: 32
         ) {
             VStack(spacing: 16) {
                 let introductionLayout = introductionContentWidth >= 450
@@ -134,13 +135,13 @@ struct HomeEmptyStateView: View {
                     Button(action: onCreateRoom) {
                         buttonLabel("새 방 만들기", iconName: "book")
                     }
-                    .buttonStyle(.primary)
+                    .buttonStyle(.primary(cornerRadius: 12))
                     .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
 
                     Button(action: onJoinWithCode) {
                         buttonLabel("초대코드로 참여하기", iconName: "invite")
                     }
-                    .buttonStyle(.secondary)
+                    .buttonStyle(.secondary(cornerRadius: 12))
                     .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
                 }
             }

@@ -13,8 +13,6 @@ struct LoginView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(SessionStore.self) private var session
     @State private var viewModel: LoginViewModel
-    /// Apple 로그인 전 가입 안내·동의 화면 (이 기기에서 아직 동의하지 않았을 때만)
-    @State private var showsAppleConsent = false
 
     private var logoScale: CGFloat { windowLayout.usesCompactLayout ? 2.0 / 3.0 : 1 }
 
@@ -74,14 +72,10 @@ struct LoginView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Color.surfaceCanvas)
-        .navigationDestination(isPresented: $showsAppleConsent) {
-            AppleSignUpConsentStep(viewModel: viewModel, signIn: signInWithApple)
-        }
         .alert(
             "로그인 실패",
             isPresented: Binding(
-                // 동의 화면이 떠 있으면 그 화면의 알럿이 대신 보여준다 (두 곳에서 동시에 띄우지 않게)
-                get: { viewModel.errorMessage != nil && !showsAppleConsent },
+                get: { viewModel.errorMessage != nil },
                 set: { if !$0 { viewModel.errorMessage = nil } }
             )
         ) {
@@ -110,18 +104,24 @@ struct LoginView: View {
 
     private var divider: some View {
         HStack(spacing: 16) {
-            line
+            line(isLeading: true)
             Text("또는")
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textTertiary)
                 .accessibilityLabel(voiceOver("auth.login.or", "또는"))
-            line
+            line(isLeading: false)
         }
     }
 
-    private var line: some View {
+    private func line(isLeading: Bool) -> some View {
         Rectangle()
-            .fill(Color.borderSubtle)
+            .fill(
+                LinearGradient(
+                    colors: [Color.borderSubtle, Color.surfaceCanvas],
+                    startPoint: isLeading ? .trailing : .leading,
+                    endPoint: isLeading ? .leading : .trailing
+                )
+            )
             .frame(height: 1)
     }
 
@@ -129,12 +129,10 @@ struct LoginView: View {
 
     private var appleButton: some View {
         Button {
-            // Apple 인증 중에 새 계정이 만들어질 수 있으므로, 동의 기록이 없으면 동의 화면부터 거친다
-            if SignUpConsentStore.hasAgreedToCurrentVersion {
-                Task { await signInWithApple() }
-            } else {
-                showsAppleConsent = true
-            }
+            // 로그인 전에는 이미 가입한 계정인지 알 수 없어서, 동의를 묻지 않고 바로 Apple 인증을 한다
+            // - 이미 가입한 계정: 그대로 로그인 (기기 동의 기록과 상관없이. 재설치·다른 기기여도 동의 화면이 다시 뜨지 않게)
+            // - 새 계정: 로그인 후 프로필 설정(ProfileSetupView)에서 약관 동의 → 닉네임 순서로 진행
+            Task { await signInWithApple() }
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "apple.logo")
@@ -150,7 +148,7 @@ struct LoginView: View {
         }
         .disabled(viewModel.isLoading)
         .accessibilityLabel(voiceOver("auth.login.apple", "Apple로 계속하기"))
-        .accessibilityHint(voiceOver("auth.login.appleHint", "Apple 계정으로 로그인해요. 처음이면 가입 안내와 약관 동의부터 진행해요"))
+        .accessibilityHint(voiceOver("auth.login.appleHint", "Apple 계정으로 로그인해요. 처음이면 로그인한 뒤 약관 동의와 닉네임 설정을 진행해요"))
     }
 
     // MARK: - 회원가입 / 비밀번호 찾기
@@ -199,7 +197,7 @@ struct LoginView: View {
 // MARK: - 이메일 가입 첫 단계
 
 /// 이메일 회원가입의 첫 단계: 가입 안내·동의 화면 → "동의하고 계속" → 이메일·비밀번호 입력
-/// - 동의 화면은 Apple 로그인에서도 쓰기 때문에, 다음 단계로 넘어가는 처리는 여기서 따로 붙인다
+/// - 동의 화면은 Apple로 새로 가입할 때(프로필 설정 전)도 쓰기 때문에, 다음 단계로 넘어가는 처리는 여기서 따로 붙인다
 private struct EmailSignUpConsentStep: View {
     let authService: any AuthService
     /// 동의 후 이메일·비밀번호 입력 화면으로 이동
@@ -212,35 +210,6 @@ private struct EmailSignUpConsentStep: View {
         }
         .navigationDestination(isPresented: $showsSignUpForm) {
             SignUpView(viewModel: SignUpViewModel(authService: authService))
-        }
-    }
-}
-
-// MARK: - Apple 로그인 전 동의 단계
-
-/// Apple 로그인 전 가입 안내·동의 화면 → "동의하고 계속" → Apple 인증
-/// - 이 기기에서 처음 한 번만 보인다 (이후에는 SignUpConsentStore 기록으로 건너뜀)
-/// - Apple 창을 닫아도 이 화면에 그대로 남아서 다시 시도할 수 있다
-private struct AppleSignUpConsentStep: View {
-    let viewModel: LoginViewModel
-    /// Apple 인증 + 로그인 상태 갱신 (LoginView.signInWithApple)
-    let signIn: () async -> Void
-
-    var body: some View {
-        SignUpConsentView(isLoading: viewModel.isLoading) {
-            SignUpConsentStore.recordAgreement()
-            Task { await signIn() }
-        }
-        .alert(
-            "로그인 실패",
-            isPresented: Binding(
-                get: { viewModel.errorMessage != nil },
-                set: { if !$0 { viewModel.errorMessage = nil } }
-            )
-        ) {
-            Button("확인", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
         }
     }
 }

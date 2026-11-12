@@ -19,7 +19,7 @@ struct BookCardView: View {
     }
 
     /// 적응형 그리드에서 사용하는 카드 기준 너비
-    static let preferredWidth: CGFloat = 147
+    static var preferredWidth: CGFloat { Presentation.bookcase.cardWidth }
 
     /// 위시리스트 카드 높이 (마이페이지 가로 스크롤처럼 바깥에서 높이를 고정해야 할 때 사용)
     static var wishlistHeight: CGFloat {
@@ -127,8 +127,7 @@ struct BookCardView: View {
     private var coverImage: some View {
         BookCoverView(
             book: book,
-            coverAssetName: coverAssetName,
-            cornerRadius: Layout.coverCornerRadius
+            coverAssetName: coverAssetName
         )
         .frame(width: coverWidth, height: BookCoverView.height(forWidth: coverWidth))
         .accessibilityHidden(true)
@@ -189,7 +188,6 @@ struct BookCardView: View {
 
 private extension BookCardView {
     enum Layout {
-        static let coverCornerRadius: CGFloat = 8
         static let selectionCornerRadius: CGFloat = 16
         static let compactSelectionInset: CGFloat = 6
         static let contentSpacing: CGFloat = 12
@@ -204,9 +202,11 @@ private extension BookCardView {
 private extension BookCardView.Presentation {
     var cardWidth: CGFloat {
         switch self {
-        case .bookcase, .wishlist: BookCardView.preferredWidth
-        case .roomSelection: 112
-        case .homeRecommendation: 88
+        // 표지 양옆에 13.5씩 선택 배경 여백을 둔다
+        case .bookcase, .wishlist: coverWidth + 27
+        // 표지 양옆에 12씩 선택 배경 여백을 둔다
+        case .roomSelection: coverWidth + 24
+        case .homeRecommendation: coverWidth
         }
     }
 
@@ -220,15 +220,16 @@ private extension BookCardView.Presentation {
         }
     }
 
-    var coverWidth: CGFloat {
+    /// 표지 세로 길이는 유지하고, 가로는 공통 표지 비율(2:3)로 계산한다
+    var coverHeight: CGFloat {
         switch self {
-        case .bookcase, .wishlist: 120
-        case .roomSelection, .homeRecommendation: 88
+        case .bookcase, .wishlist: 218
+        case .roomSelection, .homeRecommendation: 160
         }
     }
 
-    var coverHeight: CGFloat {
-        BookCoverView.height(forWidth: coverWidth)
+    var coverWidth: CGFloat {
+        BookCoverView.width(forHeight: coverHeight)
     }
 
     /// 하트(위시리스트) 버튼 노출 여부 (방 선택에서는 숨김)
@@ -251,6 +252,11 @@ private extension BookCardView.Presentation {
         case .homeRecommendation: voiceOver("books.card.bookshelf", "책장으로 이동")
         }
     }
+}
+
+extension BookCardView {
+    /// 방 만들기 책 그리드 열 너비 기준 (방 선택 카드 너비)
+    static var roomSelectionWidth: CGFloat { Presentation.roomSelection.cardWidth }
 }
 
 #Preview("Bookcase") {
