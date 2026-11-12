@@ -224,6 +224,31 @@ private extension BookDetailPresentationView {
 
                 onVisibleBookChange(newBookID)
             }
+            // 넘기기 전에 양옆 책의 리뷰를 미리 불러와, 시트가 활성화될 때 로딩 없이 바로 보이게 한다
+            .task(id: visibleBookID) {
+                await preloadAdjacentReviews(around: visibleBookID)
+            }
+        }
+    }
+
+    /// 현재 책 양옆 2권씩 리뷰·작성자를 미리 조회 (가까운 책부터 요청)
+    /// - 보관 중인 ViewModel을 쓰므로 이미 불러온 책은 다시 조회하지 않음
+    func preloadAdjacentReviews(around bookID: Book.ID?) async {
+        guard userID != nil,
+              let bookID,
+              let index = books.firstIndex(where: { $0.id == bookID })
+        else {
+            return
+        }
+
+        let adjacentViewModels = [index - 1, index + 1, index - 2, index + 2]
+            .filter(books.indices.contains)
+            .map { detailViewModel(for: books[$0]) }
+
+        await withTaskGroup(of: Void.self) { group in
+            for viewModel in adjacentViewModels {
+                group.addTask { await viewModel.loadIfNeeded() }
+            }
         }
     }
 
@@ -303,7 +328,8 @@ private extension BookDetailPresentationView {
                 book: book,
                 reviewService: services.review,
                 userService: services.user,
-                completedReadingCount: nil
+                completedReadingCount: nil,
+                nicknameCache: viewModelStore.nicknameCache
             )
         }
     }
@@ -432,6 +458,8 @@ private extension BookDetailPresentationView {
 @MainActor
 private final class BookDetailViewModelStore {
     private var viewModels: [Book.ID: BookDetailViewModel] = [:]
+    /// 넘겨 보는 책들이 함께 쓰는 리뷰 작성자 닉네임
+    let nicknameCache = ReviewerNicknameCache()
 
     func viewModel(
         for book: Book,

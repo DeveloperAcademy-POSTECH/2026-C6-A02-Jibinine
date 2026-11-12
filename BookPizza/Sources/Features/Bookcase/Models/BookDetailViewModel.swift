@@ -58,17 +58,21 @@ final class BookDetailViewModel {
 
     private let reviewService: (any ReviewService)?
     private let userService: (any UserService)?
+    /// 같은 상세 화면에서 넘겨 보는 책끼리 공유하는 작성자 닉네임
+    private let nicknameCache: ReviewerNicknameCache
 
     init(
         book: Book,
         reviewService: any ReviewService,
         userService: any UserService,
-        completedReadingCount: Int? = nil
+        completedReadingCount: Int? = nil,
+        nicknameCache: ReviewerNicknameCache? = nil
     ) {
         self.book = book
         self.reviewService = reviewService
         self.userService = userService
         self.completedReadingCount = completedReadingCount
+        self.nicknameCache = nicknameCache ?? ReviewerNicknameCache()
     }
 
     /// Guest 상세는 책 정보만 사용하고 인증이 필요한 리뷰·사용자 조회는 수행하지 않습니다.
@@ -77,6 +81,7 @@ final class BookDetailViewModel {
         reviewService = nil
         userService = nil
         self.completedReadingCount = completedReadingCount
+        nicknameCache = ReviewerNicknameCache()
     }
 
     // MARK: - 조회
@@ -103,24 +108,47 @@ final class BookDetailViewModel {
         loadState = .loading
 
         do {
-            let fetchedReviews = try await reviewService.fetchReviews(bookId: book.id)
+            let fetchedReviews = try await PerformanceSignpost.measureLoading("BookDetail.ReviewsFetch") {
+                try await reviewService.fetchReviews(bookId: book.id)
+            }
 
-            let reviewerIDs = Array(Set(fetchedReviews.map(\.userId)))
-            let reviewers = try await userService.fetchUsers(ids: reviewerIDs)
-            let nicknameByUserID = Dictionary(
-                uniqueKeysWithValues: reviewers.map { ($0.id, $0.nickname) }
-            )
+            // 다른 책에서 이미 받은 작성자는 다시 조회하지 않는다 (모두 알고 있으면 요청 생략)
+            let missingReviewerIDs = Array(Set(fetchedReviews.map(\.userId)))
+                .filter { nicknameCache.nickname(for: $0) == nil }
+            if !missingReviewerIDs.isEmpty {
+                let reviewers = try await PerformanceSignpost.measureLoading("BookDetail.ReviewersFetch") {
+                    try await userService.fetchUsers(ids: missingReviewerIDs)
+                }
+                nicknameCache.store(reviewers)
+            }
 
             reviewItems = fetchedReviews.map { review in
                 ReviewItem(
                     review: review,
-                    authorNickname: nicknameByUserID[review.userId]
+                    authorNickname: nicknameCache.nickname(for: review.userId)
                 )
             }
             loadState = .loaded
         } catch {
             reviewItems = []
             loadState = .failed
+        }
+    }
+}
+
+/// 상세 화면이 열려 있는 동안 리뷰 작성자 닉네임을 보관
+/// - 여러 책을 넘겨 봐도 같은 작성자를 반복 조회하지 않도록 상세 화면 단위로 공유
+@MainActor
+final class ReviewerNicknameCache {
+    private var nicknames: [AppUser.ID: String] = [:]
+
+    func nickname(for userID: AppUser.ID) -> String? {
+        nicknames[userID]
+    }
+
+    func store(_ users: [AppUser]) {
+        for user in users {
+            nicknames[user.id] = user.nickname
         }
     }
 }
