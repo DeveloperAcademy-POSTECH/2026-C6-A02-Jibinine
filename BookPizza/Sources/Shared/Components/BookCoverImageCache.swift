@@ -3,6 +3,7 @@
 //  BookPizza
 //
 
+import CryptoKit
 import Foundation
 import ImageIO
 import UIKit
@@ -35,8 +36,14 @@ actor BookCoverImageCache {
             return try await download.value
         }
 
-        // 다운로드와 디코딩을 actor·메인 스레드 밖에서 처리
+        // 디스크 읽기·다운로드·디코딩을 actor·메인 스레드 밖에서 처리
         let download = Task.detached(priority: .userInitiated) {
+            // 앱을 다시 켜도 한 번 받은 표지는 다시 받지 않는다
+            if let data = BookCoverDiskCache.data(for: url),
+               let image = Self.downsampledImage(from: data) {
+                return image
+            }
+
             var request = URLRequest(url: url)
             request.cachePolicy = .returnCacheDataElseLoad
 
@@ -49,6 +56,7 @@ actor BookCoverImageCache {
                 throw BookCoverImageError.invalidResponse
             }
 
+            BookCoverDiskCache.store(image, for: url)
             return image
         }
 
@@ -95,7 +103,47 @@ nonisolated private final class BookCoverMemoryCache: @unchecked Sendable {
     }
 }
 
+/// 줄인 표지를 앱 캐시 폴더(Library/Caches/BookCovers)에 보관
+/// - Storage 응답이 캐시하지 않도록(max-age=0) 되어 있어 기본 URL 캐시로는 앱을 다시 켜면 다시 받게 됨
+/// - 캐시 폴더라 기기 저장 공간이 부족하면 시스템이 지울 수 있고, 그때는 다시 받는다
+nonisolated private enum BookCoverDiskCache {
+    private static let directory: URL? = {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let directory = caches.appendingPathComponent("BookCovers", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }()
+
+    /// 표지 파일이 바뀌면 다운로드 URL의 토큰도 바뀌므로 URL 전체를 파일 이름 기준으로 쓴다
+    private static func fileURL(for url: URL) -> URL? {
+        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+        let name = digest.map { String(format: "%02x", $0) }.joined()
+        return directory?.appendingPathComponent(name)
+    }
+
+    static func data(for url: URL) -> Data? {
+        guard let fileURL = fileURL(for: url) else { return nil }
+        return try? Data(contentsOf: fileURL)
+    }
+
+    /// 투명 영역이 있는 표지는 PNG, 나머지는 용량이 작은 JPEG로 저장한다
+    static func store(_ image: UIImage, for url: URL) {
+        guard let fileURL = fileURL(for: url) else { return }
+        let data = image.hasAlpha ? image.pngData() : image.jpegData(compressionQuality: 0.85)
+        try? data?.write(to: fileURL, options: .atomic)
+    }
+}
+
 nonisolated private extension UIImage {
+    var hasAlpha: Bool {
+        switch cgImage?.alphaInfo {
+        case .first, .last, .premultipliedFirst, .premultipliedLast: true
+        default: false
+        }
+    }
+
     var memoryCost: Int {
         guard let cgImage else { return 0 }
         return cgImage.bytesPerRow * cgImage.height
