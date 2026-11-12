@@ -10,7 +10,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     // 현재 보이는 쪽의 메모와 도구·선택 상태. 값이 바뀌면 화면도 갱신된다.
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: String?
-    @Published private(set) var tool: Tool = .read
+    @Published private(set) var tool: Tool
     @Published private(set) var roomMode: RoomMode?
     @Published private(set) var penWidth: Double
     @Published private(set) var textFontSize: Double = 18
@@ -86,6 +86,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
          penSettings: ReadingPenSettings = ReadingPenSettings(), roomMode: RoomMode? = .basic) {
         self.bookID = bookID
         self.roomMode = roomMode
+        tool = Self.defaultTool(for: roomMode)
         roomID = participant.roomId
         userID = participant.userId
         initialColor = participant.color
@@ -183,10 +184,22 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         // 이전 모드의 입력을 먼저 마무리한 뒤, 허용되지 않는 도구와 첨부 초안을 닫는다.
         finishEditing()
         roomMode = mode
-        if !canUseTool(tool) {
-            setTool(.read)
+        if tool == .read || !canUseTool(tool) {
+            tool = Self.defaultTool(for: mode)
+            hidePlacementHint()
+            discussions?.close()
             attachmentPlacement = nil
             stopAudio()
+        }
+    }
+
+    // 방 정보가 아직 없거나 책 미리보기인 경우에만 입력 없는 읽기 상태를 사용한다.
+    private static func defaultTool(for mode: RoomMode?) -> Tool {
+        switch mode {
+        case .basic: .draw
+        case .voice: .audio
+        case .image: .image
+        case nil: .read
         }
     }
 
@@ -223,7 +236,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         case .draw, .erase:
             if AppLayout.isPhone && !hasShownFingerDrawingHint {
                 hasShownFingerDrawingHint = true
-                placementHintMessage = "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요."
+                placementHintMessage = "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요."
             }
         default: break
         }
@@ -266,6 +279,14 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         placementHintMessage = nil
     }
 
+    /// 쪽수 입력·화살표 이동에서는 편집만 끝내고 선택한 도구는 유지한다.
+    func prepareForPageNavigation() {
+        finishEditing()
+        hidePlacementHint()
+        attachmentPlacement = nil
+        discussions?.close()
+    }
+
     /// 보기만 켜고 끈다. 메모를 삭제하거나 다른 참여자의 표시 상태를 바꾸지는 않는다.
     func toggleAnnotationsVisibility() {
         finishEditing()
@@ -274,7 +295,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         inspectedAnnotation = nil
         hidePlacementHint()
         discussions?.close()
-        tool = .read
         areAnnotationsVisible.toggle()
     }
 

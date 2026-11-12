@@ -26,7 +26,6 @@ struct ReadingToolbar: View {
     let onErase: () -> Void
     let onImage: () -> Void
     let onAudio: () -> Void
-    let onRead: () -> Void
     let onDiscussion: () -> Void
     let onToggleAnnotations: () -> Void
     var activeReaders: [ReadingActiveReader] = []
@@ -233,9 +232,11 @@ struct ReadingToolbar: View {
             if roomMode == .basic {
                 iconButton("draw", label: voiceOver("reading.tool.pen", "펜 필기"), selected: isDrawToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onDraw)
+                    .accessibilityHint(drawingInteractionHint)
                     .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
                 iconButton("eraser", label: voiceOver("reading.tool.eraser", "내 필기 지우개"), selected: isEraseToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onErase)
+                    .accessibilityHint(drawingInteractionHint)
                 iconButton("text", label: voiceOver("reading.tool.text", "텍스트 메모"), selected: isTextToolSelected,
                            usesCompactSize: true, usesIndividualGlass: false, action: onText)
                     .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
@@ -251,9 +252,6 @@ struct ReadingToolbar: View {
         }
         .disabled(!areAnnotationsVisible)
 
-        iconButton("touch", label: voiceOver("reading.tool.read", "읽기 모드, 페이지 넘기기"),
-                   selected: isReadToolSelected,
-                   usesCompactSize: true, usesIndividualGlass: false, action: onRead)
         iconButton("comment-plus", label: voiceOver("reading.tool.discussionPosition", "대화 위치 추가"), selected: isDiscussionToolSelected,
                    usesCompactSize: true, usesIndividualGlass: false, action: onDiscussion)
             .disabled(!areAnnotationsVisible)
@@ -267,9 +265,12 @@ struct ReadingToolbar: View {
                    usesIndividualGlass: usesIndividualGlass, action: onToggleAnnotations)
     }
 
-    private var isReadToolSelected: Bool {
-        !isTextToolSelected && !isDrawToolSelected && !isEraseToolSelected
-            && !isImageToolSelected && !isAudioToolSelected && !isDiscussionToolSelected
+    private var drawingInteractionHint: String {
+        if AppLayout.isPhone {
+            voiceOver("reading.placement.drawing", "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요.")
+        } else {
+            voiceOver("reading.tool.drawingInteraction.hint", "Apple Pencil로 필기하거나 지우고, 손가락으로 기록을 선택하거나 페이지를 넘길 수 있습니다.")
+        }
     }
 
     private var toolsMenu: some View {
@@ -279,7 +280,9 @@ struct ReadingToolbar: View {
                     menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
                                spokenLabel: isDrawToolSelected ? voiceOver("reading.tool.penWidth", "펜 굵기 조절") : voiceOver("reading.tool.pen", "펜 필기"),
                                selected: isDrawToolSelected, action: onDraw)
+                        .accessibilityHint(drawingInteractionHint)
                     menuButton("eraser", label: "내 필기 지우개", spokenLabel: voiceOver("reading.tool.eraser", "내 필기 지우개"), selected: isEraseToolSelected, action: onErase)
+                        .accessibilityHint(drawingInteractionHint)
                     menuButton("text", label: isTextToolSelected ? "글자 크기 조절" : "텍스트 메모",
                                spokenLabel: isTextToolSelected ? voiceOver("reading.tool.textSize", "글자 크기 조절") : voiceOver("reading.tool.text", "텍스트 메모"),
                                selected: isTextToolSelected, action: onText)
@@ -293,7 +296,6 @@ struct ReadingToolbar: View {
             }
             .disabled(!areAnnotationsVisible)
             Divider()
-            menuButton("touch", label: "페이지 넘기기", spokenLabel: voiceOver("reading.tool.turnPages", "페이지 넘기기"), selected: isReadToolSelected, action: onRead)
             menuButton("comment-plus", label: "대화의 장 추가", spokenLabel: voiceOver("reading.tool.discussion", "대화의 장 추가"), selected: isDiscussionToolSelected,
                        action: onDiscussion)
                 .disabled(!areAnnotationsVisible)
@@ -396,7 +398,7 @@ private struct ReadingToolbarButtonStyle: ButtonStyle {
     }
 }
 
-/// iPadOS 26 이상에서는 7개 읽기 도구를 하나의 Glass 캡슐로 묶는다.
+/// iPadOS 26 이상에서는 읽기 도구를 하나의 Glass 캡슐로 묶는다.
 private struct ReadingToolbarGroupStyle: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {

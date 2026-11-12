@@ -243,7 +243,6 @@ final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, U
         openedGroup = nil
         if let id = openingDiscussion,
            model.discussions?.visibleDiscussions.contains(where: { $0.id == id }) == true {
-            model.setTool(.read)
             model.selectDiscussion(id)
         }
         if model.discussions?.selectedID == nil, let pendingReturnGroup { restoreFocus(to: pendingReturnGroup) }
