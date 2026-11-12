@@ -70,7 +70,8 @@ struct ReadingCompletionModifier: ViewModifier {
         presentation = Presentation(
             viewModel: BookReviewViewModel(
                 roomId: participant.roomId, bookId: book.id, userId: participant.userId,
-                roomService: services.room, reviewService: services.review
+                roomService: services.room, reviewService: services.review,
+                userService: services.user
             ),
             toppings: result.participants.compactMap { RoomCardCharacter(participantColor: $0.color) }
         )

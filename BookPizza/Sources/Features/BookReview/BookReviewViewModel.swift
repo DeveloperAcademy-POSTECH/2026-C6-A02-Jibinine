@@ -23,6 +23,8 @@ final class BookReviewViewModel {
     private let userId: String
     private let roomService: any RoomService
     private let reviewService: any ReviewService
+    /// 리뷰에 함께 저장할 작성자 닉네임 조회용 (없으면 닉네임 없이 저장)
+    private let userService: (any UserService)?
     private let reviewId = UUID().uuidString
 
     enum Feedback {
@@ -53,6 +55,7 @@ final class BookReviewViewModel {
         userId: String,
         roomService: any RoomService,
         reviewService: any ReviewService,
+        userService: (any UserService)? = nil,
         rating: Double? = nil,
         content: String = ""
     ) {
@@ -61,6 +64,7 @@ final class BookReviewViewModel {
         self.userId = userId
         self.roomService = roomService
         self.reviewService = reviewService
+        self.userService = userService
         self.rating = rating.flatMap { Self.isValidRating($0) ? $0 : nil }
         self.content = content
     }
@@ -85,6 +89,8 @@ final class BookReviewViewModel {
             async let roomResult = roomService.fetchRoom(id: roomId)
             async let participantsResult = roomService.fetchParticipants(roomId: roomId)
             async let reviewsResult = reviewService.fetchReviews(bookId: bookId)
+            // 방·참여자 확인과 함께 조회해 저장 시간을 늘리지 않는다
+            async let nicknameResult = authorNickname()
             let (room, participants, reviews) = try await (roomResult, participantsResult, reviewsResult)
             try Task.checkCancellation()
             guard room.id == roomId, room.bookId == bookId,
@@ -106,7 +112,8 @@ final class BookReviewViewModel {
 
             let review = Review(
                 id: reviewId, userId: userId, bookId: bookId, roomId: roomId,
-                rating: rating, content: submittedContent, createdAt: .now
+                rating: rating, content: submittedContent, createdAt: .now,
+                authorNickname: await nicknameResult
             )
             // TODO: 실제 Firebase 연결 시 여러 기기 사이의 중복 방지는 공용 Service에서도 보장해야 한다.
             try await reviewService.createReview(review)
@@ -119,6 +126,12 @@ final class BookReviewViewModel {
             feedback = .failure("입력 내용은 유지돼요. 잠시 후 다시 시도해 주세요.")
             return nil
         }
+    }
+
+    /// 리뷰에 함께 저장할 현재 닉네임. 조회에 실패해도 리뷰 저장은 막지 않는다.
+    private func authorNickname() async -> String? {
+        guard let userService else { return nil }
+        return try? await userService.fetchUser(id: userId).nickname
     }
 
     func dismissFeedback() {

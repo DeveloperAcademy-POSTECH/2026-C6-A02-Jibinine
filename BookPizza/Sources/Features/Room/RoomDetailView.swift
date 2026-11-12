@@ -194,7 +194,8 @@ struct RoomDetailView: View {
         selectedReview = ReviewPresentation(
             viewModel: BookReviewViewModel(
                 roomId: viewModel.detail.id, bookId: viewModel.detail.bookId, userId: userId,
-                roomService: services.room, reviewService: services.review
+                roomService: services.room, reviewService: services.review,
+                userService: services.user
             ),
             toppings: viewModel.detail.members.compactMap(\.character)
         )
