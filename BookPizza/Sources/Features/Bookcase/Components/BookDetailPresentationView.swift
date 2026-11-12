@@ -32,6 +32,10 @@ struct BookDetailPresentationView: View {
     /// 헤더 하향 드래그에 따른 전체 시트 이동 거리
     @State private var dismissalOffset: CGFloat = 0
 
+    /// 책별 상세 ViewModel 보관소
+    /// - LazyHStack이 화면 밖 페이지를 해제해도 리뷰를 다시 조회하지 않도록 상세가 열려 있는 동안 유지
+    @State private var viewModelStore = BookDetailViewModelStore()
+
     init(
         books: [Book],
         initialBookID: Book.ID,
@@ -288,17 +292,20 @@ private extension BookDetailPresentationView {
     }
 
     /// 인증 여부에 따라 실제 리뷰 서비스 또는 책 정보 전용 Guest ViewModel을 구성합니다.
+    /// - 책마다 한 번만 만들고, 다시 그리거나 같은 책으로 돌아오면 보관한 ViewModel을 그대로 사용
     func detailViewModel(for book: Book) -> BookDetailViewModel {
-        guard userID != nil else {
-            return BookDetailViewModel(book: book)
-        }
+        viewModelStore.viewModel(for: book) {
+            guard userID != nil else {
+                return BookDetailViewModel(book: book)
+            }
 
-        return BookDetailViewModel(
-            book: book,
-            reviewService: services.review,
-            userService: services.user,
-            completedReadingCount: nil
-        )
+            return BookDetailViewModel(
+                book: book,
+                reviewService: services.review,
+                userService: services.user,
+                completedReadingCount: nil
+            )
+        }
     }
 
     /// Figma 시트의 Grabber와 제목 영역
@@ -418,4 +425,24 @@ private extension BookDetailPresentationView {
         onDismiss: {}
     )
     .background(Color.surfaceCanvas)
+}
+
+/// 상세가 열려 있는 동안 책별 상세 ViewModel을 보관
+/// - 화면 갱신과 무관한 캐시라 관찰 대상에서 제외한 일반 클래스로 둔다
+@MainActor
+private final class BookDetailViewModelStore {
+    private var viewModels: [Book.ID: BookDetailViewModel] = [:]
+
+    func viewModel(
+        for book: Book,
+        makeViewModel: () -> BookDetailViewModel
+    ) -> BookDetailViewModel {
+        if let viewModel = viewModels[book.id] {
+            return viewModel
+        }
+
+        let viewModel = makeViewModel()
+        viewModels[book.id] = viewModel
+        return viewModel
+    }
 }
