@@ -64,6 +64,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.delegate = self
         movePan.addTarget(self, action: #selector(drag(_:)))
+        movePan.maximumNumberOfTouches = 1
         movePan.delegate = self
         addGestureRecognizer(movePan)
         tap.require(toFail: movePan)
@@ -208,6 +209,11 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                 && model.selectedID == id
         }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        ReadingAnnotationGesturePriority.prefersEditing(gestureRecognizer, over: otherGestureRecognizer)
     }
 
     /// 파일을 비동기로 가져와 축소 이미지를 만든다. 도중에 대상이 바뀌면 이전 결과는 버린다.

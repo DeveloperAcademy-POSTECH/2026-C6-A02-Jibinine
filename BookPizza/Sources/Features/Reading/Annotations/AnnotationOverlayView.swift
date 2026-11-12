@@ -238,6 +238,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         resizeHandle.contentMode = .center
         resizeHandle.isUserInteractionEnabled = true
         let resizePan = UIPanGestureRecognizer(target: self, action: #selector(resize(_:)))
+        resizePan.maximumNumberOfTouches = 1
         resizePan.delegate = self
         resizeHandle.addGestureRecognizer(resizePan)
         resizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize", "메모 크기 조절 핸들")
@@ -369,8 +370,13 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        if gestureRecognizer === moveGesture || otherGestureRecognizer === moveGesture { return false }
+        if gestureRecognizer is UIPanGestureRecognizer || otherGestureRecognizer is UIPanGestureRecognizer { return false }
         return true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        ReadingAnnotationGesturePriority.prefersEditing(gestureRecognizer, over: otherGestureRecognizer)
     }
 
     @objc private func selectNote() {
@@ -531,6 +537,18 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         model.updateFrame(id: id, x: rect.minX / canvas.bounds.width, y: rect.minY / canvas.bounds.height,
                           width: rect.width / canvas.bounds.width, height: rect.height / canvas.bounds.height,
                           persist: ended)
+    }
+}
+
+/// 기록 위에서 시작한 이동·크기 조절을 먼저 판단한 뒤, 실패한 경우에만 부모가 페이지를 넘긴다.
+/// 매 터치마다 현재 뷰 계층으로 판단하므로 재사용되는 페이지에 제스처 의존 관계가 쌓이지 않는다.
+@MainActor
+enum ReadingAnnotationGesturePriority {
+    static func prefersEditing(_ editing: UIGestureRecognizer, over other: UIGestureRecognizer) -> Bool {
+        guard editing is UIPanGestureRecognizer, other is UIPanGestureRecognizer,
+              let recordView = editing.view, let ancestor = other.view,
+              recordView !== ancestor else { return false }
+        return recordView.isDescendant(of: ancestor)
     }
 }
 

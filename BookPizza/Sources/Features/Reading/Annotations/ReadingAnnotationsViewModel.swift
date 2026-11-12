@@ -35,11 +35,11 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private var hasShownFingerDrawingHint = false
     private let initialColor: ParticipantColor
     var color: ParticipantColor { participantColors[userID] ?? initialColor }
-    // 도구 종류와 관계없이 여백의 손가락 스와이프로 넘긴다. 선택한 메모의 이동·편집은 우선한다.
+    // 기록 선택으로 페이지 전체를 잠그지 않는다. 기록 위 드래그의 우선순위는 각 뷰에서 정한다.
     // iPhone의 펜·지우개는 같은 손가락을 필기에 쓰므로 그 경우만 기존 제한을 유지한다.
     var blocksPageTurning: Bool {
         let isFingerDrawing = AppLayout.isPhone && (tool == .draw || tool == .erase)
-        return areAnnotationsVisible && (isFingerDrawing || selectedID != nil || discussions?.selectedID != nil)
+        return areAnnotationsVisible && isFingerDrawing
     }
     var usesDrawingCanvas: Bool { areAnnotationsVisible && (tool == .draw || tool == .erase) }
 

@@ -79,17 +79,9 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
             : voiceOver("reading.discussion.openHint", "탭하면 대화를 엽니다.")
     }
 
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard window != nil else { return }
-        // 아이콘 위에서 시작한 이동은 책장 넘김·확대된 화면 이동보다 우선한다.
-        var ancestor = superview
-        while let view = ancestor {
-            for case let pan as UIPanGestureRecognizer in view.gestureRecognizers ?? [] {
-                pan.require(toFail: moveGesture)
-            }
-            ancestor = view.superview
-        }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        ReadingAnnotationGesturePriority.prefersEditing(gestureRecognizer, over: otherGestureRecognizer)
     }
 
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
