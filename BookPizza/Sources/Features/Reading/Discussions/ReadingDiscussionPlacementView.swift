@@ -47,6 +47,7 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
     private var canMove = false
     private var initialCenter = CGPoint.zero
     private(set) var isMoving = false
+    private lazy var openGesture = UITapGestureRecognizer(target: self, action: #selector(openDiscussion))
     private lazy var moveGesture = UIPanGestureRecognizer(target: self, action: #selector(dragMarker(_:)))
 
     init(onSelect: @escaping () -> Void, onMoveBegan: @escaping () -> Bool, onMove: @escaping (CGPoint) -> Void) {
@@ -56,11 +57,14 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         super.init(frame: .zero)
         icon.contentMode = .scaleAspectFit
         addSubview(icon)
-        addTarget(self, action: #selector(openDiscussion), for: .touchUpInside)
         accessibilityLabel = voiceOver("reading.discussion.open", "대화의 장 열기")
         moveGesture.maximumNumberOfTouches = 1
         moveGesture.delegate = self
         addGestureRecognizer(moveGesture)
+        // 작은 손 움직임을 책장 넘김으로 처리하기 전에 아이콘 탭인지 먼저 판별한다.
+        // 내 아이콘의 위치 이동은 탭보다 우선하며, 남의 아이콘도 동일하게 탭을 보호한다.
+        openGesture.require(toFail: moveGesture)
+        addGestureRecognizer(openGesture)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -80,11 +84,12 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard window != nil else { return }
-        // 아이콘 위에서 시작한 이동은 책장 넘김·확대된 화면 이동보다 우선한다.
+        // 아이콘 탭·내 아이콘 이동은 책장 넘김·확대된 화면 이동보다 우선한다.
         var ancestor = superview
         while let view = ancestor {
             for case let pan as UIPanGestureRecognizer in view.gestureRecognizers ?? [] {
                 pan.require(toFail: moveGesture)
+                pan.require(toFail: openGesture)
             }
             ancestor = view.superview
         }
@@ -153,6 +158,12 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         static let hitSide: CGFloat = 66
         static let iconSide: CGFloat = 30
         static let minimumHitSide: CGFloat = 44
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard isEnabled else { return false }
+        onSelect()
+        return true
     }
 
     @objc private func openDiscussion() { onSelect() }

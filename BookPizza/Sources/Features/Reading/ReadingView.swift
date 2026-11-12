@@ -700,7 +700,8 @@ struct ReadingView: View {
                     ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
                 }
                 .accessibilityHidden(isDiscussionPresented)
-                if !usesTrailingTools, epubLoader.document != nil {
+                if !usesTrailingTools, epubLoader.document != nil,
+                   annotations.tool == .draw || annotations.tool == .erase {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
                         canRedo: annotations.canRedo && !isSavingProgress,
