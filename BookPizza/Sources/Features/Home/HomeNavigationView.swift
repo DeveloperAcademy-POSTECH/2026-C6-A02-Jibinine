@@ -118,16 +118,6 @@ struct HomeNavigationView: View {
                     }
                 }
             )
-            // 방 만들기·참여 플로팅 버튼 (교환독서 탭과 같은 버튼). 홈의 방 만들기·초대코드 흐름을 그대로 쓴다
-            .roomAddFloatingButton(
-                // VoiceOver: 홈 제목 → + 버튼 → 본문 (HomeView의 제목은 anchorsAccessibilityTitle로 위치만 알려 줌)
-                tabTitle: RoomAddButtonTabTitle(
-                    phone: voiceOver("home.title.phone", "RETO, 홈"),
-                    tablet: voiceOver("tab.home", "홈")
-                ),
-                onCreateRoom: { showsCreation = true },
-                onJoinWithCode: { showsJoinWithCode = true }
-            )
             .onAppear {
                 PerformanceSignpost.loadingEvent("HomeRootAppeared", detail: "state=\(viewModel.loadState.phase) rooms=\(viewModel.rooms.count)")
             }
