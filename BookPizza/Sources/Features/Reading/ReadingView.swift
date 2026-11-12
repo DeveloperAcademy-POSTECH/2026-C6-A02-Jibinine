@@ -600,7 +600,7 @@ struct ReadingView: View {
                     Color.clear.contentShape(Rectangle()).onTapGesture { selectedActiveReaderID = nil }
                     ReadingPresencePopover(reader: reader, pointerOffset: button.midX - center) {
                         guard (1...pageCount).contains(reader.currentPage) else { return }
-                        annotations.setTool(.read)
+                        annotations.finishEditing()
                         annotations.stopAudio()
                         updateCurrentPage(reader.currentPage)
                         pageInput = String(reader.currentPage)
@@ -979,7 +979,7 @@ struct ReadingView: View {
             .overlay {
                 if !isPageInputFocused {
                     Button {
-                        annotations.setTool(.read)
+                        annotations.finishEditing()
                         pageInput = String(displayedPage)
                         isPageInputFocused = true
                     } label: {
@@ -1062,7 +1062,7 @@ struct ReadingView: View {
             displaysTwoPages: displaysTwoPages
         ) else { return }
 
-        annotations.setTool(.read)
+        annotations.finishEditing()
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
@@ -1081,7 +1081,7 @@ struct ReadingView: View {
             return
         }
 
-        annotations.setTool(.read)
+        annotations.finishEditing()
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
