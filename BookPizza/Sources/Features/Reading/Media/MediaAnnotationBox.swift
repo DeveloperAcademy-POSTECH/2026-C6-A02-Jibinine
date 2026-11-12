@@ -57,6 +57,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         resizeHandle.isUserInteractionEnabled = true
         let resizePan = UIPanGestureRecognizer(target: self, action: #selector(resize(_:)))
         resizePan.maximumNumberOfTouches = 1
+        resizePan.delegate = self
         resizeHandle.addGestureRecognizer(resizePan)
         resizeHandle.accessibilityLabel = voiceOver("reading.annotation.photoResize", "사진 크기 조절 핸들")
         addSubview(resizeHandle)
@@ -194,6 +195,8 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard !model.usesDrawingCanvas || touch.type == .direct else { return false }
+        if gestureRecognizer.view === resizeHandle { return true }
         guard !(touch.view is UIControl), touch.view?.isDescendant(of: playButton) != true,
               touch.view !== resizeHandle else { return false }
         return true

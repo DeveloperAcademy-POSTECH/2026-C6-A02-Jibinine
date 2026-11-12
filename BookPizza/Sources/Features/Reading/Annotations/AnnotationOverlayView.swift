@@ -56,7 +56,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard model.areAnnotationsVisible, !isHidden, alpha > 0, bounds.contains(point) else { return nil }
         if model.tool == .discussion {
-            for view in subviews.reversed() {
+            for view in drawingView.annotationContentView.subviews.reversed() {
                 if let box = view as? ReadingCreatedDiscussionMarkerView,
                    let hit = box.hitTest(convert(point, to: box), with: event) { return hit }
             }
@@ -69,7 +69,13 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.view === self
+        if model.usesDrawingCanvas {
+            // 캔버스 빈 영역의 손가락 탭만 선택 해제에 사용한다. Pencil 필기는 가로채지 않는다.
+            return !drawingView.acceptsFingerDrawing && touch.type == .direct
+                && touch.view?.isDescendant(of: drawingView) == true
+                && touch.view?.isDescendant(of: drawingView.annotationContentView) != true
+        }
+        return touch.view === self
     }
 
     @objc private func tappedBackground(_ gesture: UITapGestureRecognizer) {
@@ -97,13 +103,13 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             else {
                 box = AnnotationTextBox(model: model, id: value.id)
                 boxes[value.id] = box
-                addSubview(box)
+                drawingView.annotationContentView.addSubview(box)
             }
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
             box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
         }
         let attachments = model.annotations.filter { $0.pageKey == pageKey && $0.attachment != nil }
         let mediaIDs = Set(attachments.map(\.id))
@@ -116,7 +122,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             else {
                 box = MediaAnnotationBox(model: model, id: value.id)
                 mediaBoxes[value.id] = box
-                addSubview(box)
+                drawingView.annotationContentView.addSubview(box)
             }
             if !box.isResizing {
                 box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
@@ -124,12 +130,12 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             }
             box.configure(value, selected: model.selectedID == value.id)
             box.accessibilityElementsHidden = usesGroupedVoiceOverMemos && value.attachment?.kind == .audio
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
         }
         bringSubviewToFront(drawingView)
         if let selectedID = model.selectedID {
-            if let box = mediaBoxes[selectedID] { bringSubviewToFront(box) }
-            else if let box = boxes[selectedID] { bringSubviewToFront(box) }
+            if let box = mediaBoxes[selectedID] { drawingView.annotationContentView.bringSubviewToFront(box) }
+            else if let box = boxes[selectedID] { drawingView.annotationContentView.bringSubviewToFront(box) }
         }
         renderCreatedDiscussions()
     }
@@ -155,7 +161,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                     }
                 )
                 createdDiscussionBoxes[discussion.id] = box
-                addSubview(box)
+                drawingView.annotationContentView.addSubview(box)
             }
             box.configure(selected: model.discussions?.selectedID == discussion.id,
                           color: member.participant.color.annotationUIColor,
@@ -165,7 +171,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                 box.place(at: CGPoint(x: discussion.x, y: discussion.y), pageSize: bounds.size, displayScale: displayScale)
             }
             box.isUserInteractionEnabled = !model.usesDrawingCanvas
-            bringSubviewToFront(box)
+            drawingView.annotationContentView.bringSubviewToFront(box)
         }
     }
 }
@@ -173,7 +179,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
 /// 텍스트 메모 하나의 입력·이동·크기 조절을 담당한다.
 /// 한글 조합과 키보드 포커스를 직접 제어하기 위해 UITextView를 사용한다.
 @MainActor
-private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate {
+private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate, UIScribbleInteractionDelegate {
     private var voiceOver: VoiceOverLocalization {
         VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
     }
@@ -202,6 +208,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
         editor.textContainer.lineFragmentPadding = 0
         editor.delegate = self
+        editor.addInteraction(UIScribbleInteraction(delegate: self))
         editor.accessibilityLabel = voiceOver("reading.annotation.text", "페이지 텍스트 메모")
         addSubview(editor)
 
@@ -229,7 +236,9 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         resizeHandle.image = Self.icon(named: "arrow-right-down")
         resizeHandle.contentMode = .center
         resizeHandle.isUserInteractionEnabled = true
-        resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
+        let resizePan = UIPanGestureRecognizer(target: self, action: #selector(resize(_:)))
+        resizePan.delegate = self
+        resizeHandle.addGestureRecognizer(resizePan)
         resizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize", "메모 크기 조절 핸들")
         addSubview(resizeHandle)
         for control in [deleteButton as UIView, resizeHandle] {
@@ -339,7 +348,14 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         return super.hitTest(point, with: event)
     }
 
+    func scribbleInteraction(_ interaction: UIScribbleInteraction, shouldBeginAt location: CGPoint) -> Bool {
+        // 펜·지우개에서는 메모 위의 Pencil을 손글씨 텍스트 변환에 사용하지 않는다.
+        !model.usesDrawingCanvas
+    }
+
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard !model.usesDrawingCanvas || touch.type == .direct else { return false }
+        if gestureRecognizer.view === resizeHandle { return selected }
         if gestureRecognizer === moveGesture {
             guard selected, value?.authorId == model.userID else { return false }
             // 삭제와 크기 조절은 각각의 기존 동작으로 처리한다.
