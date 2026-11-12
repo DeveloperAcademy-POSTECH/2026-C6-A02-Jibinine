@@ -39,8 +39,15 @@ final class BookDetailViewModel {
         reviewService == nil || userService == nil
     }
 
-    /// 전체 리뷰 기준 평균 별점
+    /// 리뷰를 불러온 뒤에는 불러온 리뷰를, 불러오기 전에는 책 문서의 별점 집계를 사용할지 여부
+    /// - Guest는 리뷰를 조회하지 않으므로 항상 책 문서의 집계를 사용
+    private var usesLoadedReviews: Bool {
+        !isGuest && loadState == .loaded
+    }
+
+    /// 평균 별점. 리뷰를 불러오기 전에도 책 문서의 집계로 바로 표시
     var averageRating: Double? {
+        guard usesLoadedReviews else { return book.storedAverageRating }
         guard !reviewItems.isEmpty else { return nil }
 
         let total = reviewItems.reduce(0.0) { partialResult, item in
@@ -49,9 +56,9 @@ final class BookDetailViewModel {
         return total / Double(reviewItems.count)
     }
 
-    /// 상세 화면에 표시할 리뷰 수
+    /// 상세 화면에 표시할 리뷰 수. 리뷰를 불러오기 전에는 책 문서의 집계 사용
     var reviewCount: Int {
-        reviewItems.count
+        usesLoadedReviews ? reviewItems.count : (book.reviewCount ?? 0)
     }
 
     // MARK: - 의존성
