@@ -12,10 +12,11 @@ import Combine
 /// 독서 화면 전체를 조립한다. 본문 표시, 상단 도구, 페이지 입력, 첨부 화면을 연결한다.
 /// 메모의 편집·저장은 annotations가, EPUB 파일 준비는 epubLoader가 담당한다.
 struct ReadingView: View {
-    static let openingStatusMessage = "책을 펼치는 중이에요."
+    static let openingStatusMessage = "책을 불러오고 있어요."
 
     let book: Book
     let documentURL: URL?
+    private let onInitialLoadingFinished: () -> Void
     private let focusesSavedPageBody: Bool
     @ObservedObject private var epubLoader: EPUBDocumentLoader
     @StateObject private var annotations: ReadingAnnotationsViewModel
@@ -68,12 +69,14 @@ struct ReadingView: View {
         epubLoader: EPUBDocumentLoader,
         room: Room? = nil,
         documentURL: URL? = nil,
-        openingDiscussion: ReadingDiscussionTarget? = nil
+        openingDiscussion: ReadingDiscussionTarget? = nil,
+        onInitialLoadingFinished: @escaping () -> Void = {}
     ) {
         self.book = book
         self.epubLoader = epubLoader
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
+        self.onInitialLoadingFinished = onInitialLoadingFinished
         // 1쪽 진입은 기존 탐색 순서. 이후 쪽에서 이어 읽을 때만 본문을 시작점으로 삼는다.
         focusesSavedPageBody = participant.currentPage > 1 && openingDiscussion == nil
         _hasFinishedInitialBodyFocus = State(initialValue: !UIAccessibility.isVoiceOverRunning)
@@ -113,6 +116,11 @@ struct ReadingView: View {
 
     private var awaitsInitialBodyFocus: Bool {
         focusesSavedPageBody && isVoiceOverEnabled && !hasFinishedInitialBodyFocus && epubLoader.errorMessage == nil
+    }
+
+    // 카드·시트가 열린 동안에는 책 본문과 뒤쪽 도구를 VoiceOver 탐색에서 제외한다.
+    private var isDiscussionPresented: Bool {
+        annotations.areAnnotationsVisible && discussions.selectedDiscussion != nil
     }
 
     private var isSavingProgress: Bool { progressViewModel.isSaving }
@@ -376,7 +384,7 @@ struct ReadingView: View {
                         .padding(.top, headerTopPadding)
                         .padding(.bottom, 6)
                         .accessibilityElement(children: .contain)
-                        .accessibilityHidden(awaitsInitialBodyFocus)
+                        .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                     // 시스템 내비게이션 바와 분리하지 않고, 접히는 종이가 툴바 위에도 그려지게 한다.
                     readerCanvas
                         .zIndex(1)
@@ -392,7 +400,7 @@ struct ReadingView: View {
 
                 if usesTrailingTools {
                     readerToolbar(layout: .trailing)
-                        .accessibilityHidden(awaitsInitialBodyFocus)
+                        .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                         .padding(.vertical, 8)
                         .frame(maxHeight: .infinity)
                         // Duo의 오른쪽 시계·상태 아이콘 아래에 도구를 배치한다.
@@ -406,12 +414,15 @@ struct ReadingView: View {
         // 전체 독서 화면 안에 겹쳐야 툴바 아래에서도 슬라이더 터치를 받을 수 있고 본문 높이도 유지된다.
         .overlayPreferenceValue(ReadingPenWidthAnchorKey.self) { anchor in
             penWidthControl(at: anchor)
+                .accessibilityHidden(isDiscussionPresented)
         }
         .overlayPreferenceValue(ReadingTextSizeAnchorKey.self) { anchor in
             textSizeControl(at: anchor)
+                .accessibilityHidden(isDiscussionPresented)
         }
         .overlayPreferenceValue(ReadingPresenceAnchorKey.self) { anchors in
             activeReaderPopover(anchors: anchors)
+                .accessibilityHidden(isDiscussionPresented)
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -566,7 +577,8 @@ struct ReadingView: View {
 
     private var activeReaders: [ReadingActiveReader] {
         readingPresence.activeReaders.compactMap { presence in
-            guard let member = discussions.members[presence.userId],
+            guard presence.userId != participant.userId,
+                  let member = discussions.members[presence.userId],
                   member.participant.roomId == participant.roomId,
                   let character = RoomCardCharacter(participantColor: member.participant.color) else { return nil }
             let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -588,7 +600,7 @@ struct ReadingView: View {
                     Color.clear.contentShape(Rectangle()).onTapGesture { selectedActiveReaderID = nil }
                     ReadingPresencePopover(reader: reader, pointerOffset: button.midX - center) {
                         guard (1...pageCount).contains(reader.currentPage) else { return }
-                        annotations.setTool(.read)
+                        annotations.finishEditing()
                         annotations.stopAudio()
                         updateCurrentPage(reader.currentPage)
                         pageInput = String(reader.currentPage)
@@ -645,7 +657,7 @@ struct ReadingView: View {
                                 }
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageControlsHeight = $0 }
                                 .padding(.bottom, 12)
-                                .accessibilityHidden(awaitsInitialBodyFocus)
+                                .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                             } else {
                                 pageControls(displaysTwoPages: displaysTwoPages)
                                     .frame(maxWidth: .infinity, alignment: usesTrailingTools ? .trailing : .center)
@@ -670,13 +682,13 @@ struct ReadingView: View {
                         ReadingReflectionNextButton(action: requestReadingCompletion)
                             .padding(.horizontal, windowLayout.horizontalPadding)
                             .padding(.bottom, pageControlsHeight + 12 + 12)
-                            .accessibilityHidden(awaitsInitialBodyFocus)
+                            .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                     }
                 }
                 // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
                 .overlay(alignment: .top) {
                     annotationStatus.background(.background)
-                        .accessibilityHidden(awaitsInitialBodyFocus)
+                        .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                 }
                 // 페이지나 화면 방향이 바뀌면, 현재 보이는 쪽의 메모 구독으로 교체한다.
                 .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
@@ -688,7 +700,9 @@ struct ReadingView: View {
                 .background {
                     ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
                 }
-                if !usesTrailingTools, epubLoader.document != nil {
+                .accessibilityHidden(isDiscussionPresented)
+                if !usesTrailingTools, epubLoader.document != nil,
+                   annotations.tool == .draw || annotations.tool == .erase {
                     ReadingHistoryControls(
                         canUndo: annotations.canUndo && !isSavingProgress,
                         canRedo: annotations.canRedo && !isSavingProgress,
@@ -700,7 +714,7 @@ struct ReadingView: View {
                     .zIndex(isPageCurling ? -1 : 1)
                     // 실시간 현황 말풍선과 종이 넘김이 실행 취소 버튼의 터치를 가로채지 않게 한다.
                     .allowsHitTesting(selectedActiveReaderID == nil && !isPageCurling)
-                    .accessibilityHidden(isPageCurling || awaitsInitialBodyFocus)
+                    .accessibilityHidden(isPageCurling || awaitsInitialBodyFocus || isDiscussionPresented)
                 }
             }
             // 책 크기를 바꾸지 않고 별도 레이어에 카드만 올린다.
@@ -727,6 +741,7 @@ struct ReadingView: View {
         .overlay(alignment: .top) {
             if let message = annotations.placementHintMessage {
                 ReadingPlacementHintView(message: message, spokenMessage: placementAccessibilityHint)
+                    .accessibilityHidden(isDiscussionPresented)
                     .padding(.horizontal, usesCompactLayout ? 16 : 0)
                     .padding(.top, 9)
             }
@@ -858,10 +873,12 @@ struct ReadingView: View {
                 displaysTwoPages: displaysTwoPages,
                 animatesPageChanges: !isPageInputFocused,
                 focusesReadingStart: focusesSavedPageBody,
+                isReadingAccessibilityEnabled: !isDiscussionPresented,
                 voicePageTurner: voicePageTurner,
                 onCurlStateChange: { isPageCurling = $0 },
                 onVoiceOverPageEnd: { isNextPageButtonFocused = true },
-                onReadingStartFinished: { hasFinishedInitialBodyFocus = true }
+                onReadingStartFinished: { hasFinishedInitialBodyFocus = true },
+                onInitialLoadingFinished: onInitialLoadingFinished
             )
             .id("\(document.id)-\(displaysTwoPages)")
         } else if let message = epubLoader.errorMessage {
@@ -884,16 +901,12 @@ struct ReadingView: View {
             }
         } else {
             ZStack {
-                if let controller = epubLoader.preparationController {
-                    EPUBPreparationView(controller: controller)
-                        .id(ObjectIdentifier(controller))
+                if !epubLoader.preparationControllers.isEmpty {
+                    EPUBPreparationViews(controllers: epubLoader.preparationControllers)
                         .accessibilityHidden(true)
                 }
                 Rectangle().fill(.background)
-                ProgressView()
-                    // 로딩 안내는 ReadingDestinationView에서 음성으로 전달한다.
-                    // 중앙 인디케이터를 초점으로 삼으면 사라질 때 가까운 본문으로 옮겨갈 수 있다.
-                    .accessibilityHidden(true)
+                // 로딩 안내는 ReadingDestinationView의 단일 화면에서 표시한다.
             }
         }
     }
@@ -932,7 +945,7 @@ struct ReadingView: View {
             Color(red: 0.90, green: 0.86, blue: 0.82),
             in: Capsule()
         )
-        .accessibilityHidden(awaitsInitialBodyFocus)
+        .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
     }
 
     /// 평소에는 쪽수 범위를, 누르면 숫자 입력창을 표시한다. 유효한 숫자는 입력 즉시 반영한다.
@@ -966,7 +979,7 @@ struct ReadingView: View {
             .overlay {
                 if !isPageInputFocused {
                     Button {
-                        annotations.setTool(.read)
+                        annotations.finishEditing()
                         pageInput = String(displayedPage)
                         isPageInputFocused = true
                     } label: {
@@ -1049,7 +1062,7 @@ struct ReadingView: View {
             displaysTwoPages: displaysTwoPages
         ) else { return }
 
-        annotations.setTool(.read)
+        annotations.finishEditing()
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
@@ -1068,7 +1081,7 @@ struct ReadingView: View {
             return
         }
 
-        annotations.setTool(.read)
+        annotations.finishEditing()
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false

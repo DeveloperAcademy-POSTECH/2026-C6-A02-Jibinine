@@ -1248,10 +1248,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Opening the book." }
+          "stringUnit" : { "state" : "translated", "value" : "Loading the book." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "책을 펼치는 중이에요." }
+          "stringUnit" : { "state" : "translated", "value" : "책을 불러오고 있어요." }
         }
       }
     },

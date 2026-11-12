@@ -58,8 +58,7 @@ struct HomeView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    // VoiceOver 제목은 + 버튼 순서를 정하는 roomAddFloatingButton(HomeNavigationView)이 같은 자리에 대신 둔다
-                    TabScreenTitle("홈", anchorsAccessibilityTitle: true, accessibilityTitle: voiceOver("tab.home", "홈"))
+                    TabScreenTitle("홈", accessibilityTitle: voiceOver("tab.home", "홈"))
 
                     if !viewModel.loadState.hasLoadedContent {
                         ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
@@ -104,7 +103,7 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
-        .phoneTabHeader("홈", anchorsAccessibilityTitle: true, accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
+        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
