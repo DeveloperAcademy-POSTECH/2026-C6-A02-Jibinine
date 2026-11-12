@@ -118,6 +118,11 @@ struct HomeNavigationView: View {
                     }
                 }
             )
+            // 방 만들기·참여 플로팅 버튼 (교환독서 탭과 같은 버튼). 홈의 방 만들기·초대코드 흐름을 그대로 쓴다
+            .roomAddFloatingButton(
+                onCreateRoom: { showsCreation = true },
+                onJoinWithCode: { showsJoinWithCode = true }
+            )
             .onAppear {
                 PerformanceSignpost.loadingEvent("HomeRootAppeared", detail: "state=\(viewModel.loadState.phase) rooms=\(viewModel.rooms.count)")
             }
