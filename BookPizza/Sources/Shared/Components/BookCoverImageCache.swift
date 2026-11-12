@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import ImageIO
 import UIKit
 
 /// 원격 책 표지를 앱 실행 중 재사용하고, 같은 URL의 동시 다운로드를 하나로 합칩니다.
@@ -34,7 +35,8 @@ actor BookCoverImageCache {
             return try await download.value
         }
 
-        let download = Task {
+        // 다운로드와 디코딩을 actor·메인 스레드 밖에서 처리
+        let download = Task.detached(priority: .userInitiated) {
             var request = URLRequest(url: url)
             request.cachePolicy = .returnCacheDataElseLoad
 
@@ -43,7 +45,7 @@ actor BookCoverImageCache {
                   (200...299).contains(response.statusCode),
                   !data.isEmpty,
                   data.count <= CachePolicy.maximumDownloadSize,
-                  let image = UIImage(data: data) else {
+                  let image = Self.downsampledImage(from: data) else {
                 throw BookCoverImageError.invalidResponse
             }
 
@@ -56,6 +58,22 @@ actor BookCoverImageCache {
         let image = try await download.value
         images.store(image, for: url)
         return image
+    }
+
+    /// 원본(최대 5MB)을 화면 표시 크기에 맞게 줄이고, 그리기 전에 미리 디코딩한다.
+    /// - 원본 그대로 두면 메모리 캐시가 금방 차서 앞서 본 표지가 밀려나고, 화면을 그릴 때 디코딩해 스크롤이 끊길 수 있음
+    nonisolated static func downsampledImage(from data: Data) -> UIImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
+
+        let thumbnailOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: CachePolicy.maximumPixelSize,
+        ] as CFDictionary
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions) else { return nil }
+        return UIImage(cgImage: image)
     }
 }
 
@@ -92,4 +110,6 @@ nonisolated private enum CachePolicy {
     static let maximumImageCount = 100
     static let maximumMemoryCost = 32 * 1024 * 1024
     static let maximumDownloadSize = 5 * 1024 * 1024
+    /// 가장 큰 표지(세로 231pt)를 3배 화면에서 그려도 충분한 긴 변 픽셀 수
+    static let maximumPixelSize = 720
 }
