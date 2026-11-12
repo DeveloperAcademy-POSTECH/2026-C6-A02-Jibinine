@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// 실제 독서 기록과 분리해 EPUB 본문을 렌더링 기준 최대 5쪽까지 보여 준다.
+/// 실제 독서 기록과 분리해 EPUB 본문을 렌더링 기준 최대 8쪽(ReadingPageSequence.previewPageLimit)까지 보여 준다.
 struct BookPreviewView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoDevice) private var isDuoDevice
