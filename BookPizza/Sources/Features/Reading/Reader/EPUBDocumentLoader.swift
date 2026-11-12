@@ -116,6 +116,8 @@ final class EPUBDocumentLoader: ObservableObject {
         let bookID: String
         let storagePath: String?
         let documentURL: URL?
+        /// 앞부분만 준비한 문서(미리보기)를 전체 문서로 재사용하지 않도록 구분
+        let pageLimit: Int?
     }
 
     @Published private(set) var document: EPUBReadingDocument?
@@ -131,18 +133,22 @@ final class EPUBDocumentLoader: ObservableObject {
     /// 책의 EPUB을 기존 다운로드 서비스로 준비한다. 명시적으로 전달된 파일은 그대로 연다.
     /// 같은 파일은 재사용하며, force=true인 재시도에서는 다시 연다.
     /// loadID로 요청을 구분해 이전 책의 늦은 준비 결과가 새 책을 덮지 못하게 한다.
+    /// - pageLimit: 미리보기처럼 앞부분만 필요하면 그 쪽수를 채울 때까지만 본문을 측정한다.
+    ///   저장된 전체 측정 결과가 있으면 그대로 쓰고, 일부만 측정한 결과는 저장하지 않는다.
     func load(book: Book, service: any BookDocumentService, documentURL: URL? = nil,
-              force: Bool = false) async {
+              force: Bool = false, pageLimit: Int? = nil) async {
         await PerformanceSignpost.$loadingContext.withValue("reader book=\(book.id) request=\(UUID().uuidString)") {
             await PerformanceSignpost.measureLoading("EPUB.Load") {
-                await prepareDocument(book: book, service: service, documentURL: documentURL, force: force)
+                await prepareDocument(book: book, service: service, documentURL: documentURL,
+                                      force: force, pageLimit: pageLimit)
             }
         }
     }
 
     private func prepareDocument(book: Book, service: any BookDocumentService,
-                                 documentURL: URL?, force: Bool) async {
-        let source = Source(bookID: book.id, storagePath: book.epubStoragePath, documentURL: documentURL)
+                                 documentURL: URL?, force: Bool, pageLimit: Int?) async {
+        let source = Source(bookID: book.id, storagePath: book.epubStoragePath,
+                            documentURL: documentURL, pageLimit: pageLimit)
         if !force, document != nil, loadedSource == source {
             PerformanceSignpost.loadingEvent("EPUB.DocumentReused")
             return
@@ -267,6 +273,14 @@ final class EPUBDocumentLoader: ObservableObject {
                     pages += (0..<count).map {
                         EPUBPageLocation(spineIndex: spineIndex, columnIndex: $0, href: link.href)
                     }
+                    // 미리보기는 보여 줄 쪽수가 채워지면 나머지 본문을 측정하지 않는다
+                    if let pageLimit, pages.count >= pageLimit, spineIndex < readingOrder.count - 1 {
+                        PerformanceSignpost.loadingEvent(
+                            "EPUB.PaginationStoppedEarly",
+                            detail: "contentPages=\(pages.count) measuredSpines=\(spineIndex + 1)/\(readingOrder.count)"
+                        )
+                        break
+                    }
                 }
                 return pages
             }
@@ -274,11 +288,15 @@ final class EPUBDocumentLoader: ObservableObject {
             guard loadID == identifier else { return }
             var counts = Array(repeating: 0, count: readingOrder.count)
             for page in pages { counts[page.spineIndex] += 1 }
-            let saved = await PerformanceSignpost.measureLoading("EPUB.PaginationCacheWrite") {
-                await paginationCache.save(counts: counts, key: cacheKey, hrefs: hrefs,
-                                           maximumPages: Book.maximumEPUBPageCount)
+            // 일부만 측정한 결과는 저장하지 않는다 (읽기 화면의 전체 쪽수·메모 위치에 쓰이면 안 됨)
+            // 빈 쪽수가 남은 결과는 캐시 검사(모든 HTML 1쪽 이상)에서도 거절된다
+            if !counts.contains(0) {
+                let saved = await PerformanceSignpost.measureLoading("EPUB.PaginationCacheWrite") {
+                    await paginationCache.save(counts: counts, key: cacheKey, hrefs: hrefs,
+                                               maximumPages: Book.maximumEPUBPageCount)
+                }
+                PerformanceSignpost.loadingEvent("EPUB.PaginationCacheSaved", detail: "saved=\(saved)")
             }
-            PerformanceSignpost.loadingEvent("EPUB.PaginationCacheSaved", detail: "saved=\(saved)")
             try Task.checkCancellation()
             guard loadID == identifier else { return }
             document = EPUBReadingDocument(

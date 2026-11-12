@@ -8,7 +8,8 @@ nonisolated enum EPUBReaderMode {
 
 /// EPUB 본문 뒤에 소감 한 쪽을 더하고, 본문과 같은 홀수·짝수 펼침 규칙을 적용한다.
 nonisolated struct ReadingPageSequence {
-    static let previewPageLimit = 5
+    /// 미리보기 최대 쪽수. 짝수라 두 쪽 펼침에서도 마지막 펼침이 한 쪽만 남지 않는다.
+    static let previewPageLimit = 8
 
     let mode: EPUBReaderMode
     let contentPageCount: Int
