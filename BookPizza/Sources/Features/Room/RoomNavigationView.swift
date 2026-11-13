@@ -213,8 +213,11 @@ struct RoomNavigationView: View {
                                 Color.surfaceCanvas.ignoresSafeArea()
                                     .overlay {
                                         if !listViewModel.loadState.hasLoadedContent {
-                                            DoughLoadingIndicator(size: .large,
-                                                spokenLabel: voiceOver("room.list.loading.inProgress", "교환독서 정보를 불러오는 중이에요."))
+                                            Color.clear
+                                                .frame(width: 112, height: 112)
+                                                .allowsHitTesting(false)
+                                                .accessibilityElement(children: .ignore)
+                                                .accessibilityLabel(voiceOver("room.list.loading.inProgress", "교환독서 정보를 불러오는 중이에요."))
                                         }
                                     }
                             }

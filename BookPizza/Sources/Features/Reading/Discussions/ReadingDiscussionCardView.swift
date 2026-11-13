@@ -339,8 +339,7 @@ struct ReadingDiscussionCardView: View {
                     }
                 }
             } label: {
-                if isCommentBusy { DoughLoadingIndicator(size: .small) }
-                else { ReadingDiscussionIcon("arrow-up", size: 24).foregroundStyle(Color.iconOnAccent) }
+                ReadingDiscussionIcon("arrow-up", size: 24).foregroundStyle(Color.iconOnAccent)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.circle).controlSize(.large)
             .tint(Color.actionPrimaryBackground)

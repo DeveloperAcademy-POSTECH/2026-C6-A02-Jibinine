@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 로딩 문구와 레이아웃은 호출 화면이 유지하고, 로딩 그림만 공통으로 제공한다.
+/// 화면에 보이는 로딩 문구와 함께 사용한다. 문구와 레이아웃은 호출 화면이 유지한다.
 struct DoughLoadingIndicator: View {
     enum Size: CGFloat {
         case small = 24
@@ -17,17 +17,13 @@ struct DoughLoadingIndicator: View {
 
     var size: Size = .medium
     var isPlaying = true
-    /// 그림만 있는 로딩에서 기존 안내를 전달한다. 문구나 버튼이 안내하는 경우에는 생략한다.
-    var spokenLabel: String? = nil
 
     var body: some View {
         DoughSpinView(isPlaying: isPlaying, repeatCount: nil)
             .frame(width: size.rawValue, height: size.rawValue)
             .allowsHitTesting(false)
-            // 도우 자체의 일러스트 설명 대신 각 화면의 기존 로딩 안내만 읽는다.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spokenLabel ?? "")
-            .accessibilityHidden(spokenLabel == nil)
+            // 함께 표시하는 문구나 버튼이 로딩 상태를 안내한다.
+            .accessibilityHidden(true)
     }
 }
 

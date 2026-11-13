@@ -96,9 +96,9 @@ private extension BookPreviewView {
             }
 
             Color.white.ignoresSafeArea()
-            DoughLoadingIndicator(size: .large,
-                                  spokenLabel: voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
     }
 
     @ViewBuilder

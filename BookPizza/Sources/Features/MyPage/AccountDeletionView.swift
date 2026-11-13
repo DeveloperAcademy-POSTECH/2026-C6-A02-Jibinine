@@ -49,8 +49,11 @@ struct AccountDeletionView: View {
         .disabled(viewModel.isProcessing)
         .overlay {
             if viewModel.isProcessing {
-                DoughLoadingIndicator(size: .large,
-                                      spokenLabel: voiceOver("profile.delete.processing", "탈퇴 처리 중"))
+                Color.clear
+                    .frame(width: 112, height: 112)
+                    .allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(voiceOver("profile.delete.processing", "탈퇴 처리 중"))
             }
         }
         // 탈퇴 확인 (Apple 계정): 확인 후 Apple 로그인으로 본인 확인

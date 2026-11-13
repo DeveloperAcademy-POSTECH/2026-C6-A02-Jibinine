@@ -38,7 +38,7 @@ struct BookcaseStateView: View {
         Group {
             switch state {
             case .loading:
-                progressView(accessibilityLabel: voiceOver("books.library.loading", "책장 불러오는 중"))
+                loadingPlaceholder(accessibilityLabel: voiceOver("books.library.loading", "책장 불러오는 중"))
 
             case .loadFailed:
                 unavailableView(
@@ -85,9 +85,12 @@ struct BookcaseStateView: View {
         .multilineTextAlignment(.center)
     }
 
-    /// 완료 시점을 알 수 없는 데이터 작업 표시
-    private func progressView(accessibilityLabel: String) -> some View {
-        DoughLoadingIndicator(size: .large, spokenLabel: accessibilityLabel)
+    /// 화면 문구가 없는 로딩에서는 빈 영역을 유지하고 VoiceOver로만 상태를 안내한다.
+    private func loadingPlaceholder(accessibilityLabel: String) -> some View {
+        Color.clear
+            .frame(width: 112, height: 112)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel)
     }
 
     /// 실패 원인 안내와 재시도 동작 제공

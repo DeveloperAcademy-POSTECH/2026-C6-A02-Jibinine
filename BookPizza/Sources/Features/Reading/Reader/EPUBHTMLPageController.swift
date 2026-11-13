@@ -53,7 +53,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     private var activeNavigation: WKNavigation?
     private let errorLabel = UILabel()
     private let loadingCover = UIView()
-    private let loadingIndicator = DoughLoadingIndicatorView(size: .large)
     private var initialPreparationTask: Task<Void, Never>?
     private var initialTaskID = UUID()
     private var didPrepareInitialPage = false
@@ -157,7 +156,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         container.addSubview(pageContainer)
         loadingCover.backgroundColor = .white
         loadingCover.accessibilityElementsHidden = true
-        loadingCover.addSubview(loadingIndicator)
         container.addSubview(loadingCover)
         errorLabel.textAlignment = .center
         errorLabel.numberOfLines = 0
@@ -171,7 +169,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         isVisible = true
-        if !loadingCover.isHidden && errorLabel.isHidden { loadingIndicator.startAnimating() }
         automaticRecoveryAttempts = 0
         if needsRecovery { recoverVisiblePageIfNeeded() }
         else { startInitialPreparationIfNeeded() }
@@ -208,7 +205,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
                 self.errorLabel.text = "페이지를 표시하지 못했어요."
                 self.errorLabel.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.document.pageDisplayFailed", "페이지를 표시하지 못했어요.")
                 self.errorLabel.isHidden = false
-                self.loadingIndicator.stopAnimating()
                 self.onReadingContentUnavailable?()
             }
             if self.initialTaskID == identifier {
@@ -221,7 +217,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         isVisible = false
-        loadingIndicator.stopAnimating()
         paragraphMemos?.setVisible(false)
         voiceOverFocusTask?.cancel()
         voiceOverFocusTask = nil
@@ -354,7 +349,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         annotationOverlay?.frame = pageContainer.bounds
         annotationOverlay?.displayScale = scale
         loadingCover.frame = view.bounds
-        loadingIndicator.center = CGPoint(x: size.width / 2, y: size.height / 2)
         errorLabel.frame = view.bounds.insetBy(dx: 24, dy: 24)
     }
 
@@ -396,7 +390,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         errorLabel.isHidden = true
         // WebKit을 숨기지 않고 흰 덮개를 올려 레이아웃 계산은 계속 실행되게 함.
         loadingCover.isHidden = false
-        if isVisible { loadingIndicator.startAnimating() }
         if server.isFixedLayout {
             let viewport = try await server.fixedViewport(for: link)
             try Task.checkCancellation()
@@ -434,7 +427,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     /// 이전 로딩과 대기 중인 작업을 함께 끝내, 책 변경·페이지 이탈 때 결과가 섞이지 않게 한다.
     func cancelPreparation() {
-        loadingIndicator.stopAnimating()
         voiceOverFocusTask?.cancel()
         voiceOverFocusTask = nil
         requestID = UUID()
@@ -449,7 +441,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     private func finish(_ result: Result<Int, Error>) {
         guard let pending = continuation else { return }
-        loadingIndicator.stopAnimating()
         continuation = nil
         timeout?.cancel()
         timeout = nil

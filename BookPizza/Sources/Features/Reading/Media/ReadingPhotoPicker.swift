@@ -114,8 +114,10 @@ struct ImageMemoAttachmentView: View {
             } else {
                 VStack(spacing: 20) {
                     if isSaving {
-                        DoughLoadingIndicator(size: .large,
-                            spokenLabel: voiceOver("reading.photo.saving", "사진 메모 저장 중"))
+                        Color.clear
+                            .frame(width: 112, height: 112)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(voiceOver("reading.photo.saving", "사진 메모 저장 중"))
                     }
                     if hasFailed {
                         Text("사진을 저장하지 못했어요.")
@@ -156,8 +158,10 @@ struct ReadingAttachmentImage: View {
             if let image { Image(uiImage: image).resizable().scaledToFit() }
             else if failed { Image(systemName: "photo.badge.exclamationmark") }
             else {
-                DoughLoadingIndicator(size: .large,
-                    spokenLabel: voiceOver("reading.photo.loading", "사진 메모 불러오는 중"))
+                Color.clear
+                    .frame(width: 112, height: 112)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(voiceOver("reading.photo.loading", "사진 메모 불러오는 중"))
             }
         }
         .task(id: note.attachment?.storagePath) {

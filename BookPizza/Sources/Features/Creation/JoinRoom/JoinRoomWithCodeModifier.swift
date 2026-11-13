@@ -99,12 +99,10 @@ struct JoinRoomWithCodeModifier: ViewModifier {
 
     /// 확인 중에는 화면을 살짝 덮고 다른 조작을 막음
     private var checkingOverlay: some View {
-        ZStack {
-            Color.black.opacity(0.1)
-                .ignoresSafeArea()
-            DoughLoadingIndicator(size: .large,
-                                  spokenLabel: voiceOver("creation.join.checking", "초대 코드를 확인하는 중"))
-        }
+        Color.black.opacity(0.1)
+            .ignoresSafeArea()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(voiceOver("creation.join.checking", "초대 코드를 확인하는 중"))
     }
 
     /// 입장할 수 없는 이유 (한국어 문구는 ViewModel의 message와 같다)

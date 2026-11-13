@@ -89,8 +89,10 @@ struct MyPageView: View {
     private var content: some View {
         switch viewModel.loadState {
         case .idle, .loading:
-            DoughLoadingIndicator(size: .large,
-                                  spokenLabel: voiceOver("profile.loading", "마이페이지 불러오는 중"))
+            Color.clear
+                .frame(width: 112, height: 112)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(voiceOver("profile.loading", "마이페이지 불러오는 중"))
                 .frame(maxWidth: .infinity, minHeight: Layout.stateMinimumHeight)
             
         case .failed:

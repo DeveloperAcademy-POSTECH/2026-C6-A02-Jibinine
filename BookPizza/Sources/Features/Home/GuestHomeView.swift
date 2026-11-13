@@ -121,8 +121,9 @@ private extension GuestHomeView {
     var bookContent: some View {
         switch viewModel.loadState {
         case .idle, .loading:
-            DoughLoadingIndicator(size: .large,
-                                  spokenLabel: voiceOver("home.guest.books.loading", "책 목록을 불러오는 중이에요."))
+            Color.clear
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(voiceOver("home.guest.books.loading", "책 목록을 불러오는 중이에요."))
                 .frame(maxWidth: .infinity)
                 .frame(height: Layout.bookContentHeight)
 

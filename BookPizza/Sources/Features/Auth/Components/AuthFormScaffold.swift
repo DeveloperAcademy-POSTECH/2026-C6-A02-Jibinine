@@ -56,15 +56,11 @@ struct AuthFormScaffold<Content: View>: View {
         // 입력 중에도 하단 버튼이 키보드 위로 따라 올라오지 않게 한다
         .keyboardStableBottomBar {
             Button(action: action) {
-                if isLoading {
-                    DoughLoadingIndicator(size: .small)
-                } else {
-                    Text(buttonTitle)
-                }
+                Text(buttonTitle)
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
-            // 처리 중에는 로딩 그림만 있어서 버튼 이름이 사라진다
+            // 화면의 버튼 제목은 유지하고, VoiceOver에는 처리 중임을 안내한다.
             .accessibilityLabel(isLoading ? voiceOver("auth.processing", "처리 중") : spokenButtonTitle)
             .accessibilityHint(isButtonEnabled || isLoading ? "" : (buttonHint ?? ""))
             .padding(.horizontal, windowLayout.horizontalPadding)

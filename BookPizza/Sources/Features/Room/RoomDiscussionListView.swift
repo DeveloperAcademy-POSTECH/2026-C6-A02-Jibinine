@@ -90,8 +90,9 @@ struct RoomDiscussionListView: View {
     private var content: some View {
         switch loadState {
         case .loading where discussions.isEmpty:
-            DoughLoadingIndicator(size: .large,
-                                  spokenLabel: voiceOver("room.discussion.loading", "대화를 불러오는 중이에요"))
+            Color.clear
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(voiceOver("room.discussion.loading", "대화를 불러오는 중이에요"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed where discussions.isEmpty:
             VStack(spacing: 16) {

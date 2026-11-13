@@ -17,9 +17,12 @@ struct AudioMemoRecordingView: View {
                     .font(.title.monospacedDigit())
                     .accessibilityLabel(voiceOver("reading.recording.duration", "녹음 시간 \(Int(recorder.duration))초"))
                 if isSaving || recorder.isRequestingPermission {
-                    DoughLoadingIndicator(spokenLabel: isSaving
-                        ? voiceOver("reading.recording.saving", "음성 메모 저장 중")
-                        : voiceOver("reading.recording.permission", "마이크 권한 확인 중"))
+                    Color.clear
+                        .frame(width: 48, height: 48)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(isSaving
+                            ? voiceOver("reading.recording.saving", "음성 메모 저장 중")
+                            : voiceOver("reading.recording.permission", "마이크 권한 확인 중"))
                 } else if recorder.isRecording {
                     Button {
                         recorder.stop()

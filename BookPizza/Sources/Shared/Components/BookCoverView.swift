@@ -267,7 +267,7 @@ private struct CachedRemoteBookCover: View {
             Group {
                 switch state {
                 case .loading:
-                    DoughLoadingIndicator(size: .small)
+                    Color.clear
                         .frame(
                             width: geometry.size.width,
                             height: geometry.size.height

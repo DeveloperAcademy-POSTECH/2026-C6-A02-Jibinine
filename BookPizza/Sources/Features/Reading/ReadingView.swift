@@ -729,8 +729,11 @@ struct ReadingView: View {
         .allowsHitTesting(!isSavingProgress)
         .overlay {
             if isSavingProgress {
-                DoughLoadingIndicator(size: .large,
-                                      spokenLabel: voiceOver("reading.progress.saving", "독서 진도 저장 중"))
+                Color.clear
+                    .frame(width: 112, height: 112)
+                    .allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(voiceOver("reading.progress.saving", "독서 진도 저장 중"))
             }
         }
         .overlay(alignment: .top) {
