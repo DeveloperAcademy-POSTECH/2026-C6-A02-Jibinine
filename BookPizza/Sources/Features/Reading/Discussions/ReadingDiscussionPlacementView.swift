@@ -56,6 +56,9 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         self.onMoveBegan = onMoveBegan
         self.onMove = onMove
         super.init(frame: .zero)
+        // 시트·팝오버가 올라와도 작성자의 참여자 색을 회색으로 보정하지 않는다.
+        tintAdjustmentMode = .normal
+        icon.tintAdjustmentMode = .normal
         icon.contentMode = .scaleAspectFit
         addSubview(icon)
         accessibilityLabel = voiceOver("reading.discussion.open", "대화의 장 열기")

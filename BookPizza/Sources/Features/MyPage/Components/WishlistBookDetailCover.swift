@@ -66,11 +66,7 @@ private struct WishlistBookDetailCover: ViewModifier {
             ) { book in
                 BookPreviewView(
                     book: book,
-                    documentService: session.services.bookDocument,
-                    onStartExchangeReading: {
-                        pendingRoomCreationBook = book
-                        previewBook = nil
-                    }
+                    documentService: session.services.bookDocument
                 )
             }
             .fullScreenCover(
