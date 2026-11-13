@@ -19,9 +19,6 @@ nonisolated struct RoomCardDisplayData: Identifiable {
     var members: [Member]
     let status: RoomStatus
     let mode: RoomMode
-    /// 이 방에서 현재 사용자가 읽지 않은 알림이 있는지 여부. 방의 진행 상태와 무관하다.
-    /// - 교환독서 탭에서는 앱 알림함(NotificationInbox)의 최신 값으로 화면에 그릴 때 바꿔 넣는다 (RoomListView)
-    var hasUnreadNotifications: Bool
     /// 참여자들의 개인 진도율 평균. 완독자는 다시 읽던 위치와 관계없이 1로 계산한다.
     // TODO: Service 연결 시 참여자 진도율의 평균을 계산해 전달한다.
     let overallProgress: Double?
@@ -45,7 +42,6 @@ nonisolated struct RoomCardDisplayData: Identifiable {
             : [accessibilityParticipants(using: voiceOver), accessibilityParticipantCount(using: voiceOver)].joined(separator: ". ")
         return [
             participantLabel,
-            accessibilityNotifications(using: voiceOver),
             accessibilityStatus(using: voiceOver),
             accessibilityBookInformation(using: voiceOver)
         ].joined(separator: ". ")
@@ -59,12 +55,6 @@ nonisolated struct RoomCardDisplayData: Identifiable {
 
     func accessibilityParticipantCount(using voiceOver: VoiceOverLocalization) -> String {
         voiceOver("room.card.participantCount", "총 \(members.count)명")
-    }
-
-    func accessibilityNotifications(using voiceOver: VoiceOverLocalization) -> String {
-        hasUnreadNotifications
-            ? voiceOver("room.card.unreadNotifications", "알람: 있음")
-            : voiceOver("room.card.noUnreadNotifications", "알람: 없음")
     }
 
     func accessibilityStatus(using voiceOver: VoiceOverLocalization) -> String {
@@ -98,8 +88,7 @@ nonisolated struct RoomCardDisplayData: Identifiable {
         overallProgress: Double?,
         myProgress: Double?,
         readingAction: ReadingAction,
-        myMemberId: String? = nil,
-        hasUnreadNotifications: Bool = false
+        myMemberId: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -111,7 +100,6 @@ nonisolated struct RoomCardDisplayData: Identifiable {
         self.members = members
         self.status = status
         self.mode = mode
-        self.hasUnreadNotifications = hasUnreadNotifications
         self.overallProgress = overallProgress
         self.myProgress = myProgress
         self.readingAction = readingAction
