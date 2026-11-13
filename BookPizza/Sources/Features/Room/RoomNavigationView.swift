@@ -10,15 +10,20 @@ import SwiftUI
 /// 교환독서 탭의 목록 → 상세 이동과 방 만들기·초대코드 참여를 관리한다.
 /// - 앱: Service로 내 방 목록·상세를 불러온다 (RoomDetailLoader 공용)
 /// - 프리뷰: detailForRoom을 넘기면 주입한 목록·상세를 그대로 쓰고 Service로 다시 불러오지 않는다
+/// 다른 탭에서 교환독서 탭에 "이 방의 이 대화를 열어 달라"고 요청할 때 쓰는 값 (알림 버튼)
+struct RoomDiscussionRequest: Equatable {
+    let roomID: Room.ID
+    let target: ReadingDiscussionTarget
+}
+
 struct RoomNavigationView: View {
     @State private var listViewModel: RoomListViewModel
-    /// 앱 단위 알림함 (MainTabView가 환경값으로 내려줌. 프리뷰·게스트에서는 nil)
-    @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 홈 탭과 같은 객체, 프리뷰에서는 nil)
     @Environment(RoomStore.self) private var roomStore: RoomStore?
     @Binding private var requestedRoomID: Room.ID?
+    @Binding private var requestedDiscussion: RoomDiscussionRequest?
     @State private var path: [Route] = []
     /// 독서 화면은 분할 내비게이션 밖에 두어 접기·펼치기에도 같은 세션을 유지한다.
     @State private var readingPresentation: ReadingPresentation?
@@ -60,11 +65,13 @@ struct RoomNavigationView: View {
         userId: String,
         services: AppServices,
         requestedRoomID: Binding<Room.ID?> = .constant(nil),
+        requestedDiscussion: Binding<RoomDiscussionRequest?> = .constant(nil),
         detailForRoom: (@MainActor (String) -> RoomDetailDisplayData?)? = nil,
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _listViewModel = State(initialValue: listViewModel)
         _requestedRoomID = requestedRoomID
+        _requestedDiscussion = requestedDiscussion
         self.userId = userId
         _services = State(initialValue: services)
         self.detailForRoom = detailForRoom
@@ -88,6 +95,9 @@ struct RoomNavigationView: View {
 
     var body: some View {
         navigationLayout
+        // iPad 알림 버튼 (탭 바 줄 오른쪽 끝). 목록만 보이는 화면의 첫 화면일 때만 (가로 분할은 방 상세 툴바에)
+        // - 투명한 내비게이션 바에 덮이지 않게 NavigationStack 바깥에 겹쳐 그린다
+        .notificationBellOverlay(isVisible: !usesSplitLayout && path.isEmpty)
         .toolbar(panePath.wrappedValue.isEmpty ? .visible : .hidden, for: .tabBar)
         .onChange(of: path, initial: true) {
             selectFirstRoomIfNeeded()
@@ -132,6 +142,9 @@ struct RoomNavigationView: View {
         .environment(\.services, services)
         .onChange(of: requestedRoomID, initial: true) { _, roomID in
             openRequestedRoomIfNeeded(roomID)
+        }
+        .onChange(of: requestedDiscussion, initial: true) { _, request in
+            openRequestedDiscussionIfNeeded(request)
         }
         // 저장소가 생기거나(로그인) 바뀌면(계정 전환) 뷰모델에 연결한다
         .onChange(of: roomStore.map { ObjectIdentifier($0) }, initial: true) {
@@ -207,6 +220,8 @@ struct RoomNavigationView: View {
                         if usesSplitLayout {
                             if let selectedRoomID {
                                 detailDestination(roomId: selectedRoomID)
+                                    // 가로 분할: 오른쪽 방 상세의 설정 버튼 옆에 알림 버튼 (겹쳐 그리면 설정 버튼을 가림)
+                                    .notificationBellToolbar()
                                     .id(selectedRoomID)
                             } else {
                                 Color.surfaceCanvas.ignoresSafeArea()
@@ -249,7 +264,6 @@ struct RoomNavigationView: View {
             onJoinWithCode: { showsJoinWithCode = true },
             onRefresh: refreshRooms,
             onRetryLoading: { refreshRequestID = UUID() },
-            unreadRoomIDs: notificationInbox?.unreadRoomIDs,
             usesSidebarLayout: usesSplitLayout,
             selectedRoomID: selectedRoomID
         )
@@ -426,6 +440,16 @@ struct RoomNavigationView: View {
         detailRefreshID = UUID()
         // 목록 전체는 다시 부르지 않는다. 상세가 불러오면서 onDetailLoaded로 저장소(목록 카드)도 갱신된다
         path = [.detail(roomId: roomID)]
+    }
+
+    /// 다른 탭(알림 버튼)에서 요청한 대화를 연다: 방 상세를 열고, 그 위에 읽기 화면을 띄워 대화를 펼친다
+    /// - 읽기 화면을 닫으면 그 방 상세로 돌아온다
+    private func openRequestedDiscussionIfNeeded(_ request: RoomDiscussionRequest?) {
+        guard let request else { return }
+        requestedDiscussion = nil
+        detailRefreshID = UUID()
+        path = [.detail(roomId: request.roomID)]
+        presentReading(roomId: request.roomID, discussion: request.target)
     }
 
     private func handleRoomLeft(_ roomId: String) {

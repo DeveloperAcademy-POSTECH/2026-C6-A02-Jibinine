@@ -87,12 +87,7 @@ final class RoomListViewModel {
             let details = try await loader.loadRooms()
             try Task.checkCancellation()
             guard localLoadState.isCurrent(requestID) else { throw CancellationError() }
-            updateCards(details.map { detail in
-                RoomCardDisplayData(
-                    detail: detail,
-                    hasUnreadNotifications: localCards.first(where: { $0.id == detail.id })?.hasUnreadNotifications ?? false
-                )
-            })
+            updateCards(details.map { RoomCardDisplayData(detail: $0) })
             localLoadState.finish(requestID)
         } catch {
             guard localLoadState.isCurrent(requestID) else { throw CancellationError() }
@@ -109,10 +104,7 @@ final class RoomListViewModel {
             return
         }
         let index = localCards.firstIndex(where: { $0.id == detail.id })
-        let card = RoomCardDisplayData(
-            detail: detail,
-            hasUnreadNotifications: index.map { localCards[$0].hasUnreadNotifications } ?? false
-        )
+        let card = RoomCardDisplayData(detail: detail)
         if let index {
             localCards[index] = card
         } else {

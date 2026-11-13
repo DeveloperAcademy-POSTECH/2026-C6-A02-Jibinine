@@ -23,9 +23,6 @@ struct RoomListView: View {
     /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
     private let onRefresh: () async -> Void
     private let onRetryLoading: () -> Void
-    /// 안 읽은 알림이 있는 방 (앱 알림함 기준). 카드의 종을 켠다
-    /// - nil이면(프리뷰처럼 알림함이 없을 때) 카드 데이터에 들어 있는 값을 그대로 쓴다
-    private let unreadRoomIDs: Set<String>?
     private let usesSidebarLayout: Bool
     private let selectedRoomID: String?
 
@@ -37,7 +34,6 @@ struct RoomListView: View {
         onJoinWithCode: @escaping () -> Void = {},
         onRefresh: @escaping () async -> Void = {},
         onRetryLoading: @escaping () -> Void = {},
-        unreadRoomIDs: Set<String>? = nil,
         usesSidebarLayout: Bool = false,
         selectedRoomID: String? = nil
     ) {
@@ -48,7 +44,6 @@ struct RoomListView: View {
         self.onJoinWithCode = onJoinWithCode
         self.onRefresh = onRefresh
         self.onRetryLoading = onRetryLoading
-        self.unreadRoomIDs = unreadRoomIDs
         self.usesSidebarLayout = usesSidebarLayout
         self.selectedRoomID = selectedRoomID
     }
@@ -63,7 +58,9 @@ struct RoomListView: View {
         AppLayoutReader { layout in
             ZStack {
                 roomListContent(layout: layout)
-                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true)
+                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true) {
+                        NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝 (iPad는 RoomNavigationView에서)
+                    }
                     .allowsHitTesting(!isAddMenuPresented)
                     .accessibilityElement(children: .contain)
                     .accessibilityHidden(isAddMenuPresented)
@@ -167,7 +164,7 @@ struct RoomListView: View {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: RoomListStyle.spacing) {
                             ForEach(viewModel.visibleCards) { card in
                                 RoomCardView(
-                                    data: withUnreadState(card),
+                                    data: card,
                                     availableWidth: cardWidth,
                                     onOpenRoom: onOpenRoom,
                                     onReadBook: onReadBook,
@@ -196,14 +193,6 @@ struct RoomListView: View {
                 for: layout, usesSidebarLayout: usesSidebarLayout
             ))
         }
-    }
-
-    /// 카드 목록은 방을 불러올 때 만들어지고, 알림은 실시간으로 바뀌므로 종 표시는 그릴 때마다 최신 값으로 넣는다
-    private func withUnreadState(_ card: RoomCardDisplayData) -> RoomCardDisplayData {
-        guard let unreadRoomIDs else { return card }
-        var card = card
-        card.hasUnreadNotifications = unreadRoomIDs.contains(card.id)
-        return card
     }
 
     private var statusFilter: some View {
