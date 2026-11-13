@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "reading.completion.reviewSkipped.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading completed" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "완독했어요" }
+        }
+      }
+    },
+    "reading.completion.reviewSkipped.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You've already reviewed this book, so we'll skip writing a review.\nTap OK to return to the room details." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이미 리뷰를 남긴 책이라 리뷰 작성을 건너뛰어요.\n확인을 누르면 방 상세로 이동해요." }
+        }
+      }
+    },
     "alert.cancel" : {
       "extractionState" : "manual",
       "localizations" : {

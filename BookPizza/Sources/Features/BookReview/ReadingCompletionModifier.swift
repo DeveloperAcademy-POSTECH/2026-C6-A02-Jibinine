@@ -20,6 +20,7 @@ struct ReadingCompletionModifier: ViewModifier {
 
     @StateObject private var completion = ReadingCompletionViewModel()
     @State private var presentation: Presentation?
+    @State private var showsExistingReviewAlert = false
 
     private struct Presentation: Identifiable {
         let id = UUID()
@@ -56,6 +57,12 @@ struct ReadingCompletionModifier: ViewModifier {
             } message: {
                 Text(completion.errorMessage ?? "")
             }
+            .alert(voiceOver("reading.completion.reviewSkipped.title", "완독했어요"),
+                   isPresented: $showsExistingReviewAlert) {
+                Button(voiceOver("alert.ok", "확인"), action: onFinished)
+            } message: {
+                Text(voiceOver("reading.completion.reviewSkipped.message", "이미 리뷰를 남긴 책이라 리뷰 작성을 건너뛰어요.\n확인을 누르면 방 상세로 이동해요."))
+            }
             .fullScreenCover(item: $presentation, onDismiss: onFinished) { presentation in
                 BookReviewView(
                     viewModel: presentation.viewModel,
@@ -75,7 +82,7 @@ struct ReadingCompletionModifier: ViewModifier {
         // 완독 상태를 읽기 화면에도 돌려줘 다음으로 버튼을 숨긴다. 다른 참여자의 상태는 바꾸지 않는다.
         participant = result.participant
         if result.hasReviewedBook {
-            onFinished()
+            showsExistingReviewAlert = true
             return
         }
         guard result.newlyFinished else { return }
