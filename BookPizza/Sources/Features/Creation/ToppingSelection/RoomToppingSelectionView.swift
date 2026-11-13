@@ -178,10 +178,7 @@ private struct RoomToppingSelectionContent: View {
             }
         } label: {
             if viewModel.submissionState == .submitting {
-                HStack(spacing: 8) {
-                    DoughLoadingIndicator(size: .small)
-                    Text("처리 중")
-                }
+                Text("처리 중")
             } else {
                 Text("완료")
             }

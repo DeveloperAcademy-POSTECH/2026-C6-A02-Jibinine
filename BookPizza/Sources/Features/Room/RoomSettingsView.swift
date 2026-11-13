@@ -89,17 +89,11 @@ struct RoomSettingsView: View {
                 }
 
                 Button(action: requestLeaving) {
-                    HStack(spacing: 8) {
-                        if viewModel.isLeavingRoom {
-                            DoughLoadingIndicator(size: .small)
-                                .frame(height: 16)
-                        }
-                        Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
-                    }
-                    .font(Font.Pretendard.caption)
-                    .foregroundStyle(Color.textSecondary)
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, windowLayout.horizontalPadding)
+                    Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
+                        .font(Font.Pretendard.caption)
+                        .foregroundStyle(Color.textSecondary)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, windowLayout.horizontalPadding)
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
@@ -207,10 +201,7 @@ struct RoomSettingsView: View {
 
                 Button(action: saveRoomName) {
                     if viewModel.isSavingRoomName {
-                        HStack(spacing: 8) {
-                            DoughLoadingIndicator(size: .small)
-                            Text("저장 중")
-                        }
+                        Text("저장 중")
                     } else {
                         Text("수정하기")
                     }

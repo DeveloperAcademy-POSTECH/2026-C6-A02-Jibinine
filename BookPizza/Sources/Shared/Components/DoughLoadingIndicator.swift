@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 화면에 보이는 로딩 문구와 함께 사용한다. 문구와 레이아웃은 호출 화면이 유지한다.
+/// 로딩 안내 뷰의 문구와 함께 사용한다. 버튼 안에는 넣지 않고 문구와 레이아웃은 호출 화면이 유지한다.
 struct DoughLoadingIndicator: View {
     enum Size: CGFloat {
         case small = 24
@@ -42,15 +42,6 @@ struct DoughLoadingIndicator: View {
                 DoughLoadingIndicator(size: .medium, isPlaying: isPlaying)
                 DoughLoadingIndicator(size: .small, isPlaying: isPlaying)
             }
-            Button {} label: {
-                HStack(spacing: 8) {
-                    DoughLoadingIndicator(size: .small, isPlaying: isPlaying)
-                    Text("저장 중")
-                }
-            }
-            .buttonStyle(.primary)
-            .frame(width: 112)
-            .disabled(true)
         }
 
         Divider()
