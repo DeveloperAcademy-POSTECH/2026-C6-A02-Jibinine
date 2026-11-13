@@ -51,18 +51,6 @@
 
 <br />
 
-## 🛠 기술 구성
-
-| 영역 | 기술 |
-| :--- | :--- |
-| 앱 | Swift, SwiftUI |
-| 전자책 | Readium Swift Toolkit, EPUB |
-| 백엔드 | Firebase Authentication, Cloud Firestore, Cloud Storage, Cloud Functions |
-| 알림 | Firebase Cloud Messaging |
-| 의존성 관리 | Swift Package Manager |
-
-<br />
-
 ## ♿ 손쉬운 사용
 
 ### 보이스오버 (VoiceOver)
@@ -72,6 +60,18 @@
 ### 보이스컨트롤 (Voice Control)
 
 iPhone이나 iPad의 음성 명령을 켜면, 버튼 이름이나 화면에 표시된 번호를 말해 화면을 터치하지 않고도 버튼을 선택할 수 있어요.
+
+<br />
+
+## 🛠 기술 구성
+
+| 영역 | 기술 |
+| :--- | :--- |
+| 앱 | Swift, SwiftUI |
+| 전자책 | Readium Swift Toolkit, EPUB |
+| 백엔드 | Firebase Authentication, Cloud Firestore, Cloud Storage, Cloud Functions |
+| 알림 | Firebase Cloud Messaging |
+| 의존성 관리 | Swift Package Manager |
 
 <br />
 
