@@ -17,7 +17,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private let timeLabel = UILabel()
     private let deleteButton = UIButton(type: .system)
     private let resizeHandle = UIImageView()
-    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let loadingIndicator = DoughLoadingIndicatorView(size: .small)
     private let movePan = UIPanGestureRecognizer()
     private var value: Annotation?
     private var initialFrame = CGRect.zero
@@ -45,8 +45,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         timeLabel.font = UIFont(name: "Pretendard-Regular", size: 14) ?? .systemFont(ofSize: 14)
         timeLabel.textAlignment = .left
         playButton.addSubview(timeLabel)
-        spinner.isUserInteractionEnabled = false
-        addSubview(spinner)
+        addSubview(loadingIndicator)
         deleteButton.addTarget(self, action: #selector(deleteNote), for: .touchUpInside)
         deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
         addSubview(deleteButton)
@@ -135,9 +134,8 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             deleteButton.tintColor = UIColor(Color.iconOnAccent)
             deleteButton.backgroundColor = color
             deleteButton.layer.cornerRadius = 12
-            spinner.color = color
-            if isLoading { spinner.startAnimating() }
-            else { spinner.stopAnimating() }
+            if isLoading { loadingIndicator.startAnimating() }
+            else { loadingIndicator.stopAnimating() }
         }
         setNeedsLayout()
     }
@@ -154,7 +152,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             playButton.frame = audioBadge.bounds
             audioIcon.frame = CGRect(x: 12, y: (height - 20) / 2, width: 20, height: 20)
             timeLabel.frame = CGRect(x: 40, y: 0, width: max(width - 52, 0), height: height)
-            spinner.center = convert(CGPoint(x: 22, y: height / 2), from: audioBadge)
+            loadingIndicator.center = convert(CGPoint(x: 22, y: height / 2), from: audioBadge)
             let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
             deleteButton.frame = CGRect(x: max(audioBadge.frame.minX - 12, canvas.minX - frame.minX),
                                         y: max(audioBadge.frame.minY - 12, canvas.minY - frame.minY),
@@ -170,7 +168,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         imageView.frame = CGRect(origin: .zero, size: imageSize)
         let imageBounds = imageView.frame
         imageBorderView.frame = imageBounds
-        spinner.center = CGPoint(x: imageBounds.midX, y: imageBounds.midY)
+        loadingIndicator.center = CGPoint(x: imageBounds.midX, y: imageBounds.midY)
         let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
         deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
                                     y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
@@ -225,7 +223,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         imagePath = path
         imageTask?.cancel()
         imageView.image = nil
-        spinner.startAnimating()
+        loadingIndicator.startAnimating()
         let model = model
         imageTask = Task { @MainActor [weak self] in
             do {
@@ -234,12 +232,12 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
                 let thumbnail = try await Task.detached { try ReadingImageFile.thumbnail(at: url) }.value
                 guard let self, self.imagePath == path, !Task.isCancelled else { return }
                 self.imageView.image = UIImage(cgImage: thumbnail)
-                self.spinner.stopAnimating()
+                self.loadingIndicator.stopAnimating()
                 self.setNeedsLayout()
             } catch {
                 guard let self, self.imagePath == path, !Task.isCancelled else { return }
                 self.imageView.image = UIImage(systemName: "photo.badge.exclamationmark")
-                self.spinner.stopAnimating()
+                self.loadingIndicator.stopAnimating()
                 self.imagePath = nil
             }
         }
