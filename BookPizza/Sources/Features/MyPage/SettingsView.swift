@@ -109,8 +109,7 @@ struct SettingsView: View {
                     Task { await saveNickname() }
                 } label: {
                     if viewModel.isSavingNickname {
-                        ProgressView()
-                            .tint(Color.textOnAccent)
+                        DoughLoadingIndicator(size: .small)
                     } else {
                         Text("수정하기")
                     }
@@ -118,7 +117,7 @@ struct SettingsView: View {
                 .buttonStyle(.primary)
                 .frame(width: saveButtonWidth)
                 .disabled(!viewModel.canSaveNickname)
-                // "수정하기"만으로는 대상을 알기 어렵고, 저장 중에는 스피너만 있어서 이름이 사라진다
+                // "수정하기"만으로는 대상을 알기 어렵고, 저장 중에는 로딩 그림만 있어서 이름이 사라진다
                 .accessibilityLabel(viewModel.isSavingNickname
                     ? voiceOver("profile.settings.nicknameSaving", "닉네임 저장 중")
                     : voiceOver("profile.settings.nicknameSave", "닉네임 수정하기"))

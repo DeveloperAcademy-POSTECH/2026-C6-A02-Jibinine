@@ -116,8 +116,7 @@ struct BookReviewView: View {
             } label: {
                 if viewModel.isSubmitting {
                     HStack(spacing: 8) {
-                        ProgressView()
-                            .tint(Color.textOnAccent)
+                        DoughLoadingIndicator(size: .small)
                             .accessibilityHidden(true)
                         Text("저장 중...")
                     }

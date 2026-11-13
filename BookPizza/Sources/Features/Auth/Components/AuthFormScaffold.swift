@@ -57,15 +57,14 @@ struct AuthFormScaffold<Content: View>: View {
         .keyboardStableBottomBar {
             Button(action: action) {
                 if isLoading {
-                    ProgressView()
-                        .tint(Color.textOnAccent)
+                    DoughLoadingIndicator(size: .small)
                 } else {
                     Text(buttonTitle)
                 }
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
-            // 처리 중에는 스피너만 있어서 버튼 이름이 사라진다
+            // 처리 중에는 로딩 그림만 있어서 버튼 이름이 사라진다
             .accessibilityLabel(isLoading ? voiceOver("auth.processing", "처리 중") : spokenButtonTitle)
             .accessibilityHint(isButtonEnabled || isLoading ? "" : (buttonHint ?? ""))
             .padding(.horizontal, windowLayout.horizontalPadding)

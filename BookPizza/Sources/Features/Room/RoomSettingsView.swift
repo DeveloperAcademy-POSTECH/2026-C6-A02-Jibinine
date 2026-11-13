@@ -91,8 +91,8 @@ struct RoomSettingsView: View {
                 Button(action: requestLeaving) {
                     HStack(spacing: 8) {
                         if viewModel.isLeavingRoom {
-                            ProgressView()
-                                .controlSize(.small)
+                            DoughLoadingIndicator(size: .small)
+                                .frame(height: 16)
                         }
                         Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
                     }
@@ -208,9 +208,7 @@ struct RoomSettingsView: View {
                 Button(action: saveRoomName) {
                     if viewModel.isSavingRoomName {
                         HStack(spacing: 8) {
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(Color.textOnAccent)
+                            DoughLoadingIndicator(size: .small)
                             Text("저장 중")
                         }
                     } else {

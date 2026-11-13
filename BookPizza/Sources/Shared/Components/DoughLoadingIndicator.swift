@@ -46,6 +46,15 @@ struct DoughLoadingIndicator: View {
                 DoughLoadingIndicator(size: .medium, isPlaying: isPlaying)
                 DoughLoadingIndicator(size: .small, isPlaying: isPlaying)
             }
+            Button {} label: {
+                HStack(spacing: 8) {
+                    DoughLoadingIndicator(size: .small, isPlaying: isPlaying)
+                    Text("저장 중")
+                }
+            }
+            .buttonStyle(.primary)
+            .frame(width: 112)
+            .disabled(true)
         }
 
         Divider()
