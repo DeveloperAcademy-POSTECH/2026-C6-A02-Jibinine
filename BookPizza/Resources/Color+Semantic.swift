@@ -14,6 +14,13 @@ extension Color {
     static let surfaceEmphasized = Color("color-semantic/surface-emphasized")
     static let surfaceReadingBackground = Color("color-semantic/surface-reading-background")
 
+    static let surfaceCharacterTomato = Color("color-semantic/surface-character-tomato")
+    static let surfaceCharacterBasil = Color("color-semantic/surface-character-basil")
+    static let surfaceCharacterMushroom = Color("color-semantic/surface-character-mushroom")
+    static let surfaceCharacterOlive = Color("color-semantic/surface-character-olive")
+    static let surfaceCharacterShrimp = Color("color-semantic/surface-character-shrimp")
+    static let surfaceCharacterPineapple = Color("color-semantic/surface-character-pineapple")
+
     // MARK: - Action
     static let actionPrimaryBackground = Color("color-semantic/action-primary-background")
     static let actionSecondaryBackground = Color("color-semantic/action-secondary-background")
@@ -91,10 +98,27 @@ extension Color {
     static let illustrationPizzaCheeseBase = Color("color-semantic/illustration-pizza-cheese-base")
     static let illustrationPizzaCheeseShade = Color("color-semantic/illustration-pizza-cheese-shade")
 
+    static let illustrationPencil = Color("color-semantic/illustration-pencil")
+    static let illustrationPencilShade = Color("color-semantic/illustration-pencil-shade")
+    static let illustrationTomatoUnselected = Color("color-semantic/illustration-tomato-unselected")
+    static let illustrationTomatoUnselectedShade = Color("color-semantic/illustration-tomato-unselected-shade")
+    static let illustrationMozzarellaUnselected = Color("color-semantic/illustration-mozzarella-unselected")
+    static let illustrationBasilUnselected = Color("color-semantic/illustration-basil-unselected")
+    static let illustrationMushroomUnselected = Color("color-semantic/illustration-mushroom-unselected")
+    static let illustrationMushroomUnselectedShade = Color("color-semantic/illustration-mushroom-unselected-shade")
+    static let illustrationOliveUnselected = Color("color-semantic/illustration-olive-unselected")
+    static let illustrationOliveUnselectedShade = Color("color-semantic/illustration-olive-unselected-shade")
+    static let illustrationShrimpUnselected = Color("color-semantic/illustration-shrimp-unselected")
+    static let illustrationShrimpUnselectedShade = Color("color-semantic/illustration-shrimp-unselected-shade")
+    static let illustrationPineappleUnselected = Color("color-semantic/illustration-pineapple-unselected")
+    static let illustrationPineappleUnselectedShade = Color("color-semantic/illustration-pineapple-unselected-shade")
+
     // MARK: - Shadow
     static let shadowCard = Color("color-semantic/shadow-card")
     static let shadowBookButton = Color("color-semantic/shadow-book-button")
     static let shadowFloatingButton = Color("color-semantic/shadow-floating-button")
+
+    static let shadowReadingOverlay = Color("color-semantic/shadow-reading-overlay")
 
     // MARK: - 이전 이름 호환
     // 캐릭터 cheese 토큰은 pineapple로, 일러스트 cheese 토큰은 mozzarella로 변경되었습니다.
