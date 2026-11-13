@@ -137,7 +137,7 @@ struct MainTabView: View {
                     )
                 } else {
                     NavigationStack {
-                        GuestHomeView(services: session.services)
+                        GuestHomeView(services: session.services, isActive: selectedTab == .home && bookDetailOverlay.content == nil)
                     }
                 }
             } label: {

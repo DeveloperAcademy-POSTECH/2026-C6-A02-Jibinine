@@ -6,10 +6,12 @@ struct GuestHomeView: View {
     @State private var homeViewModel = HomeViewModel(roomsByRecentReading: [])
 
     // 게스트도 공개 책 상세를 열 수 있도록 앱 서비스와 표지를 전달한다.
+    private let isActive: Bool
     private let services: AppServices
     private let coverAssetNames: [Book.ID: String]
 
-    init(services: AppServices, coverAssetNames: [Book.ID: String] = [:]) {
+    init(services: AppServices, isActive: Bool = true, coverAssetNames: [Book.ID: String] = [:]) {
+        self.isActive = isActive
         self.services = services
         self.coverAssetNames = coverAssetNames
     }
@@ -18,6 +20,7 @@ struct GuestHomeView: View {
         HomeView(
             viewModel: homeViewModel,
             currentUser: nil,
+            isActive: isActive,
             coverAssetNameForBook: { coverAssetNames[$0] },
             onCreateRoom: { requestAuthentication() },
             onJoinWithCode: { requestAuthentication() }

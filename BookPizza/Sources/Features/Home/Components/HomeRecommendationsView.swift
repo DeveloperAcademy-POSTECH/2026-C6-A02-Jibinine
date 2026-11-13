@@ -19,9 +19,11 @@ struct HomeRecommendationsView: View {
     let userID: String?
     let services: AppServices
     let coverAssetName: (String) -> String?
+    let characterTransition: AnyTransition
 
     init(character: RoomCardCharacter, availableWidth: CGFloat, userID: String?, services: AppServices,
-         coverAssetName: @escaping (String) -> String?) {
+         coverAssetName: @escaping (String) -> String?, characterTransition: AnyTransition = .opacity) {
+        self.characterTransition = characterTransition
         self.character = character
         self.availableWidth = availableWidth
         self.userID = userID
@@ -55,8 +57,11 @@ struct HomeRecommendationsView: View {
                                                onSelect: presentDetail)
                     }
                 }
+                .id(character)
+                .transition(characterTransition)
             }
         }
+        .clipped()
         .task { await viewModel.refreshWishlist() }
         .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
         .fullScreenCover(item: $preview, onDismiss: presentPendingDestination) { book in

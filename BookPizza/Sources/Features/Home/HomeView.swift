@@ -12,10 +12,13 @@ struct HomeView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.services) private var services
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
     @State private var showsPizzas = false
     @State private var selectedCharacter: RoomCardCharacter?
+    @State private var swipeDirection = 1
+    private let isActive: Bool
     private let coverAssetNameForBook: (String) -> String?
     private let currentUser: AppUser?
     private let coverAssetNameForRoom: (String) -> String?
@@ -32,6 +35,7 @@ struct HomeView: View {
         viewModel: HomeViewModel,
         currentUser: AppUser? = nil,
         initialCharacter: RoomCardCharacter? = nil,
+        isActive: Bool = true,
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
@@ -41,6 +45,7 @@ struct HomeView: View {
         onRefresh: @escaping () async -> Void = {},
         onRetryLoading: @escaping () -> Void = {}
     ) {
+        self.isActive = isActive
         _selectedCharacter = State(initialValue: initialCharacter)
         self.coverAssetNameForBook = coverAssetNameForBook
         self.currentUser = currentUser
@@ -65,20 +70,28 @@ struct HomeView: View {
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    introduction
+                    VStack(alignment: .leading, spacing: 24) {
+                        introduction
 
-                    if let selectedCharacter {
-                        HomeRecommendationsView(character: selectedCharacter, availableWidth: contentWidth,
-                                                userID: currentUser?.id, services: services,
-                                                coverAssetName: coverAssetNameForBook)
-                            .padding(.top, 24)
+                        if let selectedCharacter {
+                            HomeRecommendationsView(character: selectedCharacter, availableWidth: contentWidth,
+                                                    userID: currentUser?.id, services: services,
+                                                    coverAssetName: coverAssetNameForBook,
+                                                    characterTransition: characterTransition)
+                                .padding(.top, 24)
+                                .transition(.opacity)
+                        }
+
+                        Spacer(minLength: 0)
+                        HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter), isActive: isActive)
+                            .frame(height: selectedCharacter == nil ? min(400, max(240, layout.width * 0.33)) :
+                                    max(210, min(280, layout.width * 0.22)))
+                            .padding(.horizontal, -layout.horizontalPadding)
                     }
-
-                    Spacer(minLength: 0)
-                    HomeCharacterStage(selection: $selectedCharacter)
-                        .frame(height: selectedCharacter == nil ? min(400, max(240, layout.width * 0.33)) :
-                                max(210, min(280, layout.width * 0.22)))
-                        .padding(.horizontal, -layout.horizontalPadding)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(characterSwipe)
+                    .accessibilityAction(named: "다음 캐릭터") { moveCharacter(by: 1) }
+                    .accessibilityAction(named: "이전 캐릭터") { moveCharacter(by: -1) }
 
                     footer(availableWidth: contentWidth)
                 }
@@ -106,6 +119,34 @@ struct HomeView: View {
         }
         .minimalNavigationBackButtonTitle()
         .onDisappear { showsPizzas = false }
+    }
+
+    private var characterTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .move(edge: swipeDirection > 0 ? .trailing : .leading).combined(with: .opacity),
+            removal: .move(edge: swipeDirection > 0 ? .leading : .trailing).combined(with: .opacity)
+        )
+    }
+
+    private var characterSwipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                guard let offset = HomeCharacterNavigation.swipeOffset(translation: value.translation) else { return }
+                moveCharacter(by: offset)
+            }
+    }
+
+    private func moveCharacter(by offset: Int) {
+        guard let selectedCharacter else { return }
+        swipeDirection = offset
+        selectCharacter(HomeCharacterNavigation.neighbor(of: selectedCharacter, offset: offset))
+    }
+
+    private func selectCharacter(_ character: RoomCardCharacter?) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.88)) {
+            selectedCharacter = character
+        }
     }
 
     @ToolbarContentBuilder
@@ -142,11 +183,15 @@ struct HomeView: View {
                         .frame(width: 30, height: 30).accessibilityHidden(true)
                 }
                 Text(selectedCharacter?.homeContent.title ?? "오늘은 어떤 이야기를 맛볼까요?")
+                    .id(selectedCharacter)
+                    .transition(.opacity)
                     .font(Font.Pretendard.display).tracking(-0.56)
                     .foregroundStyle(selectedCharacter?.homeAccentColor ?? Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
             }
             Text(selectedCharacter?.homeContent.subtitle ?? introductionMessage)
+                .id(selectedCharacter)
+                .transition(.opacity)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(selectedCharacter == nil ? Color.textTertiary : Color.textPrimary)
         }

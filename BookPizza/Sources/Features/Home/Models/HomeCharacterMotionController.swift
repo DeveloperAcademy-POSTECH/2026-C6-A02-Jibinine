@@ -1,0 +1,89 @@
+import CoreMotion
+import Observation
+import UIKit
+
+@MainActor
+@Observable
+final class HomeCharacterMotionController {
+    private(set) var bodies: [HomeCharacterPhysics.Body] = []
+    @ObservationIgnored private var physics = HomeCharacterPhysics()
+    @ObservationIgnored private var displayLink: CADisplayLink?
+    @ObservationIgnored private var lastTimestamp: TimeInterval?
+    @ObservationIgnored private let sensorOwner = UUID()
+
+    func start(in size: CGSize) {
+        physics.resize(to: size)
+        bodies = physics.bodies
+        guard displayLink == nil else { return }
+        HomeCharacterMotionSensor.shared.start(owner: sensorOwner)
+        lastTimestamp = nil
+        let link = CADisplayLink(target: DisplayLinkTarget(owner: self), selector: #selector(DisplayLinkTarget.tick(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    func stop() {
+        displayLink?.invalidate()
+        displayLink = nil
+        lastTimestamp = nil
+        HomeCharacterMotionSensor.shared.stop(owner: sensorOwner)
+    }
+
+    private func tick(_ link: CADisplayLink) {
+        defer { lastTimestamp = link.timestamp }
+        guard let lastTimestamp else { return }
+        let sensor = HomeCharacterMotionSensor.shared.manager
+        var acceleration = CGVector(dx: 0, dy: 1)
+        if let data = sensor.deviceMotion {
+            // 기기를 가속하면 캐릭터는 관성으로 반대쪽에 밀리고, 이후 중력을 따라 굴러간다.
+            let interfaceOrientation = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                .first { $0.activationState == .foregroundActive }?.interfaceOrientation ?? .portrait
+            let orientation: HomeCharacterMotionInput.Orientation
+            switch interfaceOrientation {
+            case .landscapeLeft: orientation = .landscapeLeft
+            case .landscapeRight: orientation = .landscapeRight
+            case .portraitUpsideDown: orientation = .upsideDown
+            default: orientation = .portrait
+            }
+            acceleration = HomeCharacterMotionInput.acceleration(
+                gravity: CGVector(dx: data.gravity.x, dy: data.gravity.y),
+                userAcceleration: CGVector(dx: data.userAcceleration.x, dy: data.userAcceleration.y),
+                orientation: orientation
+            )
+        }
+        physics.step(deltaTime: link.timestamp - lastTimestamp, acceleration: acceleration)
+        bodies = physics.bodies
+    }
+
+    /// CADisplayLink가 컨트롤러를 강하게 붙잡아 화면 이탈 후 남지 않게 한다.
+    private final class DisplayLinkTarget: NSObject {
+        weak var owner: HomeCharacterMotionController?
+        init(owner: HomeCharacterMotionController) { self.owner = owner }
+        @objc func tick(_ link: CADisplayLink) {
+            guard let owner else { link.invalidate(); return }
+            owner.tick(link)
+        }
+    }
+}
+
+/// 앱에서 CMMotionManager는 하나만 생성한다. 이전 화면의 종료가 새 화면의 센서를 끄지 않도록 소유자를 확인한다.
+@MainActor
+private final class HomeCharacterMotionSensor {
+    static let shared = HomeCharacterMotionSensor()
+    let manager = CMMotionManager()
+    private var owner: UUID?
+
+    func start(owner: UUID) {
+        self.owner = owner
+        guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+        manager.deviceMotionUpdateInterval = 1.0 / 60
+        manager.startDeviceMotionUpdates()
+    }
+
+    func stop(owner: UUID) {
+        guard self.owner == owner else { return }
+        manager.stopDeviceMotionUpdates()
+        self.owner = nil
+    }
+}

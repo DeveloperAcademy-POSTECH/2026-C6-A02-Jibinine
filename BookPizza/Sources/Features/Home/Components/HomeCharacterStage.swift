@@ -3,6 +3,10 @@ import SwiftUI
 /// 선택 전에는 여섯 컬러 캐릭터, 선택 후에는 컬러 한 개와 흰색 캐릭터를 고정 배치한다.
 struct HomeCharacterStage: View {
     @Binding var selection: RoomCardCharacter?
+    var isActive = true
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var motion = HomeCharacterMotionController()
 
     var body: some View {
         GeometryReader { geometry in
@@ -20,10 +24,8 @@ struct HomeCharacterStage: View {
                             .frame(width: max(44, size), height: max(44, size))
                     }
                     .buttonStyle(.plain)
-                    .rotationEffect(.degrees(rotation(for: index)))
-                    .position(x: width * (CGFloat(index) / 5 * 0.92 + 0.04),
-                              y: selection == nil ? geometry.size.height * 0.53 :
-                                geometry.size.height * (isSelected ? 0.65 : 0.83))
+                    .rotationEffect(.degrees(displayAngle(for: index)))
+                    .position(position(for: index, in: geometry.size, isSelected: isSelected))
                     .zIndex(isSelected ? 1 : 0)
                     .accessibilityLabel(character.homeContent.title)
                     .accessibilityValue(isSelected ? "선택됨" : "")
@@ -32,9 +34,44 @@ struct HomeCharacterStage: View {
                 if let selection {
                     speech(for: selection, width: width)
                         .zIndex(2)
+                        .id(selection)
+                        .transition(.opacity)
                 }
             }
+            .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: selection)
+            .onAppear { synchronizeMotion(in: geometry.size) }
+            .onChange(of: geometry.size) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: selection) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: isActive) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: scenePhase) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: reduceMotion) { synchronizeMotion(in: geometry.size) }
         }
+        .onDisappear { motion.stop() }
+    }
+
+    private func synchronizeMotion(in size: CGSize) {
+        if selection == nil && isActive && scenePhase == .active && !reduceMotion {
+            motion.start(in: size)
+        } else {
+            motion.stop()
+        }
+    }
+
+    private func position(for index: Int, in size: CGSize, isSelected: Bool) -> CGPoint {
+        if selection == nil && !reduceMotion && motion.bodies.indices.contains(index) {
+            return motion.bodies[index].position
+        }
+        return CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04),
+                       y: selection == nil ? size.height * 0.53 : size.height * (isSelected ? 0.65 : 0.83))
+    }
+
+    private func displayAngle(for index: Int) -> Double {
+        let fixed = rotation(for: index)
+        guard !reduceMotion, motion.bodies.indices.contains(index) else { return fixed }
+        let current = motion.bodies[index].angle
+        guard selection != nil else { return current }
+        // 여러 바퀴 굴렀어도 고정 자세까지는 가장 짧은 방향으로 회전한다.
+        return fixed + ((current - fixed) / 360).rounded() * 360
     }
 
     private func rotation(for index: Int) -> Double {

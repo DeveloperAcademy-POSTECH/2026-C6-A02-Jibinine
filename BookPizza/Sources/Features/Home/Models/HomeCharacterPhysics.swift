@@ -1,0 +1,149 @@
+import CoreGraphics
+import Foundation
+
+/// 여섯 원형 캐릭터의 2D 운동. 센서·화면 갱신과 분리해 같은 입력으로 재현할 수 있다.
+nonisolated struct HomeCharacterPhysics {
+    struct Body {
+        var position: CGPoint
+        var velocity: CGVector = .zero
+        var angle: Double
+    }
+
+    private(set) var bodies: [Body] = []
+    private(set) var size: CGSize = .zero
+    private(set) var radius: CGFloat = 1
+
+    mutating func resize(to newSize: CGSize) {
+        guard newSize.width > 0, newSize.height > 0, newSize != size else { return }
+        let previousSize = size
+        size = newSize
+        radius = min(min(size.width * 0.26, 330) * 0.4, min(size.width / 12 * 0.96, size.height * 0.38))
+        if bodies.isEmpty {
+            bodies = (0..<6).map { index in
+                Body(position: CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04),
+                                       y: size.height * (index.isMultiple(of: 2) ? 0.4 : 0.65)),
+                     angle: [-20, 25, -15, -65, -30, 20][index])
+            }
+        } else {
+            for index in bodies.indices {
+                bodies[index].position.x *= size.width / previousSize.width
+                bodies[index].position.y *= size.height / previousSize.height
+            }
+        }
+        // 초기 배치나 창 크기 변경에서 생긴 겹침도 속도를 주지 않고 풀어 준다.
+        for _ in 0..<20 { resolveContacts(); confine() }
+    }
+
+    mutating func step(deltaTime: TimeInterval, acceleration: CGVector) {
+        guard !bodies.isEmpty, deltaTime.isFinite, deltaTime > 0,
+              acceleration.dx.isFinite, acceleration.dy.isFinite else { return }
+        // 화면이 멈췄다가 돌아와도 한 번에 멀리 이동하지 않도록 시간을 제한하고 세분한다.
+        let elapsed = min(deltaTime, 1.0 / 20)
+        let count = max(1, Int(ceil(elapsed / (1.0 / 120))))
+        let dt = CGFloat(elapsed / Double(count))
+        let strength = max(size.width, size.height) * 1.7
+        for _ in 0..<count {
+            for index in bodies.indices {
+                var body = bodies[index]
+                body.velocity.dx += min(4, max(-4, acceleration.dx)) * strength * dt
+                body.velocity.dy += min(4, max(-4, acceleration.dy)) * strength * dt
+                let damping = pow(0.78, dt)
+                body.velocity.dx *= damping
+                body.velocity.dy *= damping
+                let speed = hypot(body.velocity.dx, body.velocity.dy)
+                let limit = max(size.width, size.height) * 1.8
+                if speed > limit {
+                    body.velocity.dx *= limit / speed
+                    body.velocity.dy *= limit / speed
+                }
+                body.position.x += body.velocity.dx * dt
+                body.position.y += body.velocity.dy * dt
+                body.angle += Double(body.velocity.dx * dt / radius) * 180 / .pi
+                bodies[index] = body
+            }
+            for _ in 0..<6 { resolveContacts(); confine() }
+        }
+    }
+
+    private mutating func resolveContacts() {
+        for first in bodies.indices {
+            for second in bodies.indices where second > first {
+                var a = bodies[first]
+                var b = bodies[second]
+                let dx = b.position.x - a.position.x
+                let dy = b.position.y - a.position.y
+                let distance = hypot(dx, dy)
+                guard distance < radius * 2 else { continue }
+                let nx: CGFloat = distance > 0.001 ? dx / distance : 1
+                let ny: CGFloat = distance > 0.001 ? dy / distance : 0
+                let correction = (radius * 2 - distance) / 2
+                a.position.x -= nx * correction
+                a.position.y -= ny * correction
+                b.position.x += nx * correction
+                b.position.y += ny * correction
+                let approachingSpeed = (b.velocity.dx - a.velocity.dx) * nx + (b.velocity.dy - a.velocity.dy) * ny
+                if approachingSpeed < 0 {
+                    let impulse = -approachingSpeed * 0.72
+                    a.velocity.dx -= impulse * nx
+                    a.velocity.dy -= impulse * ny
+                    b.velocity.dx += impulse * nx
+                    b.velocity.dy += impulse * ny
+                }
+                bodies[first] = a
+                bodies[second] = b
+            }
+        }
+    }
+
+    private mutating func confine() {
+        for index in bodies.indices {
+            var body = bodies[index]
+            if body.position.x < radius {
+                body.position.x = radius
+                body.velocity.dx = abs(body.velocity.dx) * 0.55
+            } else if body.position.x > size.width - radius {
+                body.position.x = size.width - radius
+                body.velocity.dx = -abs(body.velocity.dx) * 0.55
+            }
+            if body.position.y < radius {
+                body.position.y = radius
+                body.velocity.dy = abs(body.velocity.dy) * 0.55
+            } else if body.position.y > size.height - radius {
+                body.position.y = size.height - radius
+                body.velocity.dy = -abs(body.velocity.dy) * 0.55
+                body.velocity.dx *= 0.99
+            }
+            bodies[index] = body
+        }
+    }
+}
+
+nonisolated enum HomeCharacterNavigation {
+    static func neighbor(of character: RoomCardCharacter, offset: Int) -> RoomCardCharacter {
+        let order = RoomCardCharacter.homeDisplayOrder
+        let index = order.firstIndex(of: character) ?? 0
+        return order[((index + offset) % order.count + order.count) % order.count]
+    }
+
+    /// 세로 스크롤과 짧은 탭 움직임을 캐릭터 전환으로 처리하지 않는다.
+    static func swipeOffset(translation: CGSize) -> Int? {
+        guard abs(translation.width) >= 48,
+              abs(translation.width) > abs(translation.height) * 1.4 else { return nil }
+        return translation.width < 0 ? 1 : -1
+    }
+}
+
+nonisolated enum HomeCharacterMotionInput {
+    enum Orientation { case portrait, upsideDown, landscapeLeft, landscapeRight }
+
+    static func acceleration(gravity: CGVector, userAcceleration: CGVector, orientation: Orientation) -> CGVector {
+        let x = gravity.dx - userAcceleration.dx * 1.5
+        let y = gravity.dy - userAcceleration.dy * 1.5
+        switch orientation {
+        case .portrait: return CGVector(dx: x, dy: -y)
+        case .upsideDown: return CGVector(dx: -x, dy: y)
+        case .landscapeLeft: return CGVector(dx: -y, dy: -x)
+        case .landscapeRight: return CGVector(dx: y, dy: x)
+        }
+    }
+}
