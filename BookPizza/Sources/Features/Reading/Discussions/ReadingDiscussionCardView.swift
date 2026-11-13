@@ -322,7 +322,7 @@ struct ReadingDiscussionCardView: View {
                 .tint(Color.iconAccent).lineLimit(1...3)
                 .padding(.horizontal, 20).padding(.vertical, 16)
                 .frame(minHeight: 52)
-                .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                .background(Color.surfaceInputOnCard, in: RoundedRectangle(cornerRadius: 16))
                 // 전송 중 입력창을 비활성화하면 포커스·키보드 높이가 흔들릴 수 있다.
                 .disabled(model.isDeletingComment || model.isDeleting)
             Button {

@@ -8,7 +8,9 @@ extension Color {
     static let overlayScrim = Color("color-semantic/overlay-scrim")
 
     // MARK: - Surface
+    // 화면 배경(common150) 위 입력창·카드는 common200, 카드 안 입력창은 common300으로 구분한다.
     static let surfaceInput = Color("color-semantic/surface-input")
+    static let surfaceInputOnCard = Color("color-semantic/surface-input-on-card")
     static let surfaceCanvas = Color("color-semantic/surface-canvas")
     static let surfaceCard = Color("color-semantic/surface-card")
     static let surfaceEmphasized = Color("color-semantic/surface-emphasized")
@@ -24,6 +26,7 @@ extension Color {
     // MARK: - Action
     static let actionPrimaryBackground = Color("color-semantic/action-primary-background")
     static let actionSecondaryBackground = Color("color-semantic/action-secondary-background")
+    static let actionRoomEntryBackground = Color("color-semantic/action-room-entry-background")
     static let actionDisabledBackground = Color("color-semantic/action-disabled-background")
 
     // MARK: - Selection

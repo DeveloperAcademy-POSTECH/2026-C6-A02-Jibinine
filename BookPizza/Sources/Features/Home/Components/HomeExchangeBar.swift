@@ -105,7 +105,7 @@ struct HomeExchangeBar: View {
                 Button { onOpenRoom(room.id) } label: {
                     icon("room").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(HomeFooterButtonStyle(isPrimary: false))
+                .buttonStyle(HomeFooterButtonStyle(isPrimary: false, isRoomEntry: true))
                 .frame(width: availableWidth >= 460 && !dynamicTypeSize.isAccessibilitySize ? 52 : nil)
                 .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
             } else {
@@ -129,6 +129,7 @@ struct HomeExchangeBar: View {
 
 private struct HomeFooterButtonStyle: ButtonStyle {
     let isPrimary: Bool
+    var isRoomEntry = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Font.Pretendard.headline)
@@ -136,7 +137,7 @@ private struct HomeFooterButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isPrimary ? Color.actionPrimaryBackground : Color.actionSecondaryBackground,
+            .background(isPrimary ? Color.actionPrimaryBackground : (isRoomEntry ? Color.actionRoomEntryBackground : Color.actionSecondaryBackground),
                         in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }

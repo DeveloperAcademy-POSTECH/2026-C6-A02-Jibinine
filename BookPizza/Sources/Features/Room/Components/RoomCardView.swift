@@ -51,7 +51,6 @@ struct RoomCardView: View {
         .background {
             RoundedRectangle(cornerRadius: cardCornerRadius)
                 .fill(isSelected ? Color.selectionBookBackgroundSelected : RoomCardStyle.background)
-                .shadow(color: isSelected ? .clear : .shadowCard, radius: 10)
                 // 카드 전체에 먼저 초점을 두어 하나의 방임을 알린 뒤 내부 요소를 탐색한다.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(data.name)"))
@@ -342,7 +341,7 @@ struct RoomCardView: View {
         Button { onOpenRoom(data.id) } label: {
             actionLabel("방 들어가기", icon: "room")
         }
-        .buttonStyle(RoomCardButtonStyle(background: .actionSecondaryBackground, foreground: .textAccent))
+        .buttonStyle(RoomCardButtonStyle(background: .actionRoomEntryBackground, foreground: .textAccent))
         .accessibilityLabel(voiceOver("room.card.openRoom", "\(data.name), 방 들어가기"))
         .accessibilitySortPriority(1)
     }
