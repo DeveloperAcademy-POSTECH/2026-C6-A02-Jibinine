@@ -203,11 +203,7 @@ struct BookcaseView: View {
         ) { book in
             BookPreviewView(
                 book: book,
-                documentService: services.bookDocument,
-                onStartExchangeReading: userID == nil ? nil : {
-                    pendingRoomCreationBook = book
-                    previewBook = nil
-                }
+                documentService: services.bookDocument
             )
         }
         .fullScreenCover(
