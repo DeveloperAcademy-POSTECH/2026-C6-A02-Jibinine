@@ -1,0 +1,143 @@
+import SwiftUI
+
+/// 홈 하단의 교환독서 카드. 방 선택과 화면 이동은 기존 홈의 콜백을 사용한다.
+struct HomeExchangeBar: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    let room: RoomCardDisplayData?
+    let rooms: [RoomCardDisplayData]
+    let availableWidth: CGFloat
+    let coverAssetName: String?
+    let onSelectRoom: (String) -> Void
+    let onReadBook: (String) -> Void
+    let onOpenRoom: (String) -> Void
+    let onCreateRoom: () -> Void
+    let onJoinWithCode: () -> Void
+
+    private var isWide: Bool { availableWidth >= 900 && !dynamicTypeSize.isAccessibilitySize }
+
+    var body: some View {
+        let layout = isWide
+            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 24))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
+        layout {
+            information
+                .frame(maxWidth: .infinity, alignment: .leading)
+            actions
+                .frame(width: isWide ? (room == nil ? 416 : 243) : nil)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.surfaceEmphasized, in: RoundedRectangle(cornerRadius: 32))
+    }
+
+    @ViewBuilder private var information: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 20))
+        layout {
+            if let room {
+                BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
+                              coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
+                    .frame(width: BookCoverView.width(forHeight: 89), height: 89)
+                    .clipped()
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 8) {
+                    roomPicker(room)
+                    Text(room.bookTitle)
+                        .font(Font.Pretendard.title)
+                        .foregroundStyle(Color.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(room.bookSubtitle)
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Image("home-pizza-introduction")
+                    .resizable().scaledToFit()
+                    .frame(width: 108, height: 80)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("함께 읽으면 피자 한 판 완성!")
+                        .font(Font.Pretendard.title2)
+                        .foregroundStyle(Color.textPrimary)
+                    Text("교환독서에 참여해 각자의 생각을 토핑으로 쌓아보세요.\n모두가 책을 끝까지 읽으면, 우리만의 피자 한 판이 완성돼요.")
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textSecondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func roomPicker(_ room: RoomCardDisplayData) -> some View {
+        Menu {
+            Picker(selection: Binding(get: { room.id }, set: onSelectRoom)) {
+                ForEach(rooms) { Text($0.name).tag($0.id) }
+            } label: { Text("교환독서 방") }
+        } label: {
+            HStack(spacing: 6) {
+                Text(room.name).font(Font.Pretendard.headline)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                icon("chevron-down")
+            }
+            .foregroundStyle(Color.textSecondary)
+            .frame(minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(room.name)"))
+        .accessibilityHint(voiceOver("home.roomPicker.hint", "진행 중인 교환독서 방을 선택할 수 있어요."))
+    }
+
+    private var actions: some View {
+        let layout = availableWidth >= 460 && !dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(spacing: 16))
+            : AnyLayout(VStackLayout(spacing: 12))
+        return layout {
+            if let room {
+                Button { onReadBook(room.id) } label: {
+                    actionLabel(room.readButtonTitle, icon: "book")
+                }
+                .buttonStyle(HomeFooterButtonStyle(isPrimary: true))
+                .accessibilityLabel(room.accessibilityReadAction(using: voiceOver))
+                Button { onOpenRoom(room.id) } label: {
+                    icon("room").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(HomeFooterButtonStyle(isPrimary: false))
+                .frame(width: availableWidth >= 460 && !dynamicTypeSize.isAccessibilitySize ? 52 : nil)
+                .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
+            } else {
+                Button(action: onCreateRoom) { actionLabel("새 방 만들기", icon: "book") }
+                    .buttonStyle(HomeFooterButtonStyle(isPrimary: true))
+                Button(action: onJoinWithCode) { actionLabel("초대코드로 참여하기", icon: "invite") }
+                    .buttonStyle(HomeFooterButtonStyle(isPrimary: false))
+            }
+        }
+    }
+
+    private func actionLabel(_ title: String, icon name: String) -> some View {
+        HStack(spacing: 10) { icon(name); Text(title).fixedSize(horizontal: false, vertical: true) }
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(name).renderingMode(.template).resizable().scaledToFit()
+            .frame(width: 24, height: 24).accessibilityHidden(true)
+    }
+}
+
+private struct HomeFooterButtonStyle: ButtonStyle {
+    let isPrimary: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Font.Pretendard.headline)
+            .foregroundStyle(isPrimary ? Color.textOnAccent : Color.textAccent)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(isPrimary ? Color.actionPrimaryBackground : Color.actionSecondaryBackground,
+                        in: RoundedRectangle(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}

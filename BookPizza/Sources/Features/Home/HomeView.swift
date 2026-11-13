@@ -10,10 +10,12 @@ import SwiftUI
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
-    @Environment(\.isDuoDevice) private var isDuoDevice
-    @Environment(\.isDuoFolded) private var isDuoFolded
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
     @State private var isNotificationMenuPresented = false
+    @State private var showsNotifications = false
+    @State private var showsPizzas = false
+    private let nickname: String?
     private let coverAssetNameForRoom: (String) -> String?
     private let onReadBook: (String) -> Void
     private let onOpenRoom: (String) -> Void
@@ -27,6 +29,7 @@ struct HomeView: View {
     // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
     init(
         viewModel: HomeViewModel,
+        nickname: String? = nil,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
         onOpenRoom: @escaping (String) -> Void = { _ in },
@@ -36,6 +39,7 @@ struct HomeView: View {
         onRetryLoading: @escaping () -> Void = {},
         onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
     ) {
+        self.nickname = nickname
         _viewModel = State(initialValue: viewModel)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.onReadBook = onReadBook
@@ -53,106 +57,142 @@ struct HomeView: View {
     }
 
     var body: some View {
-        AppLayoutReader { layout in
+        GeometryReader { geometry in
+            let layout = AppWindowLayout(width: geometry.size.width)
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
-
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
-                    TabScreenTitle("홈", accessibilityTitle: voiceOver("tab.home", "홈"))
-
-                    if !viewModel.loadState.hasLoadedContent {
-                        ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
-                    } else if let room = viewModel.selectedRoom {
-                        HomeReadingRoomCard(
-                            data: room,
-                            rooms: viewModel.readingRooms,
-                            availableWidth: contentWidth,
-                            coverAssetName: coverAssetNameForRoom(room.id),
-                            onSelectRoom: { viewModel.selectRoom(id: $0) },
-                            onReadBook: onReadBook,
-                            onOpenRoom: onOpenRoom
-                        )
-                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
-                    } else if !viewModel.completedRooms.isEmpty {
-                        HomeReadingEmptyCard(
-                            availableWidth: contentWidth,
-                            onCreateRoom: onCreateRoom,
-                            onJoinWithCode: onJoinWithCode
-                        )
-                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
-                    } else {
-                        HomeEmptyStateView(
-                            availableWidth: contentWidth,
-                            notifications: viewModel.notifications,
-                            isNotificationMenuPresented: $isNotificationMenuPresented,
-                            onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-                            onClearAll: viewModel.clearAllNotifications,
-                            onOpenNotification: onOpenNotification,
-                            onCreateRoom: onCreateRoom,
-                            onJoinWithCode: onJoinWithCode
-                        )
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("오늘은 어떤 이야기를 맛볼까요?")
+                            .font(Font.Pretendard.display)
+                            .tracking(-0.56)
+                            .foregroundStyle(Color.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(nickname.map { "\($0)님을 위해 토핑들이 추천해주는 한 조각을 확인해 보세요." }
+                             ?? "토핑들이 추천해주는 한 조각을 확인해 보세요.")
+                            .font(Font.Pretendard.body)
+                            .foregroundStyle(Color.textTertiary)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    // 캐릭터·추천 화면이 들어갈 공간. 선택과 중력 동작은 후속 단계에서 연결한다.
+                    Spacer(minLength: layout.isCompact ? 220 : 340)
+
+                    footer(availableWidth: contentWidth)
                 }
-                .tabScreenPadding()
-                // 자식의 최소 너비가 아니라 현재 창을 기준으로 전체 스크롤 콘텐츠의 폭을 정한다.
-                .frame(width: layout.width, alignment: .topLeading)
+                .padding(.horizontal, layout.horizontalPadding)
+                .padding(.vertical, 16)
+                .frame(width: layout.width)
+                .frame(minHeight: geometry.size.height, alignment: .topLeading)
             }
-            .refreshable {
-                // 새로고침 중 화면이 다시 그려지면 SwiftUI가 이 작업을 취소해 로딩이 중간에 끊긴다.
-                // 별도 Task는 취소를 이어받지 않으므로 끝까지 불러오고, 그동안 스피너도 유지된다.
-                await Task { await onRefresh() }.value
-            }
+            .environment(\.appWindowLayout, layout)
+            .refreshable { await Task { await onRefresh() }.value }
         }
-        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
         .background(Color.surfaceCanvas.ignoresSafeArea())
-        .navigationTitle("홈")
-        // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
-        // 투명한 바를 남겨 두면 탭 바가 그 줄에 들어가고, 당겨서 새로고침 스피너도 바 아래에 보인다.
-        // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
+        .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            logoToolbar
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showsNotifications = true } label: {
+                    Image("bell").renderingMode(.template).resizable().scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundStyle(Color.iconAccent)
+                        .frame(width: 50, height: 50)
+                        .overlay(alignment: .topTrailing) {
+                            if unreadCount > 0 {
+                                Circle().fill(Color.textError).frame(width: 8, height: 8).padding(8)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(voiceOver("home.section.notifications", "알림"))
+                .accessibilityValue("읽지 않은 알림 \(unreadCount)개")
+                .popover(isPresented: $showsNotifications) {
+                    notificationsSection
+                        .frame(idealWidth: 420, maxWidth: 460)
+                        .padding(20)
+                        .presentationDetents([.medium, .large])
+                }
+            }
+        }
         .minimalNavigationBackButtonTitle()
-        .onTapGesture { isNotificationMenuPresented = false }
-        .onDisappear { isNotificationMenuPresented = false }
+        .onDisappear { showsNotifications = false; isNotificationMenuPresented = false; showsPizzas = false }
     }
 
-    private func readingSupplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
-        let showsColumns = availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
-        let pizzaColumnWidth = isDuoDevice ? min(330, (availableWidth - 32) / 2) : 330
-        // 자식 뷰는 그대로 두고, 창에 두 카드가 들어가는지에 따라 쌓는 방향만 바꾼다.
-        let layout = showsColumns
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
+    @ToolbarContentBuilder
+    private var logoToolbar: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) { logo }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { logo }
+        }
+    }
 
+    private var logo: some View {
+        Image("reto-illust-logo").resizable().scaledToFit()
+            .frame(width: 40, height: 40)
+            .accessibilityLabel(voiceOver("home.title.phone", "RETO, 홈"))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var unreadCount: Int { viewModel.notifications.filter { !$0.isRead }.count }
+
+    private func footer(availableWidth: CGFloat) -> some View {
+        let isCompact = availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
+        let layout = isCompact
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 20))
         return layout {
-            if AppLayout.isPhone || usesCompactLayout { notificationsSection }
-            HomeSectionCard(
-                title: "함께 구운 피자",
-                accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
-                iconName: "pizza"
-            ) {
-                HomeCompletedPizzasView(
-                    rooms: viewModel.completedRooms,
-                    onOpenRoom: onOpenRoom
+            // 5단계에서 박스 열림과 펼쳐지는 목록으로 교체한다. 기존 피자 조회는 계속 제공한다.
+            Button { showsPizzas = true } label: {
+                Image("pizza-box-top").resizable().scaledToFit()
+                    .frame(width: isCompact ? 56 : 115, height: isCompact ? 60 : 120)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(voiceOver("home.section.pizzas", "함께 구운 피자"))
+            .frame(minWidth: 44, minHeight: 44)
+            .popover(isPresented: $showsPizzas) {
+                ScrollView {
+                    HomeCompletedPizzasView(rooms: viewModel.completedRooms) { roomID in
+                        showsPizzas = false
+                        onOpenRoom(roomID)
+                    }
+                    .padding(24)
+                }
+                .frame(idealWidth: 360, idealHeight: 440)
+                .presentationDetents([.medium, .large])
+            }
+
+            if !viewModel.loadState.hasLoadedContent {
+                ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
+                    .frame(maxWidth: .infinity)
+            } else {
+                HomeExchangeBar(
+                    room: viewModel.selectedRoom, rooms: viewModel.readingRooms,
+                    availableWidth: max(0, availableWidth - (isCompact ? 0 : 135)),
+                    coverAssetName: viewModel.selectedRoom.flatMap { coverAssetNameForRoom($0.id) },
+                    onSelectRoom: { viewModel.selectRoom(id: $0) },
+                    onReadBook: onReadBook, onOpenRoom: onOpenRoom,
+                    onCreateRoom: onCreateRoom, onJoinWithCode: onJoinWithCode
                 )
             }
-            .frame(maxWidth: showsColumns ? pizzaColumnWidth : .infinity)
-
-            if !AppLayout.isPhone && !usesCompactLayout { notificationsSection }
         }
     }
 
     private var notificationsSection: some View {
         HomeNotificationsView(
-            notifications: viewModel.notifications,
-            contentHeight: 413,
+            notifications: viewModel.notifications, contentHeight: 320,
             isMenuPresented: $isNotificationMenuPresented,
             onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-            onClearAll: viewModel.clearAllNotifications,
-            onOpenNotification: onOpenNotification
-        )
+            onClearAll: viewModel.clearAllNotifications
+        ) { notification in
+            showsNotifications = false
+            onOpenNotification(notification)
+        }
     }
 
 }

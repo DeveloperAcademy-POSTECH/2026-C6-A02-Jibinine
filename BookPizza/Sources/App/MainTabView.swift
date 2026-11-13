@@ -129,6 +129,7 @@ struct MainTabView: View {
                     HomeNavigationView(
                         viewModel: HomeViewModel(),
                         userId: currentUser.id,
+                        nickname: currentUser.nickname,
                         services: session.services,
                         isActive: selectedTab == .home && bookDetailOverlay.content == nil
                     )
