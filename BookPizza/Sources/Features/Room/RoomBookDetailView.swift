@@ -165,8 +165,7 @@ struct RoomBookDetailView: View {
                     .buttonStyle(.borderedProminent)
                     .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 } else {
-                    ProgressView()
-                        .controlSize(.large)
+                    DoughLoadingIndicator(size: .large)
                     Text("책 정보를 불러오는 중이에요.")
                         .font(Font.Pretendard.body)
                         .accessibilityLabel(voiceOver("books.details.loading", "책 정보를 불러오는 중이에요."))

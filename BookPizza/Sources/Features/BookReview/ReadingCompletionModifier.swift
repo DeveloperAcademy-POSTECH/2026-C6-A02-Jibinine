@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 소감의 '완독하기' 요청을 받은 경우에만 진도·완독을 저장하고 기존 리뷰 화면을 연다.
 struct ReadingCompletionModifier: ViewModifier {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Binding var isRequested: Bool
     let book: Book
     @Binding var participant: Participant
@@ -30,7 +31,10 @@ struct ReadingCompletionModifier: ViewModifier {
         content
             .disabled(completion.isCompleting)
             .overlay {
-                if completion.isCompleting { ProgressView() }
+                if completion.isCompleting {
+                    DoughLoadingIndicator(size: .large,
+                        spokenLabel: voiceOver("reading.progress.saving", "독서 진도 저장 중"))
+                }
             }
             .task(id: isRequested) {
                 guard isRequested else { return }

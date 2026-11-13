@@ -121,10 +121,10 @@ private extension GuestHomeView {
     var bookContent: some View {
         switch viewModel.loadState {
         case .idle, .loading:
-            ProgressView()
+            DoughLoadingIndicator(size: .large,
+                                  spokenLabel: voiceOver("home.guest.books.loading", "책 목록을 불러오는 중이에요."))
                 .frame(maxWidth: .infinity)
                 .frame(height: Layout.bookContentHeight)
-                .accessibilityLabel(voiceOver("home.guest.books.loading", "책 목록을 불러오는 중이에요."))
 
         case .failed:
             VStack(spacing: 12) {

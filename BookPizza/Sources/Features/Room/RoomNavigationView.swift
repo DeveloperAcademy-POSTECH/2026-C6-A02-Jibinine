@@ -16,6 +16,7 @@ struct RoomNavigationView: View {
     @Environment(NotificationInbox.self) private var notificationInbox: NotificationInbox?
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.voiceOverLocalization) private var voiceOver
     /// 공용 방 저장소 (MainTabView가 환경값으로 내려줌. 홈 탭과 같은 객체, 프리뷰에서는 nil)
     @Environment(RoomStore.self) private var roomStore: RoomStore?
     @Binding private var requestedRoomID: Room.ID?
@@ -212,7 +213,8 @@ struct RoomNavigationView: View {
                                 Color.surfaceCanvas.ignoresSafeArea()
                                     .overlay {
                                         if !listViewModel.loadState.hasLoadedContent {
-                                            ProgressView()
+                                            DoughLoadingIndicator(size: .large,
+                                                spokenLabel: voiceOver("room.list.loading.inProgress", "교환독서 정보를 불러오는 중이에요."))
                                         }
                                     }
                             }

@@ -96,8 +96,8 @@ private extension BookPreviewView {
             }
 
             Color.white.ignoresSafeArea()
-            ProgressView()
-                .accessibilityLabel(voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
+            DoughLoadingIndicator(size: .large,
+                                  spokenLabel: voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
         }
     }
 

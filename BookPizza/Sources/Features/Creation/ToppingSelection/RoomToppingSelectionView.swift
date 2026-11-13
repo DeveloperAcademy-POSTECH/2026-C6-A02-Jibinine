@@ -124,7 +124,11 @@ private struct RoomToppingSelectionContent: View {
     private var toppingContent: some View {
         switch viewModel.loadState {
         case .idle, .loading:
-            ProgressView("토핑 정보 불러오는 중")
+            VStack(spacing: 8) {
+                DoughLoadingIndicator()
+                Text("토핑 정보 불러오는 중")
+            }
+                .accessibilityElement(children: .ignore)
                 .font(Font.Pretendard.caption)
                 .frame(maxWidth: .infinity, minHeight: Layout.gridMinimumHeight)
                 .accessibilityLabel(voiceOver("creation.topping.loading", "토핑 정보 불러오는 중"))

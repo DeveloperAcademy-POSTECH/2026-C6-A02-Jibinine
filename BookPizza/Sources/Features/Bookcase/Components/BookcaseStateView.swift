@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// 책장 데이터 상태별 시스템 피드백 컴포넌트
+/// 책장 데이터 상태별 피드백 컴포넌트
 struct BookcaseStateView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     enum State: Equatable {
@@ -87,9 +87,7 @@ struct BookcaseStateView: View {
 
     /// 완료 시점을 알 수 없는 데이터 작업 표시
     private func progressView(accessibilityLabel: String) -> some View {
-        ProgressView()
-            .controlSize(.large)
-            .accessibilityLabel(accessibilityLabel)
+        DoughLoadingIndicator(size: .large, spokenLabel: accessibilityLabel)
     }
 
     /// 실패 원인 안내와 재시도 동작 제공
@@ -118,6 +116,10 @@ private extension BookcaseStateView {
     enum Layout {
         static let minimumHeight: CGFloat = 278
     }
+}
+
+#Preview("로딩") {
+    BookcaseStateView(state: .loading)
 }
 
 #Preview("검색 결과 없음") {

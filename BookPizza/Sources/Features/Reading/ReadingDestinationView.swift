@@ -89,7 +89,7 @@ struct ReadingDestinationView: View {
                 VStack(spacing: 0) {
                     loadingBackButton
                     VStack(spacing: 12) {
-                        ProgressView().tint(Color.iconAccent)
+                        DoughLoadingIndicator(size: .large)
                             .padding(.bottom, 8)
                         Text(ReadingView.openingStatusMessage)
                             .font(Font.Pretendard.headline)

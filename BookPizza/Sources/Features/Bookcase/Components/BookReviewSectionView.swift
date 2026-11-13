@@ -86,7 +86,11 @@ private extension BookReviewSectionView {
     var reviewContent: some View {
         switch loadState {
         case .idle, .loading:
-            ProgressView("리뷰 불러오는 중")
+            VStack(spacing: 8) {
+                DoughLoadingIndicator()
+                Text("리뷰 불러오는 중")
+            }
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(voiceOver("books.reviews.loading", "리뷰 불러오는 중"))
                 .frame(maxWidth: .infinity, minHeight: Layout.stateMinimumHeight)
 

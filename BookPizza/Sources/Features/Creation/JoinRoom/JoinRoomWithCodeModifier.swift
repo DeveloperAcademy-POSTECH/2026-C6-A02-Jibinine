@@ -102,9 +102,8 @@ struct JoinRoomWithCodeModifier: ViewModifier {
         ZStack {
             Color.black.opacity(0.1)
                 .ignoresSafeArea()
-            ProgressView()
-                .controlSize(.large)
-                .accessibilityLabel(voiceOver("creation.join.checking", "초대 코드를 확인하는 중"))
+            DoughLoadingIndicator(size: .large,
+                                  spokenLabel: voiceOver("creation.join.checking", "초대 코드를 확인하는 중"))
         }
     }
 

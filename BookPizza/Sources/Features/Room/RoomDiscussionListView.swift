@@ -90,10 +90,9 @@ struct RoomDiscussionListView: View {
     private var content: some View {
         switch loadState {
         case .loading where discussions.isEmpty:
-            ProgressView()
+            DoughLoadingIndicator(size: .large,
+                                  spokenLabel: voiceOver("room.discussion.loading", "대화를 불러오는 중이에요"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // 기본으로는 "진행 중"만 읽혀서 무엇을 기다리는지 알려준다
-                .accessibilityLabel(voiceOver("room.discussion.loading", "대화를 불러오는 중이에요"))
         case .failed where discussions.isEmpty:
             VStack(spacing: 16) {
                 Text("대화를 불러오지 못했어요.")
