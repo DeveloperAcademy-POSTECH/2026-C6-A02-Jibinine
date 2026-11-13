@@ -10,58 +10,27 @@ import SwiftUI
 /// 스크롤 본문 안의 iPad·Duo용 큰 제목. 일반 iPhone 로고는 고정 헤더에서 표시한다.
 /// - 글꼴 · 자간 · 색 · 접근성(제목 표시)을 한 곳에서 관리해서 탭마다 제목 모양이 달라지지 않게 한다
 /// - 사용: TabScreenTitle("마이페이지")
-/// - 제목 줄 오른쪽 끝에 버튼을 둘 수 있다: TabScreenTitle("홈") { NotificationBellButton() }
-///   (trailing이 없으면 예전처럼 제목 글자만 그린다)
-struct TabScreenTitle<Trailing: View>: View {
+struct TabScreenTitle: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
     let title: String
     private let anchorsAccessibilityTitle: Bool
     private let accessibilityTitle: String?
-    private let trailing: Trailing
 
-    init(
-        _ title: String,
-        anchorsAccessibilityTitle: Bool = false,
-        accessibilityTitle: String? = nil,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
+    init(_ title: String, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil) {
         self.title = title
         self.anchorsAccessibilityTitle = anchorsAccessibilityTitle
         self.accessibilityTitle = accessibilityTitle
-        self.trailing = trailing()
     }
 
     var body: some View {
         if !AppLayout.isPhone || isDuoDevice {
-            if Trailing.self == EmptyView.self {
-                titleText
-            } else {
-                // 제목은 왼쪽, 버튼은 오른쪽 끝
-                HStack(alignment: .center, spacing: 12) {
-                    titleText
-                    Spacer(minLength: 0)
-                    trailing
-                }
-            }
-        }
-    }
-
-    private var titleText: some View {
-        Text(title)
-            .font(Font.Pretendard.display)
-            .tracking(TabScreenLayout.titleTracking)
-            .foregroundStyle(Color.textPrimary)
-            .accessibilityLabel(accessibilityTitle ?? "", isEnabled: accessibilityTitle != nil)
-            .accessibilityAddTraits(.isHeader)
-            .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
-    }
-}
-
-extension TabScreenTitle where Trailing == EmptyView {
-    /// 오른쪽 버튼 없이 제목만 (기존 사용처)
-    init(_ title: String, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil) {
-        self.init(title, anchorsAccessibilityTitle: anchorsAccessibilityTitle, accessibilityTitle: accessibilityTitle) {
-            EmptyView()
+            Text(title)
+                .font(Font.Pretendard.display)
+                .tracking(TabScreenLayout.titleTracking)
+                .foregroundStyle(Color.textPrimary)
+                .accessibilityLabel(accessibilityTitle ?? "", isEnabled: accessibilityTitle != nil)
+                .accessibilityAddTraits(.isHeader)
+                .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
         }
     }
 }

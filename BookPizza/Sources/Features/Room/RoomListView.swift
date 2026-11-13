@@ -58,7 +58,9 @@ struct RoomListView: View {
         AppLayoutReader { layout in
             ZStack {
                 roomListContent(layout: layout)
-                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true)
+                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true) {
+                        NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝 (iPad는 RoomNavigationView에서)
+                    }
                     .allowsHitTesting(!isAddMenuPresented)
                     .accessibilityElement(children: .contain)
                     .accessibilityHidden(isAddMenuPresented)

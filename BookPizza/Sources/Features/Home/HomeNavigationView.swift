@@ -108,12 +108,7 @@ struct HomeNavigationView: View {
                 onOpenNotification: { notification in
                     Task {
                         if let target = await viewModel.openNotification(notification) {
-                            switch target {
-                            case let .room(roomId):
-                                path.append(.detail(roomId: roomId))
-                            case let .discussion(roomId, discussionId, page):
-                                openDiscussion(roomId: roomId, discussionId: discussionId, page: page)
-                            }
+                            openNotificationDestination(target)
                         }
                     }
                 }
@@ -148,6 +143,13 @@ struct HomeNavigationView: View {
                 }
             }
         }
+        // iPad 알림 버튼 (탭 바 줄 오른쪽 끝). 홈 첫 화면일 때만
+        // - 투명한 내비게이션 바에 덮이지 않게 NavigationStack 바깥에 겹쳐 그린다
+        .notificationBellOverlay(isVisible: path.isEmpty)
+        // 홈의 알림 버튼(iPhone 헤더·iPad 겹쳐 그린 버튼)은 교환독서 탭으로 옮기지 않고 홈 안에서 연다 (MainTabView 기본 이동을 덮어씀)
+        .environment(\.openNotification, OpenNotificationAction { target in
+            openNotificationDestination(target)
+        })
         .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 읽은 방만 다시 불러온다 (전체 목록은 다시 부르지 않음)
         .onChange(of: path, initial: true) { oldPath, newPath in
@@ -247,6 +249,16 @@ struct HomeNavigationView: View {
         var announcement = AttributedString(message)
         announcement.accessibilitySpeechAnnouncementPriority = .low
         AccessibilityNotification.Announcement(announcement).post()
+    }
+
+    /// 알림의 갈 곳을 홈 안에서 연다 (입장 알림: 방 상세 / 대화 알림: 읽기 화면에서 대화)
+    private func openNotificationDestination(_ target: HomeNotificationDestination) {
+        switch target {
+        case let .room(roomId):
+            path.append(.detail(roomId: roomId))
+        case let .discussion(roomId, discussionId, page):
+            openDiscussion(roomId: roomId, discussionId: discussionId, page: page)
+        }
     }
 
     /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다

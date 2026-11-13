@@ -103,7 +103,9 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
-        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
+        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈")) {
+            NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝
+        }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
