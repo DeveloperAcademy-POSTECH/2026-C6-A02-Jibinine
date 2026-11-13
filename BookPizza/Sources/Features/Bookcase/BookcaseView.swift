@@ -151,7 +151,6 @@ struct BookcaseView: View {
         // - 바를 숨기면 탭 바 자리만큼 본문이 더 내려가서, 탭마다 큰 제목 위치가 달라진다
         // - iPhone은 위쪽 로고 헤더를 쓰므로 그대로 숨긴다
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }

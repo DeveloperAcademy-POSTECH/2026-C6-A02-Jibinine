@@ -14,6 +14,10 @@ struct AppWindowLayout {
     var isCompact: Bool { width < Self.compactWidth }
     var usesCompactLayout: Bool { AppLayout.isPhone || isCompact }
 
+    func usesCenteredTabHeader(isDuoDevice: Bool) -> Bool {
+        usesCompactLayout && !isDuoDevice
+    }
+
     func contentTopPadding(iPad: CGFloat) -> CGFloat {
         usesCompactLayout ? 12 : iPad
     }

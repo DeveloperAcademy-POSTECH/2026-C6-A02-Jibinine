@@ -10,7 +10,6 @@ import SwiftUI
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
-    @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.services) private var services
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -122,20 +121,11 @@ struct HomeView: View {
             .environment(\.appWindowLayout, layout)
             .refreshable { await Task { await onRefresh() }.value }
         }
-        .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            logoToolbar
-            // iPad·Duo는 HomeNavigationView의 공용 오버레이를 사용한다.
-            if AppLayout.isPhone && !isDuoDevice {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NotificationBellButton()
-                }
-            }
+        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"),
+                        backgroundColor: selectedCharacter?.homeBackgroundColor ?? .surfaceCanvas) {
+            NotificationBellButton()
         }
+        .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
         .minimalNavigationBackButtonTitle()
         .onDisappear { showsPizzas = false }
     }
@@ -178,23 +168,6 @@ struct HomeView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.88)) {
             selectedCharacter = character
         }
-    }
-
-    @ToolbarContentBuilder
-    private var logoToolbar: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarLeading) { logo }
-                .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .topBarLeading) { logo }
-        }
-    }
-
-    private var logo: some View {
-        Image("reto-illust-logo").resizable().scaledToFit()
-            .frame(width: 40, height: 40)
-            .accessibilityLabel(voiceOver("home.title.phone", "RETO, 홈"))
-            .accessibilityAddTraits(.isHeader)
     }
 
     /// 게스트와 닉네임이 비어 있는 프로필에는 이름을 붙이지 않는다.
