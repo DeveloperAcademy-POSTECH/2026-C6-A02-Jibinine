@@ -34,6 +34,50 @@
         }
       }
     },
+    "notifications.error.markReadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't mark notifications as read. Please try again later." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }
+        }
+      }
+    },
+    "notifications.error.openFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't open the notification. Please try again later." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림을 열지 못했어요. 잠시 후 다시 시도해 주세요." }
+        }
+      }
+    },
+    "notifications.error.roomUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This room was deleted or you're no longer in it." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "삭제된 방이거나 더 이상 참여 중인 방이 아니에요." }
+        }
+      }
+    },
+    "notifications.error.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This conversation was deleted or you're no longer in the room." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요." }
+        }
+      }
+    },
     "alert.cancel" : {
       "extractionState" : "manual",
       "localizations" : {

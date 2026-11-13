@@ -135,8 +135,7 @@ struct NotificationListView: View {
                 let destination = try await inbox.open(notification)
                 onOpen(destination)
             } catch {
-                errorMessage = (error as? HomeNotificationError)?.localizedDescription
-                    ?? "알림을 열지 못했어요. 잠시 후 다시 시도해 주세요."
+                errorMessage = openErrorMessage(for: error)
             }
         }
     }
@@ -144,7 +143,21 @@ struct NotificationListView: View {
     private func markAllAsRead() {
         Task {
             do { try await inbox.markAllAsRead() }
-            catch { errorMessage = "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }
+            catch {
+                errorMessage = voiceOver("notifications.error.markReadFailed", "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요.")
+            }
+        }
+    }
+
+    /// 알림을 열지 못한 이유 (VoiceOver 영어 설정이면 영어로 읽히도록 VoiceOver 문구로 만든다)
+    private func openErrorMessage(for error: Error) -> String {
+        switch error as? HomeNotificationError {
+        case .unavailable:
+            voiceOver("notifications.error.unavailable", "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요.")
+        case .roomUnavailable:
+            voiceOver("notifications.error.roomUnavailable", "삭제된 방이거나 더 이상 참여 중인 방이 아니에요.")
+        case nil:
+            voiceOver("notifications.error.openFailed", "알림을 열지 못했어요. 잠시 후 다시 시도해 주세요.")
         }
     }
 }
