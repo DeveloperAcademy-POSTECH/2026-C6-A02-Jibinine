@@ -44,6 +44,7 @@ struct ReadingDestinationView: View {
     private let userId: String
     private let services: AppServices
     private let openingDiscussion: ReadingDiscussionTarget?
+    private let onReadingCompleted: (() -> Void)?
 
     private var isOpeningBook: Bool {
         errorMessage == nil && epubLoader.errorMessage == nil && !hasFinishedInitialLoading
@@ -57,12 +58,14 @@ struct ReadingDestinationView: View {
         roomId: String,
         userId: String,
         services: AppServices,
-        openingDiscussion: ReadingDiscussionTarget? = nil
+        openingDiscussion: ReadingDiscussionTarget? = nil,
+        onReadingCompleted: (() -> Void)? = nil
     ) {
         self.roomId = roomId
         self.userId = userId
         self.services = services
         self.openingDiscussion = openingDiscussion
+        self.onReadingCompleted = onReadingCompleted
     }
 
     var body: some View {
@@ -74,7 +77,8 @@ struct ReadingDestinationView: View {
                     epubLoader: epubLoader,
                     room: content.room,
                     openingDiscussion: openingDiscussion,
-                    onInitialLoadingFinished: { hasFinishedInitialLoading = true }
+                    onInitialLoadingFinished: { hasFinishedInitialLoading = true },
+                    onReadingCompleted: onReadingCompleted
                 )
                 // 읽는 화면 음성 도움말: 책(EPUB)이 다 펼쳐진 뒤에 처음 한 번 안내, 매직 탭으로 다시 듣기
                 // (ReadingView 안을 고치지 않고 바깥에서 붙인다)

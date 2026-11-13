@@ -143,7 +143,8 @@ struct HomeNavigationView: View {
                     }
                 case let .reading(roomId, discussion):
                     ReadingDestinationView(
-                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
+                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion,
+                        onReadingCompleted: { finishReading(roomId: roomId) }
                     )
                 }
             }
@@ -247,6 +248,17 @@ struct HomeNavigationView: View {
         var announcement = AttributedString(message)
         announcement.accessibilitySpeechAnnouncementPriority = .low
         AccessibilityNotification.Announcement(announcement).post()
+    }
+
+    /// 홈에서 바로 읽었어도 완독 후에는 해당 방 상세로 이동한다. 기존 상세는 중복해서 쌓지 않는다.
+    private func finishReading(roomId: String) {
+        guard path.last?.readingRoomId == roomId else { return }
+        path.removeLast()
+        if let detailIndex = path.lastIndex(of: .detail(roomId: roomId)) {
+            path = Array(path.prefix(through: detailIndex))
+        } else {
+            path.append(.detail(roomId: roomId))
+        }
     }
 
     /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다

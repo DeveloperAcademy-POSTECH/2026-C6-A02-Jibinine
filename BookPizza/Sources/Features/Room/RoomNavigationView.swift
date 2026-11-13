@@ -24,6 +24,8 @@ struct RoomNavigationView: View {
     /// 독서 화면은 분할 내비게이션 밖에 두어 접기·펼치기에도 같은 세션을 유지한다.
     @State private var readingPresentation: ReadingPresentation?
     @State private var readingRoomIDToRefresh: String?
+    /// 읽기 모달이 닫힌 뒤 완독한 방 상세를 연다. 뒤로가기로 닫았을 때는 기존 화면을 유지한다.
+    @State private var completedReadingRoomID: String?
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
     /// 방 만들기 전체 화면 표시 여부
@@ -103,7 +105,11 @@ struct RoomNavigationView: View {
             NavigationStack {
                 ReadingDestinationView(
                     roomId: presentation.roomID, userId: userId, services: services,
-                    openingDiscussion: presentation.discussion
+                    openingDiscussion: presentation.discussion,
+                    onReadingCompleted: {
+                        completedReadingRoomID = presentation.roomID
+                        readingPresentation = nil
+                    }
                 )
             }
             .environment(\.services, services)
@@ -368,6 +374,14 @@ struct RoomNavigationView: View {
         guard let roomId = readingRoomIDToRefresh else { return }
         readingRoomIDToRefresh = nil
         detailRefreshID = UUID()
+        if completedReadingRoomID == roomId {
+            completedReadingRoomID = nil
+            if let detailIndex = path.lastIndex(of: .detail(roomId: roomId)) {
+                path = Array(path.prefix(through: detailIndex))
+            } else {
+                openRoom(roomId)
+            }
+        }
         // 상세로 돌아오면 상세가 다시 불러오고, 그 외에는 읽은 방만 저장소에서 갱신한다.
         let returnsToDetail = usesSplitLayout
             ? selectedRoomID == roomId && panePath.wrappedValue.isEmpty

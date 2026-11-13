@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 소감의 '완독하기' 요청을 받은 경우에만 진도·완독을 저장하고 기존 리뷰 화면을 연다.
+/// '완독하기' 요청에 진도·완독을 저장한다. 이미 평가한 책이면 리뷰 화면을 건너뛴다.
 struct ReadingCompletionModifier: ViewModifier {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Binding var isRequested: Bool
@@ -15,7 +15,7 @@ struct ReadingCompletionModifier: ViewModifier {
     @Binding var participant: Participant
     let totalPageCount: Int
     let services: AppServices
-    /// 리뷰 완료·나중에 할게요로 닫으면 독서 화면도 닫고 원래 화면으로 돌아간다.
+    /// 리뷰 완료·나중에 할게요·기존 리뷰 확인 후 독서를 마치고 방 상세로 돌아간다.
     let onFinished: () -> Void
 
     @StateObject private var completion = ReadingCompletionViewModel()
@@ -69,10 +69,15 @@ struct ReadingCompletionModifier: ViewModifier {
     private func completeReading() async {
         guard let result = await completion.complete(
             book: book, participant: participant, totalPageCount: totalPageCount,
-            bookService: services.book, roomService: services.room
+            bookService: services.book, roomService: services.room, reviewService: services.review
         ) else { return }
+        guard !Task.isCancelled else { return }
         // 완독 상태를 읽기 화면에도 돌려줘 다음으로 버튼을 숨긴다. 다른 참여자의 상태는 바꾸지 않는다.
         participant = result.participant
+        if result.hasReviewedBook {
+            onFinished()
+            return
+        }
         guard result.newlyFinished else { return }
         presentation = Presentation(
             viewModel: BookReviewViewModel(
