@@ -1,0 +1,82 @@
+import SwiftUI
+
+/// 홈과 방 상세에서 같은 뚜껑을 사용하고, 목록의 기준 좌표를 홈 전체에 전달한다.
+struct HomePizzaBoxView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    @Binding var isExpanded: Bool
+    let hasPizzas: Bool
+    let pizzaCount: Int
+    let boxWidth: CGFloat
+
+    private var boxHeight: CGFloat { boxWidth * 256 / 246 }
+
+    var body: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) {
+                isExpanded.toggle()
+            }
+        } label: {
+            ZStack(alignment: .topLeading) {
+                Image(hasPizzas ? "pizza-box-bottom" : HomeAssets.emptyPizzaBoxBottom)
+                    .resizable().scaledToFit()
+                    .frame(width: boxWidth, height: boxWidth * 245 / 246)
+                    .offset(y: boxHeight - boxWidth * 245 / 246)
+                PizzaBoxLid(angle: isExpanded ? -100 : 0)
+                    .scaleEffect(boxWidth / 246, anchor: .topLeading)
+                    .frame(width: boxWidth, height: boxHeight, alignment: .topLeading)
+            }
+            .frame(width: boxWidth, height: boxHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(minWidth: 44, minHeight: 44)
+        .anchorPreference(key: HomePizzaBoxAnchorKey.self, value: .bounds) { $0 }
+        .accessibilityIdentifier("home.pizzaBoxToggle")
+        .accessibilityLabel(voiceOver("home.section.pizzas", "함께 구운 피자"))
+        .accessibilityValue(isExpanded ? "열림, \(pizzaCount)개" : "닫힘")
+        .accessibilityHint(isExpanded ? "다시 누르면 피자 상자를 닫아요." : "피자 상자를 열어 함께 완독한 방을 확인해요.")
+        .accessibilityAction(named: "피자 상자 닫기") { isExpanded = false }
+    }
+}
+
+struct HomePizzaBoxAnchorKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+/// 상자 밖으로 펼쳐진 영역도 터치·스크롤되도록, 하단 버튼이 아닌 홈 전체 위에 표시한다.
+struct HomePizzaBoxContents: View {
+    let rooms: [RoomCardDisplayData]
+    let anchor: CGRect
+    let availableSize: CGSize
+    let coverAssetName: (String) -> String?
+    let onOpenRoom: (String) -> Void
+
+    var body: some View {
+        let diameter = max(64, anchor.width * 0.79)
+        let bottom = anchor.maxY - anchor.height * (anchor.width < 80 ? 0.82 : 0.12)
+        let maximumHeight = min(340, max(120, availableSize.height * 0.42), max(diameter + 16, bottom - 16))
+        let height = HomeCompletedPizzasView.height(roomCount: rooms.count, diameter: diameter, maximum: maximumHeight)
+        if rooms.isEmpty {
+            Text("아직 함께 구운\n피자가 없어요.")
+                .font(Font.Pretendard.caption)
+                .foregroundStyle(Color.textOnAccent)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(width: 112)
+                .background(Color.overlayScrim, in: RoundedRectangle(cornerRadius: 16))
+                .position(x: max(72, anchor.midX), y: anchor.minY - 38)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        } else {
+            HomeCompletedPizzasView(rooms: rooms, pizzaDiameter: diameter, maximumHeight: maximumHeight,
+                                    coverAssetName: coverAssetName, onOpenRoom: onOpenRoom)
+                .position(x: anchor.midX, y: bottom - height / 2)
+                .transition(.opacity)
+        }
+    }
+}

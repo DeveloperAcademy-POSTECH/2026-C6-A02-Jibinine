@@ -1,74 +1,146 @@
-//
-//  HomeCompletedPizzasView.swift
-//  BookPizza
-//
-//  Created by JISEOK SONG on 10/19/26.
-//
-
 import SwiftUI
 
-/// 전원 완독 방을 피자로 표시하고, 항목을 누르면 해당 방 상세 열기를 요청한다.
+/// 상자에서 순차적으로 올라오는 피자. 개수가 많으면 이 영역 안에서만 스크롤한다.
 struct HomeCompletedPizzasView: View {
-    @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var revealedCount = 0
     let rooms: [RoomCardDisplayData]
+    let pizzaDiameter: CGFloat
+    let maximumHeight: CGFloat
+    let coverAssetName: (String) -> String?
+    let onOpenRoom: (String) -> Void
+
+    private var step: CGFloat { max(44, pizzaDiameter * 0.52) }
+    private var height: CGFloat {
+        Self.height(roomCount: rooms.count, diameter: pizzaDiameter, maximum: maximumHeight)
+    }
+
+    static func height(roomCount: Int, diameter: CGFloat, maximum: CGFloat) -> CGFloat {
+        min(maximum, diameter + CGFloat(max(0, roomCount - 1)) * max(44, diameter * 0.52) + 16)
+    }
+
+    var body: some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: step - pizzaDiameter) {
+                ForEach(Array(rooms.enumerated().reversed()), id: \.element.id) { index, room in
+                    if index < revealedCount {
+                        HomeCompletedPizzaButton(room: room, diameter: pizzaDiameter,
+                                                 coverAssetName: coverAssetName(room.id), onOpenRoom: onOpenRoom)
+                            .transition(reduceMotion ? .opacity : .offset(y: CGFloat(index) * step + 12)
+                                .combined(with: .scale(scale: 0.8)).combined(with: .opacity))
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: height, alignment: .bottom)
+        }
+        .scrollIndicators(.hidden)
+        .defaultScrollAnchor(.bottom)
+        .frame(width: pizzaDiameter + 16, height: height)
+        .accessibilityIdentifier("home.completedPizzas")
+        .task(id: RevealKey(roomIDs: rooms.map(\.id), reduceMotion: reduceMotion)) {
+            revealedCount = 0
+            guard !reduceMotion else { revealedCount = rooms.count; return }
+            do {
+                // 뚜껑이 먼저 열리고, 화면에 보이는 피자들부터 차례로 등장한다.
+                try await Task.sleep(for: .milliseconds(180))
+                for count in 1...max(1, min(rooms.count, 8)) {
+                    try Task.checkCancellation()
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { revealedCount = count }
+                    try await Task.sleep(for: .milliseconds(75))
+                }
+                revealedCount = rooms.count
+            } catch { /* 닫기·탭 이동·목록 변경 시 이전 등장 작업을 취소한다. */ }
+        }
+    }
+
+    private struct RevealKey: Equatable {
+        let roomIDs: [String]
+        let reduceMotion: Bool
+    }
+}
+
+private struct HomeCompletedPizzaButton: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    @State private var showsInformation = false
+    @State private var opensRoomAfterDismiss = false
+    let room: RoomCardDisplayData
+    let diameter: CGFloat
+    let coverAssetName: String?
     let onOpenRoom: (String) -> Void
 
     var body: some View {
-        if rooms.isEmpty {
-            VStack(spacing: 24) {
-                RestingDoughView()
-                    .frame(width: 110, height: 107)
-                    .accessibilityHidden(true)
-
-                Text("아직 구워진 피자가 없어요.")
-                    .font(Font.Pretendard.caption)
-                    .foregroundStyle(Color.textSecondary)
-                    .accessibilityLabel(voiceOver("home.pizzas.empty", "아직 구워진 피자가 없어요."))
+        Button { showsInformation = true } label: {
+            RoomPizzaView(roomId: room.id, toppings: room.members.compactMap(\.character), progress: 1)
+                .frame(width: diameter, height: diameter)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(room.name)"))
+        .accessibilityValue(room.accessibilityDetails(using: voiceOver))
+        .accessibilityHint("함께 구운 피자의 방 정보를 확인해요.")
+        .popover(isPresented: $showsInformation, arrowEdge: .leading) {
+            HomeCompletedPizzaInformation(room: room, coverAssetName: coverAssetName) {
+                opensRoomAfterDismiss = true
+                showsInformation = false
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 413)
-        } else {
-            // 330pt 카드에서는 3열이고, 카드가 넓어지면 피자 크기를 유지하며 열 수만 늘린다.
-            // 개수 제한이나 내부 스크롤을 두지 않아 홈을 스크롤하면 모든 완독 방을 볼 수 있다.
-            // 긴 이름으로 행 높이가 늘어나도 같은 행의 피자는 위쪽에 맞춘다.
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 20, alignment: .top)], spacing: 24) {
-                ForEach(rooms) { room in
-                    Button {
-                        onOpenRoom(room.id)
-                    } label: {
-                        VStack(spacing: 12) {
-                            RoomPizzaView(
-                                roomId: room.id,
-                                toppings: room.members.compactMap(\.character),
-                                progress: 1
-                            )
-                            .frame(width: 60, height: 60)
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(Color.surfaceEmphasized)
+            .presentationCornerRadius(20)
+            .onDisappear {
+                guard opensRoomAfterDismiss else { return }
+                opensRoomAfterDismiss = false
+                onOpenRoom(room.id)
+            }
+        }
+    }
+}
 
-                            VStack(spacing: 4) {
-                                Text(room.name)
-                                    .font(Font.Pretendard.label)
-                                    .foregroundStyle(Color.textPrimary)
-                                Text(room.bookTitle)
-                                    .font(Font.Pretendard.caption3)
-                                    .foregroundStyle(Color.textSecondary)
-                            }
-                            .lineLimit(nil)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
+private struct HomeCompletedPizzaInformation: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    let room: RoomCardDisplayData
+    let coverAssetName: String?
+    let onOpenRoom: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(room.name).font(Font.Pretendard.title2)
+                            .foregroundStyle(Color.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("함께 완독한 책").font(Font.Pretendard.caption)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(action: onOpenRoom) {
+                        Image("chevron-right").renderingMode(.template).resizable().scaledToFit()
+                            .frame(width: 24, height: 24)
+                            .foregroundStyle(Color.iconAccent)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        voiceOver("room.card.title", "교환독서 방: \(room.name)")
-                            + ". " + room.accessibilityDetails(using: voiceOver)
-                    )
-                    .accessibilityHint(voiceOver("room.detail.hint", "방 상세 보기"))
+                    .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
                 }
+                HStack(alignment: .top, spacing: 12) {
+                    BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
+                                  coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
+                        .frame(width: BookCoverView.width(forHeight: 84), height: 84)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
+                        Text(room.bookSubtitle).font(Font.Pretendard.caption).foregroundStyle(Color.textSecondary)
+                    }
+                }
+                Text(room.members.map(\.nickname).joined(separator: ", "))
+                    .font(Font.Pretendard.caption).foregroundStyle(Color.textSecondary)
+                    .accessibilityLabel(room.accessibilityParticipants(using: voiceOver))
             }
-            .padding(.horizontal, 8)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(20)
         }
+        .frame(idealWidth: 300, idealHeight: 240)
     }
 }

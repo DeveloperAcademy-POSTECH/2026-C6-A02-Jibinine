@@ -48,7 +48,7 @@ struct RoomFinishedPizzaBoxView: View {
 }
 
 /// 목표 상태가 아닌 현재 회전 각도로 판별해, 안쪽 면이 보일 때만 에셋을 바꾼다.
-private struct PizzaBoxLid: View, Animatable {
+struct PizzaBoxLid: View, Animatable {
     var angle: Double
 
     var animatableData: Double {

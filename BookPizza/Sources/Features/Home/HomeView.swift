@@ -112,11 +112,24 @@ struct HomeView: View {
                     .accessibilityAction(named: "이전 캐릭터") { moveCharacter(by: -1) }
 
                     footer(availableWidth: contentWidth)
+                        .zIndex(3)
                 }
                 .padding(.horizontal, layout.horizontalPadding)
                 .padding(.vertical, 16)
                 .frame(width: layout.width)
                 .frame(minHeight: geometry.size.height, alignment: .topLeading)
+            }
+            .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
+                GeometryReader { overlay in
+                    if showsPizzas, let anchor {
+                        HomePizzaBoxContents(rooms: viewModel.completedRooms, anchor: overlay[anchor],
+                                             availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
+                            guard viewModel.completedRooms.contains(where: { $0.id == roomID }) else { return }
+                            showsPizzas = false
+                            onOpenRoom(roomID)
+                        }
+                    }
+                }
             }
             .environment(\.appWindowLayout, layout)
             .refreshable { await Task { await onRefresh() }.value }
@@ -128,11 +141,14 @@ struct HomeView: View {
         .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
         .minimalNavigationBackButtonTitle()
         .onDisappear { showsPizzas = false }
+        .onChange(of: isActive) { _, active in
+            if !active { showsPizzas = false }
+        }
     }
 
     private func characterStage(coversOnly: Bool) -> some View {
         HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
-                           isActive: isActive, usesCompactLayout: coversOnly)
+                           isActive: isActive && !showsPizzas, usesCompactLayout: coversOnly)
     }
 
     private func recommendations(for character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool) -> some View {
@@ -220,25 +236,9 @@ struct HomeView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 20))
         return layout {
-            // 5단계에서 박스 열림과 펼쳐지는 목록으로 교체한다. 기존 피자 조회는 계속 제공한다.
-            Button { showsPizzas = true } label: {
-                Image("pizza-box-top").resizable().scaledToFit()
-                    .frame(width: isCompact ? 56 : 115, height: isCompact ? 60 : 120)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(voiceOver("home.section.pizzas", "함께 구운 피자"))
-            .frame(minWidth: 44, minHeight: 44)
-            .popover(isPresented: $showsPizzas) {
-                ScrollView {
-                    HomeCompletedPizzasView(rooms: viewModel.completedRooms) { roomID in
-                        showsPizzas = false
-                        onOpenRoom(roomID)
-                    }
-                    .padding(24)
-                }
-                .frame(idealWidth: 360, idealHeight: 440)
-                .presentationDetents([.medium, .large])
-            }
+            HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
+                             pizzaCount: viewModel.completedRooms.count, boxWidth: isCompact ? 56 : 115)
+            .disabled(!viewModel.loadState.hasLoadedContent)
 
             if !viewModel.loadState.hasLoadedContent {
                 ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
