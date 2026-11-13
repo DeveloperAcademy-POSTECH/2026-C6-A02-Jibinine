@@ -474,14 +474,36 @@
         }
       }
     },
-    "reading.annotation.resize" : {
+    "reading.annotation.resize.left" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Note resize handle" }
+          "stringUnit" : { "state" : "translated", "value" : "Adjust text width from the left" }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "메모 크기 조절 핸들" }
+          "stringUnit" : { "state" : "translated", "value" : "텍스트 왼쪽 너비 조절" }
+        }
+      }
+    },
+    "reading.annotation.resize.right" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Adjust text width from the right" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "텍스트 오른쪽 너비 조절" }
+        }
+      }
+    },
+    "reading.annotation.resize.widthHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Swipe up to widen the text box, or down to narrow it." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "위로 쓸면 너비가 넓어지고, 아래로 쓸면 좁아집니다." }
         }
       }
     },
@@ -1611,10 +1633,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Pages stay still while drawing or erasing. Select reading mode to turn pages." }
+          "stringUnit" : { "state" : "translated", "value" : "While drawing or erasing, use the page navigation buttons at the bottom of the screen to turn pages." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요." }
+          "stringUnit" : { "state" : "translated", "value" : "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요." }
         }
       }
     },
@@ -1992,14 +2014,14 @@
         }
       }
     },
-    "reading.tool.read" : {
+    "reading.tool.drawingInteraction.hint" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Reading mode, turn pages" }
+          "stringUnit" : { "state" : "translated", "value" : "Use Apple Pencil to draw or erase, and use your finger to select notes or turn pages." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "읽기 모드, 페이지 넘기기" }
+          "stringUnit" : { "state" : "translated", "value" : "Apple Pencil로 필기하거나 지우고, 손가락으로 기록을 선택하거나 페이지를 넘길 수 있습니다." }
         }
       }
     },
@@ -2033,17 +2055,6 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "글자 크기 조절" }
-        }
-      }
-    },
-    "reading.tool.turnPages" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Turn pages" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "페이지 넘기기" }
         }
       }
     },

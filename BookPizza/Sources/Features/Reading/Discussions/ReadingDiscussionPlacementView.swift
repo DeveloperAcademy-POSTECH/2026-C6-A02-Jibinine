@@ -45,6 +45,7 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
     }
     private var canMove = false
+    private var allowsPencilInteraction = true
     private var initialCenter = CGPoint.zero
     private(set) var isMoving = false
     private lazy var openGesture = UITapGestureRecognizer(target: self, action: #selector(openDiscussion))
@@ -63,14 +64,16 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
         addGestureRecognizer(moveGesture)
         // 작은 손 움직임을 책장 넘김으로 처리하기 전에 아이콘 탭인지 먼저 판별한다.
         // 내 아이콘의 위치 이동은 탭보다 우선하며, 남의 아이콘도 동일하게 탭을 보호한다.
+        openGesture.delegate = self
         openGesture.require(toFail: moveGesture)
         addGestureRecognizer(openGesture)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func configure(selected: Bool, color: UIColor, canMove: Bool) {
+    func configure(selected: Bool, color: UIColor, canMove: Bool, allowsPencilInteraction: Bool) {
         self.canMove = canMove
+        self.allowsPencilInteraction = allowsPencilInteraction
         if moveGesture.isEnabled != canMove { moveGesture.isEnabled = canMove }
         isSelected = selected
         icon.tintColor = color
@@ -81,23 +84,29 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
             : voiceOver("reading.discussion.openHint", "탭하면 대화를 엽니다.")
     }
 
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard window != nil else { return }
-        // 아이콘 탭·내 아이콘 이동은 책장 넘김·확대된 화면 이동보다 우선한다.
-        var ancestor = superview
-        while let view = ancestor {
-            for case let pan as UIPanGestureRecognizer in view.gestureRecognizers ?? [] {
-                pan.require(toFail: moveGesture)
-                pan.require(toFail: openGesture)
-            }
-            ancestor = view.superview
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        // 아이콘 탭을 먼저 판별하되, Pencil 터치는 shouldReceive에서 제외해 필기를 방해하지 않는다.
+        if gestureRecognizer === openGesture, otherGestureRecognizer is UIPanGestureRecognizer,
+           let ancestor = otherGestureRecognizer.view, ancestor !== self, isDescendant(of: ancestor) {
+            return true
         }
+        return ReadingAnnotationGesturePriority.prefersEditing(gestureRecognizer, over: otherGestureRecognizer)
     }
 
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer === moveGesture { return canMove && superview?.bounds.isEmpty == false }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        // 펜·지우개에서 Pencil로 아이콘을 건드려도 대화를 열지 않고 필기를 계속한다.
+        guard allowsPencilInteraction || touch.type == .direct else { return false }
+        return super.beginTracking(touch, with: event)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        allowsPencilInteraction || touch.type == .direct
     }
 
     @objc private func dragMarker(_ gesture: UIPanGestureRecognizer) {

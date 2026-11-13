@@ -484,11 +484,6 @@ struct ReadingView: View {
                 isPageInputFocused = false
                 annotations.setTool(.audio)
             },
-            onRead: {
-                registerReaderControlInteraction()
-                isPageInputFocused = false
-                annotations.setTool(.read)
-            },
             onDiscussion: {
                 registerReaderControlInteraction()
                 isPageInputFocused = false
@@ -600,7 +595,7 @@ struct ReadingView: View {
                     Color.clear.contentShape(Rectangle()).onTapGesture { selectedActiveReaderID = nil }
                     ReadingPresencePopover(reader: reader, pointerOffset: button.midX - center) {
                         guard (1...pageCount).contains(reader.currentPage) else { return }
-                        annotations.finishEditing()
+                        prepareForPageNavigation()
                         annotations.stopAudio()
                         updateCurrentPage(reader.currentPage)
                         pageInput = String(reader.currentPage)
@@ -770,7 +765,7 @@ struct ReadingView: View {
         case .discussion: voiceOver("reading.placement.discussion", "원하는 곳을 터치하여 대화의 장을 만드세요.")
         case .image: voiceOver("reading.placement.image", "원하는 곳을 터치하여 이미지를 첨부하세요.")
         case .audio: voiceOver("reading.placement.audio", "원하는 곳을 터치하여 음성 녹음을 하세요.")
-        default: voiceOver("reading.placement.drawing", "필기·지우개 사용 중에는 페이지가 넘어가지 않아요. 넘기려면 읽기 모드를 선택하세요.")
+        default: voiceOver("reading.placement.drawing", "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요.")
         }
     }
 
@@ -979,7 +974,7 @@ struct ReadingView: View {
             .overlay {
                 if !isPageInputFocused {
                     Button {
-                        annotations.finishEditing()
+                        prepareForPageNavigation()
                         pageInput = String(displayedPage)
                         isPageInputFocused = true
                     } label: {
@@ -1056,13 +1051,19 @@ struct ReadingView: View {
         else { annotations.redo() }
     }
 
+    private func prepareForPageNavigation() {
+        isPenWidthPresented = false
+        isTextSizePresented = false
+        annotations.prepareForPageNavigation()
+    }
+
     private func movePage(by direction: Int, displaysTwoPages: Bool) {
         guard let page = adjacentPage(
             by: direction,
             displaysTwoPages: displaysTwoPages
         ) else { return }
 
-        annotations.finishEditing()
+        prepareForPageNavigation()
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false
@@ -1081,7 +1082,7 @@ struct ReadingView: View {
             return
         }
 
-        annotations.finishEditing()
+        prepareForPageNavigation()
         updateCurrentPage(page)
         pageInput = String(page)
         isPageInputFocused = false

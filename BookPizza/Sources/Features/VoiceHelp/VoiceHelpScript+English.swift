@@ -40,6 +40,7 @@ nonisolated extension VoiceHelpScript {
                 + "While reading, you can also just say ‘next’ or ‘previous’ to turn the page. "
                 + "Double-tap with two fingers to turn these voice commands off or on. "
                 + "When a thought comes to mind, you can leave a note with the reading tools. "
+                + "Select your own notes to edit or delete them. "
                 + "You can also check the notes other members left on this page.",
             // 2. 필기 숨기기와 대화의 장
             "To focus on the text, choose the button that hides notes. "

@@ -56,7 +56,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard model.areAnnotationsVisible, !isHidden, alpha > 0, bounds.contains(point) else { return nil }
         if model.tool == .discussion {
-            for view in subviews.reversed() {
+            for view in drawingView.annotationContentView.subviews.reversed() {
                 if let box = view as? ReadingCreatedDiscussionMarkerView,
                    let hit = box.hitTest(convert(point, to: box), with: event) { return hit }
             }
@@ -69,7 +69,13 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.view === self
+        if model.usesDrawingCanvas {
+            // 캔버스 빈 영역의 손가락 탭만 선택 해제에 사용한다. Pencil 필기는 가로채지 않는다.
+            return !drawingView.acceptsFingerDrawing && touch.type == .direct
+                && touch.view?.isDescendant(of: drawingView) == true
+                && touch.view?.isDescendant(of: drawingView.annotationContentView) != true
+        }
+        return touch.view === self
     }
 
     @objc private func tappedBackground(_ gesture: UITapGestureRecognizer) {
@@ -97,13 +103,13 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             else {
                 box = AnnotationTextBox(model: model, id: value.id)
                 boxes[value.id] = box
-                addSubview(box)
+                drawingView.annotationContentView.addSubview(box)
             }
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
             box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
         }
         let attachments = model.annotations.filter { $0.pageKey == pageKey && $0.attachment != nil }
         let mediaIDs = Set(attachments.map(\.id))
@@ -116,7 +122,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             else {
                 box = MediaAnnotationBox(model: model, id: value.id)
                 mediaBoxes[value.id] = box
-                addSubview(box)
+                drawingView.annotationContentView.addSubview(box)
             }
             if !box.isResizing {
                 box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
@@ -124,12 +130,12 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             }
             box.configure(value, selected: model.selectedID == value.id)
             box.accessibilityElementsHidden = usesGroupedVoiceOverMemos && value.attachment?.kind == .audio
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
         }
         bringSubviewToFront(drawingView)
         if let selectedID = model.selectedID {
-            if let box = mediaBoxes[selectedID] { bringSubviewToFront(box) }
-            else if let box = boxes[selectedID] { bringSubviewToFront(box) }
+            if let box = mediaBoxes[selectedID] { drawingView.annotationContentView.bringSubviewToFront(box) }
+            else if let box = boxes[selectedID] { drawingView.annotationContentView.bringSubviewToFront(box) }
         }
         renderCreatedDiscussions()
     }
@@ -155,17 +161,18 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
                     }
                 )
                 createdDiscussionBoxes[discussion.id] = box
-                addSubview(box)
+                drawingView.annotationContentView.addSubview(box)
             }
             box.configure(selected: model.discussions?.selectedID == discussion.id,
                           color: member.participant.color.annotationUIColor,
-                          canMove: model.discussions?.canMove(discussion.id, pageKey: pageKey) == true)
+                          canMove: model.discussions?.canMove(discussion.id, pageKey: pageKey) == true,
+                          allowsPencilInteraction: !model.usesDrawingCanvas)
             box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
             if !box.isMoving {
                 box.place(at: CGPoint(x: discussion.x, y: discussion.y), pageSize: bounds.size, displayScale: displayScale)
             }
-            box.isUserInteractionEnabled = !model.usesDrawingCanvas
-            bringSubviewToFront(box)
+            box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
+            drawingView.annotationContentView.bringSubviewToFront(box)
         }
     }
 }
@@ -173,7 +180,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
 /// 텍스트 메모 하나의 입력·이동·크기 조절을 담당한다.
 /// 한글 조합과 키보드 포커스를 직접 제어하기 위해 UITextView를 사용한다.
 @MainActor
-private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate {
+private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate, UIScribbleInteractionDelegate {
     private var voiceOver: VoiceOverLocalization {
         VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
     }
@@ -183,7 +190,8 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
     private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private let placeholder = UILabel()
     private let deleteButton = UIButton(type: .system)
-    private let resizeHandle = UIImageView()
+    private let leftResizeHandle = TextWidthResizeHandle(frame: .zero)
+    private let rightResizeHandle = TextWidthResizeHandle(frame: .zero)
     private var selected = false
     private var value: Annotation?
     private var initialFrame = CGRect.zero
@@ -202,6 +210,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.textContainerInset = UIEdgeInsets(top: 2, left: 2, bottom: 4, right: 2)
         editor.textContainer.lineFragmentPadding = 0
         editor.delegate = self
+        editor.addInteraction(UIScribbleInteraction(delegate: self))
         editor.accessibilityLabel = voiceOver("reading.annotation.text", "페이지 텍스트 메모")
         addSubview(editor)
 
@@ -226,16 +235,17 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
         deleteButton.addTarget(self, action: #selector(removeNote), for: .touchUpInside)
         addSubview(deleteButton)
-        resizeHandle.image = Self.icon(named: "arrow-right-down")
-        resizeHandle.contentMode = .center
-        resizeHandle.isUserInteractionEnabled = true
-        resizeHandle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(resize(_:))))
-        resizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize", "메모 크기 조절 핸들")
-        addSubview(resizeHandle)
-        for control in [deleteButton as UIView, resizeHandle] {
-            control.layer.cornerRadius = 12
-            control.layer.borderWidth = 1
+        deleteButton.layer.cornerRadius = 12
+        deleteButton.layer.borderWidth = 1
+        for handle in [leftResizeHandle, rightResizeHandle] {
+            let resizePan = UIPanGestureRecognizer(target: self, action: #selector(resizeWidth(_:)))
+            resizePan.maximumNumberOfTouches = 1
+            resizePan.delegate = self
+            handle.addGestureRecognizer(resizePan)
+            addSubview(handle)
         }
+        leftResizeHandle.onAdjust = { [weak self] increase in self?.adjustWidth(.left, increase: increase) }
+        rightResizeHandle.onAdjust = { [weak self] increase in self?.adjustWidth(.right, increase: increase) }
         let tap = UITapGestureRecognizer(target: self, action: #selector(selectNote))
         tap.cancelsTouchesInView = false
         tap.delegate = self
@@ -277,27 +287,32 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         editor.tintColor = color
         let font = UIFont(name: "GriunMyoeunHeullim-Regular", size: value.fontSize)
             ?? UIFont.systemFont(ofSize: value.fontSize)
-        if editor.font != font { editor.font = font }
+        let fontChanged = editor.font != font
+        if fontChanged { editor.font = font }
         // 커서 이동/한글 조합 중 서버 snapshot이 와도 editor를 덮어쓰지 않는다.
         if !editor.isFirstResponder, editor.text != value.text { editor.text = value.text }
         placeholder.font = font
         placeholder.textColor = color.withAlphaComponent(0.3)
         placeholder.isHidden = !selected || !editor.text.isEmpty
         deleteButton.backgroundColor = color
-        resizeHandle.backgroundColor = color
         deleteButton.tintColor = UIColor(Color.iconOnAccent)
-        resizeHandle.tintColor = UIColor(Color.iconOnAccent)
         deleteButton.layer.borderColor = color.cgColor
-        resizeHandle.layer.borderColor = color.cgColor
         deleteButton.isHidden = !selected
-        resizeHandle.isHidden = !selected
+        for handle in [leftResizeHandle, rightResizeHandle] {
+            handle.backgroundColor = color
+            handle.isHidden = !editable
+        }
         layer.borderWidth = selected ? 1 : 0
         layer.borderColor = color.cgColor
         blurView.isHidden = !selected
         editor.accessibilityLabel = voiceOver("reading.annotation.text", "페이지 텍스트 메모")
         editor.accessibilityHint = voiceOver("reading.annotation.text.hint", "탭하여 입력하고, 드래그하여 메모를 이동할 수 있어요.")
         deleteButton.accessibilityLabel = voiceOver("reading.annotation.delete", "내 메모 삭제")
-        resizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize", "메모 크기 조절 핸들")
+        leftResizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize.left", "텍스트 왼쪽 너비 조절")
+        rightResizeHandle.accessibilityLabel = voiceOver("reading.annotation.resize.right", "텍스트 오른쪽 너비 조절")
+        for handle in [leftResizeHandle, rightResizeHandle] {
+            handle.accessibilityHint = voiceOver("reading.annotation.resize.widthHint", "위로 쓸면 너비가 넓어지고, 아래로 쓸면 좁아집니다.")
+        }
         editor.accessibilityValue = own
             ? voiceOver("reading.annotation.own", "내 메모")
             : voiceOver("reading.annotation.other", "다른 참여자의 메모")
@@ -306,6 +321,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         } else if editor.isFirstResponder {
             commitAndResign()
         }
+        if editable, newlySelected || fontChanged { fitHeightToContent(persist: false) }
         if newlySelected { requestEditorFocus() }
         else if !selected {
             focusRevision += 1
@@ -325,26 +341,46 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         let canvas = superview?.bounds ?? frame.insetBy(dx: -12, dy: -12)
         deleteButton.frame = CGRect(x: max(-12, canvas.minX - frame.minX),
                                     y: max(-12, canvas.minY - frame.minY), width: 24, height: 24)
-        resizeHandle.frame = CGRect(x: min(bounds.width - 12, canvas.maxX - frame.minX - 24),
-                                    y: min(bounds.height - 12, canvas.maxY - frame.minY - 24), width: 24, height: 24)
+        let handleSize = TextWidthResizeHandle.visibleSize
+        leftResizeHandle.frame = CGRect(x: max(-handleSize.width / 2, canvas.minX - frame.minX),
+                                        y: (bounds.height - handleSize.height) / 2,
+                                        width: handleSize.width, height: handleSize.height)
+        rightResizeHandle.frame = CGRect(x: min(bounds.width - handleSize.width / 2,
+                                               canvas.maxX - frame.minX - handleSize.width),
+                                         y: (bounds.height - handleSize.height) / 2,
+                                         width: handleSize.width, height: handleSize.height)
+        let widthValue = "\(Int((bounds.width / max(canvas.width, 1) * 100).rounded()))%"
+        leftResizeHandle.accessibilityValue = widthValue
+        rightResizeHandle.accessibilityValue = widthValue
         reportInputVisibility()
     }
 
-    // 모서리 바깥으로 나온 원형 컨트롤에도 기존 삭제·크기 조절 동작을 전달한다.
+    // 삭제 버튼을 먼저 확인하고, 좌우 핸들은 표시 크기보다 넓은 영역에서 조작할 수 있게 한다.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, alpha > 0.01, isUserInteractionEnabled else { return nil }
-        for control in [deleteButton as UIView, resizeHandle] where !control.isHidden {
-            if let hit = control.hitTest(convert(point, to: control), with: event) { return hit }
+        if !deleteButton.isHidden,
+           let hit = deleteButton.hitTest(convert(point, to: deleteButton), with: event) { return hit }
+        for handle in [leftResizeHandle, rightResizeHandle] where !handle.isHidden {
+            if handle.touchFrame.contains(point) { return handle }
         }
         return super.hitTest(point, with: event)
     }
 
+    func scribbleInteraction(_ interaction: UIScribbleInteraction, shouldBeginAt location: CGPoint) -> Bool {
+        // 펜·지우개에서는 메모 위의 Pencil을 손글씨 텍스트 변환에 사용하지 않는다.
+        !model.usesDrawingCanvas
+    }
+
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard !model.usesDrawingCanvas || touch.type == .direct else { return false }
+        if gestureRecognizer.view === leftResizeHandle || gestureRecognizer.view === rightResizeHandle {
+            return selected && value?.authorId == model.userID
+        }
         if gestureRecognizer === moveGesture {
             guard selected, value?.authorId == model.userID else { return false }
             // 삭제와 크기 조절은 각각의 기존 동작으로 처리한다.
             return touch.view !== deleteButton && touch.view?.isDescendant(of: deleteButton) != true
-                && touch.view !== resizeHandle && touch.view?.isDescendant(of: resizeHandle) != true
+                && touch.view !== leftResizeHandle && touch.view !== rightResizeHandle
         }
         guard selected else { return true }
         return touch.view === editor || touch.view?.isDescendant(of: editor) == true
@@ -352,8 +388,13 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        if gestureRecognizer === moveGesture || otherGestureRecognizer === moveGesture { return false }
+        if gestureRecognizer is UIPanGestureRecognizer || otherGestureRecognizer is UIPanGestureRecognizer { return false }
         return true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        ReadingAnnotationGesturePriority.prefersEditing(gestureRecognizer, over: otherGestureRecognizer)
     }
 
     @objc private func selectNote() {
@@ -377,12 +418,16 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
 
     func textViewDidChange(_ textView: UITextView) {
         placeholder.isHidden = !selected || !textView.text.isEmpty
-        // 한글 조합 중에도 커서 위치는 바뀌므로, 텍스트 저장 여부와 별도로 표시 위치를 갱신한다.
+        // 조합 중인 글자도 높이 계산에는 반영하되, 저장은 기존처럼 조합 확정 후에 한다.
+        fitHeightToContent(persist: false)
         reportInputVisibility()
         // 'ㅎ → 하 → 한'처럼 조합 중인 글자는 덮어쓰지 않고, 조합이 확정된 뒤 반영한다.
         guard textView.markedTextRange == nil else { return }
         let limited = String(textView.text.prefix(2000))
-        if textView.text != limited { textView.text = limited }
+        if textView.text != limited {
+            textView.text = limited
+            fitHeightToContent(persist: false)
+        }
         model.updateText(id: id, text: limited)
     }
 
@@ -390,7 +435,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         endInputVisibility()
         placeholder.isHidden = !selected || !textView.text.isEmpty
         model.updateText(id: id, text: textView.text)
-        if !suppressContentFitting { fitBoxToContent() }
+        if !suppressContentFitting { fitHeightToContent() }
     }
 
     private func reportInputVisibility() {
@@ -434,33 +479,30 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         suppressContentFitting = true
         editor.resignFirstResponder()
         suppressContentFitting = false
-        if fitContent { fitBoxToContent() }
+        if fitContent { fitHeightToContent() }
     }
 
-    /// 입력 완료 때만 글의 실제 크기를 측정하고, 기존 페이지 비율 좌표로 저장한다.
-    private func fitBoxToContent() {
+    /// 사용자가 고른 너비는 유지하고, 줄바꿈된 내용에 맞춰 높이만 갱신한다.
+    private func fitHeightToContent(persist: Bool = true) {
         guard selected, value?.authorId == model.userID,
-              !editor.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0,
-              let font = editor.font else { return }
-        let padding = editor.textContainerInset
-        let outerPadding: CGFloat = 24
-        let maximumTextWidth = max(1, bounds.width - outerPadding - padding.left - padding.right)
-        let textBounds = (editor.text as NSString).boundingRect(
-            with: CGSize(width: maximumTextWidth, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: font], context: nil
-        )
-        let width = min(canvas.bounds.width, max(canvas.bounds.width * 0.2,
-            ceil(textBounds.width) + padding.left + padding.right + outerPadding))
-        let editorSize = editor.sizeThatFits(CGSize(width: width - outerPadding,
-                                                   height: .greatestFiniteMagnitude))
-        let height = min(canvas.bounds.height, max(canvas.bounds.height * 0.075,
-                                                   ceil(editorSize.height) + outerPadding))
-        guard abs(width - bounds.width) > 0.5 || abs(height - bounds.height) > 0.5 else { return }
-        model.updateFrame(id: id, x: frame.minX / canvas.bounds.width, y: frame.minY / canvas.bounds.height,
-                          width: width / canvas.bounds.width, height: height / canvas.bounds.height,
-                          persist: true)
+              let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
+        let rect = frameFittingText(frame, in: canvas.bounds)
+        guard abs(rect.height - bounds.height) > 0.5 || abs(rect.minY - frame.minY) > 0.5 else { return }
+        applyFrame(rect, in: canvas, persist: persist)
+    }
+
+    private func frameFittingText(_ rect: CGRect, in canvas: CGRect) -> CGRect {
+        let size = editor.sizeThatFits(CGSize(width: max(rect.width - 24, 1), height: .greatestFiniteMagnitude))
+        return ReadingTextBoxLayout.fittingHeight(rect, contentHeight: ceil(size.height) + 24, in: canvas)
+    }
+
+    private func applyFrame(_ rect: CGRect, in canvas: UIView, persist: Bool) {
+        frame = rect
+        setNeedsLayout()
+        layoutIfNeeded()
+        model.updateFrame(id: id, x: rect.minX / canvas.bounds.width, y: rect.minY / canvas.bounds.height,
+                          width: rect.width / canvas.bounds.width, height: rect.height / canvas.bounds.height,
+                          persist: persist)
     }
 
     /// 새 상자가 화면에 붙은 뒤 포커스를 준다. 이후 선택이 바뀌면 이전 요청은 무시한다.
@@ -495,25 +537,105 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         }
     }
 
-    @objc private func dragNote(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: false) }
-    @objc private func resize(_ gesture: UIPanGestureRecognizer) { transformBox(gesture, resizing: true) }
-
-    /// 드래그 시작 위치에 이동량을 더하고, 손을 놓을 때만 최종 좌표의 저장을 요청한다.
-    private func transformBox(_ gesture: UIPanGestureRecognizer, resizing: Bool) {
-        guard selected, let canvas = superview, canvas.bounds.width > 0, canvas.bounds.height > 0 else { return }
+    @objc private func dragNote(_ gesture: UIPanGestureRecognizer) {
+        guard selected, value?.authorId == model.userID,
+              let canvas = superview, !canvas.bounds.isEmpty else { return }
         if gesture.state == .began {
-            // 이동·수동 크기 조절을 시작할 때는 자동 맞춤으로 드래그 기준을 바꾸지 않는다.
             commitAndResign(fitContent: false)
             initialFrame = frame
         }
         let delta = gesture.translation(in: canvas)
-        var rect = initialFrame
-        if resizing { rect.size.width += delta.x; rect.size.height += delta.y }
-        else { rect.origin.x += delta.x; rect.origin.y += delta.y }
-        let ended = gesture.state == .ended || gesture.state == .cancelled || gesture.state == .failed
+        let rect = initialFrame.offsetBy(dx: delta.x, dy: delta.y)
+        let ended = [.ended, .cancelled, .failed].contains(gesture.state)
         model.updateFrame(id: id, x: rect.minX / canvas.bounds.width, y: rect.minY / canvas.bounds.height,
                           width: rect.width / canvas.bounds.width, height: rect.height / canvas.bounds.height,
                           persist: ended)
+    }
+
+    @objc private func resizeWidth(_ gesture: UIPanGestureRecognizer) {
+        guard selected, value?.authorId == model.userID,
+              let canvas = superview, !canvas.bounds.isEmpty else { return }
+        if gesture.state == .began {
+            // 키보드를 닫을 때 너비가 바뀌지 않도록 자동 높이 조절은 이후에 적용한다.
+            commitAndResign(fitContent: false)
+            initialFrame = frame
+        }
+        let edge: ReadingTextBoxLayout.Edge = gesture.view === leftResizeHandle ? .left : .right
+        let rect = ReadingTextBoxLayout.resizing(initialFrame, edge: edge,
+                                                 translationX: gesture.translation(in: canvas).x, in: canvas.bounds)
+        let ended = [.ended, .cancelled, .failed].contains(gesture.state)
+        applyFrame(frameFittingText(rect, in: canvas.bounds), in: canvas, persist: ended)
+    }
+
+    private func adjustWidth(_ edge: ReadingTextBoxLayout.Edge, increase: Bool) {
+        guard selected, value?.authorId == model.userID,
+              let canvas = superview, !canvas.bounds.isEmpty else { return }
+        commitAndResign(fitContent: false)
+        let direction: CGFloat = (increase ? 1 : -1) * (edge == .left ? -1 : 1)
+        let rect = ReadingTextBoxLayout.resizing(frame, edge: edge, translationX: direction * 16, in: canvas.bounds)
+        applyFrame(frameFittingText(rect, in: canvas.bounds), in: canvas, persist: true)
+    }
+}
+
+/// 화면에 보이는 막대는 작게 유지하고, VoiceOver에서는 위아래 쓸기로도 너비를 조절한다.
+@MainActor
+private final class TextWidthResizeHandle: UIView {
+    static let visibleSize = CGSize(width: 8, height: 32)
+    private static let touchSide: CGFloat = 52
+    var onAdjust: ((Bool) -> Void)?
+
+    var touchFrame: CGRect {
+        CGRect(x: frame.midX - Self.touchSide / 2, y: frame.midY - Self.touchSide / 2,
+               width: Self.touchSide, height: Self.touchSide)
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        layer.cornerRadius = Self.visibleSize.width / 2
+        isAccessibilityElement = true
+        accessibilityTraits = .adjustable
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    override func accessibilityIncrement() { onAdjust?(true) }
+    override func accessibilityDecrement() { onAdjust?(false) }
+}
+
+/// 상자의 반대쪽 끝을 고정하며 페이지 안에서 너비를 제한한다. 저장 모델의 최소 크기도 유지한다.
+nonisolated enum ReadingTextBoxLayout {
+    enum Edge { case left, right }
+
+    static func resizing(_ initial: CGRect, edge: Edge, translationX: CGFloat, in canvas: CGRect) -> CGRect {
+        let minimumWidth = canvas.width * 0.2
+        var rect = initial
+        switch edge {
+        case .left:
+            rect.origin.x = min(max(initial.minX + translationX, canvas.minX), initial.maxX - minimumWidth)
+            rect.size.width = initial.maxX - rect.minX
+        case .right:
+            rect.size.width = min(max(initial.width + translationX, minimumWidth), canvas.maxX - initial.minX)
+        }
+        return rect
+    }
+
+    static func fittingHeight(_ rect: CGRect, contentHeight: CGFloat, in canvas: CGRect) -> CGRect {
+        var fitted = rect
+        fitted.size.height = min(max(contentHeight, canvas.height * 0.075), canvas.height)
+        // 하단에서 줄수가 늘면 필요한 만큼 위로 올려, 페이지 안에서 내용을 최대한 보여 준다.
+        fitted.origin.y = min(max(rect.minY, canvas.minY), canvas.maxY - fitted.height)
+        return fitted
+    }
+}
+
+/// 기록 위에서 시작한 이동·크기 조절을 먼저 판단한 뒤, 실패한 경우에만 부모가 페이지를 넘긴다.
+/// 매 터치마다 현재 뷰 계층으로 판단하므로 재사용되는 페이지에 제스처 의존 관계가 쌓이지 않는다.
+@MainActor
+enum ReadingAnnotationGesturePriority {
+    static func prefersEditing(_ editing: UIGestureRecognizer, over other: UIGestureRecognizer) -> Bool {
+        guard editing is UIPanGestureRecognizer, other is UIPanGestureRecognizer,
+              let recordView = editing.view, let ancestor = other.view,
+              recordView !== ancestor else { return false }
+        return recordView.isDescendant(of: ancestor)
     }
 }
 

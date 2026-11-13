@@ -111,7 +111,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             }
             controller.setInteraction(
                 pageTurningEnabled: !annotations.blocksPageTurning,
-                zoomingEnabled: annotations.tool == .read && !annotations.blocksPageTurning
+                zoomingEnabled: !annotations.blocksPageTurning
             )
         } else {
             controller.setInteraction(pageTurningEnabled: true, zoomingEnabled: true)
@@ -148,7 +148,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             controller.setMemberProgressMarkers(markers)
             controller.setInteraction(
                 pageTurningEnabled: !annotations.blocksPageTurning,
-                zoomingEnabled: annotations.tool == .read && !annotations.blocksPageTurning
+                zoomingEnabled: !annotations.blocksPageTurning
             )
         } else {
             controller.setMemberProgressMarkers([:])

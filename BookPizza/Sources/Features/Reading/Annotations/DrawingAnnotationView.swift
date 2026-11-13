@@ -16,9 +16,11 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private let pageKey: String
     // 저장된 획은 이미지로 표시하고, 새로 그리는 획만 별도의 입력 캔버스에 받는다.
     private let savedDrawing = UIImageView()
-    private let canvas = PKCanvasView()
+    private let canvas = AnnotationCanvasView()
     // 지우개에는 내 획만 넣는다. 다른 사람의 획은 이미지에 남아 지워지지 않는다.
-    private let eraserCanvas = PKCanvasView()
+    private let eraserCanvas = AnnotationCanvasView()
+    let annotationContentView: UIView = AnnotationContentView()
+    var acceptsFingerDrawing: Bool { canvas.drawingPolicy == .anyInput }
     private var eraserState = DrawingEraserState()
     private var strokeIDs: [StrokeKey: String] = [:]
     private var previousNotes: [Annotation] = []
@@ -42,6 +44,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         savedDrawing.isUserInteractionEnabled = false
         addSubview(savedDrawing)
         for drawingCanvas in [canvas, eraserCanvas] {
+            drawingCanvas.annotationContentView = annotationContentView
             drawingCanvas.delegate = self
             drawingCanvas.backgroundColor = .clear
             drawingCanvas.isOpaque = false
@@ -88,11 +91,14 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         canvas.contentSize = bounds.size
         eraserCanvas.frame = bounds
         eraserCanvas.contentSize = bounds.size
+        annotationContentView.frame = bounds
         render()
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard model.usesDrawingCanvas else { return nil }
+        guard model.usesDrawingCanvas else {
+            return annotationContentView.hitTest(convert(point, to: annotationContentView), with: event)
+        }
         return super.hitTest(point, with: event)
     }
 
@@ -114,6 +120,15 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         eraserCanvas.isDrawingEnabled = erasing
         eraserCanvas.isUserInteractionEnabled = erasing
         eraserCanvas.isHidden = !erasing
+        // 기록을 캔버스의 자손으로 두면 기록 위에서 시작한 Pencil도 필기 recognizer가 받는다.
+        // 손가락은 기록의 기존 제어기로 전달하며, 도구가 바뀔 때만 컨테이너를 옮긴다.
+        let contentHost: UIView = model.usesDrawingCanvas ? (erasing ? eraserCanvas : canvas) : self
+        if annotationContentView.superview !== contentHost {
+            // 필기 표시보다 뒤에 두어 사진 위에 그린 획도 보이도록 한다.
+            contentHost.insertSubview(annotationContentView, at: 0)
+            contentHost.insertSubview(savedDrawing, aboveSubview: annotationContentView)
+        }
+        annotationContentView.frame = bounds
         let color = model.color.annotationUIColor
         let width = CGFloat(model.penWidth)
         // 진행 중인 획은 유지하고, 펜을 뗀 뒤 최신 색·굵기를 다음 획에 적용한다.
@@ -226,6 +241,32 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             eraserCanvas.drawing = PKDrawing()
         }
         isApplyingEraserDrawing = false
+    }
+}
+
+/// 기록이 필기 표시 뒤에 있어도 터치는 기록부터 찾는다.
+/// Pencil 필기 recognizer는 이 캔버스의 자손에서 시작한 터치도 관찰한다.
+@MainActor
+private final class AnnotationCanvasView: PKCanvasView {
+    weak var annotationContentView: UIView?
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, alpha > 0.01, isUserInteractionEnabled, bounds.contains(point) else { return nil }
+        if let content = annotationContentView, content.superview === self,
+           let hit = content.hitTest(convert(point, to: content), with: event) { return hit }
+        return super.hitTest(point, with: event)
+    }
+}
+
+/// 빈 영역은 캔버스로 통과시키고, 기록과 바깥으로 나온 편집 핸들만 터치를 받는다.
+@MainActor
+private final class AnnotationContentView: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, alpha > 0.01, isUserInteractionEnabled, bounds.contains(point) else { return nil }
+        for view in subviews.reversed() {
+            if let hit = view.hitTest(convert(point, to: view), with: event) { return hit }
+        }
+        return nil
     }
 }
 
