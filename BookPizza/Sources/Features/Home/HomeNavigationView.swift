@@ -34,7 +34,7 @@ struct HomeNavigationView: View {
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
 
-    private let nickname: String?
+    private let currentUser: AppUser?
     private let userId: String
     private let isActive: Bool
     private let coverAssetNameForRoom: (String) -> String?
@@ -59,14 +59,14 @@ struct HomeNavigationView: View {
     init(
         viewModel: HomeViewModel,
         userId: String,
-        nickname: String? = nil,
+        currentUser: AppUser? = nil,
         services: AppServices,
         isActive: Bool = true,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
-        self.nickname = nickname
+        self.currentUser = currentUser
         self.userId = userId
         self.isActive = isActive
         // 부모 탭이 다시 그려져도 생성·설정에 사용한 같은 Mock actor들을 유지한다.
@@ -99,7 +99,7 @@ struct HomeNavigationView: View {
         NavigationStack(path: $path) {
             HomeView(
                 viewModel: viewModel,
-                nickname: nickname,
+                currentUser: currentUser,
                 coverAssetNameForRoom: { roomId in
                     coverAssetNameForRoom(roomId) ?? viewModel.bookId(forRoom: roomId).flatMap(coverAssetNameForBook)
                 },

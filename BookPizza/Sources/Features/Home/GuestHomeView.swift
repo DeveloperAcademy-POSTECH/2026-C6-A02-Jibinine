@@ -17,6 +17,7 @@ struct GuestHomeView: View {
     var body: some View {
         HomeView(
             viewModel: homeViewModel,
+            currentUser: nil,
             onCreateRoom: { requestAuthentication() },
             onJoinWithCode: { requestAuthentication() }
         )

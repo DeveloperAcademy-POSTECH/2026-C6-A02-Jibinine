@@ -15,7 +15,7 @@ struct HomeView: View {
     @State private var isNotificationMenuPresented = false
     @State private var showsNotifications = false
     @State private var showsPizzas = false
-    private let nickname: String?
+    private let currentUser: AppUser?
     private let coverAssetNameForRoom: (String) -> String?
     private let onReadBook: (String) -> Void
     private let onOpenRoom: (String) -> Void
@@ -29,7 +29,7 @@ struct HomeView: View {
     // 화면 이동이 필요한 호출부에서는 HomeNavigationView를 사용한다.
     init(
         viewModel: HomeViewModel,
-        nickname: String? = nil,
+        currentUser: AppUser? = nil,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
         onOpenRoom: @escaping (String) -> Void = { _ in },
@@ -39,7 +39,7 @@ struct HomeView: View {
         onRetryLoading: @escaping () -> Void = {},
         onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
     ) {
-        self.nickname = nickname
+        self.currentUser = currentUser
         _viewModel = State(initialValue: viewModel)
         self.coverAssetNameForRoom = coverAssetNameForRoom
         self.onReadBook = onReadBook
@@ -68,8 +68,7 @@ struct HomeView: View {
                             .tracking(-0.56)
                             .foregroundStyle(Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
-                        Text(nickname.map { "\($0)님을 위해 토핑들이 추천해주는 한 조각을 확인해 보세요." }
-                             ?? "토핑들이 추천해주는 한 조각을 확인해 보세요.")
+                        Text(introductionMessage)
                             .font(Font.Pretendard.body)
                             .foregroundStyle(Color.textTertiary)
                     }
@@ -137,6 +136,15 @@ struct HomeView: View {
             .frame(width: 40, height: 40)
             .accessibilityLabel(voiceOver("home.title.phone", "RETO, 홈"))
             .accessibilityAddTraits(.isHeader)
+    }
+
+    /// 게스트와 닉네임이 비어 있는 프로필에는 이름을 붙이지 않는다.
+    private var introductionMessage: String {
+        let nickname = currentUser?.nickname.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !nickname.isEmpty else {
+            return "토핑들이 추천해주는 한 조각을 확인해 보세요."
+        }
+        return "\(nickname)님을 위해 토핑들이 추천해주는 한 조각을 확인해 보세요."
     }
 
     private var unreadCount: Int { viewModel.notifications.filter { !$0.isRead }.count }
