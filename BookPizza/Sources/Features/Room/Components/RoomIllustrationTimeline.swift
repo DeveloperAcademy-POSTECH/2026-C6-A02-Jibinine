@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// 화면 재진입마다 5회 재생한다. 종료·화면 이탈·백그라운드에서는 프레임 갱신을 중단한다.
+/// 기본은 화면 재진입마다 5회 재생한다. repeatCount가 nil이면 계속 반복한다.
+/// 화면 이탈·백그라운드·동작 줄이기 상태에서는 프레임 갱신을 중단한다.
 struct RoomIllustrationTimeline<Content: View>: View {
     let cycleDuration: TimeInterval
     var minimumInterval: TimeInterval = 1 / 30
     var isPlaying = true
+    var repeatCount: Int? = 5
     @ViewBuilder let content: (TimeInterval, Bool) -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -12,7 +14,10 @@ struct RoomIllustrationTimeline<Content: View>: View {
     @State private var clock = IllustrationPlaybackClock()
 
     private var enabled: Bool { visible && isPlaying && !reduceMotion && scenePhase == .active }
-    private var limit: TimeInterval { max(0.05, cycleDuration) * 5 }
+    private var limit: TimeInterval {
+        guard let repeatCount else { return .infinity }
+        return max(0.05, cycleDuration) * Double(max(repeatCount, 1))
+    }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: minimumInterval,
@@ -35,6 +40,9 @@ struct RoomIllustrationTimeline<Content: View>: View {
         .onChange(of: enabled) { _, enabled in
             if enabled { clock.resume(at: Date()) }
             else { clock.pause(at: Date()) }
+        }
+        .onChange(of: repeatCount) { _, _ in
+            clock.reset(at: Date(), running: enabled)
         }
     }
 }
