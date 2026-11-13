@@ -60,11 +60,7 @@ struct HomeRecommendationsView: View {
         .task { await viewModel.refreshWishlist() }
         .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
         .fullScreenCover(item: $preview, onDismiss: presentPendingDestination) { book in
-            BookPreviewView(book: book, documentService: services.bookDocument,
-                            onStartExchangeReading: userID == nil ? nil : {
-                pendingCreation = book
-                preview = nil
-            })
+            BookPreviewView(book: book, documentService: services.bookDocument)
         }
         .fullScreenCover(item: $reviews) { presentation in
             NavigationStack { BookReviewListView(reviewItems: presentation.reviewItems) }

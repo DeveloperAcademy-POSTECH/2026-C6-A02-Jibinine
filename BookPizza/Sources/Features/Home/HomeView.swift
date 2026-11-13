@@ -10,10 +10,10 @@ import SwiftUI
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.services) private var services
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
-    @State private var isNotificationMenuPresented = false
     @State private var showsPizzas = false
     @State private var selectedCharacter: RoomCardCharacter?
     private let coverAssetNameForBook: (String) -> String?
@@ -23,7 +23,6 @@ struct HomeView: View {
     private let onOpenRoom: (String) -> Void
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
-    private let onOpenNotification: (HomeNotificationDisplayData) -> Void
     /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
     private let onRefresh: () async -> Void
     private let onRetryLoading: () -> Void
@@ -40,8 +39,7 @@ struct HomeView: View {
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {},
         onRefresh: @escaping () async -> Void = {},
-        onRetryLoading: @escaping () -> Void = {},
-        onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
+        onRetryLoading: @escaping () -> Void = {}
     ) {
         _selectedCharacter = State(initialValue: initialCharacter)
         self.coverAssetNameForBook = coverAssetNameForBook
@@ -52,7 +50,6 @@ struct HomeView: View {
         self.onOpenRoom = onOpenRoom
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
-        self.onOpenNotification = onOpenNotification
         self.onRefresh = onRefresh
         self.onRetryLoading = onRetryLoading
     }
@@ -84,8 +81,6 @@ struct HomeView: View {
                         .padding(.horizontal, -layout.horizontalPadding)
 
                     footer(availableWidth: contentWidth)
-
-                    notificationsSection
                 }
                 .padding(.horizontal, layout.horizontalPadding)
                 .padding(.vertical, 16)
@@ -102,10 +97,15 @@ struct HomeView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             logoToolbar
-
+            // iPad·Duo는 HomeNavigationView의 공용 오버레이를 사용한다.
+            if AppLayout.isPhone && !isDuoDevice {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NotificationBellButton()
+                }
+            }
         }
         .minimalNavigationBackButtonTitle()
-        .onDisappear { isNotificationMenuPresented = false; showsPizzas = false }
+        .onDisappear { showsPizzas = false }
     }
 
     @ToolbarContentBuilder
@@ -194,25 +194,10 @@ struct HomeView: View {
             }
         }
     }
-
-    private var notificationsSection: some View {
-        HomeNotificationsView(
-            notifications: viewModel.notifications, contentHeight: 320,
-            isMenuPresented: $isNotificationMenuPresented,
-            onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-            onClearAll: viewModel.clearAllNotifications
-        ) { notification in
-            onOpenNotification(notification)
-        }
-    }
-
 }
 
 private struct HomePreview: View {
-    @State private var viewModel = HomeViewModel(
-        roomsByRecentReading: HomePreviewData.allRooms,
-        notifications: HomePreviewData.notifications
-    )
+    @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.allRooms)
     @State private var services = HomePreviewData.makeServices(cards: HomePreviewData.allRooms)
     @State private var previewSessionID = UUID()
 
@@ -239,9 +224,6 @@ private struct HomePreview: View {
                 Button("진행 중 · 완독 피자 없음") {
                     resetPreview(cards: HomePreviewData.rooms)
                 }
-                Button("알림 없음") {
-                    resetPreview(cards: HomePreviewData.allRooms, showsNotifications: false)
-                }
                 Button("완독한 방만 있음") {
                     resetPreview(cards: HomePreviewData.completedRooms)
                 }
@@ -259,9 +241,8 @@ private struct HomePreview: View {
         .preferredColorScheme(.light)
     }
 
-    private func resetPreview(cards: [RoomCardDisplayData], showsNotifications: Bool = true) {
+    private func resetPreview(cards: [RoomCardDisplayData]) {
         viewModel.updateRooms(roomsByRecentReading: cards)
-        viewModel.updateNotifications(showsNotifications ? HomePreviewData.notifications(in: cards) : [])
         services = HomePreviewData.makeServices(cards: cards)
         // 상세·설정이 이전 Mock 저장소를 계속 보관하지 않도록 이동 상태도 새로 만든다.
         previewSessionID = UUID()
