@@ -10,10 +10,13 @@ import SwiftUI
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.services) private var services
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
     @State private var isNotificationMenuPresented = false
     @State private var showsPizzas = false
+    @State private var selectedCharacter: RoomCardCharacter?
+    private let coverAssetNameForBook: (String) -> String?
     private let currentUser: AppUser?
     private let coverAssetNameForRoom: (String) -> String?
     private let onReadBook: (String) -> Void
@@ -29,6 +32,8 @@ struct HomeView: View {
     init(
         viewModel: HomeViewModel,
         currentUser: AppUser? = nil,
+        initialCharacter: RoomCardCharacter? = nil,
+        coverAssetNameForBook: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         onReadBook: @escaping (String) -> Void = { _ in },
         onOpenRoom: @escaping (String) -> Void = { _ in },
@@ -38,6 +43,8 @@ struct HomeView: View {
         onRetryLoading: @escaping () -> Void = {},
         onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
     ) {
+        _selectedCharacter = State(initialValue: initialCharacter)
+        self.coverAssetNameForBook = coverAssetNameForBook
         self.currentUser = currentUser
         _viewModel = State(initialValue: viewModel)
         self.coverAssetNameForRoom = coverAssetNameForRoom
@@ -61,20 +68,20 @@ struct HomeView: View {
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("오늘은 어떤 이야기를 맛볼까요?")
-                            .font(Font.Pretendard.display)
-                            .tracking(-0.56)
-                            .foregroundStyle(Color.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(introductionMessage)
-                            .font(Font.Pretendard.body)
-                            .foregroundStyle(Color.textTertiary)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                    introduction
 
-                    // 캐릭터·추천 화면이 들어갈 공간. 선택과 중력 동작은 후속 단계에서 연결한다.
-                    Spacer(minLength: layout.isCompact ? 220 : 340)
+                    if let selectedCharacter {
+                        HomeRecommendationsView(character: selectedCharacter, availableWidth: contentWidth,
+                                                userID: currentUser?.id, services: services,
+                                                coverAssetName: coverAssetNameForBook)
+                            .padding(.top, 24)
+                    }
+
+                    Spacer(minLength: 0)
+                    HomeCharacterStage(selection: $selectedCharacter)
+                        .frame(height: selectedCharacter == nil ? min(400, max(240, layout.width * 0.33)) :
+                                max(210, min(280, layout.width * 0.22)))
+                        .padding(.horizontal, -layout.horizontalPadding)
 
                     footer(availableWidth: contentWidth)
 
@@ -88,7 +95,7 @@ struct HomeView: View {
             .environment(\.appWindowLayout, layout)
             .refreshable { await Task { await onRefresh() }.value }
         }
-        .background(Color.surfaceCanvas.ignoresSafeArea())
+        .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbar(.visible, for: .navigationBar)
@@ -125,6 +132,25 @@ struct HomeView: View {
             return "토핑들이 추천해주는 한 조각을 확인해 보세요."
         }
         return "\(nickname)님을 위해 토핑들이 추천해주는 한 조각을 확인해 보세요."
+    }
+
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                if let selectedCharacter {
+                    Image(selectedCharacter.assetName).resizable().scaledToFit()
+                        .frame(width: 30, height: 30).accessibilityHidden(true)
+                }
+                Text(selectedCharacter?.homeContent.title ?? "오늘은 어떤 이야기를 맛볼까요?")
+                    .font(Font.Pretendard.display).tracking(-0.56)
+                    .foregroundStyle(selectedCharacter?.homeAccentColor ?? Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Text(selectedCharacter?.homeContent.subtitle ?? introductionMessage)
+                .font(Font.Pretendard.body)
+                .foregroundStyle(selectedCharacter == nil ? Color.textTertiary : Color.textPrimary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func footer(availableWidth: CGFloat) -> some View {
@@ -229,6 +255,7 @@ private struct HomePreview: View {
             .font(Font.Pretendard.caption)
             .padding(8)
         }
+        .environment(BookDetailOverlayCoordinator())
         .preferredColorScheme(.light)
     }
 

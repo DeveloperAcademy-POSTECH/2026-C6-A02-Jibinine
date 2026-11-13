@@ -5,12 +5,12 @@ struct GuestHomeView: View {
     @Environment(\.requestAuthentication) private var requestAuthentication
     @State private var homeViewModel = HomeViewModel(roomsByRecentReading: [])
 
-    // 공개 책 조회·표지 주입 인터페이스는 추천 화면 연결 단계에서 사용한다.
-    private let bookService: any BookService
+    // 게스트도 공개 책 상세를 열 수 있도록 앱 서비스와 표지를 전달한다.
+    private let services: AppServices
     private let coverAssetNames: [Book.ID: String]
 
-    init(bookService: any BookService, coverAssetNames: [Book.ID: String] = [:]) {
-        self.bookService = bookService
+    init(services: AppServices, coverAssetNames: [Book.ID: String] = [:]) {
+        self.services = services
         self.coverAssetNames = coverAssetNames
     }
 
@@ -18,14 +18,17 @@ struct GuestHomeView: View {
         HomeView(
             viewModel: homeViewModel,
             currentUser: nil,
+            coverAssetNameForBook: { coverAssetNames[$0] },
             onCreateRoom: { requestAuthentication() },
             onJoinWithCode: { requestAuthentication() }
         )
+        .environment(\.services, services)
     }
 }
 
 #Preview("Guest Home") {
     NavigationStack {
-        GuestHomeView(bookService: AppServices.makeMock(isSignedIn: false).book)
+        GuestHomeView(services: AppServices.makeMock(isSignedIn: false))
+            .environment(BookDetailOverlayCoordinator())
     }
 }

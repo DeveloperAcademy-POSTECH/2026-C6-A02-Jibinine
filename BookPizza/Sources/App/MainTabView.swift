@@ -135,7 +135,7 @@ struct MainTabView: View {
                     )
                 } else {
                     NavigationStack {
-                        GuestHomeView(bookService: session.services.book)
+                        GuestHomeView(services: session.services)
                     }
                 }
             } label: {

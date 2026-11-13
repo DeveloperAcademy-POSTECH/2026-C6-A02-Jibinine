@@ -100,6 +100,7 @@ struct HomeNavigationView: View {
             HomeView(
                 viewModel: viewModel,
                 currentUser: currentUser,
+                coverAssetNameForBook: coverAssetNameForBook,
                 coverAssetNameForRoom: { roomId in
                     coverAssetNameForRoom(roomId) ?? viewModel.bookId(forRoom: roomId).flatMap(coverAssetNameForBook)
                 },
