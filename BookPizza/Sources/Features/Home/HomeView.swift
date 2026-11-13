@@ -13,7 +13,6 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
     @State private var isNotificationMenuPresented = false
-    @State private var showsNotifications = false
     @State private var showsPizzas = false
     private let currentUser: AppUser?
     private let coverAssetNameForRoom: (String) -> String?
@@ -78,6 +77,8 @@ struct HomeView: View {
                     Spacer(minLength: layout.isCompact ? 220 : 340)
 
                     footer(availableWidth: contentWidth)
+
+                    notificationsSection
                 }
                 .padding(.horizontal, layout.horizontalPadding)
                 .padding(.vertical, 16)
@@ -94,31 +95,10 @@ struct HomeView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             logoToolbar
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showsNotifications = true } label: {
-                    Image("bell").renderingMode(.template).resizable().scaledToFit()
-                        .frame(width: 24, height: 24)
-                        .foregroundStyle(Color.iconAccent)
-                        .frame(width: 50, height: 50)
-                        .overlay(alignment: .topTrailing) {
-                            if unreadCount > 0 {
-                                Circle().fill(Color.textError).frame(width: 8, height: 8).padding(8)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(voiceOver("home.section.notifications", "알림"))
-                .accessibilityValue("읽지 않은 알림 \(unreadCount)개")
-                .popover(isPresented: $showsNotifications) {
-                    notificationsSection
-                        .frame(idealWidth: 420, maxWidth: 460)
-                        .padding(20)
-                        .presentationDetents([.medium, .large])
-                }
-            }
+
         }
         .minimalNavigationBackButtonTitle()
-        .onDisappear { showsNotifications = false; isNotificationMenuPresented = false; showsPizzas = false }
+        .onDisappear { isNotificationMenuPresented = false; showsPizzas = false }
     }
 
     @ToolbarContentBuilder
@@ -146,8 +126,6 @@ struct HomeView: View {
         }
         return "\(nickname)님을 위해 토핑들이 추천해주는 한 조각을 확인해 보세요."
     }
-
-    private var unreadCount: Int { viewModel.notifications.filter { !$0.isRead }.count }
 
     private func footer(availableWidth: CGFloat) -> some View {
         let isCompact = availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
@@ -198,7 +176,6 @@ struct HomeView: View {
             onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
             onClearAll: viewModel.clearAllNotifications
         ) { notification in
-            showsNotifications = false
             onOpenNotification(notification)
         }
     }
