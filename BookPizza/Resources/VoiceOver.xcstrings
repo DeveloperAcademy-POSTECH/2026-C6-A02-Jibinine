@@ -4251,6 +4251,103 @@
         }
       }
     },
+    "home.pizzaBox.closeAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close pizza box"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "피자 상자 닫기"
+          }
+        }
+      }
+    },
+    "home.pizzaBox.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫힘"
+          }
+        }
+      }
+    },
+    "home.pizzaBox.closeHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap again to close the pizza box."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 누르면 피자 상자를 닫아요."
+          }
+        }
+      }
+    },
+    "home.pizzaBox.openCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open, %lld pizza"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open, %lld pizzas"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열림, %lld개"
+          }
+        }
+      }
+    },
+    "home.pizzaBox.openHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the pizza box to explore rooms where everyone finished reading."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "피자 상자를 열어 함께 완독한 방을 확인해요."
+          }
+        }
+      }
+    },
     "home.pizzas.empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4263,7 +4360,41 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아직 구워진 피자가 없어요."
+            "value" : "아직 함께 구운 피자가 없어요."
+          }
+        }
+      }
+    },
+    "home.pizzas.finishedBook" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book finished together"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "함께 완독한 책"
+          }
+        }
+      }
+    },
+    "home.pizzas.informationHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show room information for this completed pizza."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "함께 구운 피자의 방 정보를 확인해요."
           }
         }
       }

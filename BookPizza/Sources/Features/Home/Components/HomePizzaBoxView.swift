@@ -34,9 +34,13 @@ struct HomePizzaBoxView: View {
         .anchorPreference(key: HomePizzaBoxAnchorKey.self, value: .bounds) { $0 }
         .accessibilityIdentifier("home.pizzaBoxToggle")
         .accessibilityLabel(voiceOver("home.section.pizzas", "함께 구운 피자"))
-        .accessibilityValue(isExpanded ? "열림, \(pizzaCount)개" : "닫힘")
-        .accessibilityHint(isExpanded ? "다시 누르면 피자 상자를 닫아요." : "피자 상자를 열어 함께 완독한 방을 확인해요.")
-        .accessibilityAction(named: "피자 상자 닫기") { isExpanded = false }
+        .accessibilityValue(isExpanded
+            ? voiceOver("home.pizzaBox.openCount", "열림, \(pizzaCount)개")
+            : voiceOver("home.pizzaBox.closed", "닫힘"))
+        .accessibilityHint(isExpanded
+            ? voiceOver("home.pizzaBox.closeHint", "다시 누르면 피자 상자를 닫아요.")
+            : voiceOver("home.pizzaBox.openHint", "피자 상자를 열어 함께 완독한 방을 확인해요."))
+        .accessibilityAction(named: Text(voiceOver("home.pizzaBox.closeAction", "피자 상자 닫기"))) { isExpanded = false }
     }
 }
 
@@ -49,6 +53,7 @@ struct HomePizzaBoxAnchorKey: PreferenceKey {
 
 /// 상자 밖으로 펼쳐진 영역도 터치·스크롤되도록, 하단 버튼이 아닌 홈 전체 위에 표시한다.
 struct HomePizzaBoxContents: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let rooms: [RoomCardDisplayData]
     let anchor: CGRect
     let availableSize: CGSize
@@ -62,6 +67,7 @@ struct HomePizzaBoxContents: View {
         let height = HomeCompletedPizzasView.height(roomCount: rooms.count, diameter: diameter, maximum: maximumHeight)
         if rooms.isEmpty {
             Text("아직 함께 구운\n피자가 없어요.")
+                .accessibilityLabel(voiceOver("home.pizzas.empty", "아직 함께 구운 피자가 없어요."))
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textOnAccent)
                 .multilineTextAlignment(.center)

@@ -3,6 +3,7 @@ import SwiftUI
 /// 상자에서 순차적으로 올라오는 피자. 개수가 많으면 이 영역 안에서만 스크롤한다.
 struct HomeCompletedPizzasView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @State private var revealedCount = 0
     let rooms: [RoomCardDisplayData]
     let pizzaDiameter: CGFloat
@@ -26,7 +27,7 @@ struct HomeCompletedPizzasView: View {
                     if index < revealedCount {
                         HomeCompletedPizzaButton(room: room, diameter: pizzaDiameter,
                                                  coverAssetName: coverAssetName(room.id), onOpenRoom: onOpenRoom)
-                            .transition(reduceMotion ? .opacity : .offset(y: CGFloat(index) * step + 12)
+                            .transition(reduceMotion || voiceOverEnabled ? .opacity : .offset(y: CGFloat(index) * step + 12)
                                 .combined(with: .scale(scale: 0.8)).combined(with: .opacity))
                     }
                 }
@@ -38,13 +39,14 @@ struct HomeCompletedPizzasView: View {
         .defaultScrollAnchor(.bottom)
         .frame(width: pizzaDiameter + 16, height: height)
         .accessibilityIdentifier("home.completedPizzas")
-        .task(id: RevealKey(roomIDs: rooms.map(\.id), reduceMotion: reduceMotion)) {
+        .task(id: RevealKey(roomIDs: rooms.map(\.id), showsImmediately: reduceMotion || voiceOverEnabled)) {
             revealedCount = 0
-            guard !reduceMotion else { revealedCount = rooms.count; return }
+            guard !rooms.isEmpty else { return }
+            guard !reduceMotion && !voiceOverEnabled else { revealedCount = rooms.count; return }
             do {
                 // 뚜껑이 먼저 열리고, 화면에 보이는 피자들부터 차례로 등장한다.
                 try await Task.sleep(for: .milliseconds(180))
-                for count in 1...max(1, min(rooms.count, 8)) {
+                for count in 1...min(rooms.count, 8) {
                     try Task.checkCancellation()
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { revealedCount = count }
                     try await Task.sleep(for: .milliseconds(75))
@@ -56,7 +58,7 @@ struct HomeCompletedPizzasView: View {
 
     private struct RevealKey: Equatable {
         let roomIDs: [String]
-        let reduceMotion: Bool
+        let showsImmediately: Bool
     }
 }
 
@@ -78,7 +80,7 @@ private struct HomeCompletedPizzaButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(room.name)"))
         .accessibilityValue(room.accessibilityDetails(using: voiceOver))
-        .accessibilityHint("함께 구운 피자의 방 정보를 확인해요.")
+        .accessibilityHint(voiceOver("home.pizzas.informationHint", "함께 구운 피자의 방 정보를 확인해요."))
         .popover(isPresented: $showsInformation, arrowEdge: .leading) {
             HomeCompletedPizzaInformation(room: room, coverAssetName: coverAssetName) {
                 opensRoomAfterDismiss = true
@@ -112,6 +114,7 @@ private struct HomeCompletedPizzaInformation: View {
                             .accessibilityAddTraits(.isHeader)
                         Text("함께 완독한 책").font(Font.Pretendard.caption)
                             .foregroundStyle(Color.textSecondary)
+                            .accessibilityLabel(voiceOver("home.pizzas.finishedBook", "함께 완독한 책"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onOpenRoom) {
