@@ -62,3 +62,50 @@ let shaken = HomeCharacterMotionInput.acceleration(gravity: CGVector(dx: 0, dy: 
                                                   userAcceleration: CGVector(dx: 1, dy: 0), orientation: .portrait)
 verify(shaken.dx < 0, "Character inertia opposes the device's acceleration")
 print("PASS: orientation mapping and shake inertia")
+
+var responsive = HomeCharacterPhysics()
+responsive.resize(to: CGSize(width: 393, height: 240))
+for _ in 0..<6 { responsive.step(deltaTime: 1.0 / 60, acceleration: CGVector(dx: 0, dy: 1)) }
+let averageDownwardSpeed = responsive.bodies.reduce(0) { $0 + $1.velocity.dy } / 6
+verify(averageDownwardSpeed > 393 * 0.3, "Gravity must respond briskly within the first 100ms")
+let previousEnergy = responsive.bodies.reduce(0) { $0 + hypot($1.velocity.dx, $1.velocity.dy) }
+responsive.applyShake(direction: CGVector(dx: 1, dy: -1), intensity: 2)
+let shakeEnergy = responsive.bodies.reduce(0) { $0 + hypot($1.velocity.dx, $1.velocity.dy) }
+verify(shakeEnergy > previousEnergy * 3, "A strong shake must add an immediate burst of movement")
+verify(responsive.bodies.allSatisfy { abs($0.spin) > 0 }, "A shake also adds rotation")
+for tick in 0..<1200 {
+    if tick.isMultiple(of: 9) {
+        responsive.applyShake(direction: CGVector(dx: tick.isMultiple(of: 2) ? 1 : -1, dy: -0.3), intensity: 3)
+    }
+    responsive.step(deltaTime: 1.0 / 60, acceleration: CGVector(dx: 0, dy: 1))
+    verify(responsive.bodies.allSatisfy {
+        $0.position.x.isFinite && $0.position.y.isFinite && $0.angle.isFinite &&
+        $0.position.x >= responsive.radius && $0.position.x <= 393 - responsive.radius &&
+        $0.position.y >= responsive.radius && $0.position.y <= 240 - responsive.radius
+    }, "Repeated strong shakes must stay within the stage")
+}
+for width: CGFloat in [280, 353, 650, 756, 936] {
+    verify(HomeRecommendationLayout.usesCoverOnly(availableWidth: width), "Small screens show covers only")
+    let coverWidth = HomeRecommendationLayout.coverHeight(availableWidth: width) * 2 / 3
+    verify(coverWidth * 3 + 32 <= width + 0.01, "Three covers must fit without horizontal scrolling")
+    verify(HomeRecommendationLayout.stageHeight(containerWidth: width, coversOnly: true, isSelected: false) ==
+           HomeRecommendationLayout.stageHeight(containerWidth: width, coversOnly: true, isSelected: true),
+           "Selecting a character must not resize the compact stage")
+}
+verify(!HomeRecommendationLayout.usesCoverOnly(availableWidth: 1146), "Wide iPads retain book descriptions")
+print("PASS: faster gravity, strong shake impulse/spin/stability, three-cover fit and constant compact stage height")
+
+var gentleShake = HomeCharacterPhysics()
+gentleShake.resize(to: CGSize(width: 393, height: 400))
+let resting = gentleShake.bodies.map(\.velocity)
+gentleShake.applyShake(direction: CGVector(dx: 1, dy: 0), intensity: 0.95)
+verify(zip(resting, gentleShake.bodies).allSatisfy { previous, current in
+    previous.dx == current.velocity.dx && previous.dy == current.velocity.dy && current.spin == 0
+}, "Ordinary hand movement must not trigger a shake impulse")
+for height: CGFloat in [600, 740, 900, 1100] {
+    let expanded = HomeRecommendationLayout.stageHeight(containerWidth: 393, coversOnly: true, isSelected: false, availableHeight: height)
+    verify(expanded >= 340, "Compact physics stage should extend through the middle of the screen")
+    verify(expanded == HomeRecommendationLayout.stageHeight(containerWidth: 393, coversOnly: true, isSelected: true, availableHeight: height),
+           "Expanded stage stays the same size when book covers appear")
+}
+print("PASS: moderate movement does not trigger shake, and compact stage expands without selection reflow")

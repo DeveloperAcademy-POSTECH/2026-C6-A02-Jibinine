@@ -34,33 +34,43 @@ struct HomeRecommendationsView: View {
         } ?? BookcaseViewModel(bookService: services.book))
     }
 
+    private var coversOnly: Bool { HomeRecommendationLayout.usesCoverOnly(availableWidth: availableWidth) }
+    private var coverHeight: CGFloat { HomeRecommendationLayout.coverHeight(availableWidth: availableWidth) }
+
     var body: some View {
         Group {
             switch viewModel.loadState {
             case .idle, .loading:
-                ProgressView().frame(maxWidth: .infinity, minHeight: 165)
+                ProgressView().frame(maxWidth: .infinity, minHeight: coversOnly ? coverHeight : 165)
             case .failed:
-                ContentUnavailableView {
+                VStack(spacing: 8) {
                     Label("추천 책을 불러오지 못했어요.", systemImage: "wifi.exclamationmark")
-                } actions: {
+                        .font(Font.Pretendard.caption)
                     Button("다시 시도") { Task { await viewModel.retryLoading() } }
+                        .frame(minHeight: 44)
                 }
+                .frame(maxWidth: .infinity)
             case .loaded:
-                let count = availableWidth >= 1000 && !dynamicTypeSize.isAccessibilitySize ? 3 :
-                    (availableWidth >= 700 && !dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: count), spacing: 24) {
-                    ForEach(character.homeContent.recommendations) { recommendation in
-                        let book = recommendation.resolve(in: viewModel.books)
-                        HomeRecommendationCard(recommendation: recommendation, book: book,
-                                               accentColor: character.homeAccentColor,
-                                               coverAssetName: book.flatMap { coverAssetName($0.id) },
-                                               onSelect: presentDetail)
+                Group {
+                    if coversOnly {
+                        coverOnlyRow
+                    } else {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 24) {
+                            ForEach(character.homeContent.recommendations) { recommendation in
+                                let book = recommendation.resolve(in: viewModel.books)
+                                HomeRecommendationCard(recommendation: recommendation, book: book,
+                                                       accentColor: character.homeAccentColor,
+                                                       coverAssetName: book.flatMap { coverAssetName($0.id) },
+                                                       onSelect: presentDetail)
+                            }
+                        }
                     }
                 }
                 .id(character)
                 .transition(characterTransition)
             }
         }
+        .frame(height: coversOnly ? HomeRecommendationLayout.recommendationHeight(availableWidth: availableWidth) : nil)
         .clipped()
         .task { await viewModel.refreshWishlist() }
         .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
@@ -84,6 +94,35 @@ struct HomeRecommendationsView: View {
                 })
             }
         }
+    }
+
+    /// 작은 화면에서는 제목·설명을 빼고 세 표지만 한 줄에 표시한다.
+    private var coverOnlyRow: some View {
+        HStack(spacing: 16) {
+            ForEach(character.homeContent.recommendations) { recommendation in
+                let book = recommendation.resolve(in: viewModel.books)
+                Button {
+                    if let book { presentDetail(book) }
+                } label: {
+                    Group {
+                        if let book {
+                            BookCoverView(book: book, coverAssetName: coverAssetName(book.id), cornerRadius: 12)
+                        } else {
+                            RoundedRectangle(cornerRadius: 12).fill(Color.surfaceEmphasized)
+                                .overlay { Image(systemName: "book.closed").foregroundStyle(Color.textTertiary) }
+                        }
+                    }
+                    .frame(width: BookCoverView.width(forHeight: coverHeight), height: coverHeight)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(book == nil)
+                .accessibilityLabel(recommendation.title)
+                .accessibilityHint(book == nil ? "책 정보 준비 중" : "책 상세보기")
+            }
+        }
+        .padding(.vertical, 8)
     }
 
     private struct ReviewListPresentation: Identifiable {

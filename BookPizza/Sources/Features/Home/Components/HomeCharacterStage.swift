@@ -4,6 +4,7 @@ import SwiftUI
 struct HomeCharacterStage: View {
     @Binding var selection: RoomCardCharacter?
     var isActive = true
+    var preservesPositions = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var motion = HomeCharacterMotionController()
@@ -15,7 +16,7 @@ struct HomeCharacterStage: View {
             ZStack {
                 ForEach(Array(RoomCardCharacter.homeDisplayOrder.enumerated()), id: \.element) { index, character in
                     let isSelected = selection == character
-                    let size = isSelected ? diameter * 1.12 : diameter
+                    let size = isSelected && !preservesPositions ? diameter * 1.12 : diameter
                     Button {
                         selection = isSelected ? nil : character
                     } label: {
@@ -32,7 +33,7 @@ struct HomeCharacterStage: View {
                     .accessibilityHint(isSelected ? "다시 누르면 선택을 해제해요." : "추천 책을 확인해요.")
                 }
                 if let selection {
-                    speech(for: selection, width: width)
+                    speech(for: selection, in: geometry.size)
                         .zIndex(2)
                         .id(selection)
                         .transition(.opacity)
@@ -54,22 +55,23 @@ struct HomeCharacterStage: View {
             motion.start(in: size)
         } else {
             motion.stop()
+            if preservesPositions { motion.resize(in: size) }
         }
     }
 
     private func position(for index: Int, in size: CGSize, isSelected: Bool) -> CGPoint {
-        if selection == nil && !reduceMotion && motion.bodies.indices.contains(index) {
+        if (selection == nil || preservesPositions) && !reduceMotion && motion.bodies.indices.contains(index) {
             return motion.bodies[index].position
         }
         return CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04),
-                       y: selection == nil ? size.height * 0.53 : size.height * (isSelected ? 0.65 : 0.83))
+                       y: selection == nil || preservesPositions ? size.height * 0.53 : size.height * (isSelected ? 0.65 : 0.83))
     }
 
     private func displayAngle(for index: Int) -> Double {
         let fixed = rotation(for: index)
         guard !reduceMotion, motion.bodies.indices.contains(index) else { return fixed }
         let current = motion.bodies[index].angle
-        guard selection != nil else { return current }
+        guard selection != nil && !preservesPositions else { return current }
         // 여러 바퀴 굴렀어도 고정 자세까지는 가장 짧은 방향으로 회전한다.
         return fixed + ((current - fixed) / 360).rounded() * 360
     }
@@ -78,13 +80,14 @@ struct HomeCharacterStage: View {
         [-20, 25, -15, -65, -30, 20][index]
     }
 
-    private func speech(for character: RoomCardCharacter, width: CGFloat) -> some View {
+    private func speech(for character: RoomCardCharacter, in size: CGSize) -> some View {
+        let width = size.width
         let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: character) ?? 0
-        let characterX = CGFloat(index) / 5 * 0.92 + 0.04
-        let isOnRight = characterX > 0.5
+        let characterPosition = position(for: index, in: size, isSelected: true)
+        let isOnRight = characterPosition.x > width / 2
         let bubbleWidth = min(230, max(160, width * 0.22))
         let characterDiameter = min(width * 0.26, 330)
-        let center = width * characterX + (isOnRight ? -1 : 1) * (characterDiameter * 0.45 + bubbleWidth * 0.4)
+        let center = characterPosition.x + (isOnRight ? -1 : 1) * (characterDiameter * 0.45 + bubbleWidth * 0.4)
         return HStack(spacing: -3) {
             if !isOnRight { tail.flipsForRightToLeftLayoutDirection(false).rotationEffect(.degrees(180)) }
             Text(character.homeContent.speech)
@@ -98,7 +101,8 @@ struct HomeCharacterStage: View {
         }
         .foregroundStyle(character.homeAccentColor)
         .fixedSize(horizontal: false, vertical: true)
-        .position(x: min(max(center, bubbleWidth / 2 + 12), width - bubbleWidth / 2 - 12), y: 58)
+        .position(x: min(max(center, bubbleWidth / 2 + 12), width - bubbleWidth / 2 - 12),
+                  y: preservesPositions ? min(size.height - 48, max(48, characterPosition.y - characterDiameter * 0.7)) : 58)
         .allowsHitTesting(false)
     }
 

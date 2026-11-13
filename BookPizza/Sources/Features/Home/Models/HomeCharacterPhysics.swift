@@ -7,6 +7,7 @@ nonisolated struct HomeCharacterPhysics {
         var position: CGPoint
         var velocity: CGVector = .zero
         var angle: Double
+        var spin: Double = 0
     }
 
     private(set) var bodies: [Body] = []
@@ -41,27 +42,46 @@ nonisolated struct HomeCharacterPhysics {
         let elapsed = min(deltaTime, 1.0 / 20)
         let count = max(1, Int(ceil(elapsed / (1.0 / 120))))
         let dt = CGFloat(elapsed / Double(count))
-        let strength = max(size.width, size.height) * 1.7
+        let strength = max(size.width, size.height) * 4.1
         for _ in 0..<count {
             for index in bodies.indices {
                 var body = bodies[index]
-                body.velocity.dx += min(4, max(-4, acceleration.dx)) * strength * dt
-                body.velocity.dy += min(4, max(-4, acceleration.dy)) * strength * dt
-                let damping = pow(0.78, dt)
+                body.velocity.dx += min(10, max(-10, acceleration.dx)) * strength * dt
+                body.velocity.dy += min(10, max(-10, acceleration.dy)) * strength * dt
+                let damping = pow(0.9, dt)
                 body.velocity.dx *= damping
                 body.velocity.dy *= damping
                 let speed = hypot(body.velocity.dx, body.velocity.dy)
-                let limit = max(size.width, size.height) * 1.8
+                let limit = max(size.width, size.height) * 3.4
                 if speed > limit {
                     body.velocity.dx *= limit / speed
                     body.velocity.dy *= limit / speed
                 }
                 body.position.x += body.velocity.dx * dt
                 body.position.y += body.velocity.dy * dt
-                body.angle += Double(body.velocity.dx * dt / radius) * 180 / .pi
+                body.spin *= pow(0.35, Double(dt))
+                body.angle += Double(body.velocity.dx * dt / radius) * 180 / .pi + body.spin * Double(dt)
                 bodies[index] = body
             }
-            for _ in 0..<6 { resolveContacts(); confine() }
+            for _ in 0..<10 { resolveContacts(); confine() }
+        }
+    }
+
+    /// 강한 흔들림의 순간 힘. 같은 방향으로만 뭉치지 않도록 약간의 위쪽 튕김과 회전도 준다.
+    mutating func applyShake(direction: CGVector, intensity: CGFloat) {
+        guard !bodies.isEmpty, intensity.isFinite, intensity >= 1.2,
+              direction.dx.isFinite, direction.dy.isFinite else { return }
+        let amount = min(intensity, 3.5)
+        let speed = max(size.width, size.height) * (0.4 + amount * 0.55)
+        let length = hypot(direction.dx, direction.dy)
+        for index in bodies.indices {
+            let sign: CGFloat = index.isMultiple(of: 2) ? -1 : 1
+            let dx = length > 0.05 ? direction.dx / length : sign * 0.7
+            let dy = length > 0.05 ? direction.dy / length : -0.7
+            let variation = 0.88 + CGFloat(index) * 0.045
+            bodies[index].velocity.dx += speed * (dx * variation + sign * 0.12)
+            bodies[index].velocity.dy += speed * (dy * variation - 0.4)
+            bodies[index].spin = Double(sign) * min(1000, Double(amount) * 360)
         }
     }
 
@@ -83,7 +103,7 @@ nonisolated struct HomeCharacterPhysics {
                 b.position.y += ny * correction
                 let approachingSpeed = (b.velocity.dx - a.velocity.dx) * nx + (b.velocity.dy - a.velocity.dy) * ny
                 if approachingSpeed < 0 {
-                    let impulse = -approachingSpeed * 0.72
+                    let impulse = -approachingSpeed * 0.88
                     a.velocity.dx -= impulse * nx
                     a.velocity.dy -= impulse * ny
                     b.velocity.dx += impulse * nx
@@ -100,18 +120,18 @@ nonisolated struct HomeCharacterPhysics {
             var body = bodies[index]
             if body.position.x < radius {
                 body.position.x = radius
-                body.velocity.dx = abs(body.velocity.dx) * 0.55
+                body.velocity.dx = abs(body.velocity.dx) * 0.74
             } else if body.position.x > size.width - radius {
                 body.position.x = size.width - radius
-                body.velocity.dx = -abs(body.velocity.dx) * 0.55
+                body.velocity.dx = -abs(body.velocity.dx) * 0.74
             }
             if body.position.y < radius {
                 body.position.y = radius
-                body.velocity.dy = abs(body.velocity.dy) * 0.55
+                body.velocity.dy = abs(body.velocity.dy) * 0.74
             } else if body.position.y > size.height - radius {
                 body.position.y = size.height - radius
-                body.velocity.dy = -abs(body.velocity.dy) * 0.55
-                body.velocity.dx *= 0.99
+                body.velocity.dy = -abs(body.velocity.dy) * 0.74
+                body.velocity.dx *= 0.996
             }
             bodies[index] = body
         }
@@ -137,8 +157,8 @@ nonisolated enum HomeCharacterMotionInput {
     enum Orientation { case portrait, upsideDown, landscapeLeft, landscapeRight }
 
     static func acceleration(gravity: CGVector, userAcceleration: CGVector, orientation: Orientation) -> CGVector {
-        let x = gravity.dx - userAcceleration.dx * 1.5
-        let y = gravity.dy - userAcceleration.dy * 1.5
+        let x = gravity.dx - userAcceleration.dx * 3.2
+        let y = gravity.dy - userAcceleration.dy * 3.2
         switch orientation {
         case .portrait: return CGVector(dx: x, dy: -y)
         case .upsideDown: return CGVector(dx: -x, dy: y)

@@ -68,25 +68,44 @@ struct HomeView: View {
         GeometryReader { geometry in
             let layout = AppWindowLayout(width: geometry.size.width)
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
+            let coversOnly = HomeRecommendationLayout.usesCoverOnly(availableWidth: contentWidth)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
-                        introduction
-
-                        if let selectedCharacter {
-                            HomeRecommendationsView(character: selectedCharacter, availableWidth: contentWidth,
-                                                    userID: currentUser?.id, services: services,
-                                                    coverAssetName: coverAssetNameForBook,
-                                                    characterTransition: characterTransition)
-                                .padding(.top, 24)
-                                .transition(.opacity)
+                        if coversOnly {
+                            stableIntroduction
+                        } else {
+                            introduction(for: selectedCharacter)
                         }
 
-                        Spacer(minLength: 0)
-                        HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter), isActive: isActive)
-                            .frame(height: selectedCharacter == nil ? min(400, max(240, layout.width * 0.33)) :
-                                    max(210, min(280, layout.width * 0.22)))
-                            .padding(.horizontal, -layout.horizontalPadding)
+                        if coversOnly {
+                            // 표지는 선택 후 같은 무대 위에 겹쳐 표시한다. 초기 화면에 빈 표지 자리를 남기지 않는다.
+                            ZStack(alignment: .top) {
+                                characterStage(coversOnly: true)
+                                    .padding(.horizontal, -layout.horizontalPadding)
+                                if let selectedCharacter {
+                                    recommendations(for: selectedCharacter, availableWidth: contentWidth)
+                                        .padding(.top, 8)
+                                        .transition(.opacity)
+                                }
+                            }
+                            .frame(height: HomeRecommendationLayout.stageHeight(containerWidth: layout.width,
+                                                                                coversOnly: true,
+                                                                                isSelected: selectedCharacter != nil,
+                                                                                availableHeight: geometry.size.height))
+                        } else {
+                            if let selectedCharacter {
+                                recommendations(for: selectedCharacter, availableWidth: contentWidth)
+                                    .padding(.top, 24)
+                                    .transition(.opacity)
+                            }
+                            Spacer(minLength: 0)
+                            characterStage(coversOnly: false)
+                                .frame(height: HomeRecommendationLayout.stageHeight(containerWidth: layout.width,
+                                                                                    coversOnly: false,
+                                                                                    isSelected: selectedCharacter != nil))
+                                .padding(.horizontal, -layout.horizontalPadding)
+                        }
                     }
                     .contentShape(Rectangle())
                     .simultaneousGesture(characterSwipe)
@@ -119,6 +138,18 @@ struct HomeView: View {
         }
         .minimalNavigationBackButtonTitle()
         .onDisappear { showsPizzas = false }
+    }
+
+    private func characterStage(coversOnly: Bool) -> some View {
+        HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
+                           isActive: isActive, preservesPositions: coversOnly)
+    }
+
+    private func recommendations(for character: RoomCardCharacter, availableWidth: CGFloat) -> some View {
+        HomeRecommendationsView(character: character, availableWidth: availableWidth,
+                                userID: currentUser?.id, services: services,
+                                coverAssetName: coverAssetNameForBook,
+                                characterTransition: characterTransition)
     }
 
     private var characterTransition: AnyTransition {
@@ -175,25 +206,37 @@ struct HomeView: View {
         return "\(nickname)님을 위해 토핑들이 추천해주는 한 조각을 확인해 보세요."
     }
 
-    private var introduction: some View {
+    /// 글이 가장 긴 캐릭터의 높이까지 미리 확보해 선택·스와이프 때 아래 영역이 움직이지 않게 한다.
+    private var stableIntroduction: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(RoomCardCharacter.homeDisplayOrder, id: \.self) { character in
+                introduction(for: character).hidden().accessibilityHidden(true)
+            }
+            introduction(for: nil).hidden().accessibilityHidden(true)
+            introduction(for: selectedCharacter)
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    private func introduction(for character: RoomCardCharacter?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                if let selectedCharacter {
-                    Image(selectedCharacter.assetName).resizable().scaledToFit()
+                if let character {
+                    Image(character.assetName).resizable().scaledToFit()
                         .frame(width: 30, height: 30).accessibilityHidden(true)
                 }
-                Text(selectedCharacter?.homeContent.title ?? "오늘은 어떤 이야기를 맛볼까요?")
-                    .id(selectedCharacter)
+                Text(character?.homeContent.title ?? "오늘은 어떤 이야기를 맛볼까요?")
+                    .id(character)
                     .transition(.opacity)
                     .font(Font.Pretendard.display).tracking(-0.56)
-                    .foregroundStyle(selectedCharacter?.homeAccentColor ?? Color.textPrimary)
+                    .foregroundStyle(character?.homeAccentColor ?? Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
             }
-            Text(selectedCharacter?.homeContent.subtitle ?? introductionMessage)
-                .id(selectedCharacter)
+            Text(character?.homeContent.subtitle ?? introductionMessage)
+                .id(character)
                 .transition(.opacity)
                 .font(Font.Pretendard.body)
-                .foregroundStyle(selectedCharacter == nil ? Color.textTertiary : Color.textPrimary)
+                .foregroundStyle(character == nil ? Color.textTertiary : Color.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -9,11 +9,16 @@ final class HomeCharacterMotionController {
     @ObservationIgnored private var physics = HomeCharacterPhysics()
     @ObservationIgnored private var displayLink: CADisplayLink?
     @ObservationIgnored private var lastTimestamp: TimeInterval?
+    @ObservationIgnored private var lastShakeTimestamp: TimeInterval = -.infinity
     @ObservationIgnored private let sensorOwner = UUID()
 
-    func start(in size: CGSize) {
+    func resize(in size: CGSize) {
         physics.resize(to: size)
         bodies = physics.bodies
+    }
+
+    func start(in size: CGSize) {
+        resize(in: size)
         guard displayLink == nil else { return }
         HomeCharacterMotionSensor.shared.start(owner: sensorOwner)
         lastTimestamp = nil
@@ -51,6 +56,16 @@ final class HomeCharacterMotionController {
                 userAcceleration: CGVector(dx: data.userAcceleration.x, dy: data.userAcceleration.y),
                 orientation: orientation
             )
+            let shakeIntensity = sqrt(pow(data.userAcceleration.x, 2) + pow(data.userAcceleration.y, 2) + pow(data.userAcceleration.z, 2))
+            if shakeIntensity >= 1.2, link.timestamp - lastShakeTimestamp >= 0.22 {
+                let direction = HomeCharacterMotionInput.acceleration(
+                    gravity: .zero,
+                    userAcceleration: CGVector(dx: data.userAcceleration.x, dy: data.userAcceleration.y),
+                    orientation: orientation
+                )
+                physics.applyShake(direction: direction, intensity: shakeIntensity)
+                lastShakeTimestamp = link.timestamp
+            }
         }
         physics.step(deltaTime: link.timestamp - lastTimestamp, acceleration: acceleration)
         bodies = physics.bodies
