@@ -18,12 +18,12 @@ nonisolated struct HomeCharacterPhysics {
         guard newSize.width > 0, newSize.height > 0, newSize != size else { return }
         let previousSize = size
         size = newSize
-        radius = min(min(size.width * 0.26, 330) * 0.4, min(size.width / 12 * 0.96, size.height * 0.38))
+        radius = min(HomeCharacterGeometry.diameter(in: size) * 0.4, min(size.width / 12 * 0.96, size.height * 0.38))
         if bodies.isEmpty {
             bodies = (0..<6).map { index in
                 Body(position: CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04),
                                        y: size.height * (index.isMultiple(of: 2) ? 0.4 : 0.65)),
-                     angle: [-20, 25, -15, -65, -30, 20][index])
+                     angle: HomeCharacterGeometry.angle(for: index))
             }
         } else {
             for index in bodies.indices {
@@ -33,6 +33,16 @@ nonisolated struct HomeCharacterPhysics {
         }
         // 초기 배치나 창 크기 변경에서 생긴 겹침도 속도를 주지 않고 풀어 준다.
         for _ in 0..<20 { resolveContacts(); confine() }
+    }
+
+    /// 선택 해제 시 과거의 공중 위치와 속도로 돌아가지 않고, 정렬된 자세에서 다시 움직인다.
+    mutating func arrange(selectedIndex: Int, compact: Bool) {
+        for index in bodies.indices {
+            bodies[index] = Body(
+                position: HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: compact),
+                angle: HomeCharacterGeometry.angle(for: index, nearest: bodies[index].angle)
+            )
+        }
     }
 
     mutating func step(deltaTime: TimeInterval, acceleration: CGVector) {

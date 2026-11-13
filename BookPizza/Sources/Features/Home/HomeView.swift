@@ -67,7 +67,7 @@ struct HomeView: View {
         GeometryReader { geometry in
             let layout = AppWindowLayout(width: geometry.size.width)
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
-            let coversOnly = HomeRecommendationLayout.usesCoverOnly(availableWidth: contentWidth)
+            let coversOnly = HomeRecommendationLayout.usesCoverOnly(isPhone: AppLayout.isPhone, isCompactWindow: layout.isCompact)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
@@ -83,7 +83,7 @@ struct HomeView: View {
                                 characterStage(coversOnly: true)
                                     .padding(.horizontal, -layout.horizontalPadding)
                                 if let selectedCharacter {
-                                    recommendations(for: selectedCharacter, availableWidth: contentWidth)
+                                    recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: true)
                                         .padding(.top, 8)
                                         .transition(.opacity)
                                 }
@@ -94,7 +94,7 @@ struct HomeView: View {
                                                                                 availableHeight: geometry.size.height))
                         } else {
                             if let selectedCharacter {
-                                recommendations(for: selectedCharacter, availableWidth: contentWidth)
+                                recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: false)
                                     .padding(.top, 24)
                                     .transition(.opacity)
                             }
@@ -132,11 +132,11 @@ struct HomeView: View {
 
     private func characterStage(coversOnly: Bool) -> some View {
         HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
-                           isActive: isActive, preservesPositions: coversOnly)
+                           isActive: isActive, usesCompactLayout: coversOnly)
     }
 
-    private func recommendations(for character: RoomCardCharacter, availableWidth: CGFloat) -> some View {
-        HomeRecommendationsView(character: character, availableWidth: availableWidth,
+    private func recommendations(for character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool) -> some View {
+        HomeRecommendationsView(character: character, availableWidth: availableWidth, coversOnly: coversOnly,
                                 userID: currentUser?.id, services: services,
                                 coverAssetName: coverAssetNameForBook,
                                 characterTransition: characterTransition)
@@ -195,7 +195,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 if let character {
-                    Image(character.assetName).resizable().scaledToFit()
+                    Image(character.homeTitleIconAssetName).resizable().scaledToFit()
                         .frame(width: 30, height: 30).accessibilityHidden(true)
                 }
                 Text(character?.homeContent.title ?? "오늘은 어떤 이야기를 맛볼까요?")

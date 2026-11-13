@@ -85,14 +85,17 @@ for tick in 0..<1200 {
     }, "Repeated strong shakes must stay within the stage")
 }
 for width: CGFloat in [280, 353, 650, 756, 936] {
-    verify(HomeRecommendationLayout.usesCoverOnly(availableWidth: width), "Small screens show covers only")
     let coverWidth = HomeRecommendationLayout.coverHeight(availableWidth: width) * 2 / 3
     verify(coverWidth * 3 + 32 <= width + 0.01, "Three covers must fit without horizontal scrolling")
     verify(HomeRecommendationLayout.stageHeight(containerWidth: width, coversOnly: true, isSelected: false) ==
            HomeRecommendationLayout.stageHeight(containerWidth: width, coversOnly: true, isSelected: true),
            "Selecting a character must not resize the compact stage")
 }
-verify(!HomeRecommendationLayout.usesCoverOnly(availableWidth: 1146), "Wide iPads retain book descriptions")
+verify(HomeRecommendationLayout.usesCoverOnly(isPhone: true, isCompactWindow: false), "iPhone landscape still uses covers only")
+verify(HomeRecommendationLayout.usesCoverOnly(isPhone: false, isCompactWindow: true), "A narrow iPad window uses covers only")
+verify(!HomeRecommendationLayout.usesCoverOnly(isPhone: false, isCompactWindow: false), "Regular iPads retain book descriptions in portrait and landscape")
+verify(HomeRecommendationLayout.descriptionColumnCount(availableWidth: 756, isAccessibilitySize: false) == 2, "Portrait iPads show descriptions in two readable columns")
+verify(HomeRecommendationLayout.descriptionColumnCount(availableWidth: 1146, isAccessibilitySize: false) == 3, "Wide iPads retain the original three-column design")
 print("PASS: faster gravity, strong shake impulse/spin/stability, three-cover fit and constant compact stage height")
 
 var gentleShake = HomeCharacterPhysics()
@@ -109,3 +112,33 @@ for height: CGFloat in [600, 740, 900, 1100] {
            "Expanded stage stays the same size when book covers appear")
 }
 print("PASS: moderate movement does not trigger shake, and compact stage expands without selection reflow")
+
+// Every character selected mid-shake returns to the canonical order, clears momentum,
+// and chooses the nearest equivalent fixed angle instead of spinning several turns.
+for size in [CGSize(width: 393, height: 400), CGSize(width: 820, height: 271), CGSize(width: 1210, height: 266)] {
+    for compact in [false, true] {
+        for selectedIndex in 0..<6 {
+            var arranging = HomeCharacterPhysics()
+            arranging.resize(to: size)
+            arranging.applyShake(direction: CGVector(dx: -1, dy: -1), intensity: 3)
+            for _ in 0..<90 { arranging.step(deltaTime: 1.0 / 60, acceleration: CGVector(dx: 1, dy: -1)) }
+            let movingAngles = arranging.bodies.map(\.angle)
+            arranging.arrange(selectedIndex: selectedIndex, compact: compact)
+            for (index, body) in arranging.bodies.enumerated() {
+                let target = HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: compact)
+                verify(body.position == target, "Selection restores the canonical position at every size")
+                verify(body.velocity == .zero && body.spin == 0, "Selection clears movement before physics resumes")
+                verify(abs(body.angle - movingAngles[index]) <= 180.001, "Return to the fixed pose uses the shortest rotation")
+                if index > 0 {
+                    verify(body.position.x > arranging.bodies[index - 1].position.x, "Canonical character order is stable")
+                }
+            }
+        }
+    }
+    if size.width >= 650 {
+        verify(HomeCharacterGeometry.diameter(in: size) <= min(size.width * 0.26, 330) * 0.82,
+               "iPad characters are at least 18 percent smaller")
+    }
+}
+verify(HomeCharacterGeometry.diameter(in: CGSize(width: 393, height: 400)) == 393 * 0.26, "Phone character size stays unchanged")
+print("PASS: mid-shake selection restores all six canonical poses, clears momentum, uses short rotations and reduces iPad character size")

@@ -44,6 +44,7 @@ nonisolated extension RoomCardCharacter {
     static let homeDisplayOrder: [Self] = [.tomato, .mushroom, .basil, .olive, .pineapple, .shrimp]
 
     var homeUnselectedAssetName: String { "home-\(rawValue)" }
+    var homeTitleIconAssetName: String { "\(rawValue)-eyeoff" }
 
     var homeContent: HomeCharacterContent {
         switch self {

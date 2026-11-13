@@ -28,6 +28,14 @@ final class HomeCharacterMotionController {
         displayLink = link
     }
 
+    func arrange(in size: CGSize, selectedIndex: Int, compact: Bool) {
+        stop()
+        physics.resize(to: size)
+        physics.arrange(selectedIndex: selectedIndex, compact: compact)
+        // 선택 전 표시 위치에서 고정 배치로 애니메이션하고, 해제할 때도 이 상태에서 다시 시작한다.
+        bodies = physics.bodies
+    }
+
     func stop() {
         displayLink?.invalidate()
         displayLink = nil

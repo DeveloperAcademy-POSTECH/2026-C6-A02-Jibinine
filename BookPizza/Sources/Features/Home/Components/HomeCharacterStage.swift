@@ -4,19 +4,18 @@ import SwiftUI
 struct HomeCharacterStage: View {
     @Binding var selection: RoomCardCharacter?
     var isActive = true
-    var preservesPositions = false
+    var usesCompactLayout = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var motion = HomeCharacterMotionController()
 
     var body: some View {
         GeometryReader { geometry in
-            let width = geometry.size.width
-            let diameter = min(width * 0.26, 330)
+            let diameter = HomeCharacterGeometry.diameter(in: geometry.size)
             ZStack {
                 ForEach(Array(RoomCardCharacter.homeDisplayOrder.enumerated()), id: \.element) { index, character in
                     let isSelected = selection == character
-                    let size = isSelected && !preservesPositions ? diameter * 1.12 : diameter
+                    let size = isSelected && !usesCompactLayout ? diameter * 1.08 : diameter
                     Button {
                         selection = isSelected ? nil : character
                     } label: {
@@ -26,7 +25,7 @@ struct HomeCharacterStage: View {
                     }
                     .buttonStyle(.plain)
                     .rotationEffect(.degrees(displayAngle(for: index)))
-                    .position(position(for: index, in: geometry.size, isSelected: isSelected))
+                    .position(position(for: index, in: geometry.size))
                     .zIndex(isSelected ? 1 : 0)
                     .accessibilityLabel(character.homeContent.title)
                     .accessibilityValue(isSelected ? "선택됨" : "")
@@ -51,63 +50,49 @@ struct HomeCharacterStage: View {
     }
 
     private func synchronizeMotion(in size: CGSize) {
-        if selection == nil && isActive && scenePhase == .active && !reduceMotion {
+        if let selection, let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: selection) {
+            motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout)
+        } else if isActive && scenePhase == .active && !reduceMotion {
             motion.start(in: size)
         } else {
             motion.stop()
-            if preservesPositions { motion.resize(in: size) }
         }
     }
 
-    private func position(for index: Int, in size: CGSize, isSelected: Bool) -> CGPoint {
-        if (selection == nil || preservesPositions) && !reduceMotion && motion.bodies.indices.contains(index) {
+    private func position(for index: Int, in size: CGSize) -> CGPoint {
+        if selection == nil && !reduceMotion && motion.bodies.indices.contains(index) {
             return motion.bodies[index].position
         }
-        return CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04),
-                       y: selection == nil || preservesPositions ? size.height * 0.53 : size.height * (isSelected ? 0.65 : 0.83))
+        let selectedIndex = selection.flatMap { RoomCardCharacter.homeDisplayOrder.firstIndex(of: $0) }
+        return HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: usesCompactLayout)
     }
 
     private func displayAngle(for index: Int) -> Double {
-        let fixed = rotation(for: index)
-        guard !reduceMotion, motion.bodies.indices.contains(index) else { return fixed }
+        guard !reduceMotion, motion.bodies.indices.contains(index) else { return HomeCharacterGeometry.angle(for: index) }
         let current = motion.bodies[index].angle
-        guard selection != nil && !preservesPositions else { return current }
-        // 여러 바퀴 굴렀어도 고정 자세까지는 가장 짧은 방향으로 회전한다.
-        return fixed + ((current - fixed) / 360).rounded() * 360
-    }
-
-    private func rotation(for index: Int) -> Double {
-        [-20, 25, -15, -65, -30, 20][index]
+        return selection == nil ? current : HomeCharacterGeometry.angle(for: index, nearest: current)
     }
 
     private func speech(for character: RoomCardCharacter, in size: CGSize) -> some View {
         let width = size.width
         let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: character) ?? 0
-        let characterPosition = position(for: index, in: size, isSelected: true)
+        let characterPosition = position(for: index, in: size)
         let isOnRight = characterPosition.x > width / 2
-        let bubbleWidth = min(230, max(160, width * 0.22))
-        let characterDiameter = min(width * 0.26, 330)
+        let bubbleWidth = usesCompactLayout ? min(200, max(180, width * 0.5)) : min(230, max(160, width * 0.22))
+        let characterDiameter = HomeCharacterGeometry.diameter(in: size)
         let center = characterPosition.x + (isOnRight ? -1 : 1) * (characterDiameter * 0.45 + bubbleWidth * 0.4)
-        return HStack(spacing: -3) {
-            if !isOnRight { tail.flipsForRightToLeftLayoutDirection(false).rotationEffect(.degrees(180)) }
-            Text(character.homeContent.speech)
-                .font(.custom("GriunMyoeunHeullim-Regular", size: 18.5, relativeTo: .body))
-                .foregroundStyle(Color.textOnAccent)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 20).padding(.vertical, 14)
-                .frame(width: bubbleWidth)
-                .background(character.homeAccentColor, in: RoundedRectangle(cornerRadius: 40))
-            if isOnRight { tail }
-        }
-        .foregroundStyle(character.homeAccentColor)
-        .fixedSize(horizontal: false, vertical: true)
-        .position(x: min(max(center, bubbleWidth / 2 + 12), width - bubbleWidth / 2 - 12),
-                  y: preservesPositions ? min(size.height - 48, max(48, characterPosition.y - characterDiameter * 0.7)) : 58)
-        .allowsHitTesting(false)
-    }
-
-    private var tail: some View {
-        Image("home-speech-tail").renderingMode(.template).resizable().scaledToFit()
-            .frame(width: 12, height: 18)
+        return Text(character.homeContent.speech)
+            .font(.custom("GriunMyoeunHeullim-Regular", size: 18.5, relativeTo: .body))
+            .foregroundStyle(Color.textOnAccent)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20).padding(.vertical, 14)
+            .padding(isOnRight ? .trailing : .leading, 12)
+            .frame(width: bubbleWidth)
+            .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight))
+            .fixedSize(horizontal: false, vertical: true)
+            .position(x: min(max(center, bubbleWidth / 2 + 12), width - bubbleWidth / 2 - 12),
+                      y: usesCompactLayout ? min(size.height - 48, max(HomeRecommendationLayout.recommendationHeight(availableWidth: width - 40) + 60,
+                                                                      characterPosition.y - characterDiameter * 0.4)) : 58)
+            .allowsHitTesting(false)
     }
 }

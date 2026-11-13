@@ -1,7 +1,15 @@
 import CoreGraphics
 
 nonisolated enum HomeRecommendationLayout {
-    static func usesCoverOnly(availableWidth: CGFloat) -> Bool { availableWidth < 1000 }
+    /// 내용 폭이 아니라 앱 공통 창 크기 판정과 기기 종류를 따른다.
+    static func usesCoverOnly(isPhone: Bool, isCompactWindow: Bool) -> Bool {
+        isPhone || isCompactWindow
+    }
+
+    static func descriptionColumnCount(availableWidth: CGFloat, isAccessibilitySize: Bool) -> Int {
+        if isAccessibilitySize { return 1 }
+        return availableWidth >= 1000 ? 3 : (availableWidth >= 650 ? 2 : 1)
+    }
 
     static func coverHeight(availableWidth: CGFloat) -> CGFloat {
         min(165, max(0, availableWidth - 32) / 3 * 1.5)

@@ -16,16 +16,18 @@ struct HomeRecommendationsView: View {
     @State private var createdRoomID: String?
     let character: RoomCardCharacter
     let availableWidth: CGFloat
+    let coversOnly: Bool
     let userID: String?
     let services: AppServices
     let coverAssetName: (String) -> String?
     let characterTransition: AnyTransition
 
-    init(character: RoomCardCharacter, availableWidth: CGFloat, userID: String?, services: AppServices,
+    init(character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool, userID: String?, services: AppServices,
          coverAssetName: @escaping (String) -> String?, characterTransition: AnyTransition = .opacity) {
         self.characterTransition = characterTransition
         self.character = character
         self.availableWidth = availableWidth
+        self.coversOnly = coversOnly
         self.userID = userID
         self.services = services
         self.coverAssetName = coverAssetName
@@ -34,7 +36,6 @@ struct HomeRecommendationsView: View {
         } ?? BookcaseViewModel(bookService: services.book))
     }
 
-    private var coversOnly: Bool { HomeRecommendationLayout.usesCoverOnly(availableWidth: availableWidth) }
     private var coverHeight: CGFloat { HomeRecommendationLayout.coverHeight(availableWidth: availableWidth) }
 
     var body: some View {
@@ -55,7 +56,7 @@ struct HomeRecommendationsView: View {
                     if coversOnly {
                         coverOnlyRow
                     } else {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 24) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: HomeRecommendationLayout.descriptionColumnCount(availableWidth: availableWidth, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)), spacing: 24) {
                             ForEach(character.homeContent.recommendations) { recommendation in
                                 let book = recommendation.resolve(in: viewModel.books)
                                 HomeRecommendationCard(recommendation: recommendation, book: book,
