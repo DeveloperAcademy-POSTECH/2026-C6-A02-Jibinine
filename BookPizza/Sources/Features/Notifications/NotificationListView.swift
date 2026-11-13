@@ -48,7 +48,7 @@ struct NotificationListView: View {
                 inbox.hideAll()
             }
         } message: {
-            Text(voiceOver("alert.clearNotifications.message", "이 기기의 홈 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요."))
+            Text(voiceOver("alert.clearNotifications.message", "이 기기의 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요."))
         }
         .alert(
             voiceOver("alert.notice", "안내"),

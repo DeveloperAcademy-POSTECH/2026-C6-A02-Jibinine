@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// 알림 한 줄 (아이콘 + 보낸 사람·내용 + 방·책 정보). 읽은 알림은 흐리게 표시한다
-/// - 원래 HomeNotificationsView 안에 있던 행을 알림 버튼 목록(NotificationListView)과 같이 쓰려고 옮겼다
+/// - 알림 버튼 목록(NotificationListView)의 한 줄 (예전 홈 알림 섹션의 행을 옮겨 왔다)
 struct NotificationRow: View {
     let data: HomeNotificationDisplayData
 

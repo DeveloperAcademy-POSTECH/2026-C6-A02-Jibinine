@@ -258,10 +258,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "This clears all notifications from Home on this device. New notifications will still appear." }
+          "stringUnit" : { "state" : "translated", "value" : "This clears all notifications from the list on this device. New notifications will still appear." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "이 기기의 홈 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요." }
+          "stringUnit" : { "state" : "translated", "value" : "이 기기의 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요." }
         }
       }
     },
@@ -5025,28 +5025,6 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "알림 메뉴" }
-        }
-      }
-    },
-    "home.notifications.menu.collapsed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Collapsed" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "접힘" }
-        }
-      }
-    },
-    "home.notifications.menu.expanded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Expanded" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "펼쳐짐" }
         }
       }
     },

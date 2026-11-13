@@ -125,7 +125,7 @@ final class NotificationInbox {
         try await service.markRead(userId: userId, ids: ids)
     }
 
-    /// 방에 들어갔을 때 그 방의 안 읽은 알림을 모두 읽음 처리 → 방 카드의 종이 꺼지고 홈 알림도 읽음으로 바뀐다
+    /// 방에 들어갔을 때 그 방의 안 읽은 알림을 모두 읽음 처리 → 알림 목록에서도 읽음으로 바뀌고 알림 버튼의 점이 꺼진다
     func markRoomAsRead(_ roomId: String) async throws {
         let ids = notifications.filter { $0.roomId == roomId && !$0.isRead }.map(\.id)
         try await markRead(ids: ids)

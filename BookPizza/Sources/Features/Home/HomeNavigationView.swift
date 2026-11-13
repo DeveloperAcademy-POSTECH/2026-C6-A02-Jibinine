@@ -104,14 +104,7 @@ struct HomeNavigationView: View {
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
                 onRefresh: refreshRooms,
-                onRetryLoading: { reloadRequestID = UUID() },
-                onOpenNotification: { notification in
-                    Task {
-                        if let target = await viewModel.openNotification(notification) {
-                            openNotificationDestination(target)
-                        }
-                    }
-                }
+                onRetryLoading: { reloadRequestID = UUID() }
             )
             .onAppear {
                 PerformanceSignpost.loadingEvent("HomeRootAppeared", detail: "state=\(viewModel.loadState.phase) rooms=\(viewModel.rooms.count)")
@@ -199,20 +192,9 @@ struct HomeNavigationView: View {
                 PerformanceSignpost.loadingEvent("HomeInitialLoadingEnded", detail: "rooms=\(viewModel.rooms.count)")
             }
         }
-        // 알림 구독은 MainTabView가 앱 단위로 한다. 홈은 그 알림함을 연결해서 목록·읽음·이동에 쓴다
-        .task(id: notificationInbox.map { ObjectIdentifier($0) }) {
-            if let notificationInbox { viewModel.connect(notificationInbox) }
-        }
+        // 알림 구독은 MainTabView가 앱 단위로 한다. 홈 첫 화면에서는 새 알림 도착을 VoiceOver로 알려 준다
         .onChange(of: notificationInbox?.latestUnreadArrivalIDs ?? []) { _, ids in
             announceNewNotifications(ids)
-        }
-        .alert("알림", isPresented: Binding(
-            get: { viewModel.notificationErrorMessage != nil },
-            set: { if !$0 { viewModel.notificationErrorMessage = nil } }
-        )) {
-            Button("확인", role: .cancel) { viewModel.notificationErrorMessage = nil }
-        } message: {
-            Text(viewModel.notificationErrorMessage ?? "")
         }
         .task(id: refreshRequestID) {
             guard let requestID = refreshRequestID, importedRefreshRequestID != requestID else { return }
