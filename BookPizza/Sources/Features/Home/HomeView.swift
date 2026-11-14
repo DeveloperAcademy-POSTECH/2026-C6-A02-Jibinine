@@ -139,7 +139,7 @@ struct HomeView: View {
                 GeometryReader { overlay in
                     if showsPizzas, let anchor {
                         let box = overlay[anchor]
-                        let horizontal = AppLayout.isPhone
+                        let horizontal = usesHorizontalPizzas(availableWidth: contentWidth)
                         ZStack(alignment: .topLeading) {
                             pizzaBoxCloseTarget(box: box, availableSize: overlay.size, opensSideways: horizontal)
                             if !(dynamicTypeSize.isAccessibilitySize && viewModel.completedRooms.isEmpty) {
@@ -282,11 +282,16 @@ struct HomeView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
+    private func usesHorizontalPizzas(availableWidth: CGFloat) -> Bool {
+        AppLayout.isPhone || availableWidth < 650
+    }
+
     private func footer(availableWidth: CGFloat, matchesBoxHeight: Bool) -> some View {
         let isCompact = AppLayout.isPhone || availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
         return HomeFooterLayout(compact: isCompact, matchesBoxHeight: matchesBoxHeight) {
             HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
-                             pizzaCount: viewModel.completedRooms.count, opensSideways: AppLayout.isPhone)
+                             pizzaCount: viewModel.completedRooms.count,
+                             opensSideways: usesHorizontalPizzas(availableWidth: availableWidth))
             .disabled(!viewModel.loadState.hasLoadedContent)
 
             if !viewModel.loadState.hasLoadedContent {
