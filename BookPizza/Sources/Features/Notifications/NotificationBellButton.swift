@@ -36,6 +36,7 @@ struct NotificationBellButton: View {
     @Environment(NotificationInbox.self) private var inbox: NotificationInbox?
     @Environment(\.openNotification) private var openNotification
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isPresented = false
     /// 목록에서 고른 알림의 갈 곳 (목록이 닫힌 뒤 이동)
     @State private var pendingDestination: HomeNotificationDestination?
@@ -57,8 +58,11 @@ struct NotificationBellButton: View {
                     pendingDestination = destination
                     isPresented = false
                 }
-                // iPad 팝오버 크기
-                .frame(idealWidth: 420, idealHeight: 560)
+                // iPad 팝오버 크기 (접근성 글자 크기에서는 한 줄에 더 많이 들어가도록 넓힌다)
+                .frame(
+                    idealWidth: dynamicTypeSize.isAccessibilitySize ? 600 : 420,
+                    idealHeight: dynamicTypeSize.isAccessibilitySize ? 720 : 560
+                )
                 // iPhone 시트 높이 (팝오버일 때는 무시된다)
                 .presentationDetents([.medium, .large])
             }
