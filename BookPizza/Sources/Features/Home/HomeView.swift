@@ -164,7 +164,7 @@ struct HomeView: View {
 
     private func characterStage(coversOnly: Bool) -> some View {
         HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
-                           isActive: isActive && !showsPizzas, usesCompactLayout: coversOnly)
+                           isActive: isActive, usesCompactLayout: coversOnly)
             .simultaneousGesture(characterSwipe)
     }
 
