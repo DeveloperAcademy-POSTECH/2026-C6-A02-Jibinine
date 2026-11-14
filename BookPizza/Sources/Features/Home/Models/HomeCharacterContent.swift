@@ -99,7 +99,7 @@ nonisolated extension RoomCardCharacter {
                 speech: "너는 어디에 밑줄 그었어?",
                 recommendations: [
                     .init("들", bookID: "book-31", description: "초록 들판을 걷는 화자를 따라가다 바람이 느껴지는 문장을 만나면, 거기 잠깐 머물렀다가 그 한 줄을 친구에게 건네 봐요."),
-                    .init("우린 모두 시인", description: "윤동주와 정지용의 시를 한 줄씩 옮겨 쓰다 보면, 눈으로 읽을 때는 지나쳤던 말이 손끝에 오래 남아요."),
+                    .init("우린 모두 시인", bookID: "book-39", description: "윤동주와 정지용의 시를 한 줄씩 옮겨 쓰다 보면, 눈으로 읽을 때는 지나쳤던 말이 손끝에 오래 남아요."),
                     .init("회", bookID: "book-10", description: "붐비는 서울 거리에 옛 시절의 기억이 겹쳐지는 문장을 따라 읽다 보면, 나도 한때 자주 걷던 길을 다시 걸어 보고 싶어져요.")
                 ]
             )
@@ -110,8 +110,8 @@ nonisolated extension RoomCardCharacter {
                 speech: "너라면 어떻게 했을까? 다른 선택이 가능했을까?",
                 recommendations: [
                     .init("도시와 유령", bookID: "book-4", description: "화려한 도시 한복판에 하룻밤 누울 곳조차 없는 사람들이 있다면, 누가 그들을 유령처럼 보이지 않게 했는지 같이 생각해 봐요."),
-                    .init("우린 모두 시인", description: "같은 시를 읽고 각자의 경험으로 새 시를 써 보면, 내게 위로였던 한 줄이 친구에겐 어떻게 들렸는지 묻게 돼요"),
-                    .init("곧 그 밤이 또 온다", description: "소행성을 둘러싼 소문이 걷잡을 수 없이 퍼지는 짧은 이야기를 읽고, 나라면 그 말을 믿었을지, 남에게 옮겼을지 친구와 얘기해 봐요.")
+                    .init("우린 모두 시인", bookID: "book-39", description: "같은 시를 읽고 각자의 경험으로 새 시를 써 보면, 내게 위로였던 한 줄이 친구에겐 어떻게 들렸는지 묻게 돼요"),
+                    .init("곧, 그 밤이 또 온다", bookID: "book-40", description: "소행성을 둘러싼 소문이 걷잡을 수 없이 퍼지는 짧은 이야기를 읽고, 나라면 그 말을 믿었을지, 남에게 옮겼을지 친구와 얘기해 봐요.")
                 ]
             )
         }
