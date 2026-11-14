@@ -122,7 +122,7 @@ struct HomeView: View {
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
                 GeometryReader { overlay in
                     if showsPizzas, let anchor {
-                        HomePizzaBoxContents(rooms: viewModel.completedRooms, anchor: overlay[anchor],
+                        HomePizzaBoxContents(rooms: viewModel.completedRooms, isGuest: currentUser == nil, anchor: overlay[anchor],
                                              availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
                             guard viewModel.completedRooms.contains(where: { $0.id == roomID }) else { return }
                             showsPizzas = false

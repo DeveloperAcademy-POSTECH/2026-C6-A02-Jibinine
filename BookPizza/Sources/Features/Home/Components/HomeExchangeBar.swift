@@ -25,7 +25,7 @@ struct HomeExchangeBar: View {
             information
                 .frame(maxWidth: .infinity, alignment: .leading)
             actions
-                .frame(width: isWide ? (room == nil ? 416 : 243) : nil)
+                .frame(width: isWide ? (room == nil && !isGuest ? 416 : 243) : nil)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,6 +111,9 @@ struct HomeExchangeBar: View {
                 .buttonStyle(HomeFooterButtonStyle(isPrimary: false, isRoomEntry: true))
                 .frame(width: 52)
                 .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
+            } else if isGuest {
+                Button(action: onCreateRoom) { actionLabel("로그인하고 함께읽기", icon: "book") }
+                    .buttonStyle(HomeFooterButtonStyle(isPrimary: true))
             } else {
                 Button(action: onCreateRoom) { actionLabel("새 방 만들기", icon: "book") }
                     .buttonStyle(HomeFooterButtonStyle(isPrimary: true))

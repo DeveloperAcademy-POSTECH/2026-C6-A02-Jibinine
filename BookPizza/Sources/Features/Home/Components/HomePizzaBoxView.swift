@@ -53,6 +53,7 @@ struct HomePizzaBoxAnchorKey: PreferenceKey {
 struct HomePizzaBoxContents: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     let rooms: [RoomCardDisplayData]
+    var isGuest = false
     let anchor: CGRect
     let availableSize: CGSize
     let coverAssetName: (String) -> String?
@@ -65,8 +66,10 @@ struct HomePizzaBoxContents: View {
         let maximumHeight = min(340, max(120, availableSize.height * 0.42), max(diameter + 16, bottom - 16))
         let height = HomeCompletedPizzasView.height(roomCount: rooms.count, diameter: diameter, maximum: maximumHeight)
         if rooms.isEmpty {
-            Text("아직 함께 구운\n피자가 없어요.")
-                .accessibilityLabel(voiceOver("home.pizzas.empty", "아직 함께 구운 피자가 없어요."))
+            Text(isGuest ? "로그인하고 교환독서를 시작해요." : "아직 함께 구운\n피자가 없어요.")
+                .accessibilityLabel(isGuest
+                    ? voiceOver("home.pizzas.guest", "로그인하고 교환독서를 시작해요.")
+                    : voiceOver("home.pizzas.empty", "아직 함께 구운 피자가 없어요."))
                 .font(Font.Pretendard.caption)
                 .foregroundStyle(Color.textOnAccent)
                 .multilineTextAlignment(.center)
