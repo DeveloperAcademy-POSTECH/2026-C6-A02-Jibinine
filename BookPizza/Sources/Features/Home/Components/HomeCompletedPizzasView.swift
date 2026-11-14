@@ -33,6 +33,7 @@ struct HomeCompletedPizzasView: View {
                     .frame(minHeight: height, alignment: .bottom)
             }
         }
+        .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
         .scrollIndicators(.hidden)
         .defaultScrollAnchor(isHorizontal ? .leading : .bottom)
         // 목록의 좌우 여백이 작은 상자 전체를 덮지 않아야 모서리를 눌러 닫을 수 있다.

@@ -132,11 +132,14 @@ struct HomeView: View {
                 .frame(width: layout.width)
                 .frame(minHeight: geometry.size.height, alignment: .topLeading)
             }
+            .scrollDisabled(showsPizzas)
+            // 새로고침은 본문에만 적용하고, 아래의 피자 오버레이에는 전달하지 않는다.
+            .refreshable { await Task { await onRefresh() }.value }
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
                 GeometryReader { overlay in
                     if showsPizzas, let anchor {
                         let box = overlay[anchor]
-                        let horizontal = AppLayout.isPhone || contentWidth < 650 || dynamicTypeSize.isAccessibilitySize
+                        let horizontal = AppLayout.isPhone
                         ZStack(alignment: .topLeading) {
                             pizzaBoxCloseTarget(box: box, availableSize: overlay.size, opensSideways: horizontal)
                             if !(dynamicTypeSize.isAccessibilitySize && viewModel.completedRooms.isEmpty) {
@@ -155,7 +158,6 @@ struct HomeView: View {
             }
             .accessibilityAction(.escape) { showsPizzas = false }
             .environment(\.appWindowLayout, layout)
-            .refreshable { await Task { await onRefresh() }.value }
         }
         .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"),
                         backgroundColor: selectedCharacter?.homeBackgroundColor ?? .surfaceCanvas) {
@@ -284,7 +286,7 @@ struct HomeView: View {
         let isCompact = AppLayout.isPhone || availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
         return HomeFooterLayout(compact: isCompact, matchesBoxHeight: matchesBoxHeight) {
             HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
-                             pizzaCount: viewModel.completedRooms.count, opensSideways: isCompact)
+                             pizzaCount: viewModel.completedRooms.count, opensSideways: AppLayout.isPhone)
             .disabled(!viewModel.loadState.hasLoadedContent)
 
             if !viewModel.loadState.hasLoadedContent {
