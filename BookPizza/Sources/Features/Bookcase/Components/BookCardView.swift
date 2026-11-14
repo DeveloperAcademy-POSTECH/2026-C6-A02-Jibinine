@@ -143,7 +143,7 @@ struct BookCardView: View {
                 .foregroundStyle(.accent)
                 .frame(width: Layout.heartIconWidth, height: Layout.heartIconHeight)
                 .frame(width: Layout.heartVisualSize, height: Layout.heartVisualSize)
-                .background(Color.surfaceCanvas, in: .circle)
+                .background(Color.surfaceEmphasized, in: .circle)
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
