@@ -118,22 +118,41 @@ private struct HomeCompletedPizzaButton: View {
 
 private struct HomeCompletedPizzaInformation: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var expandedHeight = 160
     let room: RoomCardDisplayData
     let coverAssetName: String?
     let onOpenRoom: () -> Void
     @AccessibilityFocusState private var focusesTitle: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                ScrollView { information }
+                    .frame(width: 280, height: min(320, expandedHeight))
+            } else {
+                information
+                    .frame(width: 280)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .task { focusesTitle = true }
+    }
+
+    private var information: some View {
+        HStack(alignment: .top, spacing: 12) {
+            BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
+                          coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
+                .frame(width: BookCoverView.width(forHeight: 99), height: 99)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(room.name).font(Font.Pretendard.title2)
-                            .foregroundStyle(Color.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityFocused($focusesTitle)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(room.name).font(Font.Pretendard.title2)
+                        .foregroundStyle(Color.textPrimary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($focusesTitle)
                     Button(action: onOpenRoom) {
                         Image("chevron-right").renderingMode(.template).resizable().scaledToFit()
                             .frame(width: 24, height: 24)
@@ -145,21 +164,15 @@ private struct HomeCompletedPizzaInformation: View {
                     .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
                     .accessibilityIdentifier("home.pizza.openRoom")
                 }
-                HStack(alignment: .top, spacing: 12) {
-                    BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
-                                  coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
-                        .frame(width: BookCoverView.width(forHeight: 84), height: 84)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
-                        Text(room.bookAuthor).font(Font.Pretendard.caption).foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
+                    Text(room.bookAuthor).font(Font.Pretendard.caption)
+                        .foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
                 }
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(20)
         }
-        .frame(idealWidth: 300, idealHeight: 190)
-        .task { focusesTitle = true }
+        .padding(12)
     }
 }
