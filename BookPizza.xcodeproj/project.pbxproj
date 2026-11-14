@@ -322,6 +322,7 @@
 				INFOPLIST_FILE = BookPizza/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = RETO;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "음성 메모를 녹음하고, VoiceOver 음성 도움말과 읽기 화면 음성 명령(‘도움말’, ‘다음’ 등)을 듣는 데 마이크를 사용합니다.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "홈 화면에서 기기의 움직임에 따라 캐릭터가 굴러가도록 사용해요.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "VoiceOver 음성 도움말과 읽기 화면에서 ‘도움말’, ‘다음’, ‘이전’ 같은 말을 알아듣는 데 음성 인식을 사용합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -374,6 +375,7 @@
 				INFOPLIST_FILE = BookPizza/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = RETO;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "음성 메모를 녹음하고, VoiceOver 음성 도움말과 읽기 화면 음성 명령(‘도움말’, ‘다음’ 등)을 듣는 데 마이크를 사용합니다.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "홈 화면에서 기기의 움직임에 따라 캐릭터가 굴러가도록 사용해요.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "VoiceOver 음성 도움말과 읽기 화면에서 ‘도움말’, ‘다음’, ‘이전’ 같은 말을 알아듣는 데 음성 인식을 사용합니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
