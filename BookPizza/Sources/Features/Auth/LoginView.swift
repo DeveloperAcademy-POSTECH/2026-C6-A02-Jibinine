@@ -12,7 +12,10 @@ struct LoginView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(SessionStore.self) private var session
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: LoginViewModel
+    /// Apple 로고 크기: 기본 18, 버튼 글자(headline)와 같은 비율로 커진다
+    @ScaledMetric(relativeTo: .headline) private var appleLogoSize: CGFloat = 18
 
     private var logoScale: CGFloat { windowLayout.usesCompactLayout ? 2.0 / 3.0 : 1 }
 
@@ -136,14 +139,17 @@ struct LoginView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "apple.logo")
-                    .font(.system(size: 18))
+                    .font(.system(size: appleLogoSize))
                     .accessibilityHidden(true)
                 Text("Apple로 계속하기")
                     .font(Font.Pretendard.headline)
+                    .multilineTextAlignment(.center)
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            // 공통 버튼(.primary)과 같은 크기 규칙: 기본 높이 52, 글자가 커지면 늘어남
+            .padding(.horizontal, ButtonLayout.horizontalPadding)
+            .padding(.vertical, ButtonLayout.verticalPadding)
+            .frame(maxWidth: .infinity, minHeight: ButtonLayout.minHeight)
             .background(.black, in: RoundedRectangle(cornerRadius: 16))
         }
         .disabled(viewModel.isLoading)
@@ -154,7 +160,12 @@ struct LoginView: View {
     // MARK: - 회원가입 / 비밀번호 찾기
 
     private var linkButtons: some View {
-        HStack(spacing: 40) {
+        // 접근성 글자 크기에서는 두 링크가 한 줄에 안 들어가서 위아래로 쌓는다
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 20))
+            : AnyLayout(HStackLayout(spacing: 40))
+
+        return layout {
             // 가입 안내·동의 → 이메일·비밀번호 입력 → 이메일 인증 → 닉네임
             NavigationLink("회원가입") {
                 EmailSignUpConsentStep(authService: session.services.auth)
@@ -220,4 +231,13 @@ private struct EmailSignUpConsentStep: View {
         LoginView(viewModel: LoginViewModel(authService: services.auth))
     }
     .environment(SessionStore(services: services))
+}
+
+#Preview("더 큰 텍스트 AX5") {
+    let services = AppServices.makeMock(isSignedIn: false)
+    NavigationStack {
+        LoginView(viewModel: LoginViewModel(authService: services.auth))
+    }
+    .environment(SessionStore(services: services))
+    .dynamicTypeSize(.accessibility5)
 }

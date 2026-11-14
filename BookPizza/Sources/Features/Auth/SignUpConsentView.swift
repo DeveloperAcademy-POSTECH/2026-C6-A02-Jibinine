@@ -123,6 +123,9 @@ private struct ConsentCheckRow: View {
     var documentButtonLabel: String? = nil
     /// 있으면 오른쪽에 ">" 버튼을 보여준다
     var onOpenDocument: (() -> Void)?
+    /// 체크박스 크기와 첫 줄 맞춤 여백: 글자 크기(본문 기준)에 맞춰 같이 커진다
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = ConsentLayout.iconSize
+    @ScaledMetric(relativeTo: .body) private var textTopInset: CGFloat = ConsentLayout.textTopInset
 
     var body: some View {
         HStack(spacing: ConsentLayout.chevronSpacing) {
@@ -133,7 +136,7 @@ private struct ConsentCheckRow: View {
                     Image(isChecked ? "check-square" : "square")
                         .renderingMode(.template)
                         .resizable()
-                        .frame(width: ConsentLayout.iconSize, height: ConsentLayout.iconSize)
+                        .frame(width: iconSize, height: iconSize)
                         .foregroundStyle(Color.iconAccent)
                         .accessibilityHidden(true)
                     Text(title)
@@ -142,7 +145,7 @@ private struct ConsentCheckRow: View {
                         .foregroundStyle(isEmphasized ? Color.textPrimary : Color.textSecondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, ConsentLayout.textTopInset)
+                        .padding(.top, textTopInset)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle()) // 글자 사이 빈 곳을 눌러도 체크되게
@@ -166,14 +169,16 @@ private struct ConsentCheckRow: View {
     }
 }
 
-/// 문서 보기 ">" (24pt)
+/// 문서 보기 ">" (기본 24pt, 글자 크기에 맞춰 커짐)
 private struct ConsentChevron: View {
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = ConsentLayout.iconSize
+
     var body: some View {
         Image("chevron-right")
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .frame(width: ConsentLayout.iconSize, height: ConsentLayout.iconSize)
+            .frame(width: iconSize, height: iconSize)
             .foregroundStyle(Color.iconSecondary)
             .accessibilityHidden(true)
     }
@@ -217,6 +222,7 @@ private enum ConsentLayout {
     static let checkboxSpacing: CGFloat = 8
     /// 문구 ↔ ">"
     static let chevronSpacing: CGFloat = 8
+    /// 체크박스·">" 기본 크기 (@ScaledMetric 기본값. 글자를 키우면 같이 커진다)
     static let iconSize: CGFloat = 24
     /// Body 줄 높이 20pt (폰트 16pt + 4)
     static let bodyLineSpacing: CGFloat = 4
@@ -228,4 +234,11 @@ private enum ConsentLayout {
     NavigationStack {
         SignUpConsentView(onContinue: {})
     }
+}
+
+#Preview("더 큰 텍스트 AX5") {
+    NavigationStack {
+        SignUpConsentView(onContinue: {})
+    }
+    .dynamicTypeSize(.accessibility5)
 }
