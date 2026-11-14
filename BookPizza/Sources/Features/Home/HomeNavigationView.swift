@@ -104,19 +104,7 @@ struct HomeNavigationView: View {
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
                 onRefresh: refreshRooms,
-                onRetryLoading: { reloadRequestID = UUID() },
-                onOpenNotification: { notification in
-                    Task {
-                        if let target = await viewModel.openNotification(notification) {
-                            switch target {
-                            case let .room(roomId):
-                                path.append(.detail(roomId: roomId))
-                            case let .discussion(roomId, discussionId, page):
-                                openDiscussion(roomId: roomId, discussionId: discussionId, page: page)
-                            }
-                        }
-                    }
-                }
+                onRetryLoading: { reloadRequestID = UUID() }
             )
             .onAppear {
                 PerformanceSignpost.loadingEvent("HomeRootAppeared", detail: "state=\(viewModel.loadState.phase) rooms=\(viewModel.rooms.count)")
@@ -149,6 +137,13 @@ struct HomeNavigationView: View {
                 }
             }
         }
+        // iPad 알림 버튼 (탭 바 줄 오른쪽 끝). 홈 첫 화면일 때만
+        // - 투명한 내비게이션 바에 덮이지 않게 NavigationStack 바깥에 겹쳐 그린다
+        .notificationBellOverlay(isVisible: path.isEmpty)
+        // 홈의 알림 버튼(iPhone 헤더·iPad 겹쳐 그린 버튼)은 교환독서 탭으로 옮기지 않고 홈 안에서 연다 (MainTabView 기본 이동을 덮어씀)
+        .environment(\.openNotification, OpenNotificationAction { target in
+            openNotificationDestination(target)
+        })
         .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 읽은 방만 다시 불러온다 (전체 목록은 다시 부르지 않음)
         .onChange(of: path, initial: true) { oldPath, newPath in
@@ -198,20 +193,9 @@ struct HomeNavigationView: View {
                 PerformanceSignpost.loadingEvent("HomeInitialLoadingEnded", detail: "rooms=\(viewModel.rooms.count)")
             }
         }
-        // 알림 구독은 MainTabView가 앱 단위로 한다. 홈은 그 알림함을 연결해서 목록·읽음·이동에 쓴다
-        .task(id: notificationInbox.map { ObjectIdentifier($0) }) {
-            if let notificationInbox { viewModel.connect(notificationInbox) }
-        }
+        // 알림 구독은 MainTabView가 앱 단위로 한다. 홈 첫 화면에서는 새 알림 도착을 VoiceOver로 알려 준다
         .onChange(of: notificationInbox?.latestUnreadArrivalIDs ?? []) { _, ids in
             announceNewNotifications(ids)
-        }
-        .alert("알림", isPresented: Binding(
-            get: { viewModel.notificationErrorMessage != nil },
-            set: { if !$0 { viewModel.notificationErrorMessage = nil } }
-        )) {
-            Button("확인", role: .cancel) { viewModel.notificationErrorMessage = nil }
-        } message: {
-            Text(viewModel.notificationErrorMessage ?? "")
         }
         .task(id: refreshRequestID) {
             guard let requestID = refreshRequestID, importedRefreshRequestID != requestID else { return }
@@ -258,6 +242,16 @@ struct HomeNavigationView: View {
             path = Array(path.prefix(through: detailIndex))
         } else {
             path.append(.detail(roomId: roomId))
+        }
+    }
+
+    /// 알림의 갈 곳을 홈 안에서 연다 (입장 알림: 방 상세 / 대화 알림: 읽기 화면에서 대화)
+    private func openNotificationDestination(_ target: HomeNotificationDestination) {
+        switch target {
+        case let .room(roomId):
+            path.append(.detail(roomId: roomId))
+        case let .discussion(roomId, discussionId, page):
+            openDiscussion(roomId: roomId, discussionId: discussionId, page: page)
         }
     }
 

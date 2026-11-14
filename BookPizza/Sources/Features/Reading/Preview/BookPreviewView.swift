@@ -18,16 +18,13 @@ struct BookPreviewView: View {
 
     let book: Book
     let documentService: any BookDocumentService
-    let onStartExchangeReading: (() -> Void)?
 
     init(
         book: Book,
-        documentService: any BookDocumentService,
-        onStartExchangeReading: (() -> Void)? = nil
+        documentService: any BookDocumentService
     ) {
         self.book = book
         self.documentService = documentService
-        self.onStartExchangeReading = onStartExchangeReading
     }
 
     private var displaysTwoPages: Bool {
@@ -78,12 +75,6 @@ private extension BookPreviewView {
                     Button("닫기", systemImage: "xmark", action: dismiss.callAsFunction)
                         .labelStyle(.iconOnly)
                         .accessibilityLabel(voiceOver("creation.close", "닫기"))
-                }
-
-                if let onStartExchangeReading {
-                    BookPreviewStartReadingToolbar(
-                        action: onStartExchangeReading
-                    )
                 }
             }
         }
@@ -151,65 +142,9 @@ private extension BookPreviewView {
     }
 }
 
-private struct BookPreviewStartReadingToolbar: ToolbarContent {
-    @Environment(\.voiceOverLocalization) private var voiceOver
-    let action: () -> Void
-
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .primaryAction) {
-                button
-            }
-            .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .primaryAction) {
-                button
-            }
-        }
-    }
-
-    private var button: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image("book")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
-
-                Text("방 만들기")
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 20)
-        }
-        .buttonStyle(.primary)
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel(voiceOver("creation.title", "방 만들기"))
-    }
-}
-
-#Preview("교환독서 시작 버튼 · 상단 배치") {
-    NavigationStack {
-        Color.white.ignoresSafeArea()
-            .navigationTitle("책 미리보기")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("닫기", systemImage: "xmark", action: {})
-                        .labelStyle(.iconOnly)
-                }
-                BookPreviewStartReadingToolbar(
-                    action: {}
-                )
-            }
-    }
-}
-
 #Preview("책 미리보기 · 샘플 EPUB") {
     BookPreviewView(
         book: .mock,
-        documentService: MockBookDocumentService(),
-        onStartExchangeReading: {}
+        documentService: MockBookDocumentService()
     )
 }

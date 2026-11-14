@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ReadingMemberProgressMarker: Equatable {
     let id: String
@@ -13,6 +14,7 @@ struct ReadingMemberProgressIndexView: View {
     static let itemHeight: CGFloat = 40
     static let itemSpacing: CGFloat = 8
     static let iconSize: CGFloat = 24
+    static let collapsedWidth: CGFloat = 10
     static let minimumHitSide: CGFloat = 44
 
     let markers: [ReadingMemberProgressMarker]
@@ -55,13 +57,19 @@ private struct ReadingMemberProgressIndexItem: View {
     let side: ReadingMemberProgressIndexView.Side
     var scale: CGFloat = 1
     @State private var showsNickname = false
+    @State private var isExpanded = false
+
+    // 말풍선의 닫힘 완료를 기다리지 않고, 닫히기 시작할 때 책갈피도 접는다.
+    private var isCollapsed: Bool { AppLayout.isPhone && !isExpanded }
 
     var body: some View {
         let visual = ReadingMemberProgressIndexView.visualSize(scale: scale)
         let row = ReadingMemberProgressIndexView.rowSize(scale: scale)
         let iconScale = visual.height / ReadingMemberProgressIndexView.itemHeight
         let edge: Alignment = side == .right ? .trailing : .leading
+        let width = isCollapsed ? min(ReadingMemberProgressIndexView.collapsedWidth, visual.width) : visual.width
         Button {
+            if AppLayout.isPhone { isExpanded = true }
             showsNickname = true
         } label: {
             Image(marker.character.assetName)
@@ -71,17 +79,28 @@ private struct ReadingMemberProgressIndexItem: View {
                 .frame(width: ReadingMemberProgressIndexView.iconSize * iconScale,
                        height: ReadingMemberProgressIndexView.iconSize * iconScale)
                 .padding(side == .right ? .trailing : .leading, 10 * iconScale)
-                .frame(width: visual.width, height: visual.height, alignment: edge)
+                .opacity(isCollapsed ? 0 : 1)
+                .frame(width: width, height: visual.height, alignment: edge)
+                .clipped()
                 .readingProgressIndexBackground(
                     Color(uiColor: marker.character.participantColor.annotationBackgroundUIColor),
                     in: ReadingMemberProgressIndexShape(side: side)
                 )
+                .overlay {
+                    ReadingMemberProgressIndexShape(side: side)
+                        .fill(Color(uiColor: marker.character.participantColor.annotationUIColor))
+                        .opacity(isCollapsed ? 1 : 0)
+                }
                 // 보이는 책갈피는 화면 바깥쪽 끝에 붙이고, 누르는 영역은 줄 전체로 넓힌다.
                 .frame(width: row.width, height: row.height, alignment: edge)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceOver("reading.presence.bookmark", "\(marker.nickname)가 읽은 페이지"))
+        .animation(AppLayout.isPhone ? .easeInOut(duration: isExpanded ? 0.2 : 0.12) : nil, value: isExpanded)
+        .onChange(of: showsNickname) { _, isPresented in
+            if AppLayout.isPhone && !isPresented { isExpanded = false }
+        }
         .popover(isPresented: $showsNickname) {
             Text(marker.nickname)
                 .font(.custom("Pretendard-SemiBold", size: 14))
@@ -89,6 +108,39 @@ private struct ReadingMemberProgressIndexItem: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 10)
                 .presentationCompactAdaptation(.popover)
+                .background {
+                    if AppLayout.isPhone {
+                        ReadingProgressPopoverDismissObserver { isExpanded = false }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+    }
+}
+
+/// SwiftUI의 popover Binding은 닫힘 완료 후 갱신될 수 있어, UIKit의 닫힘 시작을 따로 전달한다.
+private struct ReadingProgressPopoverDismissObserver: UIViewControllerRepresentable {
+    let onWillDismiss: () -> Void
+
+    func makeUIViewController(context: Context) -> Controller {
+        let controller = Controller()
+        controller.onWillDismiss = onWillDismiss
+        controller.view.backgroundColor = .clear
+        controller.view.isUserInteractionEnabled = false
+        return controller
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.onWillDismiss = onWillDismiss
+    }
+
+    final class Controller: UIViewController {
+        var onWillDismiss: () -> Void = {}
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            onWillDismiss()
         }
     }
 }

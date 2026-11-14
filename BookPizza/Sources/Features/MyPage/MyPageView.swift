@@ -53,9 +53,16 @@ struct MyPageView: View {
                     .frame(minHeight: geometry.size.height, alignment: .top)
                 }
             }
-            .phoneTabHeader("마이페이지", accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지"))
+            .phoneTabHeader("마이페이지", accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지")) {
+                NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝
+            }
             .background(Color.surfaceCanvas)
-            .toolbar(.hidden, for: .navigationBar)
+            // 내비게이션 바는 홈·교환독서와 똑같이 둔다 (iPad: 투명한 바를 남겨 떠 있는 탭 바가 그 줄에 들어간다)
+            // - 바를 숨기면 탭 바 자리만큼 본문이 더 내려가서, 탭마다 큰 제목 위치가 달라진다
+            // - iPhone은 위쪽 로고 헤더를 쓰므로 그대로 숨긴다
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .minimalNavigationBackButtonTitle()
             .navigationDestination(for: Route.self) { route in
                 destination(for: route)
@@ -79,6 +86,9 @@ struct MyPageView: View {
             .myPageFeedbackToast(viewModel)
             .wishlistBookDetail(selection: $detailSelection, viewModel: viewModel)
         }
+        // iPad 알림 버튼 (탭 바 줄 오른쪽 끝). 마이페이지 첫 화면일 때만
+        // - 투명한 내비게이션 바에 덮이지 않게 NavigationStack 바깥에 겹쳐 그린다
+        .notificationBellOverlay(isVisible: path.isEmpty)
         // 목적지별 modifier 대신 경로와 함께 제어해야 push/pop 전환과 탭바 복원이 동시에 끝난다.
         .toolbar(path.isEmpty ? .visible : .hidden, for: .tabBar)
     }

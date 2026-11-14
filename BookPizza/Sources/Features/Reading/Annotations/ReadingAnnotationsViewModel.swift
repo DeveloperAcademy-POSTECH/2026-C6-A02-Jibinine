@@ -196,7 +196,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     // 방 정보가 아직 없거나 책 미리보기인 경우에만 입력 없는 읽기 상태를 사용한다.
     private static func defaultTool(for mode: RoomMode?) -> Tool {
         switch mode {
-        case .basic: .draw
+        case .basic: .text
         case .voice: .audio
         case .image: .image
         case nil: .read
