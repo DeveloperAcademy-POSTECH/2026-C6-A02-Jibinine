@@ -10,7 +10,6 @@ import SwiftUI
 /// 로딩 안내 뷰의 문구와 함께 사용한다. 버튼 안에는 넣지 않고 문구와 레이아웃은 호출 화면이 유지한다.
 struct DoughLoadingIndicator: View {
     enum Size: CGFloat {
-        case small = 24
         case medium = 48
         case large = 112
     }
@@ -22,7 +21,7 @@ struct DoughLoadingIndicator: View {
         DoughSpinView(isPlaying: isPlaying, repeatCount: nil)
             .frame(width: size.rawValue, height: size.rawValue)
             .allowsHitTesting(false)
-            // 함께 표시하는 문구나 버튼이 로딩 상태를 안내한다.
+            // 함께 표시하는 문구가 로딩 상태를 안내한다.
             .accessibilityHidden(true)
     }
 }
@@ -38,10 +37,7 @@ struct DoughLoadingIndicator: View {
         if showsLoading {
             DoughLoadingIndicator(size: .large, isPlaying: isPlaying)
             Text("기존 로딩 문구")
-            HStack(spacing: 24) {
-                DoughLoadingIndicator(size: .medium, isPlaying: isPlaying)
-                DoughLoadingIndicator(size: .small, isPlaying: isPlaying)
-            }
+            DoughLoadingIndicator(size: .medium, isPlaying: isPlaying)
         }
 
         Divider()
