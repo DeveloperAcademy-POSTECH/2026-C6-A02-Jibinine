@@ -134,15 +134,22 @@ struct HomeView: View {
             }
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
                 GeometryReader { overlay in
-                    if showsPizzas, let anchor, !(dynamicTypeSize.isAccessibilitySize && viewModel.completedRooms.isEmpty) {
-                        HomePizzaBoxContents(rooms: viewModel.completedRooms, isGuest: currentUser == nil,
-                                             usesHorizontalLayout: AppLayout.isPhone || contentWidth < 650 || dynamicTypeSize.isAccessibilitySize,
-                                             anchor: overlay[anchor],
-                                             availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
-                            guard viewModel.completedRooms.contains(where: { $0.id == roomID }) else { return }
-                            showsPizzas = false
-                            onOpenRoom(roomID)
+                    if showsPizzas, let anchor {
+                        let box = overlay[anchor]
+                        let horizontal = AppLayout.isPhone || contentWidth < 650 || dynamicTypeSize.isAccessibilitySize
+                        ZStack(alignment: .topLeading) {
+                            pizzaBoxCloseTarget(box: box, availableSize: overlay.size, opensSideways: horizontal)
+                            if !(dynamicTypeSize.isAccessibilitySize && viewModel.completedRooms.isEmpty) {
+                                HomePizzaBoxContents(rooms: viewModel.completedRooms, isGuest: currentUser == nil,
+                                                     usesHorizontalLayout: horizontal, anchor: box,
+                                                     availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
+                                    guard viewModel.completedRooms.contains(where: { $0.id == roomID }) else { return }
+                                    showsPizzas = false
+                                    onOpenRoom(roomID)
+                                }
+                            }
                         }
+                        .frame(width: overlay.size.width, height: overlay.size.height, alignment: .topLeading)
                     }
                 }
             }
@@ -159,6 +166,29 @@ struct HomeView: View {
         .onDisappear { showsPizzas = false }
         .onChange(of: isActive) { _, active in
             if !active { showsPizzas = false }
+        }
+    }
+
+    /// 피자 목록 뒤에 두어 피자 선택·스크롤을 유지하면서 상자 주변에서도 닫을 수 있게 한다.
+    @ViewBuilder
+    private func pizzaBoxCloseTarget(box: CGRect, availableSize: CGSize, opensSideways: Bool) -> some View {
+        let expanded = CGRect(x: box.minX - 32, y: box.minY - 44,
+                              width: box.width + 64 + (opensSideways ? box.width : 0), height: box.height + 52)
+        let target = expanded.intersection(CGRect(origin: .zero, size: availableSize))
+        if !target.isNull && !target.isEmpty {
+            Button {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) {
+                    showsPizzas = false
+                }
+            } label: {
+                Color.clear
+                    .frame(width: target.width, height: target.height)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .position(x: target.midX, y: target.midY)
+            // VoiceOver는 기존 상자 버튼과 닫기 동작을 사용하므로 중복 요소를 만들지 않는다.
+            .accessibilityHidden(true)
         }
     }
 
