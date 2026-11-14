@@ -167,7 +167,7 @@ private struct HomeCompletedPizzaInformation: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
                     Text(room.bookAuthor).font(Font.Pretendard.caption)
-                        .foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
+                        .foregroundStyle(Color.textSecondary)
                 }
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             }

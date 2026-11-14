@@ -60,7 +60,7 @@ struct HomeRecommendationsView: View {
                             ForEach(character.homeContent.recommendations) { recommendation in
                                 let book = recommendation.resolve(in: viewModel.books)
                                 HomeRecommendationCard(recommendation: recommendation, book: book,
-                                                       accentColor: character.homeReadableAccentColor,
+                                                       accentColor: character.homeAccentColor,
                                                        coverAssetName: book.flatMap { coverAssetName($0.id) },
                                                        onSelect: presentDetail)
                             }
@@ -117,7 +117,7 @@ struct HomeRecommendationsView: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(HomeRecommendationButtonStyle())
+                .buttonStyle(.plain)
                 .disabled(book == nil)
                 .accessibilityLabel(recommendation.title)
                 .accessibilityValue(recommendation.description)

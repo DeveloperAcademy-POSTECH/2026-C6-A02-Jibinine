@@ -32,7 +32,7 @@ struct HomeRecommendationCard: View {
                         .foregroundStyle(Color.textPrimary)
                     Text(book.map { "\($0.bibliographicSubtitle) | \($0.genre)" } ?? "책 정보 준비 중")
                         .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textPrimary)
+                        .foregroundStyle(Color.textSecondary)
                     Spacer(minLength: 8)
                     Text(recommendation.description)
                         .font(.custom("GriunMyoeunHeullim-Regular", size: 15, relativeTo: .body))
@@ -44,16 +44,9 @@ struct HomeRecommendationCard: View {
             .padding(.horizontal, 12)
             .contentShape(Rectangle())
         }
-        .buttonStyle(HomeRecommendationButtonStyle())
+        .buttonStyle(.plain)
         .disabled(book == nil)
         .accessibilityElement(children: .combine)
         .accessibilityHint(book == nil ? "" : "책 상세보기")
-    }
-}
-
-/// 연결되지 않은 책도 소개는 읽을 수 있도록 비활성화 시 텍스트를 흐리게 하지 않는다.
-struct HomeRecommendationButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

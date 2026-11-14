@@ -236,14 +236,14 @@ struct HomeView: View {
                     .id(character)
                     .transition(.opacity)
                     .font(Font.Pretendard.display).tracking(-0.56)
-                    .foregroundStyle(character?.homeReadableAccentColor ?? Color.textPrimary)
+                    .foregroundStyle(character?.homeAccentColor ?? Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
             }
             Text(character?.homeContent.subtitle ?? introductionMessage)
                 .id(character)
                 .transition(.opacity)
                 .font(Font.Pretendard.body)
-                .foregroundStyle(Color.textPrimary)
+                .foregroundStyle(character == nil ? Color.textTertiary : Color.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)

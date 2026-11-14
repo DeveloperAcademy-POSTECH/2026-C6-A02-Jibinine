@@ -101,7 +101,7 @@ struct HomeCharacterStage: View {
         return HomeSpeechLayout(selectedIndex: index, compact: usesCompactLayout) {
             Text(character.homeContent.speech)
                 .font(.custom("GriunMyoeunHeullim-Regular", size: usesCompactLayout ? 15.5 : 18.5, relativeTo: .body))
-                .foregroundStyle(HomeAccessibleColor.readable(.textOnAccent, on: character.homeAccentColor))
+                .foregroundStyle(Color.textOnAccent)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, usesCompactLayout ? 12 : 20)
                 .padding(.vertical, usesCompactLayout ? 10 : 14)
