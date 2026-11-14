@@ -18,12 +18,12 @@ nonisolated struct HomeCharacterPhysics {
 
     private static func material(for character: RoomCardCharacter) -> (mass: CGFloat, restitution: CGFloat) {
         switch character {
-        case .tomato: (1.2, 0.62)
-        case .mushroom: (1.5, 0.48)
-        case .basil: (0.8, 0.78)
-        case .olive: (1.1, 0.66)
-        case .pineapple: (1.35, 0.56)
-        case .shrimp: (0.65, 0.86)
+        case .tomato: (0.96, 0.62)
+        case .mushroom: (1.2, 0.48)
+        case .basil: (0.64, 0.78)
+        case .olive: (0.88, 0.66)
+        case .pineapple: (1.08, 0.56)
+        case .shrimp: (0.52, 0.86)
         }
     }
 
@@ -67,13 +67,13 @@ nonisolated struct HomeCharacterPhysics {
         let elapsed = min(deltaTime, 1.0 / 20)
         let count = max(1, Int(ceil(elapsed / (1.0 / 120))))
         let dt = CGFloat(elapsed / Double(count))
-        let strength = max(size.width, size.height) * 4.1
+        let strength = max(size.width, size.height) * 4.4
         for _ in 0..<count {
             for index in bodies.indices {
                 var body = bodies[index]
                 body.velocity.dx += min(10, max(-10, acceleration.dx)) * strength * dt
                 body.velocity.dy += min(10, max(-10, acceleration.dy)) * strength * dt
-                let damping = pow(0.9, dt)
+                let damping = pow(0.93, dt)
                 body.velocity.dx *= damping
                 body.velocity.dy *= damping
                 let speed = hypot(body.velocity.dx, body.velocity.dy)
