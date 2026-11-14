@@ -9,7 +9,16 @@ import SwiftUI
 struct BookDetailHeaderView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
+    /// 접근성 글자 크기(AX1~AX5): 버튼을 세로로 쌓고, 제목 줄 수 제한을 푼다
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// 하트 아이콘: 기본 24, 버튼 글자(headline)와 같은 비율로 커진다
+    /// (버튼은 아이콘 + 위아래·좌우 여백 14라서 기본 크기에서 52×52 그대로)
+    @ScaledMetric(relativeTo: .headline) private var actionIconSize: CGFloat = Layout.actionIconSize
+    /// 완독 피자 아이콘·서지 정보 구분선 높이: 본문 글자와 같이 커진다
+    @ScaledMetric(relativeTo: .body) private var summaryIconSize: CGFloat = Layout.summaryIconSize
+    @ScaledMetric(relativeTo: .body) private var metadataDividerHeight: CGFloat = Layout.metadataDividerHeight
     /// 표지는 세로 길이를 기준으로 두고, 가로는 공통 표지 비율로 계산한다
     private var coverHeight: CGFloat { usesCompactLayout ? 109 : 231 }
     private var coverWidth: CGFloat { BookCoverView.width(forHeight: coverHeight) }
@@ -71,7 +80,24 @@ struct BookDetailHeaderView: View {
         }
     }
 
+    @ViewBuilder
     private var tabletContent: some View {
+        if isLarge {
+            // 접근성 글자 크기: 표지 옆 칸은 좁아서, 버튼은 표지·정보 아래에 전체 폭으로 둔다
+            VStack(alignment: .leading, spacing: Layout.contentSpacing) {
+                HStack(alignment: .top, spacing: Layout.contentSpacing) {
+                    coverImage
+                    bookInformation
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                actionButtons
+            }
+        } else {
+            regularTabletContent
+        }
+    }
+
+    private var regularTabletContent: some View {
         HStack(alignment: .top, spacing: Layout.contentSpacing) {
             coverImage
 
@@ -106,7 +132,7 @@ private extension BookDetailHeaderView {
                 Text(book.title)
                     .font(usesCompactLayout ? Font.Pretendard.title2 : Font.Pretendard.title)
                     .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
+                    .lineLimit(isLarge ? nil : 2)
                     .accessibilityAddTraits(.isHeader)
 
                 metadata
@@ -144,7 +170,7 @@ private extension BookDetailHeaderView {
 
                 Rectangle()
                     .fill(Color.borderSubtle)
-                    .frame(width: 1, height: Layout.metadataDividerHeight)
+                    .frame(width: 1, height: metadataDividerHeight)
                     .accessibilityHidden(true)
 
                 secondaryMetadataText
@@ -210,7 +236,7 @@ private extension BookDetailHeaderView {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(width: Layout.summaryIconSize, height: Layout.summaryIconSize)
+                .frame(width: summaryIconSize, height: summaryIconSize)
                 .accessibilityHidden(true)
         }
         .foregroundStyle(Color.textAccent)
@@ -218,51 +244,83 @@ private extension BookDetailHeaderView {
     }
 
     /// 위시리스트와 교환독서 시작 동작
+    /// - 기본: [하트][교환독서 시작하기][책 미리보기] 한 줄
+    /// - 접근성 글자 크기: [하트][교환독서 시작하기] / [책 미리보기] 두 줄 (한 줄이면 버튼 글자가 여러 줄로 깨짐)
+    @ViewBuilder
     var actionButtons: some View {
-        HStack(spacing: actionSpacing) {
-            Button(action: onToggleWishlist) {
-                Image(isWishlisted ? "heart-fill" : "heart")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(Color.iconAccent)
-                    .frame(width: Layout.actionIconSize, height: Layout.actionIconSize)
-                    .frame(width: Layout.actionHeight, height: Layout.actionHeight)
-                    .background(Color.actionSecondaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))
-                    .accessibilityHidden(true)
+        if isLarge {
+            VStack(alignment: .leading, spacing: actionSpacing) {
+                HStack(spacing: actionSpacing) {
+                    wishlistButton
+                    mainActionButton
+                }
+                if showsSecondaryPreview {
+                    previewButton
+                }
             }
-            .buttonStyle(.plain)
-            .disabled(isWishlistUpdating)
-            .accessibilityLabel(isGuest
-                ? voiceOver("books.wishlist.guest", "로그인 후 위시리스트에 추가")
-                : voiceOver("books.wishlist.title", "위시리스트"))
-            .accessibilityValue(wishlistAccessibilityValue)
-
-            if isGuest, showsPreviewAction {
-                primaryActionButton(title: "책 미리보기", action: onPreviewBook)
-                    .accessibilityLabel(previewAccessibilityLabel)
-            } else {
-                primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
-                    .accessibilityLabel(voiceOver("books.details.startReading", "교환독서 시작하기"))
-
-                if showsPreviewAction {
-                    Button(action: onPreviewBook) {
-                    Text("책 미리보기")
-                        .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, usesCompactLayout ? 4 : 0)
-                        .foregroundStyle(Color.textAccent)
-                        .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
-                        .background(
-                            Color.actionSecondaryBackground,
-                            in: .rect(cornerRadius: Layout.actionCornerRadius)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(previewAccessibilityLabel)
+        } else {
+            HStack(spacing: actionSpacing) {
+                wishlistButton
+                mainActionButton
+                if showsSecondaryPreview {
+                    previewButton
                 }
             }
         }
+    }
+
+    /// 로그인했고 미리보기가 있으면, 교환독서 시작 옆에 보조 버튼으로 "책 미리보기"를 둔다
+    /// (게스트는 "책 미리보기"가 메인 버튼이라 따로 두지 않는다)
+    var showsSecondaryPreview: Bool { !isGuest && showsPreviewAction }
+
+    var wishlistButton: some View {
+        Button(action: onToggleWishlist) {
+            Image(isWishlisted ? "heart-fill" : "heart")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Color.iconAccent)
+                .frame(width: actionIconSize, height: actionIconSize)
+                .padding(Layout.actionIconPadding)
+                .frame(minWidth: Layout.actionHeight, minHeight: Layout.actionHeight)
+                .background(Color.actionSecondaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))
+                .accessibilityHidden(true)
+        }
+        .buttonStyle(.plain)
+        .disabled(isWishlistUpdating)
+        .accessibilityLabel(isGuest
+            ? voiceOver("books.wishlist.guest", "로그인 후 위시리스트에 추가")
+            : voiceOver("books.wishlist.title", "위시리스트"))
+        .accessibilityValue(wishlistAccessibilityValue)
+    }
+
+    @ViewBuilder
+    var mainActionButton: some View {
+        if isGuest, showsPreviewAction {
+            primaryActionButton(title: "책 미리보기", action: onPreviewBook)
+                .accessibilityLabel(previewAccessibilityLabel)
+        } else {
+            primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
+                .accessibilityLabel(voiceOver("books.details.startReading", "교환독서 시작하기"))
+        }
+    }
+
+    var previewButton: some View {
+        Button(action: onPreviewBook) {
+            Text("책 미리보기")
+                .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, usesCompactLayout ? 4 : 0)
+                .padding(.vertical, ButtonLayout.verticalPadding)
+                .foregroundStyle(Color.textAccent)
+                .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
+                .background(
+                    Color.actionSecondaryBackground,
+                    in: .rect(cornerRadius: Layout.actionCornerRadius)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(previewAccessibilityLabel)
     }
 
     func primaryActionButton(title: String, action: @escaping () -> Void) -> some View {
@@ -271,6 +329,8 @@ private extension BookDetailHeaderView {
                 .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, usesCompactLayout ? 4 : 0)
+                // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다 (공통 버튼과 같은 여백)
+                .padding(.vertical, ButtonLayout.verticalPadding)
                 .foregroundStyle(Color.textOnAccent)
                 .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
                 .background(
@@ -368,6 +428,8 @@ private extension BookDetailHeaderView {
         static let summaryIconSize: CGFloat = 20
         static let actionHeight: CGFloat = 52
         static let actionIconSize: CGFloat = 24
+        /// 하트 아이콘 둘레 여백 ((52 - 24) / 2)
+        static let actionIconPadding: CGFloat = 14
         static let actionCornerRadius: CGFloat = 16
     }
 }
@@ -391,4 +453,24 @@ private extension BookDetailHeaderView {
     .padding(32)
     .frame(width: 670)
     .background(Color.surfaceCanvas)
+}
+
+#Preview("더 큰 텍스트 AX5") {
+    BookDetailHeaderView(
+        book: .mock,
+        coverAssetName: Book.mockCoverAssetNames[Book.mock.id],
+        averageRating: 4.3,
+        reviewCount: 1_000,
+        completedReadingCount: 500,
+        isGuest: false,
+        isWishlisted: false,
+        isWishlistUpdating: false,
+        onToggleWishlist: {},
+        onStartExchangeReading: {},
+        onPreviewBook: {}
+    )
+    .padding(32)
+    .frame(width: 670)
+    .background(Color.surfaceCanvas)
+    .dynamicTypeSize(.accessibility5)
 }

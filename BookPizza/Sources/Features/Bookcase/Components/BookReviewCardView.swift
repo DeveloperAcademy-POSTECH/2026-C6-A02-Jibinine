@@ -8,16 +8,22 @@ import SwiftUI
 /// 작성자·별점·한줄평으로 구성된 리뷰 표시 카드
 struct BookReviewCardView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let review: Review
     let authorNickname: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-            HStack(spacing: Layout.metadataSpacing) {
+            // 접근성 글자 크기에서는 닉네임과 별점이 한 줄에 안 들어가서 위아래로 쌓는다
+            let metadataLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(spacing: Layout.metadataSpacing))
+
+            metadataLayout {
                 Text(authorNickname ?? "알 수 없음")
                     .font(Font.Pretendard.label)
                     .foregroundStyle(Color.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
 
                 HStack(spacing: Layout.ratingSpacing) {
                     StarRatingView(
