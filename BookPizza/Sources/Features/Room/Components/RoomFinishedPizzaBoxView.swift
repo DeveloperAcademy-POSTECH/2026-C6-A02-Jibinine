@@ -50,6 +50,7 @@ struct RoomFinishedPizzaBoxView: View {
 /// 목표 상태가 아닌 현재 회전 각도로 판별해, 안쪽 면이 보일 때만 에셋을 바꾼다.
 struct PizzaBoxLid: View, Animatable {
     var angle: Double
+    var width: CGFloat = 246
 
     var animatableData: Double {
         get { angle }
@@ -60,7 +61,7 @@ struct PizzaBoxLid: View, Animatable {
         Image(angle <= -90 ? "pizza-box-top-none" : "pizza-box-top")
             .resizable().scaledToFit()
             .contentTransition(.identity)
-            .frame(width: 246, height: 256)
+            .frame(width: width, height: width * 256 / 246)
             .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0),
                               anchor: .top, perspective: 0.18)
     }

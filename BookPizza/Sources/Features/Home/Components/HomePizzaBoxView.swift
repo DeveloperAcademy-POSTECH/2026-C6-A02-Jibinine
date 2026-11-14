@@ -7,40 +7,38 @@ struct HomePizzaBoxView: View {
     @Binding var isExpanded: Bool
     let hasPizzas: Bool
     let pizzaCount: Int
-    let boxWidth: CGFloat
-
-    private var boxHeight: CGFloat { boxWidth * 256 / 246 }
 
     var body: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) {
-                isExpanded.toggle()
+        GeometryReader { geometry in
+            let boxWidth = geometry.size.width
+            let boxHeight = geometry.size.height
+            Button {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                ZStack(alignment: .topLeading) {
+                    Image(hasPizzas ? "pizza-box-bottom" : HomeAssets.emptyPizzaBoxBottom)
+                        .resizable().scaledToFit()
+                        .frame(width: boxWidth, height: boxWidth * 245 / 246)
+                    PizzaBoxLid(angle: isExpanded ? -100 : 0, width: boxWidth)
+                }
+                .frame(width: boxWidth, height: boxHeight)
+                .contentShape(Rectangle())
             }
-        } label: {
-            ZStack(alignment: .topLeading) {
-                Image(hasPizzas ? "pizza-box-bottom" : HomeAssets.emptyPizzaBoxBottom)
-                    .resizable().scaledToFit()
-                    .frame(width: boxWidth, height: boxWidth * 245 / 246)
-                    .offset(y: boxHeight - boxWidth * 245 / 246)
-                PizzaBoxLid(angle: isExpanded ? -100 : 0)
-                    .scaleEffect(boxWidth / 246, anchor: .topLeading)
-                    .frame(width: boxWidth, height: boxHeight, alignment: .topLeading)
-            }
-            .frame(width: boxWidth, height: boxHeight)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .frame(minWidth: 44, minHeight: 44)
+            .anchorPreference(key: HomePizzaBoxAnchorKey.self, value: .bounds) { $0 }
+            .accessibilityIdentifier("home.pizzaBoxToggle")
+            .accessibilityLabel(voiceOver("home.section.pizzas", "함께 구운 피자"))
+            .accessibilityValue(isExpanded
+                ? voiceOver("home.pizzaBox.openCount", "열림, \(pizzaCount)개")
+                : voiceOver("home.pizzaBox.closed", "닫힘"))
+            .accessibilityHint(isExpanded
+                ? voiceOver("home.pizzaBox.closeHint", "다시 누르면 피자 상자를 닫아요.")
+                : voiceOver("home.pizzaBox.openHint", "피자 상자를 열어 함께 완독한 방을 확인해요."))
+            .accessibilityAction(named: Text(voiceOver("home.pizzaBox.closeAction", "피자 상자 닫기"))) { isExpanded = false }
         }
-        .buttonStyle(.plain)
-        .frame(minWidth: 44, minHeight: 44)
-        .anchorPreference(key: HomePizzaBoxAnchorKey.self, value: .bounds) { $0 }
-        .accessibilityIdentifier("home.pizzaBoxToggle")
-        .accessibilityLabel(voiceOver("home.section.pizzas", "함께 구운 피자"))
-        .accessibilityValue(isExpanded
-            ? voiceOver("home.pizzaBox.openCount", "열림, \(pizzaCount)개")
-            : voiceOver("home.pizzaBox.closed", "닫힘"))
-        .accessibilityHint(isExpanded
-            ? voiceOver("home.pizzaBox.closeHint", "다시 누르면 피자 상자를 닫아요.")
-            : voiceOver("home.pizzaBox.openHint", "피자 상자를 열어 함께 완독한 방을 확인해요."))
-        .accessibilityAction(named: Text(voiceOver("home.pizzaBox.closeAction", "피자 상자 닫기"))) { isExpanded = false }
     }
 }
 
@@ -61,8 +59,9 @@ struct HomePizzaBoxContents: View {
     let onOpenRoom: (String) -> Void
 
     var body: some View {
-        let diameter = max(64, anchor.width * 0.79)
-        let bottom = anchor.maxY - anchor.height * (anchor.width < 80 ? 0.82 : 0.12)
+        let diameter = max(44, anchor.width * 0.79)
+        // 맨 아래 피자의 중심을 기기 크기와 관계없이 상자 본체의 중심에 맞춘다.
+        let bottom = anchor.minY + anchor.width * 245 / 246 / 2 + diameter / 2 + 8
         let maximumHeight = min(340, max(120, availableSize.height * 0.42), max(diameter + 16, bottom - 16))
         let height = HomeCompletedPizzasView.height(roomCount: rooms.count, diameter: diameter, maximum: maximumHeight)
         if rooms.isEmpty {

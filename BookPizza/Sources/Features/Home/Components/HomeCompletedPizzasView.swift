@@ -37,7 +37,8 @@ struct HomeCompletedPizzasView: View {
         }
         .scrollIndicators(.hidden)
         .defaultScrollAnchor(.bottom)
-        .frame(width: pizzaDiameter + 16, height: height)
+        // 목록의 좌우 여백이 작은 상자 전체를 덮지 않아야 모서리를 눌러 닫을 수 있다.
+        .frame(width: pizzaDiameter, height: height)
         .accessibilityIdentifier("home.completedPizzas")
         .task(id: RevealKey(roomIDs: rooms.map(\.id), showsImmediately: reduceMotion || voiceOverEnabled)) {
             revealedCount = 0
@@ -112,9 +113,6 @@ private struct HomeCompletedPizzaInformation: View {
                         Text(room.name).font(Font.Pretendard.title2)
                             .foregroundStyle(Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
-                        Text("함께 완독한 책").font(Font.Pretendard.caption)
-                            .foregroundStyle(Color.textSecondary)
-                            .accessibilityLabel(voiceOver("home.pizzas.finishedBook", "함께 완독한 책"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onOpenRoom) {
@@ -126,6 +124,7 @@ private struct HomeCompletedPizzaInformation: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
+                    .accessibilityIdentifier("home.pizza.openRoom")
                 }
                 HStack(alignment: .top, spacing: 12) {
                     BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
@@ -134,16 +133,13 @@ private struct HomeCompletedPizzaInformation: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
-                        Text(room.bookSubtitle).font(Font.Pretendard.caption).foregroundStyle(Color.textSecondary)
+                        Text(room.bookAuthor).font(Font.Pretendard.caption).foregroundStyle(Color.textSecondary)
                     }
                 }
-                Text(room.members.map(\.nickname).joined(separator: ", "))
-                    .font(Font.Pretendard.caption).foregroundStyle(Color.textSecondary)
-                    .accessibilityLabel(room.accessibilityParticipants(using: voiceOver))
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(20)
         }
-        .frame(idealWidth: 300, idealHeight: 240)
+        .frame(idealWidth: 300, idealHeight: 190)
     }
 }

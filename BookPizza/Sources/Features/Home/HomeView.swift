@@ -111,11 +111,11 @@ struct HomeView: View {
                     .accessibilityAction(named: "다음 캐릭터") { moveCharacter(by: 1) }
                     .accessibilityAction(named: "이전 캐릭터") { moveCharacter(by: -1) }
 
-                    footer(availableWidth: contentWidth)
+                    footer(availableWidth: contentWidth, matchesBoxHeight: !AppLayout.isPhone && geometry.size.width > geometry.size.height)
                         .zIndex(3)
                 }
                 .padding(.horizontal, layout.horizontalPadding)
-                .padding(.vertical, 16)
+                .padding(.vertical, TabScreenLayout.verticalPadding)
                 .frame(width: layout.width)
                 .frame(minHeight: geometry.size.height, alignment: .topLeading)
             }
@@ -230,14 +230,11 @@ struct HomeView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func footer(availableWidth: CGFloat) -> some View {
+    private func footer(availableWidth: CGFloat, matchesBoxHeight: Bool) -> some View {
         let isCompact = availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
-        let layout = isCompact
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 20))
-        return layout {
+        return HomeFooterLayout(compact: isCompact, matchesBoxHeight: matchesBoxHeight) {
             HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
-                             pizzaCount: viewModel.completedRooms.count, boxWidth: isCompact ? 56 : 115)
+                             pizzaCount: viewModel.completedRooms.count)
             .disabled(!viewModel.loadState.hasLoadedContent)
 
             if !viewModel.loadState.hasLoadedContent {
@@ -247,6 +244,7 @@ struct HomeView: View {
                 HomeExchangeBar(
                     room: viewModel.selectedRoom, rooms: viewModel.readingRooms,
                     availableWidth: max(0, availableWidth - (isCompact ? 0 : 135)),
+                    isGuest: currentUser == nil,
                     coverAssetName: viewModel.selectedRoom.flatMap { coverAssetNameForRoom($0.id) },
                     onSelectRoom: { viewModel.selectRoom(id: $0) },
                     onReadBook: onReadBook, onOpenRoom: onOpenRoom,
@@ -254,6 +252,46 @@ struct HomeView: View {
                 )
             }
         }
+    }
+}
+
+/// 가로 iPad에서는 교환독서 카드를 먼저 측정해 상자의 닫힌 높이를 똑같이 맞춘다.
+private struct HomeFooterLayout: Layout {
+    let compact: Bool
+    let matchesBoxHeight: Bool
+
+    private func sizes(width: CGFloat, subviews: Subviews) -> (box: CGSize, card: CGSize) {
+        guard subviews.count == 2 else { return (.zero, .zero) }
+        if compact {
+            return (CGSize(width: 56, height: 56 * 256 / 246),
+                    subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil)))
+        }
+        var boxWidth: CGFloat = 115
+        var card = CGSize.zero
+        for _ in 0..<8 {
+            card = subviews[1].sizeThatFits(ProposedViewSize(width: max(0, width - boxWidth - 20), height: nil))
+            let nextWidth = matchesBoxHeight ? card.height * 246 / 256 : 115
+            if abs(nextWidth - boxWidth) < 0.5 { boxWidth = nextWidth; break }
+            boxWidth = nextWidth
+        }
+        return (CGSize(width: boxWidth, height: boxWidth * 256 / 246), card)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let measured = sizes(width: width, subviews: subviews)
+        return CGSize(width: width, height: compact ? measured.box.height + 12 + measured.card.height
+                      : max(measured.box.height, measured.card.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let measured = sizes(width: bounds.width, subviews: subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: compact ? bounds.minY : bounds.maxY - measured.box.height),
+                          anchor: .topLeading, proposal: ProposedViewSize(measured.box))
+        subviews[1].place(at: CGPoint(x: compact ? bounds.minX : bounds.minX + measured.box.width + 20,
+                                    y: compact ? bounds.minY + measured.box.height + 12 : bounds.maxY - measured.card.height),
+                          anchor: .topLeading, proposal: ProposedViewSize(measured.card))
     }
 }
 

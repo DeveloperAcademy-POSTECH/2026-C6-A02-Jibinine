@@ -144,7 +144,7 @@ struct HomeNavigationView: View {
         }
         // iPad 알림 버튼 (탭 바 줄 오른쪽 끝). 홈 첫 화면일 때만
         // - 투명한 내비게이션 바에 덮이지 않게 NavigationStack 바깥에 겹쳐 그린다
-        .notificationBellOverlay(isVisible: path.isEmpty, showsLogo: true)
+        .notificationBellOverlay(isVisible: path.isEmpty)
         // 홈의 알림 버튼(iPhone 헤더·iPad 겹쳐 그린 버튼)은 교환독서 탭으로 옮기지 않고 홈 안에서 연다 (MainTabView 기본 이동을 덮어씀)
         .environment(\.openNotification, OpenNotificationAction { target in
             openNotificationDestination(target)

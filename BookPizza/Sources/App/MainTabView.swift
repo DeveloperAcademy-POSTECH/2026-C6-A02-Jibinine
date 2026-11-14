@@ -139,7 +139,7 @@ struct MainTabView: View {
                     NavigationStack {
                         GuestHomeView(services: session.services, isActive: selectedTab == .home && bookDetailOverlay.content == nil)
                     }
-                    .notificationBellOverlay(showsLogo: true)
+                    .notificationBellOverlay()
                 }
             } label: {
                 tabLabel(.home)

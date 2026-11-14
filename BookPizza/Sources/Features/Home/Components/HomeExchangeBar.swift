@@ -7,6 +7,7 @@ struct HomeExchangeBar: View {
     let room: RoomCardDisplayData?
     let rooms: [RoomCardDisplayData]
     let availableWidth: CGFloat
+    var isGuest = false
     let coverAssetName: String?
     let onSelectRoom: (String) -> Void
     let onReadBook: (String) -> Void
@@ -14,7 +15,7 @@ struct HomeExchangeBar: View {
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
-    private var isWide: Bool { availableWidth >= 900 && !dynamicTypeSize.isAccessibilitySize }
+    private var isWide: Bool { availableWidth >= (room == nil ? 900 : 720) && !dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         let layout = isWide
@@ -29,6 +30,8 @@ struct HomeExchangeBar: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.surfaceEmphasized, in: RoundedRectangle(cornerRadius: 32))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home.exchangeBar")
     }
 
     @ViewBuilder private var information: some View {
@@ -54,7 +57,7 @@ struct HomeExchangeBar: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Image("home-pizza-introduction")
+                Image(isGuest ? "home-pizza-cheese" : "home-pizza-introduction")
                     .resizable().scaledToFit()
                     .frame(width: 108, height: 80)
                     .accessibilityHidden(true)
@@ -92,7 +95,7 @@ struct HomeExchangeBar: View {
     }
 
     private var actions: some View {
-        let layout = availableWidth >= 460 && !dynamicTypeSize.isAccessibilitySize
+        let layout = room != nil || (availableWidth >= 460 && !dynamicTypeSize.isAccessibilitySize)
             ? AnyLayout(HStackLayout(spacing: 16))
             : AnyLayout(VStackLayout(spacing: 12))
         return layout {
@@ -106,7 +109,7 @@ struct HomeExchangeBar: View {
                     icon("room").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(HomeFooterButtonStyle(isPrimary: false, isRoomEntry: true))
-                .frame(width: availableWidth >= 460 && !dynamicTypeSize.isAccessibilitySize ? 52 : nil)
+                .frame(width: 52)
                 .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
             } else {
                 Button(action: onCreateRoom) { actionLabel("새 방 만들기", icon: "book") }
