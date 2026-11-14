@@ -355,41 +355,15 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         reportInputVisibility()
     }
 
-    // 손가락 편집은 삭제 버튼을 먼저 확인하고, 좌우 핸들은 표시보다 넓은 영역에서 조작할 수 있게 한다.
+    // 삭제 버튼을 먼저 확인하고, 좌우 핸들은 표시 크기보다 넓은 영역에서 조작할 수 있게 한다.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, alpha > 0.01, isUserInteractionEnabled else { return nil }
-        // 제스처에서 Pencil을 무시하는 것만으로는 UITextView가 차지한 빈 영역을 통과하지 못한다.
-        // 펜·지우개의 Pencil은 편집 제어기보다 먼저 아래 캔버스로 보내고, 손가락 편집은 유지한다.
-        if model.usesDrawingCanvas, isPencilInput(at: point, event: event) { return nil }
         if !deleteButton.isHidden,
            let hit = deleteButton.hitTest(convert(point, to: deleteButton), with: event) { return hit }
         for handle in [leftResizeHandle, rightResizeHandle] where !handle.isHidden {
             if handle.touchFrame.contains(point) { return handle }
         }
         return super.hitTest(point, with: event)
-    }
-
-    private func isPencilInput(at point: CGPoint, event: UIEvent?) -> Bool {
-        guard let touches = event?.allTouches else { return false }
-        let activeTouches = touches.filter {
-            switch $0.phase {
-            case .began, .moved, .stationary: true
-            default: false
-            }
-        }
-        func distance(to touch: UITouch) -> CGFloat {
-            let location = touch.location(in: self)
-            return hypot(location.x - point.x, location.y - point.y)
-        }
-        // allTouches에는 다른 위치의 손가락도 포함된다. 이번 판정 위치에 가장 가까운 입력만 사용한다.
-        // 좌표가 같으면 손가락 편집을 우선하고, 좌표 변환 오차는 1pt까지만 허용한다.
-        guard let touch = activeTouches.min(by: {
-            let firstDistance = distance(to: $0)
-            let secondDistance = distance(to: $1)
-            if firstDistance == secondDistance { return $0.type != .pencil && $1.type == .pencil }
-            return firstDistance < secondDistance
-        }), distance(to: touch) <= 1 else { return false }
-        return touch.type == .pencil
     }
 
     func scribbleInteraction(_ interaction: UIScribbleInteraction, shouldBeginAt location: CGPoint) -> Bool {
