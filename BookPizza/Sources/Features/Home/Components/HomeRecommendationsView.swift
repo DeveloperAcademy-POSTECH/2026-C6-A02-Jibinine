@@ -42,7 +42,7 @@ struct HomeRecommendationsView: View {
         Group {
             switch viewModel.loadState {
             case .idle, .loading:
-                ProgressView().frame(maxWidth: .infinity, minHeight: coversOnly ? coverHeight : 165)
+                ProgressView("추천 책 불러오는 중").frame(maxWidth: .infinity, minHeight: coversOnly ? coverHeight : 165)
             case .failed:
                 VStack(spacing: 8) {
                     Label("추천 책을 불러오지 못했어요.", systemImage: "wifi.exclamationmark")
@@ -60,7 +60,7 @@ struct HomeRecommendationsView: View {
                             ForEach(character.homeContent.recommendations) { recommendation in
                                 let book = recommendation.resolve(in: viewModel.books)
                                 HomeRecommendationCard(recommendation: recommendation, book: book,
-                                                       accentColor: character.homeAccentColor,
+                                                       accentColor: character.homeReadableAccentColor,
                                                        coverAssetName: book.flatMap { coverAssetName($0.id) },
                                                        onSelect: presentDetail)
                             }
@@ -117,9 +117,10 @@ struct HomeRecommendationsView: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HomeRecommendationButtonStyle())
                 .disabled(book == nil)
                 .accessibilityLabel(recommendation.title)
+                .accessibilityValue(recommendation.description)
                 .accessibilityHint(book == nil ? "책 정보 준비 중" : "책 상세보기")
             }
         }

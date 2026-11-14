@@ -67,6 +67,7 @@ private struct HomeCompletedPizzaButton: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var showsInformation = false
     @State private var opensRoomAfterDismiss = false
+    @AccessibilityFocusState private var isFocused: Bool
     let room: RoomCardDisplayData
     let diameter: CGFloat
     let coverAssetName: String?
@@ -77,11 +78,13 @@ private struct HomeCompletedPizzaButton: View {
             RoomPizzaView(roomId: room.id, toppings: room.members.compactMap(\.character), progress: 1)
                 .frame(width: diameter, height: diameter)
                 .contentShape(Circle())
+                .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceOver("room.card.title", "교환독서 방: \(room.name)"))
         .accessibilityValue(room.accessibilityDetails(using: voiceOver))
         .accessibilityHint(voiceOver("home.pizzas.informationHint", "함께 구운 피자의 방 정보를 확인해요."))
+        .accessibilityFocused($isFocused)
         .popover(isPresented: $showsInformation, arrowEdge: .leading) {
             HomeCompletedPizzaInformation(room: room, coverAssetName: coverAssetName) {
                 opensRoomAfterDismiss = true
@@ -90,8 +93,9 @@ private struct HomeCompletedPizzaButton: View {
             .presentationCompactAdaptation(.popover)
             .presentationBackground(Color.surfaceEmphasized)
             .presentationCornerRadius(20)
+            .accessibilityAction(.escape) { showsInformation = false }
             .onDisappear {
-                guard opensRoomAfterDismiss else { return }
+                guard opensRoomAfterDismiss else { isFocused = true; return }
                 opensRoomAfterDismiss = false
                 onOpenRoom(room.id)
             }
@@ -104,6 +108,7 @@ private struct HomeCompletedPizzaInformation: View {
     let room: RoomCardDisplayData
     let coverAssetName: String?
     let onOpenRoom: () -> Void
+    @AccessibilityFocusState private var focusesTitle: Bool
 
     var body: some View {
         ScrollView {
@@ -113,6 +118,7 @@ private struct HomeCompletedPizzaInformation: View {
                         Text(room.name).font(Font.Pretendard.title2)
                             .foregroundStyle(Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($focusesTitle)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onOpenRoom) {
@@ -133,7 +139,7 @@ private struct HomeCompletedPizzaInformation: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
-                        Text(room.bookAuthor).font(Font.Pretendard.caption).foregroundStyle(Color.textSecondary)
+                        Text(room.bookAuthor).font(Font.Pretendard.caption).foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
                     }
                 }
             }
@@ -141,5 +147,6 @@ private struct HomeCompletedPizzaInformation: View {
             .padding(20)
         }
         .frame(idealWidth: 300, idealHeight: 190)
+        .task { focusesTitle = true }
     }
 }

@@ -53,7 +53,7 @@ struct HomeExchangeBar: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text(room.bookSubtitle)
                         .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textSecondary)
+                        .foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -67,7 +67,7 @@ struct HomeExchangeBar: View {
                         .foregroundStyle(Color.textPrimary)
                     Text("교환독서에 참여해 각자의 생각을 토핑으로 쌓아보세요.\n모두가 책을 끝까지 읽으면, 우리만의 피자 한 판이 완성돼요.")
                         .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textSecondary)
+                        .foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -85,7 +85,7 @@ struct HomeExchangeBar: View {
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 icon("chevron-down")
             }
-            .foregroundStyle(Color.textSecondary)
+            .foregroundStyle(HomeAccessibleColor.readable(.textSecondary, on: .surfaceEmphasized))
             .frame(minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -143,7 +143,7 @@ private struct HomeFooterButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isPrimary ? Color.actionPrimaryBackground : (isRoomEntry ? Color.actionRoomEntryBackground : Color.actionSecondaryBackground),
+            .background(isPrimary ? HomeAccessibleColor.readable(.actionPrimaryBackground, on: .textOnAccent) : (isRoomEntry ? Color.actionRoomEntryBackground : Color.actionSecondaryBackground),
                         in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }

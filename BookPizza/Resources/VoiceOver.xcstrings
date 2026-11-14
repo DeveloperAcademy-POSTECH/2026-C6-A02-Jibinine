@@ -10351,6 +10351,70 @@
         }
       }
     },
+    "home.character.deselectHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap again to deselect this character."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 누르면 선택을 해제해요."
+          }
+        }
+      }
+    },
+    "home.character.selectHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows recommended books."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 책을 확인해요."
+          }
+        }
+      }
+    },
+    "home.character.next" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next character"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 캐릭터"
+          }
+        }
+      }
+    },
+    "home.character.previous" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous character"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 캐릭터"
+          }
+        }
+      }
+    },
     "home.pizzas.guest" : {
       "localizations" : {
         "ko" : {

@@ -68,6 +68,7 @@ struct HomeView: View {
             let layout = AppWindowLayout(width: geometry.size.width)
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
             let coversOnly = HomeRecommendationLayout.usesCoverOnly(isPhone: AppLayout.isPhone, isCompactWindow: layout.isCompact)
+                && !dynamicTypeSize.isAccessibilitySize
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 24) {
@@ -97,6 +98,13 @@ struct HomeView: View {
                                 recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: false)
                                     .padding(.top, 24)
                                     .transition(.opacity)
+                                if dynamicTypeSize.isAccessibilitySize {
+                                    Text(selectedCharacter.homeContent.speech)
+                                        .font(.body)
+                                        .foregroundStyle(Color.textPrimary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .accessibilityIdentifier("home.speech")
+                                }
                             }
                             Spacer(minLength: 0)
                             characterStage(coversOnly: false)
@@ -107,10 +115,15 @@ struct HomeView: View {
                         }
                     }
                     .contentShape(Rectangle())
-                    .simultaneousGesture(characterSwipe)
-                    .accessibilityAction(named: "다음 캐릭터") { moveCharacter(by: 1) }
-                    .accessibilityAction(named: "이전 캐릭터") { moveCharacter(by: -1) }
+                    .accessibilityAction(named: Text(voiceOver("home.character.next", "다음 캐릭터"))) { moveCharacter(by: 1) }
+                    .accessibilityAction(named: Text(voiceOver("home.character.previous", "이전 캐릭터"))) { moveCharacter(by: -1) }
 
+                    if showsPizzas && viewModel.completedRooms.isEmpty && dynamicTypeSize.isAccessibilitySize {
+                        Text(currentUser == nil ? "로그인하고 교환독서를 시작해요." : "아직 함께 구운 피자가 없어요.")
+                            .font(Font.Pretendard.body)
+                            .foregroundStyle(Color.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     footer(availableWidth: contentWidth, matchesBoxHeight: !AppLayout.isPhone && geometry.size.width > geometry.size.height)
                         .zIndex(3)
                 }
@@ -121,7 +134,7 @@ struct HomeView: View {
             }
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
                 GeometryReader { overlay in
-                    if showsPizzas, let anchor {
+                    if showsPizzas, let anchor, !(dynamicTypeSize.isAccessibilitySize && viewModel.completedRooms.isEmpty) {
                         HomePizzaBoxContents(rooms: viewModel.completedRooms, isGuest: currentUser == nil, anchor: overlay[anchor],
                                              availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
                             guard viewModel.completedRooms.contains(where: { $0.id == roomID }) else { return }
@@ -131,6 +144,7 @@ struct HomeView: View {
                     }
                 }
             }
+            .accessibilityAction(.escape) { showsPizzas = false }
             .environment(\.appWindowLayout, layout)
             .refreshable { await Task { await onRefresh() }.value }
         }
@@ -149,6 +163,7 @@ struct HomeView: View {
     private func characterStage(coversOnly: Bool) -> some View {
         HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
                            isActive: isActive && !showsPizzas, usesCompactLayout: coversOnly)
+            .simultaneousGesture(characterSwipe)
     }
 
     private func recommendations(for character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool) -> some View {
@@ -156,6 +171,7 @@ struct HomeView: View {
                                 userID: currentUser?.id, services: services,
                                 coverAssetName: coverAssetNameForBook,
                                 characterTransition: characterTransition)
+            .simultaneousGesture(characterSwipe)
     }
 
     private var characterTransition: AnyTransition {
@@ -218,16 +234,18 @@ struct HomeView: View {
                     .id(character)
                     .transition(.opacity)
                     .font(Font.Pretendard.display).tracking(-0.56)
-                    .foregroundStyle(character?.homeAccentColor ?? Color.textPrimary)
+                    .foregroundStyle(character?.homeReadableAccentColor ?? Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
             }
             Text(character?.homeContent.subtitle ?? introductionMessage)
                 .id(character)
                 .transition(.opacity)
                 .font(Font.Pretendard.body)
-                .foregroundStyle(character == nil ? Color.textTertiary : Color.textPrimary)
+                .foregroundStyle(Color.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func footer(availableWidth: CGFloat, matchesBoxHeight: Bool) -> some View {

@@ -7,7 +7,11 @@ struct HomeCharacterStage: View {
     var usesCompactLayout = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var motion = HomeCharacterMotionController()
+    @AccessibilityFocusState private var focusedCharacter: RoomCardCharacter?
 
     var body: some View {
         GeometryReader { geometry in
@@ -28,23 +32,39 @@ struct HomeCharacterStage: View {
                     .position(position(for: index, in: geometry.size))
                     .zIndex(isSelected ? 1 : 0)
                     .accessibilityLabel(character.homeContent.title)
-                    .accessibilityValue(isSelected ? "선택됨" : "")
-                    .accessibilityHint(isSelected ? "다시 누르면 선택을 해제해요." : "추천 책을 확인해요.")
+                    .accessibilityFocused($focusedCharacter, equals: character)
+                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                    .accessibilitySortPriority(Double(6 - index))
+                    .accessibilityHint(isSelected
+                        ? voiceOver("home.character.deselectHint", "다시 누르면 선택을 해제해요.")
+                        : voiceOver("home.character.selectHint", "추천 책을 확인해요."))
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: selection = HomeCharacterNavigation.neighbor(of: character, offset: 1)
+                        case .decrement: selection = HomeCharacterNavigation.neighbor(of: character, offset: -1)
+                        @unknown default: break
+                        }
+                    }
                 }
-                if let selection {
+                if let selection, !dynamicTypeSize.isAccessibilitySize {
                     speech(for: selection, in: geometry.size)
                         .zIndex(2)
                         .id(selection)
                         .transition(.opacity)
                 }
             }
-            .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: selection)
+            .accessibilityElement(children: .contain)
+            .animation(reduceMotion || voiceOverEnabled ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: selection)
             .onAppear { synchronizeMotion(in: geometry.size) }
             .onChange(of: geometry.size) { synchronizeMotion(in: geometry.size) }
             .onChange(of: selection) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: selection) { _, character in
+                if voiceOverEnabled, let character { focusedCharacter = character }
+            }
             .onChange(of: isActive) { synchronizeMotion(in: geometry.size) }
             .onChange(of: scenePhase) { synchronizeMotion(in: geometry.size) }
             .onChange(of: reduceMotion) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: voiceOverEnabled) { synchronizeMotion(in: geometry.size) }
         }
         .onDisappear { motion.stop() }
     }
@@ -52,7 +72,7 @@ struct HomeCharacterStage: View {
     private func synchronizeMotion(in size: CGSize) {
         if let selection, let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: selection) {
             motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout)
-        } else if isActive && scenePhase == .active && !reduceMotion {
+        } else if isActive && scenePhase == .active && !reduceMotion && !voiceOverEnabled {
             motion.start(in: size)
         } else {
             motion.stop()
@@ -60,7 +80,7 @@ struct HomeCharacterStage: View {
     }
 
     private func position(for index: Int, in size: CGSize) -> CGPoint {
-        if selection == nil && !reduceMotion && motion.bodies.indices.contains(index) {
+        if selection == nil && !reduceMotion && !voiceOverEnabled && motion.bodies.indices.contains(index) {
             return motion.bodies[index].position
         }
         let selectedIndex = selection.flatMap { RoomCardCharacter.homeDisplayOrder.firstIndex(of: $0) }
@@ -68,7 +88,7 @@ struct HomeCharacterStage: View {
     }
 
     private func displayAngle(for index: Int) -> Double {
-        guard !reduceMotion, motion.bodies.indices.contains(index) else { return HomeCharacterGeometry.angle(for: index) }
+        guard !reduceMotion, !voiceOverEnabled, motion.bodies.indices.contains(index) else { return HomeCharacterGeometry.angle(for: index) }
         let current = motion.bodies[index].angle
         return selection == nil ? current : HomeCharacterGeometry.angle(for: index, nearest: current)
     }
@@ -81,7 +101,7 @@ struct HomeCharacterStage: View {
         return HomeSpeechLayout(selectedIndex: index, compact: usesCompactLayout) {
             Text(character.homeContent.speech)
                 .font(.custom("GriunMyoeunHeullim-Regular", size: usesCompactLayout ? 15.5 : 18.5, relativeTo: .body))
-                .foregroundStyle(Color.textOnAccent)
+                .foregroundStyle(HomeAccessibleColor.readable(.textOnAccent, on: character.homeAccentColor))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, usesCompactLayout ? 12 : 20)
                 .padding(.vertical, usesCompactLayout ? 10 : 14)
