@@ -8,12 +8,14 @@ struct HomeCompletedPizzasView: View {
     let rooms: [RoomCardDisplayData]
     let pizzaDiameter: CGFloat
     let maximumHeight: CGFloat
+    var maximumWidth: CGFloat? = nil
     let coverAssetName: (String) -> String?
     let onOpenRoom: (String) -> Void
 
     private var step: CGFloat { max(44, pizzaDiameter * 0.52) }
+    private var isHorizontal: Bool { maximumWidth != nil }
     private var height: CGFloat {
-        Self.height(roomCount: rooms.count, diameter: pizzaDiameter, maximum: maximumHeight)
+        isHorizontal ? pizzaDiameter : Self.height(roomCount: rooms.count, diameter: pizzaDiameter, maximum: maximumHeight)
     }
 
     static func height(roomCount: Int, diameter: CGFloat, maximum: CGFloat) -> CGFloat {
@@ -21,24 +23,21 @@ struct HomeCompletedPizzasView: View {
     }
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(spacing: step - pizzaDiameter) {
-                ForEach(Array(rooms.enumerated().reversed()), id: \.element.id) { index, room in
-                    if index < revealedCount {
-                        HomeCompletedPizzaButton(room: room, diameter: pizzaDiameter,
-                                                 coverAssetName: coverAssetName(room.id), onOpenRoom: onOpenRoom)
-                            .transition(reduceMotion || voiceOverEnabled ? .opacity : .offset(y: CGFloat(index) * step + 12)
-                                .combined(with: .scale(scale: 0.8)).combined(with: .opacity))
-                    }
-                }
+        ScrollView(isHorizontal ? .horizontal : .vertical) {
+            if isHorizontal {
+                LazyHStack(spacing: step - pizzaDiameter) { pizzas }
+                    .padding(.horizontal, 8)
+            } else {
+                LazyVStack(spacing: step - pizzaDiameter) { pizzas }
+                    .padding(.vertical, 8)
+                    .frame(minHeight: height, alignment: .bottom)
             }
-            .padding(.vertical, 8)
-            .frame(minHeight: height, alignment: .bottom)
         }
         .scrollIndicators(.hidden)
-        .defaultScrollAnchor(.bottom)
+        .defaultScrollAnchor(isHorizontal ? .leading : .bottom)
         // 목록의 좌우 여백이 작은 상자 전체를 덮지 않아야 모서리를 눌러 닫을 수 있다.
-        .frame(width: pizzaDiameter, height: height)
+        .frame(width: maximumWidth.map { Self.height(roomCount: rooms.count, diameter: pizzaDiameter, maximum: $0) } ?? pizzaDiameter,
+               height: height)
         .accessibilityIdentifier("home.completedPizzas")
         .task(id: RevealKey(roomIDs: rooms.map(\.id), showsImmediately: reduceMotion || voiceOverEnabled)) {
             revealedCount = 0
@@ -54,6 +53,20 @@ struct HomeCompletedPizzasView: View {
                 }
                 revealedCount = rooms.count
             } catch { /* 닫기·탭 이동·목록 변경 시 이전 등장 작업을 취소한다. */ }
+        }
+    }
+
+    private var pizzas: some View {
+        let entries = Array(rooms.enumerated())
+        return ForEach(isHorizontal ? entries : Array(entries.reversed()), id: \.element.id) { index, room in
+            if index < revealedCount {
+                HomeCompletedPizzaButton(room: room, diameter: pizzaDiameter,
+                                         coverAssetName: coverAssetName(room.id), onOpenRoom: onOpenRoom)
+                    .transition(reduceMotion || voiceOverEnabled ? .opacity
+                        : .offset(x: isHorizontal ? -(CGFloat(index) * step + 12) : 0,
+                                  y: isHorizontal ? 0 : CGFloat(index) * step + 12)
+                            .combined(with: .scale(scale: 0.8)).combined(with: .opacity))
+            }
         }
     }
 

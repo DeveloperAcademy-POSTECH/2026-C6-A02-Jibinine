@@ -7,6 +7,7 @@ struct HomePizzaBoxView: View {
     @Binding var isExpanded: Bool
     let hasPizzas: Bool
     let pizzaCount: Int
+    var opensSideways = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -21,7 +22,8 @@ struct HomePizzaBoxView: View {
                     Image(hasPizzas ? "pizza-box-bottom" : HomeAssets.emptyPizzaBoxBottom)
                         .resizable().scaledToFit()
                         .frame(width: boxWidth, height: boxWidth * 245 / 246)
-                    PizzaBoxLid(angle: isExpanded ? -100 : 0, width: boxWidth)
+                    PizzaBoxLid(angle: isExpanded ? (opensSideways ? -165 : -100) : 0,
+                                width: boxWidth, opensSideways: opensSideways)
                 }
                 .frame(width: boxWidth, height: boxHeight)
                 .contentShape(Rectangle())
@@ -54,6 +56,7 @@ struct HomePizzaBoxContents: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     let rooms: [RoomCardDisplayData]
     var isGuest = false
+    var usesHorizontalLayout = false
     let anchor: CGRect
     let availableSize: CGSize
     let coverAssetName: (String) -> String?
@@ -81,9 +84,13 @@ struct HomePizzaBoxContents: View {
                 .allowsHitTesting(false)
                 .transition(.opacity)
         } else {
+            let maximumWidth = max(diameter + 16, availableSize.width - anchor.midX + diameter / 2 - 24)
+            let width = HomeCompletedPizzasView.height(roomCount: rooms.count, diameter: diameter, maximum: maximumWidth)
             HomeCompletedPizzasView(rooms: rooms, pizzaDiameter: diameter, maximumHeight: maximumHeight,
+                                    maximumWidth: usesHorizontalLayout ? maximumWidth : nil,
                                     coverAssetName: coverAssetName, onOpenRoom: onOpenRoom)
-                .position(x: anchor.midX, y: bottom - height / 2)
+                .position(x: usesHorizontalLayout ? anchor.midX - diameter / 2 - 8 + width / 2 : anchor.midX,
+                          y: usesHorizontalLayout ? anchor.minY + anchor.width * 245 / 246 / 2 : bottom - height / 2)
                 .transition(.opacity)
         }
     }

@@ -135,7 +135,9 @@ struct HomeView: View {
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
                 GeometryReader { overlay in
                     if showsPizzas, let anchor, !(dynamicTypeSize.isAccessibilitySize && viewModel.completedRooms.isEmpty) {
-                        HomePizzaBoxContents(rooms: viewModel.completedRooms, isGuest: currentUser == nil, anchor: overlay[anchor],
+                        HomePizzaBoxContents(rooms: viewModel.completedRooms, isGuest: currentUser == nil,
+                                             usesHorizontalLayout: AppLayout.isPhone || contentWidth < 650 || dynamicTypeSize.isAccessibilitySize,
+                                             anchor: overlay[anchor],
                                              availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
                             guard viewModel.completedRooms.contains(where: { $0.id == roomID }) else { return }
                             showsPizzas = false
@@ -249,10 +251,10 @@ struct HomeView: View {
     }
 
     private func footer(availableWidth: CGFloat, matchesBoxHeight: Bool) -> some View {
-        let isCompact = availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
+        let isCompact = AppLayout.isPhone || availableWidth < 650 || dynamicTypeSize.isAccessibilitySize
         return HomeFooterLayout(compact: isCompact, matchesBoxHeight: matchesBoxHeight) {
             HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
-                             pizzaCount: viewModel.completedRooms.count)
+                             pizzaCount: viewModel.completedRooms.count, opensSideways: isCompact)
             .disabled(!viewModel.loadState.hasLoadedContent)
 
             if !viewModel.loadState.hasLoadedContent {

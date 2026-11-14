@@ -51,6 +51,7 @@ struct RoomFinishedPizzaBoxView: View {
 struct PizzaBoxLid: View, Animatable {
     var angle: Double
     var width: CGFloat = 246
+    var opensSideways = false
 
     var animatableData: Double {
         get { angle }
@@ -62,8 +63,8 @@ struct PizzaBoxLid: View, Animatable {
             .resizable().scaledToFit()
             .contentTransition(.identity)
             .frame(width: width, height: width * 256 / 246)
-            .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0),
-                              anchor: .top, perspective: 0.18)
+            .rotation3DEffect(.degrees(angle), axis: (x: opensSideways ? 0 : 1, y: opensSideways ? 1 : 0, z: 0),
+                              anchor: opensSideways ? .trailing : .top, perspective: 0.18)
     }
 }
 
