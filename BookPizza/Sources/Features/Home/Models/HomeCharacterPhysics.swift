@@ -8,11 +8,24 @@ nonisolated struct HomeCharacterPhysics {
         var velocity: CGVector = .zero
         var angle: Double
         var spin: Double = 0
+        var mass: CGFloat = 1
+        var restitution: CGFloat = 0.74
     }
 
     private(set) var bodies: [Body] = []
     private(set) var size: CGSize = .zero
     private(set) var radius: CGFloat = 1
+
+    private static func material(for character: RoomCardCharacter) -> (mass: CGFloat, restitution: CGFloat) {
+        switch character {
+        case .tomato: (1.2, 0.62)
+        case .mushroom: (1.5, 0.48)
+        case .basil: (0.8, 0.78)
+        case .olive: (1.1, 0.66)
+        case .pineapple: (1.35, 0.56)
+        case .shrimp: (0.65, 0.86)
+        }
+    }
 
     mutating func resize(to newSize: CGSize) {
         guard newSize.width > 0, newSize.height > 0, newSize != size else { return }
@@ -21,9 +34,11 @@ nonisolated struct HomeCharacterPhysics {
         radius = min(HomeCharacterGeometry.diameter(in: size) * 0.4, min(size.width / 12 * 0.96, size.height * 0.38))
         if bodies.isEmpty {
             bodies = (0..<6).map { index in
-                Body(position: CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04),
-                                       y: size.height * (index.isMultiple(of: 2) ? 0.4 : 0.65)),
-                     angle: HomeCharacterGeometry.angle(for: index))
+                let material = Self.material(for: RoomCardCharacter.homeDisplayOrder[index])
+                return Body(position: CGPoint(x: HomeCharacterGeometry.position(for: index, in: size, selectedIndex: nil, compact: false).x,
+                                               y: size.height * (index.isMultiple(of: 2) ? 0.4 : 0.65)),
+                            angle: HomeCharacterGeometry.angle(for: index),
+                            mass: material.mass, restitution: material.restitution)
             }
         } else {
             for index in bodies.indices {
@@ -38,10 +53,10 @@ nonisolated struct HomeCharacterPhysics {
     /// 선택 해제 시 과거의 공중 위치와 속도로 돌아가지 않고, 정렬된 자세에서 다시 움직인다.
     mutating func arrange(selectedIndex: Int, compact: Bool) {
         for index in bodies.indices {
-            bodies[index] = Body(
-                position: HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: compact),
-                angle: HomeCharacterGeometry.angle(for: index, nearest: bodies[index].angle)
-            )
+            bodies[index].position = HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: compact)
+            bodies[index].angle = HomeCharacterGeometry.angle(for: index, nearest: bodies[index].angle)
+            bodies[index].velocity = .zero
+            bodies[index].spin = 0
         }
     }
 
@@ -89,9 +104,10 @@ nonisolated struct HomeCharacterPhysics {
             let dx = length > 0.05 ? direction.dx / length : sign * 0.7
             let dy = length > 0.05 ? direction.dy / length : -0.7
             let variation = 0.88 + CGFloat(index) * 0.045
-            bodies[index].velocity.dx += speed * (dx * variation + sign * 0.12)
-            bodies[index].velocity.dy += speed * (dy * variation - 0.4)
-            bodies[index].spin = Double(sign) * min(1000, Double(amount) * 360)
+            let response = 1 / sqrt(bodies[index].mass)
+            bodies[index].velocity.dx += speed * (dx * variation + sign * 0.12) * response
+            bodies[index].velocity.dy += speed * (dy * variation - 0.4) * response
+            bodies[index].spin = Double(sign * response) * min(1000, Double(amount) * 360)
         }
     }
 
@@ -106,18 +122,20 @@ nonisolated struct HomeCharacterPhysics {
                 guard distance < radius * 2 else { continue }
                 let nx: CGFloat = distance > 0.001 ? dx / distance : 1
                 let ny: CGFloat = distance > 0.001 ? dy / distance : 0
-                let correction = (radius * 2 - distance) / 2
-                a.position.x -= nx * correction
-                a.position.y -= ny * correction
-                b.position.x += nx * correction
-                b.position.y += ny * correction
+                let inverseA = 1 / a.mass
+                let inverseB = 1 / b.mass
+                let correction = (radius * 2 - distance) / (inverseA + inverseB)
+                a.position.x -= nx * correction * inverseA
+                a.position.y -= ny * correction * inverseA
+                b.position.x += nx * correction * inverseB
+                b.position.y += ny * correction * inverseB
                 let approachingSpeed = (b.velocity.dx - a.velocity.dx) * nx + (b.velocity.dy - a.velocity.dy) * ny
                 if approachingSpeed < 0 {
-                    let impulse = -approachingSpeed * 0.88
-                    a.velocity.dx -= impulse * nx
-                    a.velocity.dy -= impulse * ny
-                    b.velocity.dx += impulse * nx
-                    b.velocity.dy += impulse * ny
+                    let impulse = -approachingSpeed * (1 + min(a.restitution, b.restitution)) / (inverseA + inverseB)
+                    a.velocity.dx -= impulse * nx * inverseA
+                    a.velocity.dy -= impulse * ny * inverseA
+                    b.velocity.dx += impulse * nx * inverseB
+                    b.velocity.dy += impulse * ny * inverseB
                 }
                 bodies[first] = a
                 bodies[second] = b
@@ -126,21 +144,22 @@ nonisolated struct HomeCharacterPhysics {
     }
 
     private mutating func confine() {
+        let horizontalInset = HomeCharacterGeometry.diameter(in: size) * 0.54
         for index in bodies.indices {
             var body = bodies[index]
-            if body.position.x < radius {
-                body.position.x = radius
-                body.velocity.dx = abs(body.velocity.dx) * 0.74
-            } else if body.position.x > size.width - radius {
-                body.position.x = size.width - radius
-                body.velocity.dx = -abs(body.velocity.dx) * 0.74
+            if body.position.x < horizontalInset {
+                body.position.x = horizontalInset
+                body.velocity.dx = abs(body.velocity.dx) * body.restitution
+            } else if body.position.x > size.width - horizontalInset {
+                body.position.x = size.width - horizontalInset
+                body.velocity.dx = -abs(body.velocity.dx) * body.restitution
             }
             if body.position.y < radius {
                 body.position.y = radius
-                body.velocity.dy = abs(body.velocity.dy) * 0.74
+                body.velocity.dy = abs(body.velocity.dy) * body.restitution
             } else if body.position.y > size.height - radius {
                 body.position.y = size.height - radius
-                body.velocity.dy = -abs(body.velocity.dy) * 0.74
+                body.velocity.dy = -abs(body.velocity.dy) * body.restitution
                 body.velocity.dx *= 0.996
             }
             bodies[index] = body

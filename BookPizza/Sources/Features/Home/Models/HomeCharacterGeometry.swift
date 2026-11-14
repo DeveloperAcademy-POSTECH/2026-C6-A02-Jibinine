@@ -4,7 +4,7 @@ import Foundation
 /// 캐릭터 표시와 물리 계산이 같은 크기·고정 배치를 사용하도록 한다.
 nonisolated enum HomeCharacterGeometry {
     static func diameter(in size: CGSize) -> CGFloat {
-        size.width >= 650 ? min(size.width * 0.21, 260) : min(size.width * 0.26, 170)
+        size.width >= 650 ? min(size.width * 0.185, 230) : min(size.width * 0.24, 155)
     }
 
     static func position(for index: Int, in size: CGSize, selectedIndex: Int?, compact: Bool) -> CGPoint {
@@ -14,7 +14,27 @@ nonisolated enum HomeCharacterGeometry {
         } else {
             heightRatio = 0.53
         }
-        return CGPoint(x: size.width * (CGFloat(index) / 5 * 0.92 + 0.04), y: size.height * heightRatio)
+        let inset = diameter(in: size) * 0.56 + 6
+        return CGPoint(x: inset + max(0, size.width - inset * 2) * CGFloat(index) / 5,
+                       y: size.height * heightRatio)
+    }
+
+    static func speechWidth(in size: CGSize, selectedIndex: Int, compact: Bool) -> CGFloat {
+        let character = position(for: selectedIndex, in: size, selectedIndex: selectedIndex, compact: compact)
+        let room = max(character.x, size.width - character.x) - diameter(in: size) * 0.68 - 20
+        return min(compact ? min(168, size.width * 0.43) : 230, max(80, room))
+    }
+
+    /// 실제 글 높이로 측정하고, 선택한 캐릭터 옆에 간격을 두고 놓는다.
+    static func speechFrame(in size: CGSize, selectedIndex: Int, compact: Bool, bubbleSize: CGSize) -> CGRect {
+        let character = position(for: selectedIndex, in: size, selectedIndex: selectedIndex, compact: compact)
+        let right = character.x > size.width / 2
+        let gap = diameter(in: size) * 0.68 + 8
+        let x = right ? character.x - gap - bubbleSize.width : character.x + gap
+        let top = compact ? HomeRecommendationLayout.recommendationHeight(availableWidth: size.width - 40) + 16 : 8
+        let preferredY = character.y - diameter(in: size) * 0.12 - bubbleSize.height / 2
+        let y = max(top, min(preferredY, size.height - bubbleSize.height - 8))
+        return CGRect(origin: CGPoint(x: x, y: y), size: bubbleSize)
     }
 
     static func angle(for index: Int, nearest current: Double? = nil) -> Double {

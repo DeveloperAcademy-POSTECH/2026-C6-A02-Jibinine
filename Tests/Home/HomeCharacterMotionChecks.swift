@@ -140,5 +140,32 @@ for size in [CGSize(width: 393, height: 400), CGSize(width: 820, height: 271), C
                "iPad characters are at least 18 percent smaller")
     }
 }
-verify(HomeCharacterGeometry.diameter(in: CGSize(width: 393, height: 400)) == 393 * 0.26, "Phone character size stays unchanged")
+verify(HomeCharacterGeometry.diameter(in: CGSize(width: 393, height: 400)) <= 393 * 0.24, "Phone character size reduces edge clipping")
 print("PASS: mid-shake selection restores all six canonical poses, clears momentum, uses short rotations and reduces iPad character size")
+
+var weighted = HomeCharacterPhysics()
+weighted.resize(to: CGSize(width: 820, height: 400))
+verify(Set(weighted.bodies.map(\.mass)).count == 6, "Each character has a distinct mass")
+verify(Set(weighted.bodies.map(\.restitution)).count == 6, "Each character has a distinct bounce response")
+weighted.applyShake(direction: CGVector(dx: 0, dy: -1), intensity: 2)
+verify(abs(weighted.bodies[5].velocity.dy) > abs(weighted.bodies[1].velocity.dy) * 1.3,
+       "Light shrimp responds more strongly than heavy mushroom to the same shake")
+let materials = weighted.bodies.map { ($0.mass, $0.restitution) }
+weighted.arrange(selectedIndex: 3, compact: false)
+verify(zip(materials, weighted.bodies).allSatisfy { $0.0 == $1.mass && $0.1 == $1.restitution },
+       "Selecting a character preserves its physical material")
+for size in [CGSize(width: 320, height: 340), CGSize(width: 393, height: 400), CGSize(width: 500, height: 400), CGSize(width: 1180, height: 260)] {
+    let compact = size.width < 650
+    let diameter = HomeCharacterGeometry.diameter(in: size)
+    for index in 0..<6 {
+        let center = HomeCharacterGeometry.position(for: index, in: size, selectedIndex: index, compact: compact)
+        verify(center.x - diameter / 2 >= 0 && center.x + diameter / 2 <= size.width, "Canonical characters fit within both side edges")
+        let bubbleWidth = HomeCharacterGeometry.speechWidth(in: size, selectedIndex: index, compact: compact)
+        let bubble = HomeCharacterGeometry.speechFrame(in: size, selectedIndex: index, compact: compact,
+                                                      bubbleSize: CGSize(width: bubbleWidth, height: compact ? 120 : 100))
+        let character = CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter)
+        verify(!bubble.intersects(character), "Speech must not overlap the selected character")
+        verify(bubble.minX >= 0 && bubble.maxX <= size.width && bubble.maxY <= size.height, "Speech stays within the stage")
+    }
+}
+print("PASS: character-specific weight and bounce, unclipped fixed positions, and speech separation at phone/window/iPad sizes")

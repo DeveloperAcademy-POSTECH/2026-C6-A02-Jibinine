@@ -15,15 +15,15 @@ struct HomeCharacterStage: View {
             ZStack {
                 ForEach(Array(RoomCardCharacter.homeDisplayOrder.enumerated()), id: \.element) { index, character in
                     let isSelected = selection == character
-                    let size = isSelected && !usesCompactLayout ? diameter * 1.08 : diameter
                     Button {
                         selection = isSelected ? nil : character
                     } label: {
                         Image(selection == nil || isSelected ? character.assetName : character.homeUnselectedAssetName)
                             .resizable().scaledToFit()
-                            .frame(width: max(44, size), height: max(44, size))
+                            .frame(width: max(44, diameter), height: max(44, diameter))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("home.character.\(character.rawValue)")
                     .rotationEffect(.degrees(displayAngle(for: index)))
                     .position(position(for: index, in: geometry.size))
                     .zIndex(isSelected ? 1 : 0)
@@ -78,21 +78,37 @@ struct HomeCharacterStage: View {
         let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: character) ?? 0
         let characterPosition = position(for: index, in: size)
         let isOnRight = characterPosition.x > width / 2
-        let bubbleWidth = usesCompactLayout ? min(200, max(180, width * 0.5)) : min(230, max(160, width * 0.22))
-        let characterDiameter = HomeCharacterGeometry.diameter(in: size)
-        let center = characterPosition.x + (isOnRight ? -1 : 1) * (characterDiameter * 0.45 + bubbleWidth * 0.4)
-        return Text(character.homeContent.speech)
-            .font(.custom("GriunMyoeunHeullim-Regular", size: 18.5, relativeTo: .body))
-            .foregroundStyle(Color.textOnAccent)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 20).padding(.vertical, 14)
-            .padding(isOnRight ? .trailing : .leading, 12)
-            .frame(width: bubbleWidth)
-            .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight))
-            .fixedSize(horizontal: false, vertical: true)
-            .position(x: min(max(center, bubbleWidth / 2 + 12), width - bubbleWidth / 2 - 12),
-                      y: usesCompactLayout ? min(size.height - 48, max(HomeRecommendationLayout.recommendationHeight(availableWidth: width - 40) + 60,
-                                                                      characterPosition.y - characterDiameter * 0.4)) : 58)
-            .allowsHitTesting(false)
+        return HomeSpeechLayout(selectedIndex: index, compact: usesCompactLayout) {
+            Text(character.homeContent.speech)
+                .font(.custom("GriunMyoeunHeullim-Regular", size: usesCompactLayout ? 15.5 : 18.5, relativeTo: .body))
+                .foregroundStyle(Color.textOnAccent)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, usesCompactLayout ? 12 : 20)
+                .padding(.vertical, usesCompactLayout ? 10 : 14)
+                .padding(isOnRight ? .trailing : .leading, 10)
+                .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight))
+                .accessibilityIdentifier("home.speech")
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// 말풍선의 실제 글 높이를 반영해 화면 끝에서 캐릭터와 겹치지 않게 배치한다.
+private struct HomeSpeechLayout: Layout {
+    let selectedIndex: Int
+    let compact: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let speech = subviews.first else { return }
+        let width = HomeCharacterGeometry.speechWidth(in: bounds.size, selectedIndex: selectedIndex, compact: compact)
+        let measured = speech.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let frame = HomeCharacterGeometry.speechFrame(in: bounds.size, selectedIndex: selectedIndex,
+                                                     compact: compact, bubbleSize: CGSize(width: width, height: measured.height))
+        speech.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                     anchor: .topLeading, proposal: ProposedViewSize(frame.size))
     }
 }
