@@ -2722,10 +2722,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "The passwords do not match." }
+          "stringUnit" : { "state" : "translated", "value" : "The password does not match the one you entered." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "비밀번호가 일치하지 않아요." }
+          "stringUnit" : { "state" : "translated", "value" : "입력하신 비밀번호와 일치하지 않아요." }
         }
       }
     },

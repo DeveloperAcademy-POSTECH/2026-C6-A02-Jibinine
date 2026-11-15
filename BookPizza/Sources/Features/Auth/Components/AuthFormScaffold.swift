@@ -98,6 +98,7 @@ struct AuthFieldSection<Content: View>: View {
 
                 if let errorMessage {
                     InputErrorMessage(text: errorMessage, accessibilityText: spokenError)
+                        .transition(.opacity)
                 }
             }
         }
