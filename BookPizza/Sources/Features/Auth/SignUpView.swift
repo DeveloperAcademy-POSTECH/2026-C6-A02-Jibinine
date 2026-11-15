@@ -85,7 +85,7 @@ struct SignUpView: View {
                     }
                 }
             }
-            .animation(reduceMotion ? nil : Layout.errorAnimation, value: errorState)
+            .animation(reduceMotion ? nil : InputErrorMessage.appearanceAnimation, value: errorState)
         }
         .alert(
             "회원가입 실패",
@@ -134,8 +134,6 @@ private enum Layout {
     static let passwordFieldSpacing: CGFloat = 24
     /// 입력칸과 그 아래 안내 문구 사이 (AuthFieldSection과 같은 간격)
     static let errorSpacing: CGFloat = 12
-    /// 안내 문구가 나타나고 사라지며 아래 칸이 밀리는 시간
-    static let errorAnimation: Animation = .easeInOut(duration: 0.25)
 }
 
 #Preview {

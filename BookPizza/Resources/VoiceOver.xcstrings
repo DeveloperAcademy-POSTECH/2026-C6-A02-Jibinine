@@ -4522,6 +4522,17 @@
         }
       }
     },
+    "creation.name.overLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room names can be up to %lld characters." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름은 최대 %lld자까지 작성 가능해요." }
+        }
+      }
+    },
     "creation.name.required" : {
       "extractionState" : "manual",
       "localizations" : {

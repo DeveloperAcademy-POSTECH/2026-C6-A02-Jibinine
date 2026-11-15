@@ -52,6 +52,10 @@ private struct RoomCreationForm: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: RoomCreationViewModel
+    /// 입력칸에 보이는 방 이름
+    /// - ViewModel에서 바로 자르면 값이 이전과 같아져 입력칸이 다시 그려지지 않고, 넘친 글자가 화면에 남는다
+    /// - 그래서 넘친 값을 먼저 받은 뒤(값 변화) 잘린 값으로 한 번 더 바꿔 입력칸을 다시 그린다
+    @State private var roomNameInput = ""
     @State private var isModeGuidePresented = false
     @Namespace private var rotorNamespace
 
@@ -252,10 +256,10 @@ private struct RoomCreationForm: View {
                 .accessibilityRotorEntry(id: RoomCreationRotorStop.roomName, in: rotorNamespace)
 
             // placeholder는 화면에만. 대신 글자 수 제한은 VoiceOver 힌트로 읽어 준다
-            TextField("", text: roomNameBinding)
+            TextField("", text: $roomNameInput)
             .screenOnlyPlaceholder(
                 "최대 \(RoomCreationViewModel.maximumRoomNameLength)자",
-                isShown: roomNameBinding.wrappedValue.isEmpty
+                isShown: roomNameInput.isEmpty
             )
             .font(Font.Pretendard.body)
             .foregroundStyle(Color.textPrimary)
@@ -268,8 +272,22 @@ private struct RoomCreationForm: View {
                 Color.surfaceInput,
                 in: .rect(cornerRadius: Layout.controlCornerRadius)
             )
+            .inputErrorBorder(viewModel.isRoomNameOverLimit, cornerRadius: Layout.controlCornerRadius)
+            // 안내 문구는 아래 내용과의 간격 안에 띄워서, 문구가 생겨도 모드 선택·책 목록이 밀리지 않게 한다
+            .inputErrorMessageOverlay(
+                viewModel.isRoomNameOverLimit ? roomNameOverLimitMessage : nil,
+                accessibilityText: voiceOver(
+                    "creation.name.overLimit",
+                    "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요."
+                )
+            )
             .accessibilityLabel(voiceOver("creation.name", "방 이름"))
             .accessibilityHint(voiceOver("creation.name.limit", "최대 \(RoomCreationViewModel.maximumRoomNameLength)자"))
+            .onAppear { roomNameInput = viewModel.roomName }
+            .onChange(of: roomNameInput) { _, newValue in
+                viewModel.updateRoomName(newValue)
+                if newValue != viewModel.roomName { roomNameInput = viewModel.roomName }
+            }
         }
         .accessibilityElement(children: .contain)
     }
@@ -305,6 +323,10 @@ private struct RoomCreationForm: View {
         .accessibilityRotorEntry(id: RoomCreationRotorStop.next, in: rotorNamespace)
     }
 
+    private var roomNameOverLimitMessage: String {
+        "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요."
+    }
+
     private var nextAccessibilityValue: String {
         var requirements: [String] = []
         if viewModel.trimmedRoomName.isEmpty {
@@ -314,13 +336,6 @@ private struct RoomCreationForm: View {
             requirements.append(voiceOver("creation.books.required", "책을 선택해 주세요."))
         }
         return requirements.joined(separator: " ")
-    }
-
-    private var roomNameBinding: Binding<String> {
-        Binding(
-            get: { viewModel.roomName },
-            set: { viewModel.updateRoomName($0) }
-        )
     }
 }
 

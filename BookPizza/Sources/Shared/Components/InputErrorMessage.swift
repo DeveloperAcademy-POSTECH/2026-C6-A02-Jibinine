@@ -15,6 +15,9 @@ struct InputErrorMessage: View {
     let text: String
     var accessibilityText: String? = nil
 
+    /// 안내 문구가 나타나고 사라지며 아래 칸이 밀리는 애니메이션 (동작 줄이기가 켜져 있으면 nil을 쓴다)
+    static let appearanceAnimation: Animation = .easeInOut(duration: 0.25)
+
     var body: some View {
         HStack(alignment: .top, spacing: 4) {
             Image("triangle-alert")
@@ -38,6 +41,18 @@ struct InputErrorMessage: View {
 }
 
 extension View {
+    /// 입력칸 바로 아래, 다음 내용과의 간격 안에 오입력 안내 문구를 겹쳐 띄운다
+    /// - 문구가 생기거나 사라져도 레이아웃 크기가 그대로라 아래 내용이 밀리지 않는다
+    /// - 다음 내용과의 간격이 spacing + 문구 한 줄 높이보다 넓은 곳에 쓴다
+    /// - 큰 글씨(접근성 크기)에서는 문구가 간격보다 커져 겹치므로, 아래로 밀어내는 일반 배치로 바꾼다
+    func inputErrorMessageOverlay(
+        _ message: String?,
+        accessibilityText: String? = nil,
+        spacing: CGFloat = 8
+    ) -> some View {
+        modifier(InputErrorMessageOverlay(message: message, accessibilityText: accessibilityText, spacing: spacing))
+    }
+
     /// 오입력일 때 입력칸 테두리를 안내 문구와 같은 색으로 그린다
     /// - 배경(.background) 뒤에 붙여서 입력칸 모양과 같은 둥근 사각형 테두리를 그린다
     func inputErrorBorder(_ isShown: Bool, cornerRadius: CGFloat = 16) -> some View {
@@ -47,6 +62,41 @@ extension View {
                     .strokeBorder(Color.borderError, lineWidth: 1)
                     .allowsHitTesting(false)
             }
+        }
+    }
+}
+
+private struct InputErrorMessageOverlay: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let message: String?
+    let accessibilityText: String?
+    let spacing: CGFloat
+
+    func body(content: Content) -> some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: spacing) {
+                    content
+                    errorMessage
+                }
+            } else {
+                content.overlay(alignment: .bottomLeading) {
+                    errorMessage
+                        // 문구의 윗변을 입력칸 아랫변에서 spacing만큼 아래에 둔다
+                        .alignmentGuide(.bottom) { $0[.top] - spacing }
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : InputErrorMessage.appearanceAnimation, value: message)
+    }
+
+    @ViewBuilder
+    private var errorMessage: some View {
+        if let message {
+            InputErrorMessage(text: message, accessibilityText: accessibilityText)
+                .fixedSize(horizontal: false, vertical: true)
+                .transition(.opacity)
         }
     }
 }
