@@ -39,8 +39,12 @@ struct SettingsView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityLabel(voiceOver("profile.settings.title", "설정"))
 
-                nicknameSection
-                notificationSection
+                // 닉네임 수정과 앱 알림 설정 사이는 방 설정의 섹션 간격과 맞춘다
+                // 닉네임 안내 문구도 이 간격 안에 띄운다
+                VStack(alignment: .leading, spacing: Layout.settingSectionSpacing) {
+                    nicknameSection
+                    notificationSection
+                }
             }
             .padding(.horizontal, windowLayout.horizontalPadding)
             .padding(.top, windowLayout.contentTopPadding(iPad: 24))
@@ -92,13 +96,17 @@ struct SettingsView: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.nicknameSpacing))
                 : AnyLayout(HStackLayout(spacing: Layout.nicknameSpacing))
             layout {
+                // 글자 수 제한은 입력칸(maxLength) 대신 ViewModel에서 잘라서, 넘겨 입력하려 한 것을 알 수 있게 한다
                 AuthTextField(
                     placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
                     text: $viewModel.nickname,
-                    maxLength: ProfileSetupViewModel.nicknameMaxLength,
                     fieldName: voiceOver("auth.field.nickname", "닉네임"),
-                    fieldHint: voiceOver("auth.field.nicknameLimit", "최대 \(ProfileSetupViewModel.nicknameMaxLength)자")
+                    fieldHint: voiceOver("auth.field.nicknameLimit", "최대 \(ProfileSetupViewModel.nicknameMaxLength)자"),
+                    isInvalid: viewModel.isNicknameOverLimit || viewModel.isNicknameEmpty
                 )
+                .onChange(of: viewModel.nickname) { _, _ in
+                    viewModel.limitNicknameLength()
+                }
                 .textContentType(.name)
                 .submitLabel(.done)
                 .onSubmit {
@@ -118,7 +126,30 @@ struct SettingsView: View {
                     ? voiceOver("profile.settings.nicknameSaving", "닉네임 저장 중")
                     : voiceOver("profile.settings.nicknameSave", "닉네임 수정하기"))
             }
+            // 안내 문구는 아래 "앱 알림 설정"과의 간격 안에 띄워서, 문구가 생겨도 아래 내용이 밀리지 않게 한다
+            // 수정하기 버튼 아래까지 너비를 써서 좁은 화면에서도 한 줄로 보이게 한다
+            .inputErrorMessageOverlay(nicknameErrorText, accessibilityText: nicknameErrorAccessibilityText)
         }
+    }
+
+    /// 글자 수 초과 안내를 먼저, 없으면 빈 칸 안내를 보여준다
+    private var nicknameErrorText: String? {
+        if viewModel.isNicknameOverLimit {
+            return "닉네임은 최대 \(ProfileSetupViewModel.nicknameMaxLength)자까지 작성 가능해요."
+        }
+        if viewModel.isNicknameEmpty { return "닉네임을 입력해 주세요." }
+        return nil
+    }
+
+    private var nicknameErrorAccessibilityText: String? {
+        if viewModel.isNicknameOverLimit {
+            return voiceOver(
+                "profile.settings.nicknameOverLimit",
+                "닉네임은 최대 \(ProfileSetupViewModel.nicknameMaxLength)자까지 작성 가능해요."
+            )
+        }
+        if viewModel.isNicknameEmpty { return voiceOver("auth.profile.nicknamePrompt", "닉네임을 입력해 주세요.") }
+        return nil
     }
 
     // MARK: - 앱 알림 설정
@@ -211,8 +242,10 @@ struct SettingsView: View {
 
 private extension SettingsView {
     enum Layout {
-        /// 타이틀 · 닉네임 · 알림 사이
+        /// 타이틀과 닉네임 사이
         static let sectionSpacing: CGFloat = 32
+        /// 닉네임 수정과 앱 알림 설정 사이 (방 설정의 섹션 간격과 같게)
+        static let settingSectionSpacing: CGFloat = 48
         static let displayTracking: CGFloat = -0.56
         static let titleTracking: CGFloat = -0.36
         /// 닉네임 제목과 입력줄 사이, 입력창과 버튼 사이

@@ -55,6 +55,9 @@ final class RoomCreationViewModel {
     var languageFilter: BookLanguageFilter = .all
 
     static let maximumRoomNameLength = 10
+    /// 최대 글자 수를 넘겨 입력하려고 했는지 (입력칸 테두리와 안내 문구 표시용)
+    /// - 넘겨 입력하면 켜지고, 글자를 지워 최대 글자 수보다 짧아지면 꺼진다
+    private(set) var isRoomNameOverLimit = false
 
     var canProceed: Bool {
         !trimmedRoomName.isEmpty && selectedBook != nil
@@ -114,6 +117,11 @@ final class RoomCreationViewModel {
 
     /// 최대 글자 수를 적용한 방 이름 갱신
     func updateRoomName(_ name: String) {
+        if name.count > Self.maximumRoomNameLength {
+            isRoomNameOverLimit = true
+        } else if name.count < Self.maximumRoomNameLength {
+            isRoomNameOverLimit = false
+        }
         roomName = String(name.prefix(Self.maximumRoomNameLength))
     }
 

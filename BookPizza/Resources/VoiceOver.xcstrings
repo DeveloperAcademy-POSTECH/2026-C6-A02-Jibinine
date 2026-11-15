@@ -2766,10 +2766,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "The passwords do not match." }
+          "stringUnit" : { "state" : "translated", "value" : "The password does not match the one you entered." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "비밀번호가 일치하지 않아요." }
+          "stringUnit" : { "state" : "translated", "value" : "입력하신 비밀번호와 일치하지 않아요." }
         }
       }
     },
@@ -3221,6 +3221,17 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "닉네임 수정" }
+        }
+      }
+    },
+    "profile.settings.nicknameOverLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Nicknames can be up to %lld characters." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "닉네임은 최대 %lld자까지 작성 가능해요." }
         }
       }
     },
@@ -4563,6 +4574,17 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "최대 %lld자" }
+        }
+      }
+    },
+    "creation.name.overLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room names can be up to %lld characters." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름은 최대 %lld자까지 작성 가능해요." }
         }
       }
     },
