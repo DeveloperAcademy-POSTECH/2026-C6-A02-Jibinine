@@ -21,9 +21,12 @@ struct HomeRecommendationsView: View {
     let services: AppServices
     let coverAssetName: (String) -> String?
     let characterTransition: AnyTransition
+    let maximumCoverHeight: CGFloat?
 
     init(character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool, userID: String?, services: AppServices,
-         coverAssetName: @escaping (String) -> String?, characterTransition: AnyTransition = .opacity) {
+         coverAssetName: @escaping (String) -> String?, characterTransition: AnyTransition = .opacity,
+         maximumCoverHeight: CGFloat? = nil) {
+        self.maximumCoverHeight = maximumCoverHeight
         self.characterTransition = characterTransition
         self.character = character
         self.availableWidth = availableWidth
@@ -37,7 +40,7 @@ struct HomeRecommendationsView: View {
     }
 
     private var coverHeight: CGFloat {
-        HomeRecommendationLayout.coverHeight(availableWidth: availableWidth, isPhone: AppLayout.isPhone)
+        min(HomeRecommendationLayout.coverHeight(availableWidth: availableWidth, isPhone: AppLayout.isPhone), maximumCoverHeight ?? .infinity)
     }
 
     var body: some View {
@@ -73,8 +76,7 @@ struct HomeRecommendationsView: View {
                 .transition(characterTransition)
             }
         }
-        .frame(height: coversOnly ? HomeRecommendationLayout.recommendationHeight(availableWidth: availableWidth,
-                                                                                isPhone: AppLayout.isPhone) : nil)
+        .frame(height: coversOnly ? coverHeight + 16 : nil)
         .clipped()
         .task { await viewModel.refreshWishlist() }
         .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)

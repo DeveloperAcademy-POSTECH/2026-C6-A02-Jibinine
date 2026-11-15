@@ -4,7 +4,7 @@ import Foundation
 /// 캐릭터 표시와 물리 계산이 같은 크기·고정 배치를 사용하도록 한다.
 nonisolated enum HomeCharacterGeometry {
     static func diameter(in size: CGSize) -> CGFloat {
-        size.width >= 650 ? min(size.width * 0.185, 230) : min(size.width * 0.24, 155)
+        min(size.height * 0.42, size.width >= 650 ? min(size.width * 0.185, 230) : min(size.width * 0.24, 155))
     }
 
     static func position(for index: Int, in size: CGSize, selectedIndex: Int?, compact: Bool) -> CGPoint {
@@ -16,7 +16,7 @@ nonisolated enum HomeCharacterGeometry {
         }
         let inset = diameter(in: size) * 0.56 + 6
         return CGPoint(x: inset + max(0, size.width - inset * 2) * CGFloat(index) / 5,
-                       y: size.height * heightRatio)
+                       y: min(size.height - diameter(in: size) * 0.6, size.height * heightRatio))
     }
 
     static func speechWidth(in size: CGSize, selectedIndex: Int, compact: Bool) -> CGFloat {
@@ -26,12 +26,13 @@ nonisolated enum HomeCharacterGeometry {
     }
 
     /// 실제 글 높이로 측정하고, 선택한 캐릭터 옆에 간격을 두고 놓는다.
-    static func speechFrame(in size: CGSize, selectedIndex: Int, compact: Bool, bubbleSize: CGSize, isPhone: Bool = false) -> CGRect {
+    static func speechFrame(in size: CGSize, selectedIndex: Int, compact: Bool, bubbleSize: CGSize, isPhone: Bool = false,
+                            recommendationHeight: CGFloat? = nil) -> CGRect {
         let character = position(for: selectedIndex, in: size, selectedIndex: selectedIndex, compact: compact)
         let right = character.x > size.width / 2
         let gap = diameter(in: size) * 0.68 + 8
         let x = right ? character.x - gap - bubbleSize.width : character.x + gap
-        let top = compact ? HomeRecommendationLayout.recommendationHeight(availableWidth: size.width - 40, isPhone: isPhone) + 16 : 8
+        let top = compact ? (recommendationHeight ?? HomeRecommendationLayout.recommendationHeight(availableWidth: size.width - 40, isPhone: isPhone)) + 16 : 8
         let preferredY = character.y - diameter(in: size) * 0.12 - bubbleSize.height / 2
         let y = max(top, min(preferredY, size.height - bubbleSize.height - 8))
         return CGRect(origin: CGPoint(x: x, y: y), size: bubbleSize)
