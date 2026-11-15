@@ -129,28 +129,57 @@ private struct PhoneTabHeader<Trailing: View>: ViewModifier {
     let backgroundColor: Color
     let usesSidebarLayout: Bool
 
+    @Environment(RoomStore.self) private var roomStore: RoomStore?
+    @Environment(SessionStore.self) private var session: SessionStore?
+    @Environment(\.openRoom) private var openRoom
+    @State private var showsPizzas = false
+
+    private var completedRooms: [RoomCardDisplayData] {
+        (roomStore?.details ?? []).filter { $0.status == .finished }.map { RoomCardDisplayData(detail: $0) }
+    }
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if !usesSidebarLayout && windowLayout.usesCenteredTabHeader(isDuoDevice: isDuoDevice) {
             content.safeAreaInset(edge: .top, spacing: 0) {
-                Image("reto-illust-logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: TabHeaderMetrics.centeredLogoSize, height: TabHeaderMetrics.centeredLogoSize)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .accessibilityLabel(accessibilityTitle)
-                    .accessibilityAddTraits(.isHeader)
-                    .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
-                    // 로고 줄 높이(32)는 그대로 두고 오른쪽 끝에 겹쳐 둔다 (버튼 터치 영역 44가 위아래로 조금 넘쳐도 헤더 높이는 안 바뀜)
-                    // 로고의 접근성 설정(숨김·제목) 뒤에 붙여서 버튼은 따로 읽힌다
-                    .overlay(alignment: .trailing) {
-                        trailing
-                            .padding(.trailing, max(0, windowLayout.horizontalPadding - TabHeaderMetrics.iconTouchInset))
+                HStack {
+                    if AppLayout.isPhone {
+                        HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !completedRooms.isEmpty,
+                                         pizzaCount: completedRooms.count, opensSideways: true)
+                            .frame(width: 44, height: 46)
+                    } else {
+                        Image("reto-illust-logo").resizable().scaledToFit()
+                            .frame(width: TabHeaderMetrics.centeredLogoSize, height: TabHeaderMetrics.centeredLogoSize)
+                            .accessibilityLabel(accessibilityTitle)
                     }
-                    .padding(.top, 12)
-                    .padding(.bottom, 20)
-                    .background(backgroundColor.ignoresSafeArea(edges: .top))
+                    Spacer()
+                    trailing
+                }
+                .frame(height: 44)
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+                .background(backgroundColor.ignoresSafeArea(edges: .top))
             }
+            .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
+                GeometryReader { geometry in
+                    if AppLayout.isPhone, showsPizzas, let anchor {
+                        HomePizzaTray(rooms: completedRooms, isGuest: session?.currentUser == nil,
+                                      box: geometry[anchor], availableSize: geometry.size,
+                                      onClose: { showsPizzas = false }) { roomID in
+                            showsPizzas = false
+                            openRoom(roomID)
+                        }
+                    }
+                }
+                .transaction { transaction in
+                    if !showsPizzas {
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                    }
+                }
+            }
+            .onDisappear { showsPizzas = false }
             .toolbar(.hidden, for: .navigationBar)
         } else {
             content

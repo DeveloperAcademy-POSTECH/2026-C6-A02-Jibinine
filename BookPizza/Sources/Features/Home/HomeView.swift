@@ -115,6 +115,26 @@ struct HomeView: View {
             .padding(.bottom, 16)
             .frame(width: layout.width, height: geometry.size.height)
             .background { selectionBackground }
+            .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
+                GeometryReader { overlay in
+                    if showsPizzas, let anchor {
+                        let box = overlay[anchor]
+                        HomePizzaTray(rooms: viewModel.completedRooms, isGuest: currentUser == nil,
+                                      box: box, availableSize: overlay.size, coverAssetName: coverAssetNameForRoom,
+                                      onClose: { closePizzaBox(); selectCharacter(nil) }) { roomID in
+                            closePizzaBox()
+                            onOpenRoom(roomID)
+                        }
+                    }
+                }
+                .transaction { transaction in
+                    // 목록은 즉시 제거하고, 형제 뷰인 박스 뚜껑의 닫힘 애니메이션은 유지한다.
+                    if !showsPizzas {
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                    }
+                }
+            }
             .environment(\.appWindowLayout, layout)
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -132,33 +152,7 @@ struct HomeView: View {
             .frame(width: 44, height: 46)
             .anchorPreference(key: HomeLaunchTargetsKey.self, value: .bounds) { ["box": HomeLaunchTarget(bounds: $0)] }
             .opacity(launch?.isPresenting == true ? 0 : 1)
-            .popover(isPresented: $showsPizzas, arrowEdge: .top) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("함께 구운 피자")
-                        .font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
-                    Text("교환독서 방에서 모두가 책을 끝까지 읽으면, 함께 구운 피자가 한 판씩 쌓여요.")
-                        .font(Font.Pretendard.bodySmall).foregroundStyle(Color.textSecondary)
-                    if !viewModel.loadState.hasLoadedContent {
-                        ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
-                    } else if viewModel.completedRooms.isEmpty {
-                        Text(currentUser == nil ? "로그인하고 교환독서를 시작해요." : "아직 함께 구운 피자가 없어요.")
-                            .font(Font.Pretendard.bodySmall).foregroundStyle(Color.textAccent)
-                    } else {
-                        HomeCompletedPizzasView(rooms: viewModel.completedRooms, pizzaDiameter: 80,
-                                               maximumHeight: 240, maximumWidth: 240,
-                                               coverAssetName: coverAssetNameForRoom) { roomID in
-                            showsPizzas = false
-                            onOpenRoom(roomID)
-                        }
-                    }
-                }
-                .padding(20).frame(width: 280)
-                .fixedSize(horizontal: false, vertical: true)
-                .presentationCompactAdaptation(.popover)
-                .presentationBackground(Color.surfaceEmphasized)
-                .presentationCornerRadius(20)
-                .accessibilityAction(.escape) { showsPizzas = false }
-            }
+            .disabled(!viewModel.loadState.hasLoadedContent)
     }
 
     private var selectionBackground: some View {

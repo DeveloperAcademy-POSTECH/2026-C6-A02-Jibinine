@@ -90,6 +90,7 @@ private struct HomeCompletedPizzaButton: View {
     var body: some View {
         Button { showsInformation = true } label: {
             RoomPizzaView(roomId: room.id, toppings: room.members.compactMap(\.character), progress: 1)
+                .frame(width: diameter * 0.82, height: diameter * 0.82)
                 .frame(width: diameter, height: diameter)
                 .contentShape(Circle())
                 .accessibilityHidden(true)
@@ -99,7 +100,7 @@ private struct HomeCompletedPizzaButton: View {
         .accessibilityValue(room.accessibilityDetails(using: voiceOver))
         .accessibilityHint(voiceOver("home.pizzas.informationHint", "함께 구운 피자의 방 정보를 확인해요."))
         .accessibilityFocused($isFocused)
-        .popover(isPresented: $showsInformation, arrowEdge: .leading) {
+        .popover(isPresented: $showsInformation, arrowEdge: .top) {
             HomeCompletedPizzaInformation(room: room, coverAssetName: coverAssetName) {
                 opensRoomAfterDismiss = true
                 showsInformation = false
@@ -146,9 +147,9 @@ private struct HomeCompletedPizzaInformation: View {
                           coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 12) {
-                    Text(room.name).font(Font.Pretendard.title2)
-                        .foregroundStyle(Color.textPrimary)
+                HStack(alignment: .center, spacing: 8) {
+                    Text(room.name).font(Font.Pretendard.headline)
+                        .foregroundStyle(Color.textAccent)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isHeader)
