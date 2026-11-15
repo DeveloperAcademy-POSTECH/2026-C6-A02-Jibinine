@@ -107,6 +107,19 @@ nonisolated struct HomeCharacterPhysics {
         }
     }
 
+    mutating func scatterFromPizza(center: CGPoint? = nil) {
+        settleAtRest()
+        let center = center ?? CGPoint(x: size.width / 2, y: size.height * 0.55)
+        for index in bodies.indices {
+            let angle = CGFloat(index) * .pi / 3
+            bodies[index].position = CGPoint(x: center.x + cos(angle) * radius * 2,
+                                              y: center.y + sin(angle) * radius * 2)
+            bodies[index].velocity = CGVector(dx: cos(angle) * 450, dy: sin(angle) * 450 - 180)
+            bodies[index].throwTimeRemaining = 0.65
+        }
+        confine()
+    }
+
     mutating func settleAtRest() {
         endDrag(cancelled: true)
         for index in bodies.indices {
@@ -259,6 +272,96 @@ nonisolated enum HomeCharacterMotionInput {
         case .upsideDown: return CGVector(dx: -x, dy: y)
         case .landscapeLeft: return CGVector(dx: y, dy: x)
         case .landscapeRight: return CGVector(dx: -y, dy: -x)
+        }
+    }
+}
+
+/// 완성된 피자 한 판의 이동과 벽 반사. 좌표는 토핑과 같은 무대를 사용한다.
+nonisolated struct HomeShakePizzaPhysics {
+    private(set) var position = CGPoint.zero
+    private(set) var angle: Double = 0
+    private(set) var isDragging = false
+    private var velocity = CGVector.zero
+    private var size = CGSize.zero
+    private var dragOffset = CGSize.zero
+    private var radius: CGFloat { min(size.width * 0.82, size.height * 0.82, 420) / 2 }
+
+    mutating func reset(in size: CGSize) {
+        self.size = size
+        position = CGPoint(x: size.width / 2, y: size.height * 0.55)
+        velocity = .zero
+        angle = 0
+        isDragging = false
+        confine()
+    }
+
+    mutating func resize(to size: CGSize) {
+        guard size != self.size else { return }
+        reset(in: size)
+    }
+
+    mutating func drag(to location: CGPoint) {
+        guard location.x.isFinite, location.y.isFinite else { return }
+        if !isDragging {
+            dragOffset = CGSize(width: position.x - location.x, height: position.y - location.y)
+            isDragging = true
+        }
+        position = CGPoint(x: location.x + dragOffset.width, y: location.y + dragOffset.height)
+        velocity = .zero
+        confine()
+    }
+
+    mutating func release(velocity: CGVector = .zero) {
+        guard isDragging else { return }
+        isDragging = false
+        guard velocity.dx.isFinite, velocity.dy.isFinite else { return }
+        self.velocity = velocity
+        limitSpeed()
+    }
+
+    mutating func step(deltaTime: TimeInterval, acceleration: CGVector) {
+        guard !isDragging, deltaTime > 0, deltaTime.isFinite,
+              acceleration.dx.isFinite, acceleration.dy.isFinite else { return }
+        let elapsed = min(deltaTime, 0.05)
+        let steps = max(1, Int(ceil(elapsed * 120)))
+        let dt = CGFloat(elapsed / Double(steps))
+        for _ in 0..<steps {
+            let strength = max(size.width, size.height) * 3
+            velocity.dx += min(10, max(-10, acceleration.dx)) * strength * dt
+            velocity.dy += min(10, max(-10, acceleration.dy)) * strength * dt
+            velocity.dx *= pow(0.93, dt)
+            velocity.dy *= pow(0.93, dt)
+            limitSpeed()
+            position.x += velocity.dx * dt
+            position.y += velocity.dy * dt
+            angle += Double(velocity.dx * dt / max(1, radius)) * 180 / .pi
+            confine()
+        }
+    }
+
+    private mutating func limitSpeed() {
+        let speed = hypot(velocity.dx, velocity.dy)
+        let limit = max(size.width, size.height) * 3.4
+        if speed > limit {
+            velocity.dx *= limit / speed
+            velocity.dy *= limit / speed
+        }
+    }
+
+    private mutating func confine() {
+        if position.x < radius {
+            position.x = radius
+            velocity.dx = abs(velocity.dx) * 0.72
+        } else if position.x > size.width - radius {
+            position.x = size.width - radius
+            velocity.dx = -abs(velocity.dx) * 0.72
+        }
+        if position.y < radius {
+            position.y = radius
+            velocity.dy = abs(velocity.dy) * 0.72
+        } else if position.y > size.height - radius {
+            position.y = size.height - radius
+            velocity.dy = -abs(velocity.dy) * 0.72
         }
     }
 }

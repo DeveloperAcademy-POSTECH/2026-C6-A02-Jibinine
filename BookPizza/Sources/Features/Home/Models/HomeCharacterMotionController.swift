@@ -5,6 +5,22 @@ import UIKit
 @MainActor
 @Observable
 final class HomeCharacterMotionController {
+    private(set) var pizzaReady = false
+    private(set) var pizzaPhysics = HomeShakePizzaPhysics()
+
+    func dragPizza(to location: CGPoint) { pizzaPhysics.drag(to: location) }
+    func releasePizza(velocity: CGVector = .zero) { pizzaPhysics.release(velocity: velocity) }
+    @ObservationIgnored private var strongShakes: [TimeInterval] = []
+    @ObservationIgnored private var pizzaCooldown: TimeInterval = 0
+
+    func scatterPizza() {
+        pizzaReady = false
+        strongShakes = []
+        pizzaCooldown = CACurrentMediaTime() + 3
+        physics.scatterFromPizza(center: pizzaPhysics.position)
+        bodies = physics.bodies
+    }
+
     private(set) var bodies: [HomeCharacterPhysics.Body] = []
     @ObservationIgnored private var physics = HomeCharacterPhysics()
     @ObservationIgnored private var displayLink: CADisplayLink?
@@ -48,6 +64,7 @@ final class HomeCharacterMotionController {
 
     func resize(in size: CGSize) {
         physics.resize(to: size, isPhone: AppLayout.isPhone)
+        pizzaPhysics.resize(to: size)
         bodies = physics.bodies
     }
 
@@ -76,6 +93,8 @@ final class HomeCharacterMotionController {
     }
 
     func stop() {
+        pizzaReady = false
+        strongShakes = []
         physics.endDrag(cancelled: true)
         lastDragPoint = nil
         lastDragTime = nil
@@ -107,7 +126,7 @@ final class HomeCharacterMotionController {
                 orientation: orientation
             )
             let shakeIntensity = sqrt(pow(data.userAcceleration.x, 2) + pow(data.userAcceleration.y, 2) + pow(data.userAcceleration.z, 2))
-            if shakeIntensity >= 1.2, link.timestamp - lastShakeTimestamp >= 0.22 {
+            if !pizzaReady, shakeIntensity >= 1.2, link.timestamp - lastShakeTimestamp >= 0.22 {
                 let direction = HomeCharacterMotionInput.acceleration(
                     gravity: .zero,
                     userAcceleration: CGVector(dx: data.userAcceleration.x, dy: data.userAcceleration.y),
@@ -115,7 +134,20 @@ final class HomeCharacterMotionController {
                 )
                 physics.applyShake(direction: direction, intensity: shakeIntensity)
                 lastShakeTimestamp = link.timestamp
+                if shakeIntensity >= 1.65, link.timestamp > pizzaCooldown, physics.draggedIndex == nil {
+                    strongShakes.removeAll { link.timestamp - $0 > 2.5 }
+                    strongShakes.append(link.timestamp)
+                    if strongShakes.count >= 4 {
+                        pizzaPhysics.reset(in: physics.size)
+                        pizzaReady = true
+                        strongShakes = []
+                    }
+                }
             }
+        }
+        if pizzaReady {
+            pizzaPhysics.step(deltaTime: link.timestamp - lastTimestamp, acceleration: acceleration)
+            return
         }
         physics.step(deltaTime: link.timestamp - lastTimestamp, acceleration: acceleration)
         bodies = physics.bodies

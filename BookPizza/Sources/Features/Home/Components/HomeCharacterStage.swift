@@ -15,6 +15,8 @@ struct HomeCharacterStage: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var motion = HomeCharacterMotionController()
     @State private var draggingCharacter: Int?
+    @State private var suppressPizzaTapUntil = Date.distantPast
+    @GestureState private var pizzaDragInProgress = false
     @State private var suppressTapUntil = Date.distantPast
     @GestureState private var dragInProgress = false
     @AccessibilityFocusState private var focusedCharacter: RoomCardCharacter?
@@ -44,7 +46,10 @@ struct HomeCharacterStage: View {
                         [character.rawValue: HomeLaunchTarget(bounds: $0, diameter: max(44, diameter),
                                                              angle: displayAngle(for: index))]
                     }
-                    .position(position(for: index, in: geometry.size))
+                    .position(motion.pizzaReady ? CGPoint(x: geometry.size.width / 2, y: geometry.size.height * 0.55) : position(for: index, in: geometry.size))
+                    .scaleEffect(motion.pizzaReady ? 0.05 : 1)
+                    .opacity(motion.pizzaReady ? 0 : 1)
+                    .allowsHitTesting(!motion.pizzaReady)
                     .opacity(launch?.isPresenting == true ? 0 : 1)
                     .zIndex(isSelected ? 1 : 0)
                     .accessibilityLabel(character.homeContent.title)
@@ -62,12 +67,47 @@ struct HomeCharacterStage: View {
                         }
                     }
                 }
+                if motion.pizzaReady {
+                    let pizzaSize = min(geometry.size.width * 0.82, geometry.size.height * 0.82, 420)
+                    Button {
+                        if Date() > suppressPizzaTapUntil { motion.scatterPizza() }
+                    } label: {
+                        RoomPizzaView(roomId: "home-shake-easter-egg", toppings: RoomCardCharacter.homeDisplayOrder, progress: 1)
+                            .frame(width: pizzaSize, height: pizzaSize)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("피자 완성! 토핑으로 돌아가기")
+                    .rotationEffect(.degrees(motion.pizzaPhysics.angle))
+                    .position(motion.pizzaPhysics.position)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 8, coordinateSpace: .named("home.characterStage"))
+                            .updating($pizzaDragInProgress) { _, active, _ in active = true }
+                            .onChanged { value in
+                                suppressPizzaTapUntil = Date().addingTimeInterval(0.25)
+                                motion.dragPizza(to: value.location)
+                            }
+                            .onEnded { value in
+                                suppressPizzaTapUntil = Date().addingTimeInterval(0.25)
+                                motion.releasePizza(velocity: CGVector(dx: value.velocity.width, dy: value.velocity.height))
+                            }
+                    )
+                    .transition(.scale(scale: 0.1).combined(with: .opacity))
+                }
                 if let selection, !dynamicTypeSize.isAccessibilitySize {
                     speech(for: selection, in: geometry.size)
                         .zIndex(2)
                         .id(selection)
                         .transition(.opacity)
                 }
+            }
+            .animation(.spring(response: 0.65, dampingFraction: 0.8), value: motion.pizzaReady)
+            .preference(key: HomeShakePizzaToastKey.self, value: motion.pizzaReady)
+            .task(id: motion.pizzaReady) {
+                guard motion.pizzaReady else { return }
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                guard !Task.isCancelled, motion.pizzaReady else { return }
+                motion.scatterPizza()
             }
             .coordinateSpace(name: "home.characterStage")
             .accessibilityElement(children: .contain)
@@ -87,6 +127,14 @@ struct HomeCharacterStage: View {
             .onChange(of: reduceMotion) { synchronizeMotion(in: geometry.size) }
             .onChange(of: voiceOverEnabled) { synchronizeMotion(in: geometry.size) }
             .onChange(of: launch?.isPresenting) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: pizzaDragInProgress) { _, active in
+                if !active {
+                    Task { @MainActor in
+                        await Task.yield()
+                        if !pizzaDragInProgress { motion.releasePizza() }
+                    }
+                }
+            }
             .onChange(of: dragInProgress) { _, active in
                 if !active {
                     Task { @MainActor in
@@ -197,5 +245,13 @@ private struct HomeSpeechLayout: Layout {
                                                      isPhone: isPhone, recommendationHeight: recommendationHeight)
         speech.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                      anchor: .topLeading, proposal: ProposedViewSize(frame.size))
+    }
+}
+
+struct HomeShakePizzaToastKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }

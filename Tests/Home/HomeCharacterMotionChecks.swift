@@ -268,3 +268,29 @@ let olivePosition = HomeCharacterGeometry.position(for: 3, in: phoneSize, select
 verify(olivePosition.y - HomeCharacterGeometry.diameter(in: phoneSize, isPhone: true) * 0.52 - oliveBubble.maxY == 6, "Olive bubble sits just above the character")
 verify(RoomCardCharacter.olive.homeContent.speech == "너라면 어떻게 했을까?\n다른 선택이 가능했을까?", "Olive uses the requested two lines")
 print("PASS: deselection clears stale throws, settles contacts, and phone olive speech uses a close two-line bubble")
+
+for size in [CGSize(width: 393, height: 400), CGSize(width: 1180, height: 500)] {
+    var pizza = HomeShakePizzaPhysics()
+    pizza.reset(in: size)
+    let start = pizza.position
+    pizza.step(deltaTime: 0.05, acceleration: CGVector(dx: 0, dy: 1))
+    verify(pizza.position.y > start.y, "Completed pizza responds to gravity")
+    pizza.drag(to: pizza.position)
+    pizza.drag(to: CGPoint(x: size.width / 2, y: size.height / 2))
+    let held = pizza.position
+    pizza.step(deltaTime: 0.05, acceleration: CGVector(dx: 8, dy: -8))
+    verify(pizza.position == held, "Held pizza stays under the finger")
+    pizza.release(velocity: CGVector(dx: 1400, dy: -600))
+    pizza.release()
+    for _ in 0..<240 {
+        pizza.step(deltaTime: 1.0 / 120, acceleration: CGVector(dx: 0, dy: 1))
+        let radius = min(size.width * 0.82, size.height * 0.82, 420) / 2
+        verify(pizza.position.x >= radius && pizza.position.x <= size.width - radius &&
+               pizza.position.y >= radius && pizza.position.y <= size.height - radius && pizza.angle.isFinite,
+               "Thrown pizza remains inside the stage during rebounds")
+    }
+    verify(pizza.position != held, "Released pizza retains throw momentum")
+    pizza.resize(to: CGSize(width: 320, height: 280))
+    verify(!pizza.isDragging, "Resizing cancels held pizza")
+}
+print("PASS: completed pizza gravity, drag hold, release, rebound and resize")

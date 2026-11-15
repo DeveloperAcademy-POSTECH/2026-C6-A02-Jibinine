@@ -17,6 +17,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
     @State private var showsPizzas = false
+    @State private var showsShakePizzaToast = false
     @State private var showsReadingActions = false
     @State private var selectedCharacter: RoomCardCharacter?
     @State private var swipeDirection = 1
@@ -156,6 +157,28 @@ struct HomeView: View {
                     }
                 }
 
+            }
+            .onPreferenceChange(HomeShakePizzaToastKey.self) { showsShakePizzaToast = $0 }
+            .overlayPreferenceValue(HomeExchangeStatusAnchor.self) { anchor in
+                GeometryReader { overlay in
+                    VStack {
+                        Spacer(minLength: 0)
+                        if showsShakePizzaToast, let anchor {
+                            Text("피자를 누르면 토핑이 다시 흩어져요")
+                                .font(Font.Pretendard.caption)
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.center)
+                                .padding(12)
+                                .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
+                                .padding(.horizontal, 16)
+                                .transition(.opacity)
+                                .padding(.bottom, max(0, overlay.size.height - overlay[anchor].minY + 8))
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .allowsHitTesting(false)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: showsShakePizzaToast)
             }
             .overlayPreferenceValue(HomeExchangeStatusAnchor.self) { anchor in
                 GeometryReader { menu in
