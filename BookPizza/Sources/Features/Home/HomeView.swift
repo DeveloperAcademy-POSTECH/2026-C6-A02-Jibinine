@@ -20,6 +20,7 @@ struct HomeView: View {
     @State private var showsReadingActions = false
     @State private var selectedCharacter: RoomCardCharacter?
     @State private var swipeDirection = 1
+    @State private var recommendationHeights: [Int: CGFloat] = [:]
     private let isActive: Bool
     private let coverAssetNameForBook: (String) -> String?
     private let currentUser: AppUser?
@@ -70,64 +71,77 @@ struct HomeView: View {
         GeometryReader { geometry in
             let layout = AppWindowLayout(width: geometry.size.width)
             let contentWidth = max(0, layout.width - layout.horizontalPadding * 2)
-            VStack(spacing: 16) {
-                HStack {
-                    pizzaBox
-                    Spacer()
-                    if layout.usesCompactLayout { NotificationBellButton() }
-                }
-                .frame(height: 44)
-                HomeScreenLayout(titleSpacing: geometry.size.width > geometry.size.height ? 32 : 20) {
-                    stableIntroduction
-                        .onTapGesture { selectCharacter(nil); closePizzaBox() }
-                    GeometryReader { center in
-                        let coversOnly = AppLayout.isPhone || layout.width < 500
-                        if coversOnly {
-                            ZStack(alignment: .top) {
-                                characterStage(coversOnly: true, recommendationHeight: min(HomeRecommendationLayout.coverHeight(availableWidth: contentWidth, isPhone: AppLayout.isPhone), max(44, (center.size.height - characterBottomPadding) * 0.38)) + 16)
-                                    .padding(.horizontal, -layout.horizontalPadding)
-                                if let selectedCharacter {
-                                    recommendations(for: selectedCharacter, availableWidth: center.size.width, coversOnly: true,
-                                                    maximumCoverHeight: max(44, (center.size.height - characterBottomPadding) * 0.38))
-                                        .padding(.top, 8)
-                                        .transition(.opacity)
-                                }
-                            }
-                        } else {
-                            let gap: CGFloat = min(24, max(0, center.size.height * 0.08))
-                            let bookHeight = max(0, center.size.height * 0.42 - gap)
-                            let rows = geometry.size.height >= geometry.size.width || center.size.width < 900
-                            ZStack(alignment: .top) {
-                                // 책은 상단 영역 안에서만 표시하되, 물리 공간은 중앙 전체를 사용한다.
-                                characterStage(coversOnly: center.size.width < 1000, recommendationHeight: bookHeight)
-                                    .frame(width: center.size.width + layout.horizontalPadding * 2, height: center.size.height)
-                                    .clipped()
-                                    .frame(width: center.size.width)
-                                if let selectedCharacter {
-                                    ScrollView(.vertical) {
-                                        recommendations(for: selectedCharacter, availableWidth: center.size.width, coversOnly: false,
-                                                        usesRows: rows,
-                                                        informationCoverHeight: rows ? min(140, max(88, (bookHeight - 48) / 3)) : 140)
-                                    }
-                                    .scrollBounceBehavior(.basedOnSize)
-                                    .frame(height: bookHeight)
-                                    .accessibilityIdentifier("home.recommendationList")
-                                    .transition(.opacity)
-                                }
-                            }
-
-                        }
+            let pizzaBoxWidth: CGFloat = AppLayout.isPhone ? 44 : (layout.width < 500 ? 56 : 64)
+            let pizzaBoxHeight = pizzaBoxWidth * 46 / 44
+            let fullInformation = !AppLayout.isPhone && layout.width >= 500
+            let rows = geometry.size.height >= geometry.size.width || contentWidth < 900
+            let measuredBookHeight = recommendationHeights[Int(contentWidth)] ?? (rows ? 378 : 165)
+            let centerMinimum: CGFloat = fullInformation ? measuredBookHeight + (rows ? 300 : 240) + 24 : 0
+            ScrollView(.vertical) {
+                VStack(spacing: 16) {
+                    HStack {
+                        pizzaBox(width: pizzaBoxWidth, height: pizzaBoxHeight)
+                        Spacer()
+                        if layout.usesCompactLayout { NotificationBellButton() }
                     }
-                    .contentShape(Rectangle())
-                    .accessibilityAction(named: Text(voiceOver("home.character.next", "다음 캐릭터"))) { moveCharacter(by: 1) }
-                    .accessibilityAction(named: Text(voiceOver("home.character.previous", "이전 캐릭터"))) { moveCharacter(by: -1) }
-                    footer(availableWidth: contentWidth)
+                    .frame(height: AppLayout.isPhone ? 44 : pizzaBoxHeight)
+                    HomeScreenLayout(titleSpacing: geometry.size.width > geometry.size.height ? 32 : 20,
+                                     minimumCenterHeight: centerMinimum,
+                                     minimumHeight: max(0, geometry.size.height - pizzaBoxHeight - 44)) {
+                        stableIntroduction
+                            .onTapGesture { selectCharacter(nil); closePizzaBox() }
+                        GeometryReader { center in
+                            let coversOnly = AppLayout.isPhone || layout.width < 500
+                            if coversOnly {
+                                ZStack(alignment: .top) {
+                                    characterStage(coversOnly: true, recommendationHeight: min(HomeRecommendationLayout.coverHeight(availableWidth: contentWidth, isPhone: AppLayout.isPhone), max(44, (center.size.height - characterBottomPadding) * 0.38)) + 16)
+                                        .padding(.horizontal, -layout.horizontalPadding)
+                                    if let selectedCharacter {
+                                        recommendations(for: selectedCharacter, availableWidth: center.size.width, coversOnly: true,
+                                                        maximumCoverHeight: max(44, (center.size.height - characterBottomPadding) * 0.38))
+                                            .padding(.top, 8)
+                                            .transition(.opacity)
+                                    }
+                                }
+                            } else {
+                                let bookHeight = measuredBookHeight
+                                ZStack(alignment: .top) {
+                                    // 책은 상단 영역 안에서만 표시하되, 물리 공간은 중앙 전체를 사용한다.
+                                    characterStage(coversOnly: center.size.width < 1000, recommendationHeight: bookHeight)
+                                        .frame(width: center.size.width + layout.horizontalPadding * 2, height: center.size.height)
+                                        .clipped()
+                                        .frame(width: center.size.width)
+                                    if let selectedCharacter {
+                                        recommendations(for: selectedCharacter, availableWidth: center.size.width, coversOnly: false,
+                                                        usesRows: rows, informationCoverHeight: rows ? 110 : 140)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                                let key = Int(contentWidth)
+                                                if height > (recommendationHeights[key] ?? 0) + 1 {
+                                                    recommendationHeights[key] = height
+                                                }
+                                            }
+                                            .accessibilityIdentifier("home.recommendationList")
+                                            .transition(.opacity)
+                                    }
+                                }
+
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .accessibilityAction(named: Text(voiceOver("home.character.next", "다음 캐릭터"))) { moveCharacter(by: 1) }
+                        .accessibilityAction(named: Text(voiceOver("home.character.previous", "이전 캐릭터"))) { moveCharacter(by: -1) }
+                        footer(availableWidth: contentWidth)
+                    }
                 }
+                .padding(.horizontal, layout.horizontalPadding)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+                .frame(width: layout.width)
+                .frame(minHeight: geometry.size.height)
             }
-            .padding(.horizontal, layout.horizontalPadding)
-            .padding(.top, 12)
-            .padding(.bottom, 16)
-            .frame(width: layout.width, height: geometry.size.height)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDisabled(AppLayout.isPhone)
             .background { selectionBackground }
             .accessibilityHidden(showsReadingActions)
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
@@ -164,10 +178,10 @@ struct HomeView: View {
         }
     }
 
-    private var pizzaBox: some View {
+    private func pizzaBox(width: CGFloat, height: CGFloat) -> some View {
         HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
                          pizzaCount: viewModel.completedRooms.count, opensSideways: true)
-            .frame(width: 44, height: 46)
+            .frame(width: width, height: height)
             .anchorPreference(key: HomeLaunchTargetsKey.self, value: .bounds) { ["box": HomeLaunchTarget(bounds: $0)] }
             .opacity(launch?.isPresenting == true ? 0 : 1)
             .disabled(!viewModel.loadState.hasLoadedContent)
@@ -290,12 +304,19 @@ struct HomeView: View {
     }
 }
 
-/// 본문은 스크롤하지 않고, 제목과 상태 바를 측정한 나머지 높이를 캐릭터에게 준다.
+/// 책 목록을 펼칠 최소 높이를 확보하고, 화면이 부족하면 상위 홈 스크롤에 높이를 전달한다.
 private struct HomeScreenLayout: Layout {
     var titleSpacing: CGFloat = 20
+    var minimumCenterHeight: CGFloat = 0
+    var minimumHeight: CGFloat = 0
     private let spacing: CGFloat = 16
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
+        let width = proposal.width ?? 0
+        guard subviews.count == 3 else { return proposal.replacingUnspecifiedDimensions() }
+        let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let status = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let required = title.height + titleSpacing + minimumCenterHeight + spacing + status.height
+        return CGSize(width: width, height: max(minimumHeight, required))
     }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 3 else { return }

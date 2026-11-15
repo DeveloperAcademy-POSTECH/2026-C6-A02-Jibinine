@@ -107,7 +107,7 @@ nonisolated extension RoomCardCharacter {
             HomeCharacterContent(
                 title: "올리의 짭짤한 한 조각",
                 subtitle: "맛이 선명한 올리브처럼, 올리는 인물의 선택과 그 선택을 만든 사회적 조건을 두고 할 말이 생기는 책을 골라요.",
-                speech: "너라면 어떻게 했을까? 다른 선택이 가능했을까?",
+                speech: "너라면 어떻게 했을까?\n다른 선택이 가능했을까?",
                 recommendations: [
                     .init("도시와 유령", bookID: "book-4", description: "화려한 도시 한복판에 하룻밤 누울 곳조차 없는 사람들이 있다면, 누가 그들을 유령처럼 보이지 않게 했는지 같이 생각해 봐요."),
                     .init("우린 모두 시인", bookID: "book-39", description: "같은 시를 읽고 각자의 경험으로 새 시를 써 보면, 내게 위로였던 한 줄이 친구에겐 어떻게 들렸는지 묻게 돼요"),

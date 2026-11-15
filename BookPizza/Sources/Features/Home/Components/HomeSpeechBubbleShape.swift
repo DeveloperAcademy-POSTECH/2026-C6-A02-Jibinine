@@ -3,8 +3,18 @@ import SwiftUI
 /// 본체와 꼬리를 하나의 윤곽으로 그려 접합선과 날카로운 삼각형을 없앤다.
 struct HomeSpeechBubbleShape: Shape {
     var pointsRight: Bool
+    var pointsDown = false
 
     func path(in rect: CGRect) -> Path {
+        if pointsDown {
+            let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(0, rect.height - 8))
+            var path = Path(roundedRect: body, cornerRadius: min(28, body.height / 2))
+            path.move(to: CGPoint(x: rect.midX - 9, y: body.maxY - 1))
+            path.addQuadCurve(to: CGPoint(x: rect.midX, y: rect.maxY), control: CGPoint(x: rect.midX - 3, y: rect.maxY))
+            path.addQuadCurve(to: CGPoint(x: rect.midX + 9, y: body.maxY - 1), control: CGPoint(x: rect.midX + 3, y: rect.maxY))
+            path.closeSubpath()
+            return path
+        }
         let tail: CGFloat = 12
         let right = rect.maxX - tail
         let radius = min(40, rect.height / 2, (rect.width - tail) / 2)

@@ -95,16 +95,27 @@ nonisolated struct HomeCharacterPhysics {
     }
 
     /// 선택 해제 시 과거의 공중 위치와 속도로 돌아가지 않고, 정렬된 자세에서 다시 움직인다.
-    mutating func arrange(selectedIndex: Int, compact: Bool, isPhone: Bool = false) {
+    mutating func arrange(selectedIndex: Int, compact: Bool, isPhone: Bool = false, recommendationHeight: CGFloat? = nil) {
         endDrag(cancelled: true)
         for index in bodies.indices {
             bodies[index].position = HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex,
-                                                                   compact: compact, isPhone: isPhone)
+                                                                   compact: compact, isPhone: isPhone, recommendationHeight: recommendationHeight)
             bodies[index].angle = HomeCharacterGeometry.angle(for: index, nearest: bodies[index].angle)
             bodies[index].velocity = .zero
             bodies[index].spin = 0
             bodies[index].throwTimeRemaining = 0
         }
+    }
+
+    mutating func settleAtRest() {
+        endDrag(cancelled: true)
+        for index in bodies.indices {
+            bodies[index].velocity = .zero
+            bodies[index].spin = 0
+            bodies[index].throwTimeRemaining = 0
+        }
+        for _ in 0..<120 { resolveContacts(); confine() }
+        for index in bodies.indices { bodies[index].velocity = .zero }
     }
 
     mutating func step(deltaTime: TimeInterval, acceleration: CGVector) {

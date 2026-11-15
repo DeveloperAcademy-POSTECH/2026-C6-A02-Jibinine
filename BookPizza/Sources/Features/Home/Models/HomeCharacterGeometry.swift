@@ -6,14 +6,15 @@ nonisolated enum HomeCharacterGeometry {
     static func diameter(in size: CGSize, isPhone: Bool = false) -> CGFloat {
         let widthBased = isPhone ? min(size.width * 0.28, 175)
             : (size.width >= 650 ? min(size.width * 0.185, 230) : min(size.width * 0.24, 155))
-        return min(size.height * 0.42, widthBased)
+        let landscapePad = !isPhone && size.width >= 650 && size.width > size.height * 1.4
+        return min(size.height * (landscapePad ? 0.5 : 0.42), widthBased * (landscapePad ? 1.12 : 1))
     }
 
     static func physicsRadius(in size: CGSize, isPhone: Bool = false) -> CGFloat {
         min(diameter(in: size, isPhone: isPhone) * 0.4, min(size.width / 12 * 0.96, size.height * 0.38))
     }
 
-    static func position(for index: Int, in size: CGSize, selectedIndex: Int?, compact: Bool, isPhone: Bool = false) -> CGPoint {
+    static func position(for index: Int, in size: CGSize, selectedIndex: Int?, compact: Bool, isPhone: Bool = false, recommendationHeight: CGFloat? = nil) -> CGPoint {
         let heightRatio: CGFloat
         if let selectedIndex {
             heightRatio = !isPhone && compact && size.width >= 500 ? 0.88
@@ -23,23 +24,30 @@ nonisolated enum HomeCharacterGeometry {
         }
         let inset = diameter(in: size, isPhone: isPhone) * 0.56 + 6
         let usesRestingHeight = isPhone && (selectedIndex == nil || selectedIndex != index)
+        let minimumY = selectedIndex != nil && !isPhone ? (recommendationHeight ?? 0) + diameter(in: size) * 0.6 : 0
         return CGPoint(x: inset + max(0, size.width - inset * 2) * CGFloat(index) / 5,
                        y: usesRestingHeight ? size.height - physicsRadius(in: size, isPhone: isPhone)
-                           : min(size.height - diameter(in: size, isPhone: isPhone) * 0.6, size.height * heightRatio))
+                           : min(size.height - diameter(in: size, isPhone: isPhone) * 0.6, max(minimumY, size.height * heightRatio)))
     }
 
     static func speechWidth(in size: CGSize, selectedIndex: Int, compact: Bool, isPhone: Bool = false) -> CGFloat {
         let character = position(for: selectedIndex, in: size, selectedIndex: selectedIndex, compact: compact, isPhone: isPhone)
-        let room = max(character.x, size.width - character.x) - diameter(in: size, isPhone: isPhone) * 0.68 - 20
+        if isPhone && selectedIndex == 3 { return min(224, size.width - 24) }
+        let room = max(character.x, size.width - character.x) - diameter(in: size, isPhone: isPhone) * (isPhone ? 0.52 : 0.68) - (isPhone ? 8 : 20)
         return min(compact ? min(168, size.width * 0.43) : 230, max(80, room))
     }
 
     /// 실제 글 높이로 측정하고, 선택한 캐릭터 옆에 간격을 두고 놓는다.
     static func speechFrame(in size: CGSize, selectedIndex: Int, compact: Bool, bubbleSize: CGSize, isPhone: Bool = false,
                             recommendationHeight: CGFloat? = nil) -> CGRect {
-        let character = position(for: selectedIndex, in: size, selectedIndex: selectedIndex, compact: compact, isPhone: isPhone)
+        let character = position(for: selectedIndex, in: size, selectedIndex: selectedIndex, compact: compact, isPhone: isPhone, recommendationHeight: recommendationHeight)
+        if isPhone && selectedIndex == 3 {
+            return CGRect(x: min(size.width - bubbleSize.width - 12, max(12, character.x - bubbleSize.width / 2)),
+                          y: max(0, character.y - diameter(in: size, isPhone: true) * 0.52 - bubbleSize.height - 6),
+                          width: bubbleSize.width, height: bubbleSize.height)
+        }
         let right = character.x > size.width / 2
-        let gap = diameter(in: size, isPhone: isPhone) * 0.68 + 8
+        let gap = diameter(in: size, isPhone: isPhone) * (isPhone ? 0.52 : 0.68) + (isPhone ? 4 : 8)
         let x = right ? character.x - gap - bubbleSize.width : character.x + gap
         let top = compact ? (recommendationHeight ?? HomeRecommendationLayout.recommendationHeight(availableWidth: size.width - 40, isPhone: isPhone)) + 16 : 8
         let preferredY = character.y - diameter(in: size, isPhone: isPhone) * 0.12 - bubbleSize.height / 2

@@ -75,7 +75,10 @@ struct HomeCharacterStage: View {
             .animation(reduceMotion || voiceOverEnabled ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: selection)
             .onAppear { synchronizeMotion(in: geometry.size) }
             .onChange(of: geometry.size) { synchronizeMotion(in: geometry.size) }
-            .onChange(of: selection) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: selection) { old, new in
+                draggingCharacter = nil
+                synchronizeMotion(in: geometry.size, resetMomentum: old != nil && new == nil)
+            }
             .onChange(of: selection) { _, character in
                 if voiceOverEnabled, let character { focusedCharacter = character }
             }
@@ -122,16 +125,16 @@ struct HomeCharacterStage: View {
         suppressTapUntil = Date().addingTimeInterval(0.2)
     }
 
-    private func synchronizeMotion(in size: CGSize) {
+    private func synchronizeMotion(in size: CGSize, resetMomentum: Bool = false) {
         if launch?.isPresenting == true {
             motion.stop()
             motion.resize(in: size)
             return
         }
         if let selection, let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: selection) {
-            motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout, isPhone: AppLayout.isPhone)
+            motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout, isPhone: AppLayout.isPhone, recommendationHeight: recommendationHeight)
         } else if isActive && scenePhase == .active && !reduceMotion && !voiceOverEnabled {
-            motion.start(in: size)
+            motion.start(in: size, resetMomentum: resetMomentum)
         } else {
             motion.stop()
         }
@@ -143,7 +146,7 @@ struct HomeCharacterStage: View {
         }
         let selectedIndex = selection.flatMap { RoomCardCharacter.homeDisplayOrder.firstIndex(of: $0) }
         return HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: usesCompactLayout,
-                                              isPhone: AppLayout.isPhone)
+                                              isPhone: AppLayout.isPhone, recommendationHeight: recommendationHeight)
     }
 
     private func displayAngle(for index: Int) -> Double {
@@ -157,6 +160,7 @@ struct HomeCharacterStage: View {
         let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: character) ?? 0
         let characterPosition = position(for: index, in: size)
         let isOnRight = characterPosition.x > width / 2
+        let pointsDown = AppLayout.isPhone && character == .olive
         return HomeSpeechLayout(selectedIndex: index, compact: usesCompactLayout, isPhone: AppLayout.isPhone,
                                 recommendationHeight: recommendationHeight) {
             Text(character.homeContent.speech)
@@ -165,8 +169,8 @@ struct HomeCharacterStage: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, usesCompactLayout ? 12 : 20)
                 .padding(.vertical, usesCompactLayout ? 10 : 14)
-                .padding(isOnRight ? .trailing : .leading, 10)
-                .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight))
+                .padding(pointsDown ? .bottom : (isOnRight ? .trailing : .leading), pointsDown ? 8 : 10)
+                .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight, pointsDown: pointsDown))
                 .accessibilityIdentifier("home.speech")
         }
         .allowsHitTesting(false)

@@ -51,8 +51,13 @@ final class HomeCharacterMotionController {
         bodies = physics.bodies
     }
 
-    func start(in size: CGSize) {
+    func start(in size: CGSize, resetMomentum: Bool = false) {
         resize(in: size)
+        if resetMomentum {
+            physics.settleAtRest()
+            bodies = physics.bodies
+            lastShakeTimestamp = CACurrentMediaTime() + 0.25
+        }
         guard displayLink == nil else { return }
         HomeCharacterMotionSensor.shared.start(owner: sensorOwner)
         lastTimestamp = nil
@@ -62,10 +67,10 @@ final class HomeCharacterMotionController {
         displayLink = link
     }
 
-    func arrange(in size: CGSize, selectedIndex: Int, compact: Bool, isPhone: Bool = false) {
+    func arrange(in size: CGSize, selectedIndex: Int, compact: Bool, isPhone: Bool = false, recommendationHeight: CGFloat? = nil) {
         stop()
         physics.resize(to: size, isPhone: AppLayout.isPhone)
-        physics.arrange(selectedIndex: selectedIndex, compact: compact, isPhone: isPhone)
+        physics.arrange(selectedIndex: selectedIndex, compact: compact, isPhone: isPhone, recommendationHeight: recommendationHeight)
         // 선택 전 표시 위치에서 고정 배치로 애니메이션하고, 해제할 때도 이 상태에서 다시 시작한다.
         bodies = physics.bodies
     }
