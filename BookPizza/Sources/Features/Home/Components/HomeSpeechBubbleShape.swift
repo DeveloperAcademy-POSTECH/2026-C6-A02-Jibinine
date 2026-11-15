@@ -7,13 +7,9 @@ struct HomeSpeechBubbleShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         if pointsDown {
-            let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(0, rect.height - 8))
-            var path = Path(roundedRect: body, cornerRadius: min(28, body.height / 2))
-            path.move(to: CGPoint(x: rect.midX - 9, y: body.maxY - 1))
-            path.addQuadCurve(to: CGPoint(x: rect.midX, y: rect.maxY), control: CGPoint(x: rect.midX - 3, y: rect.maxY))
-            path.addQuadCurve(to: CGPoint(x: rect.midX + 9, y: body.maxY - 1), control: CGPoint(x: rect.midX + 3, y: rect.maxY))
-            path.closeSubpath()
-            return path
+            let rotatedBounds = CGRect(origin: .zero, size: CGSize(width: rect.height, height: rect.width))
+            let outline = Self(pointsRight: true).path(in: rotatedBounds)
+            return outline.applying(CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: rect.maxX, ty: rect.minY))
         }
         let tail: CGFloat = 12
         let right = rect.maxX - tail

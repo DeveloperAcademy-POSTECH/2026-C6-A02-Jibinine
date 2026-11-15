@@ -169,7 +169,7 @@ struct HomeCharacterStage: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, usesCompactLayout ? 12 : 20)
                 .padding(.vertical, usesCompactLayout ? 10 : 14)
-                .padding(pointsDown ? .bottom : (isOnRight ? .trailing : .leading), pointsDown ? 8 : 10)
+                .padding(pointsDown ? .bottom : (isOnRight ? .trailing : .leading), pointsDown ? 12 : 10)
                 .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight, pointsDown: pointsDown))
                 .accessibilityIdentifier("home.speech")
         }
