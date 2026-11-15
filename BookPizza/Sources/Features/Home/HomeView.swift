@@ -149,8 +149,7 @@ struct HomeView: View {
                     if showsPizzas, let anchor {
                         let box = overlay[anchor]
                         HomePizzaTray(rooms: viewModel.completedRooms, isGuest: currentUser == nil,
-                                      box: box, availableSize: overlay.size, coverAssetName: coverAssetNameForRoom,
-                                      onClose: { closePizzaBox(); selectCharacter(nil) }) { roomID in
+                                      box: box, availableSize: overlay.size, coverAssetName: coverAssetNameForRoom) { roomID in
                             closePizzaBox()
                             onOpenRoom(roomID)
                         }

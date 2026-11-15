@@ -142,39 +142,41 @@ private struct HomeCompletedPizzaInformation: View {
     }
 
     private var information: some View {
-        HomePizzaInformationLayout(usesLargeText: dynamicTypeSize.isAccessibilitySize) {
-            BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
-                          coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 8) {
-                    Text(room.name).font(Font.Pretendard.headline)
-                        .foregroundStyle(Color.textAccent)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($focusesTitle)
-                    Button(action: onOpenRoom) {
+        Button(action: onOpenRoom) {
+            HomePizzaInformationLayout(usesLargeText: dynamicTypeSize.isAccessibilitySize) {
+                BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
+                              coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(room.name).font(Font.Pretendard.headline)
+                            .foregroundStyle(Color.textAccent)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Image("chevron-right").renderingMode(.template).resizable().scaledToFit()
                             .frame(width: 24, height: 24)
                             .foregroundStyle(Color.iconAccent)
                             .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
-                    .accessibilityIdentifier("home.pizza.openRoom")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
+                        Text(room.bookAuthor).font(Font.Pretendard.caption)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(room.bookTitle).font(Font.Pretendard.headline).foregroundStyle(Color.textPrimary)
-                    Text(room.bookAuthor).font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textSecondary)
-                }
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .padding(12)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(voiceOver("room.action.open", "방 들어가기"))
+        .accessibilityIdentifier("home.pizza.openRoom")
+        .accessibilityFocused($focusesTitle)
     }
 }
 

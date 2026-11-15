@@ -79,6 +79,7 @@ struct HomeRoomDestinationView: View {
                 loadingContent
             }
         }
+        .toolbar(.hidden, for: .tabBar)
         .task {
             if let detail = await viewModel.loadIfNeeded() { onDetailLoaded(detail) }
         }

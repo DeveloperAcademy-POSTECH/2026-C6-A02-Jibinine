@@ -8,7 +8,7 @@ struct HomePizzaTray: View {
     let box: CGRect
     let availableSize: CGSize
     var coverAssetName: (String) -> String? = { _ in nil }
-    let onClose: () -> Void
+    var onClose: (() -> Void)? = nil
     let onOpenRoom: (String) -> Void
 
     private var retractionDistance: CGFloat {
@@ -18,11 +18,13 @@ struct HomePizzaTray: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.clear.contentShape(Rectangle())
-                .onTapGesture {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) { onClose() }
-                }
-                .accessibilityHidden(true)
+            if let onClose {
+                Color.clear.contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) { onClose() }
+                    }
+                    .accessibilityHidden(true)
+            }
             if rooms.isEmpty {
                 Text(isGuest ? "로그인하고 교환독서를 시작해요." : "아직 함께 구운 피자가 없어요.")
                     .font(Font.Pretendard.caption).foregroundStyle(Color.textAccent)
