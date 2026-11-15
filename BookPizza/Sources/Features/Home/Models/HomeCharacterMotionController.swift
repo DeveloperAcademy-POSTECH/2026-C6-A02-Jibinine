@@ -11,9 +11,42 @@ final class HomeCharacterMotionController {
     @ObservationIgnored private var lastTimestamp: TimeInterval?
     @ObservationIgnored private var lastShakeTimestamp: TimeInterval = -.infinity
     @ObservationIgnored private let sensorOwner = UUID()
+    @ObservationIgnored private var dragOffset = CGSize.zero
+    @ObservationIgnored private var lastDragPoint: CGPoint?
+    @ObservationIgnored private var lastDragTime: Date?
+
+    func beginDrag(index: Int, location: CGPoint, in size: CGSize) {
+        start(in: size)
+        guard bodies.indices.contains(index) else { return }
+        let center = bodies[index].position
+        dragOffset = CGSize(width: center.x - location.x, height: center.y - location.y)
+        lastDragPoint = center
+        lastDragTime = nil
+        physics.beginDrag(index: index)
+    }
+
+    func moveDrag(to location: CGPoint, time: Date) {
+        guard let previous = lastDragPoint else { return }
+        let point = CGPoint(x: location.x + dragOffset.width, y: location.y + dragOffset.height)
+        let velocity = lastDragTime.map { previousTime in
+            let elapsed = max(1.0 / 240, time.timeIntervalSince(previousTime))
+            return CGVector(dx: (point.x - previous.x) / elapsed, dy: (point.y - previous.y) / elapsed)
+        } ?? .zero
+        physics.moveDrag(to: point, velocity: velocity)
+        bodies = physics.bodies
+        lastDragPoint = point
+        lastDragTime = time
+    }
+
+    func endDrag() {
+        physics.endDrag(cancelled: lastDragTime.map { Date().timeIntervalSince($0) > 0.15 } ?? true)
+        bodies = physics.bodies
+        lastDragPoint = nil
+        lastDragTime = nil
+    }
 
     func resize(in size: CGSize) {
-        physics.resize(to: size)
+        physics.resize(to: size, isPhone: AppLayout.isPhone)
         bodies = physics.bodies
     }
 
@@ -28,15 +61,18 @@ final class HomeCharacterMotionController {
         displayLink = link
     }
 
-    func arrange(in size: CGSize, selectedIndex: Int, compact: Bool) {
+    func arrange(in size: CGSize, selectedIndex: Int, compact: Bool, isPhone: Bool = false) {
         stop()
-        physics.resize(to: size)
-        physics.arrange(selectedIndex: selectedIndex, compact: compact)
+        physics.resize(to: size, isPhone: AppLayout.isPhone)
+        physics.arrange(selectedIndex: selectedIndex, compact: compact, isPhone: isPhone)
         // 선택 전 표시 위치에서 고정 배치로 애니메이션하고, 해제할 때도 이 상태에서 다시 시작한다.
         bodies = physics.bodies
     }
 
     func stop() {
+        physics.endDrag(cancelled: true)
+        lastDragPoint = nil
+        lastDragTime = nil
         displayLink?.invalidate()
         displayLink = nil
         lastTimestamp = nil

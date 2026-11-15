@@ -77,28 +77,30 @@ struct HomeView: View {
                 .frame(height: 44)
                 HomeScreenLayout {
                     stableIntroduction
+                        .onTapGesture { selectCharacter(nil); closePizzaBox() }
                     GeometryReader { center in
                         let coversOnly = AppLayout.isPhone || layout.isCompact || contentWidth < 1000
                             || center.size.height < 380 || dynamicTypeSize.isAccessibilitySize
                         if coversOnly {
                             ZStack(alignment: .top) {
-                                characterStage(coversOnly: true, recommendationHeight: min(HomeRecommendationLayout.coverHeight(availableWidth: contentWidth, isPhone: AppLayout.isPhone), max(44, center.size.height * 0.38)) + 16)
+                                characterStage(coversOnly: true, recommendationHeight: min(HomeRecommendationLayout.coverHeight(availableWidth: contentWidth, isPhone: AppLayout.isPhone), max(44, (center.size.height - characterBottomPadding) * 0.38)) + 16)
                                     .padding(.horizontal, -layout.horizontalPadding)
                                 if let selectedCharacter {
                                     recommendations(for: selectedCharacter, availableWidth: center.size.width, coversOnly: true,
-                                                    maximumCoverHeight: max(44, center.size.height * 0.38))
+                                                    maximumCoverHeight: max(44, (center.size.height - characterBottomPadding) * 0.38))
                                         .padding(.top, 8)
                                         .transition(.opacity)
                                 }
                             }
                         } else {
-                            VStack(spacing: 12) {
+                            // 추천 책은 무대 위에 겹친다. 선택 전후 무대 높이가 같아야 캐릭터 크기도 유지된다.
+                            ZStack(alignment: .top) {
+                                characterStage(coversOnly: false)
+                                    .padding(.horizontal, -layout.horizontalPadding)
                                 if let selectedCharacter {
                                     recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: false)
                                         .transition(.opacity)
                                 }
-                                characterStage(coversOnly: false)
-                                    .padding(.horizontal, -layout.horizontalPadding)
                             }
                         }
                     }
@@ -112,6 +114,7 @@ struct HomeView: View {
             .padding(.top, 12)
             .padding(.bottom, 16)
             .frame(width: layout.width, height: geometry.size.height)
+            .background { selectionBackground }
             .environment(\.appWindowLayout, layout)
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -156,9 +159,23 @@ struct HomeView: View {
             }
     }
 
+    private var selectionBackground: some View {
+        Color.clear.contentShape(Rectangle())
+            .onTapGesture { selectCharacter(nil); closePizzaBox() }
+            .accessibilityHidden(true)
+    }
+
+    private func closePizzaBox() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) { showsPizzas = false }
+    }
+
+    private var characterBottomPadding: CGFloat { AppLayout.isPhone ? 40 : 0 }
+
     private func characterStage(coversOnly: Bool, recommendationHeight: CGFloat? = nil) -> some View {
         HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
-                           isActive: isActive, usesCompactLayout: coversOnly, recommendationHeight: recommendationHeight)
+                           isActive: isActive, usesCompactLayout: coversOnly, recommendationHeight: recommendationHeight,
+                           onBackgroundTap: closePizzaBox)
+            .padding(.bottom, characterBottomPadding)
             .simultaneousGesture(characterSwipe)
     }
 

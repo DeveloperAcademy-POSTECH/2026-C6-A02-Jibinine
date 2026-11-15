@@ -15,6 +15,38 @@ nonisolated struct HomeCharacterPhysics {
     private(set) var bodies: [Body] = []
     private(set) var size: CGSize = .zero
     private(set) var radius: CGFloat = 1
+    private(set) var isPhone = false
+    private(set) var draggedIndex: Int?
+    private var releaseVelocity: CGVector = .zero
+
+    mutating func beginDrag(index: Int) {
+        guard bodies.indices.contains(index) else { return }
+        endDrag(cancelled: true)
+        draggedIndex = index
+        bodies[index].velocity = .zero
+        bodies[index].spin = 0
+    }
+
+    mutating func moveDrag(to point: CGPoint, velocity: CGVector) {
+        guard let index = draggedIndex, point.x.isFinite, point.y.isFinite,
+              velocity.dx.isFinite, velocity.dy.isFinite else { return }
+        bodies[index].position = point
+        let limit = max(size.width, size.height) * 2.8
+        let factor = min(1, limit / max(1, hypot(velocity.dx, velocity.dy)))
+        releaseVelocity = CGVector(dx: velocity.dx * factor, dy: velocity.dy * factor)
+        // 잡힌 몸체는 적분하지 않지만, 손의 속도는 다른 캐릭터와의 충돌에 전달한다.
+        bodies[index].velocity = releaseVelocity
+        for _ in 0..<10 { confine(); resolveContacts() }
+        confine()
+    }
+
+    mutating func endDrag(cancelled: Bool = false) {
+        guard let index = draggedIndex else { return }
+        bodies[index].velocity = cancelled ? .zero : releaseVelocity
+        bodies[index].spin = cancelled ? 0 : Double(releaseVelocity.dx / max(radius, 1)) * 12
+        draggedIndex = nil
+        releaseVelocity = .zero
+    }
 
     private static func material(for character: RoomCardCharacter) -> (mass: CGFloat, restitution: CGFloat) {
         switch character {
@@ -27,15 +59,17 @@ nonisolated struct HomeCharacterPhysics {
         }
     }
 
-    mutating func resize(to newSize: CGSize) {
-        guard newSize.width > 0, newSize.height > 0, newSize != size else { return }
+    mutating func resize(to newSize: CGSize, isPhone: Bool = false) {
+        guard newSize.width > 0, newSize.height > 0, (newSize != size || isPhone != self.isPhone) else { return }
         let previousSize = size
+        endDrag(cancelled: true)
         size = newSize
-        radius = min(HomeCharacterGeometry.diameter(in: size) * 0.4, min(size.width / 12 * 0.96, size.height * 0.38))
+        self.isPhone = isPhone
+        radius = HomeCharacterGeometry.physicsRadius(in: size, isPhone: isPhone)
         if bodies.isEmpty {
             bodies = (0..<6).map { index in
                 let material = Self.material(for: RoomCardCharacter.homeDisplayOrder[index])
-                return Body(position: CGPoint(x: HomeCharacterGeometry.position(for: index, in: size, selectedIndex: nil, compact: false).x,
+                return Body(position: CGPoint(x: HomeCharacterGeometry.position(for: index, in: size, selectedIndex: nil, compact: false, isPhone: isPhone).x,
                                                y: size.height * (index.isMultiple(of: 2) ? 0.4 : 0.65)),
                             angle: HomeCharacterGeometry.angle(for: index),
                             mass: material.mass, restitution: material.restitution)
@@ -51,9 +85,11 @@ nonisolated struct HomeCharacterPhysics {
     }
 
     /// 선택 해제 시 과거의 공중 위치와 속도로 돌아가지 않고, 정렬된 자세에서 다시 움직인다.
-    mutating func arrange(selectedIndex: Int, compact: Bool) {
+    mutating func arrange(selectedIndex: Int, compact: Bool, isPhone: Bool = false) {
+        endDrag(cancelled: true)
         for index in bodies.indices {
-            bodies[index].position = HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: compact)
+            bodies[index].position = HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex,
+                                                                   compact: compact, isPhone: isPhone)
             bodies[index].angle = HomeCharacterGeometry.angle(for: index, nearest: bodies[index].angle)
             bodies[index].velocity = .zero
             bodies[index].spin = 0
@@ -70,6 +106,7 @@ nonisolated struct HomeCharacterPhysics {
         let strength = max(size.width, size.height) * 4.4
         for _ in 0..<count {
             for index in bodies.indices {
+                if index == draggedIndex { continue }
                 var body = bodies[index]
                 body.velocity.dx += min(10, max(-10, acceleration.dx)) * strength * dt
                 body.velocity.dy += min(10, max(-10, acceleration.dy)) * strength * dt
@@ -100,6 +137,7 @@ nonisolated struct HomeCharacterPhysics {
         let speed = max(size.width, size.height) * (0.4 + amount * 0.55)
         let length = hypot(direction.dx, direction.dy)
         for index in bodies.indices {
+            if index == draggedIndex { continue }
             let sign: CGFloat = index.isMultiple(of: 2) ? -1 : 1
             let dx = length > 0.05 ? direction.dx / length : sign * 0.7
             let dy = length > 0.05 ? direction.dy / length : -0.7
@@ -122,8 +160,8 @@ nonisolated struct HomeCharacterPhysics {
                 guard distance < radius * 2 else { continue }
                 let nx: CGFloat = distance > 0.001 ? dx / distance : 1
                 let ny: CGFloat = distance > 0.001 ? dy / distance : 0
-                let inverseA = 1 / a.mass
-                let inverseB = 1 / b.mass
+                let inverseA: CGFloat = first == draggedIndex ? 0 : 1 / a.mass
+                let inverseB: CGFloat = second == draggedIndex ? 0 : 1 / b.mass
                 let correction = (radius * 2 - distance) / (inverseA + inverseB)
                 a.position.x -= nx * correction * inverseA
                 a.position.y -= ny * correction * inverseA
@@ -144,7 +182,7 @@ nonisolated struct HomeCharacterPhysics {
     }
 
     private mutating func confine() {
-        let horizontalInset = HomeCharacterGeometry.diameter(in: size) * 0.54
+        let horizontalInset = HomeCharacterGeometry.diameter(in: size, isPhone: isPhone) * 0.54
         for index in bodies.indices {
             var body = bodies[index]
             if body.position.x < horizontalInset {

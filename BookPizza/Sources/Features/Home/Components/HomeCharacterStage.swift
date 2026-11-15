@@ -6,21 +6,29 @@ struct HomeCharacterStage: View {
     var isActive = true
     var usesCompactLayout = false
     var recommendationHeight: CGFloat? = nil
+    var onBackgroundTap: () -> Void = {}
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.voiceOverLocalization) private var voiceOver
     @State private var motion = HomeCharacterMotionController()
+    @State private var draggingCharacter: Int?
+    @State private var suppressTapUntil = Date.distantPast
+    @GestureState private var dragInProgress = false
     @AccessibilityFocusState private var focusedCharacter: RoomCardCharacter?
 
     var body: some View {
         GeometryReader { geometry in
-            let diameter = HomeCharacterGeometry.diameter(in: geometry.size)
+            let diameter = HomeCharacterGeometry.diameter(in: geometry.size, isPhone: AppLayout.isPhone)
             ZStack {
+                Color.clear.contentShape(Rectangle())
+                    .onTapGesture { selection = nil; onBackgroundTap() }
+                    .accessibilityHidden(true)
                 ForEach(Array(RoomCardCharacter.homeDisplayOrder.enumerated()), id: \.element) { index, character in
                     let isSelected = selection == character
                     Button {
+                        guard Date() > suppressTapUntil else { return }
                         selection = isSelected ? nil : character
                     } label: {
                         Image(selection == nil || isSelected ? character.assetName : character.homeUnselectedAssetName)
@@ -28,6 +36,7 @@ struct HomeCharacterStage: View {
                             .frame(width: max(44, diameter), height: max(44, diameter))
                     }
                     .buttonStyle(.plain)
+                    .simultaneousGesture(characterDrag(index: index, size: geometry.size))
                     .accessibilityIdentifier("home.character.\(character.rawValue)")
                     .rotationEffect(.degrees(displayAngle(for: index)))
                     .position(position(for: index, in: geometry.size))
@@ -54,6 +63,7 @@ struct HomeCharacterStage: View {
                         .transition(.opacity)
                 }
             }
+            .coordinateSpace(name: "home.characterStage")
             .accessibilityElement(children: .contain)
             .animation(reduceMotion || voiceOverEnabled ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: selection)
             .onAppear { synchronizeMotion(in: geometry.size) }
@@ -66,13 +76,40 @@ struct HomeCharacterStage: View {
             .onChange(of: scenePhase) { synchronizeMotion(in: geometry.size) }
             .onChange(of: reduceMotion) { synchronizeMotion(in: geometry.size) }
             .onChange(of: voiceOverEnabled) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: dragInProgress) { _, active in
+                if !active, draggingCharacter != nil { finishDrag() }
+            }
         }
         .onDisappear { motion.stop() }
     }
 
+    private func characterDrag(index: Int, size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .named("home.characterStage"))
+            .updating($dragInProgress) { _, active, _ in active = true }
+            .onChanged { value in
+                guard selection == nil, isActive, !reduceMotion, !voiceOverEnabled else { return }
+                if draggingCharacter == nil {
+                    draggingCharacter = index
+                    motion.beginDrag(index: index, location: value.startLocation, in: size)
+                }
+                guard draggingCharacter == index else { return }
+                suppressTapUntil = Date().addingTimeInterval(0.2)
+                motion.moveDrag(to: value.location, time: value.time)
+            }
+            .onEnded { _ in
+                if draggingCharacter == index { finishDrag() }
+            }
+    }
+
+    private func finishDrag() {
+        motion.endDrag()
+        draggingCharacter = nil
+        suppressTapUntil = Date().addingTimeInterval(0.2)
+    }
+
     private func synchronizeMotion(in size: CGSize) {
         if let selection, let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: selection) {
-            motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout)
+            motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout, isPhone: AppLayout.isPhone)
         } else if isActive && scenePhase == .active && !reduceMotion && !voiceOverEnabled {
             motion.start(in: size)
         } else {
@@ -85,7 +122,8 @@ struct HomeCharacterStage: View {
             return motion.bodies[index].position
         }
         let selectedIndex = selection.flatMap { RoomCardCharacter.homeDisplayOrder.firstIndex(of: $0) }
-        return HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: usesCompactLayout)
+        return HomeCharacterGeometry.position(for: index, in: size, selectedIndex: selectedIndex, compact: usesCompactLayout,
+                                              isPhone: AppLayout.isPhone)
     }
 
     private func displayAngle(for index: Int) -> Double {
@@ -128,7 +166,7 @@ private struct HomeSpeechLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let speech = subviews.first else { return }
-        let width = HomeCharacterGeometry.speechWidth(in: bounds.size, selectedIndex: selectedIndex, compact: compact)
+        let width = HomeCharacterGeometry.speechWidth(in: bounds.size, selectedIndex: selectedIndex, compact: compact, isPhone: isPhone)
         let measured = speech.sizeThatFits(ProposedViewSize(width: width, height: nil))
         let frame = HomeCharacterGeometry.speechFrame(in: bounds.size, selectedIndex: selectedIndex,
                                                      compact: compact, bubbleSize: CGSize(width: width, height: measured.height),

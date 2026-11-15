@@ -169,3 +169,35 @@ for size in [CGSize(width: 320, height: 340), CGSize(width: 393, height: 400), C
     }
 }
 print("PASS: character-specific weight and bounce, unclipped fixed positions, and speech separation at phone/window/iPad sizes")
+
+// A held character stays under the pointer, pushes its neighbours, and keeps release momentum.
+for size in [CGSize(width: 393, height: 400), CGSize(width: 820, height: 500)] {
+    var dragging = HomeCharacterPhysics()
+    dragging.resize(to: size, isPhone: size.width < 500)
+    dragging.beginDrag(index: 0)
+    let target = CGPoint(x: size.width * 0.45, y: size.height * 0.3)
+    dragging.moveDrag(to: target, velocity: CGVector(dx: 1000, dy: 0))
+    for _ in 0..<30 { dragging.step(deltaTime: 1.0 / 60, acceleration: CGVector(dx: 0, dy: 1)) }
+    verify(hypot(dragging.bodies[0].position.x - target.x, dragging.bodies[0].position.y - target.y) < 0.01,
+           "Gravity and contacts must not displace a held character")
+    dragging.endDrag()
+    verify(dragging.draggedIndex == nil && dragging.bodies[0].velocity.dx > 0, "Releasing a drag retains throw velocity")
+    var rebounded = false
+    for _ in 0..<240 {
+        dragging.step(deltaTime: 1.0 / 60, acceleration: .zero)
+        rebounded = rebounded || dragging.bodies[0].velocity.dx < 0
+        verify(dragging.bodies.allSatisfy { $0.position.x.isFinite && $0.position.y.isFinite && $0.angle.isFinite },
+               "Thrown characters remain finite through repeated collisions")
+    }
+    verify(rebounded, "A thrown character rebounds inside the stage")
+    dragging.beginDrag(index: 0)
+    dragging.moveDrag(to: CGPoint(x: -1000, y: -1000), velocity: CGVector(dx: -1000, dy: -1000))
+    verify(dragging.bodies[0].position.x >= dragging.radius && dragging.bodies[0].position.y >= dragging.radius,
+           "Dragging cannot pull a character outside the stage")
+    dragging.endDrag(cancelled: true)
+    verify(dragging.bodies[0].velocity == .zero, "A cancelled drag clears release momentum")
+    dragging.beginDrag(index: 0)
+    dragging.resize(to: CGSize(width: size.width, height: size.height + 20))
+    verify(dragging.draggedIndex == nil, "Resizing releases a held character")
+}
+print("PASS: drag hold, release inertia, wall/contact rebound, boundaries, cancellation and resize")
