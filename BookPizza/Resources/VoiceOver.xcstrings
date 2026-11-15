@@ -5119,13 +5119,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Account"
+            "value" : "My information"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "계정관리"
+            "value" : "내 정보"
           }
         }
       }
