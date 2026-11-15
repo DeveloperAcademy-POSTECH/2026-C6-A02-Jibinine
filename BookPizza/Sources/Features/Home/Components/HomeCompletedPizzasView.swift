@@ -141,10 +141,9 @@ private struct HomeCompletedPizzaInformation: View {
     }
 
     private var information: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HomePizzaInformationLayout(usesLargeText: dynamicTypeSize.isAccessibilitySize) {
             BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
                           coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
-                .frame(width: BookCoverView.width(forHeight: 99), height: 99)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
@@ -175,6 +174,41 @@ private struct HomeCompletedPizzaInformation: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
+    }
+}
+
+private struct HomePizzaInformationLayout: Layout {
+    let usesLargeText: Bool
+    private let spacing: CGFloat = 12
+
+    private func measurements(width: CGFloat, subviews: Subviews) -> (cover: CGSize, information: CGSize) {
+        var cover = CGSize(width: 66, height: 99)
+        var information = CGSize.zero
+        // 큰 글씨에서는 정보의 읽기 폭을 유지하고, 일반 크기에서는 표지와 정보 높이를 맞춘다.
+        for _ in 0..<(usesLargeText ? 1 : 12) {
+            information = subviews[1].sizeThatFits(
+                ProposedViewSize(width: max(44, width - cover.width - spacing), height: nil)
+            )
+            guard !usesLargeText else { break }
+            let nextCover = CGSize(width: BookCoverView.width(forHeight: information.height), height: information.height)
+            let converged = abs(nextCover.width - cover.width) < 0.1
+            cover = nextCover
+            if converged { break }
+        }
+        return (cover, information)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 226
+        let measured = measurements(width: width, subviews: subviews)
+        return CGSize(width: width, height: max(measured.cover.height, measured.information.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let measured = measurements(width: bounds.width, subviews: subviews)
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(measured.cover))
+        subviews[1].place(at: CGPoint(x: bounds.minX + measured.cover.width + spacing, y: bounds.minY),
+                          anchor: .topLeading, proposal: ProposedViewSize(measured.information))
     }
 }
 
