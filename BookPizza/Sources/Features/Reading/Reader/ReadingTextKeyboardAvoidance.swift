@@ -221,7 +221,10 @@ final class ReadingTextKeyboardAvoidance: NSObject {
             scrollView.contentInset = inset
             scrollView.setContentOffset(offset, animated: false)
         }
-        if duration > 0, scrollView.window != nil {
+        if UIAccessibility.isReduceMotionEnabled {
+            // UIKit에서는 현재 시스템 설정을 읽고, 키보드의 바깥 애니메이션도 상속하지 않는다.
+            UIView.performWithoutAnimation(changes)
+        } else if duration > 0, scrollView.window != nil {
             UIView.animate(withDuration: duration, delay: 0, options: options, animations: changes)
         } else {
             changes()
