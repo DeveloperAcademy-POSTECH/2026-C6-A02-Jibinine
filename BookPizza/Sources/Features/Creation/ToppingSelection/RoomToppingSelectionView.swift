@@ -124,7 +124,11 @@ private struct RoomToppingSelectionContent: View {
     private var toppingContent: some View {
         switch viewModel.loadState {
         case .idle, .loading:
-            ProgressView("토핑 정보 불러오는 중")
+            VStack(spacing: 8) {
+                DoughLoadingIndicator()
+                Text("토핑 정보 불러오는 중")
+            }
+                .accessibilityElement(children: .ignore)
                 .font(Font.Pretendard.caption)
                 .frame(maxWidth: .infinity, minHeight: Layout.gridMinimumHeight)
                 .accessibilityLabel(voiceOver("creation.topping.loading", "토핑 정보 불러오는 중"))
@@ -174,11 +178,7 @@ private struct RoomToppingSelectionContent: View {
             }
         } label: {
             if viewModel.submissionState == .submitting {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .tint(Color.textOnAccent)
-                    Text("처리 중")
-                }
+                Text("처리 중")
             } else {
                 Text("완료")
             }

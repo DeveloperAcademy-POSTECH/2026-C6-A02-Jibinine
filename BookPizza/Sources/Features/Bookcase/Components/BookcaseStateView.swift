@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// 책장 데이터 상태별 시스템 피드백 컴포넌트
+/// 책장 데이터 상태별 피드백 컴포넌트
 struct BookcaseStateView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     enum State: Equatable {
@@ -38,7 +38,7 @@ struct BookcaseStateView: View {
         Group {
             switch state {
             case .loading:
-                progressView(accessibilityLabel: voiceOver("books.library.loading", "책장 불러오는 중"))
+                loadingPlaceholder(accessibilityLabel: voiceOver("books.library.loading", "책장 불러오는 중"))
 
             case .loadFailed:
                 unavailableView(
@@ -85,10 +85,11 @@ struct BookcaseStateView: View {
         .multilineTextAlignment(.center)
     }
 
-    /// 완료 시점을 알 수 없는 데이터 작업 표시
-    private func progressView(accessibilityLabel: String) -> some View {
-        ProgressView()
-            .controlSize(.large)
+    /// 화면 문구가 없는 로딩에서는 빈 영역을 유지하고 VoiceOver로만 상태를 안내한다.
+    private func loadingPlaceholder(accessibilityLabel: String) -> some View {
+        Color.clear
+            .frame(width: 112, height: 112)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabel)
     }
 
@@ -118,6 +119,10 @@ private extension BookcaseStateView {
     enum Layout {
         static let minimumHeight: CGFloat = 278
     }
+}
+
+#Preview("로딩") {
+    BookcaseStateView(state: .loading)
 }
 
 #Preview("검색 결과 없음") {

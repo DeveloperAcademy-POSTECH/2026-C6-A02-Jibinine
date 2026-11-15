@@ -4336,23 +4336,6 @@
         }
       }
     },
-    "home.pizzaBox.closed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Closed"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "닫힘"
-          }
-        }
-      }
-    },
     "home.pizzaBox.closeHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4366,6 +4349,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "다시 누르면 피자 상자를 닫아요."
+          }
+        }
+      }
+    },
+    "home.pizzaBox.closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫힘"
           }
         }
       }
@@ -5806,6 +5806,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "메모를 저장하지 못했어요."
+          }
+        }
+      }
+    },
+    "reading.completion.reviewSkipped.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've already reviewed this book, so we'll skip writing a review.\nTap OK to return to the room details."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 리뷰를 남긴 책이라 리뷰 작성을 건너뛰어요.\n확인을 누르면 방 상세로 이동해요."
+          }
+        }
+      }
+    },
+    "reading.completion.reviewSkipped.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading completed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완독했어요"
           }
         }
       }
@@ -7387,6 +7421,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "펜 굵기"
+          }
+        }
+      }
+    },
+    "reading.photo.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading photo note"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 메모 불러오는 중"
+          }
+        }
+      }
+    },
+    "reading.photo.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving photo note"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 메모 저장 중"
           }
         }
       }
@@ -9994,23 +10062,6 @@
         }
       }
     },
-    "room.settings.message.nameSaved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Room name updated."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "방 이름이 수정되었어요."
-          }
-        }
-      }
-    },
     "room.settings.message.nameSaveFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10024,6 +10075,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "방 이름을 저장하지 못했어요. 잠시 후 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "room.settings.message.nameSaved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room name updated."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방 이름이 수정되었어요."
           }
         }
       }

@@ -103,8 +103,7 @@ struct ReadingDiscussionComposerView: View {
                         Task { await model.save(title: title, body: content,
                                                 options: includesPoll ? options : [], composer: composer) }
                     } label: {
-                        if model.isSaving { ProgressView().tint(Color.iconOnAccent) }
-                        else { ReadingDiscussionIcon("check", size: 24) }
+                        ReadingDiscussionIcon("check", size: 24)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(canSave ? Color.iconAccent : Color.iconSecondary)

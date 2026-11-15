@@ -17,6 +17,7 @@ struct ReadingView: View {
     let book: Book
     let documentURL: URL?
     private let onInitialLoadingFinished: () -> Void
+    private let onReadingCompleted: (() -> Void)?
     private let focusesSavedPageBody: Bool
     @ObservedObject private var epubLoader: EPUBDocumentLoader
     @StateObject private var annotations: ReadingAnnotationsViewModel
@@ -70,13 +71,15 @@ struct ReadingView: View {
         room: Room? = nil,
         documentURL: URL? = nil,
         openingDiscussion: ReadingDiscussionTarget? = nil,
-        onInitialLoadingFinished: @escaping () -> Void = {}
+        onInitialLoadingFinished: @escaping () -> Void = {},
+        onReadingCompleted: (() -> Void)? = nil
     ) {
         self.book = book
         self.epubLoader = epubLoader
         _pendingDiscussion = State(initialValue: openingDiscussion)
         self.documentURL = documentURL
         self.onInitialLoadingFinished = onInitialLoadingFinished
+        self.onReadingCompleted = onReadingCompleted
         // 1쪽 진입은 기존 탐색 순서. 이후 쪽에서 이어 읽을 때만 본문을 시작점으로 삼는다.
         focusesSavedPageBody = participant.currentPage > 1 && openingDiscussion == nil
         _hasFinishedInitialBodyFocus = State(initialValue: !UIAccessibility.isVoiceOverRunning)
@@ -164,7 +167,10 @@ struct ReadingView: View {
         }
         .readingCompletion(
             isRequested: $requestsCompletion, book: book, participant: $participant,
-            totalPageCount: pageCount, services: services, onFinished: { dismiss() }
+            totalPageCount: pageCount, services: services, onFinished: {
+                if let onReadingCompleted { onReadingCompleted() }
+                else { dismiss() }
+            }
         )
         // 다른 사람의 글이나 이미지는 편집 상자 대신 읽기 전용 상세 화면으로 연다.
         .sheet(item: Binding(
@@ -729,7 +735,10 @@ struct ReadingView: View {
         .allowsHitTesting(!isSavingProgress)
         .overlay {
             if isSavingProgress {
-                ProgressView()
+                Color.clear
+                    .frame(width: 112, height: 112)
+                    .allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("reading.progress.saving", "독서 진도 저장 중"))
             }
         }
