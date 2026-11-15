@@ -40,21 +40,29 @@ struct HomeExchangeBar: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: 20))
         layout {
             if let room {
-                BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
+                let bookLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                    : AnyLayout(HomeExchangeBookLayout())
+                bookLayout {
+                    BookCoverView(bookID: room.bookId, title: room.bookTitle, author: room.bookAuthor,
                               coverImageURL: room.coverImageURL, coverAssetName: coverAssetName)
-                    .frame(width: BookCoverView.width(forHeight: 89), height: 89)
-                    .clipped()
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 8) {
-                    roomPicker(room)
-                    Text(room.bookTitle)
-                        .font(Font.Pretendard.title)
-                        .foregroundStyle(Color.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(room.bookSubtitle)
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: dynamicTypeSize.isAccessibilitySize ? BookCoverView.width(forHeight: 89) : nil,
+                               height: dynamicTypeSize.isAccessibilitySize ? 89 : nil)
+                        .clipped()
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        roomPicker(room)
+                        Text(room.bookTitle)
+                            .font(Font.Pretendard.title)
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(room.bookSubtitle)
+                            .font(Font.Pretendard.body)
+                            .foregroundStyle(Color.textSecondary)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } else {
                 Image(isGuest ? "home-pizza-cheese" : "home-pizza-introduction")
@@ -130,6 +138,48 @@ struct HomeExchangeBar: View {
     private func icon(_ name: String) -> some View {
         Image(name).renderingMode(.template).resizable().scaledToFit()
             .frame(width: 24, height: 24).accessibilityHidden(true)
+    }
+}
+
+/// 오른쪽 정보 높이를 측정한 뒤 표지를 같은 높이와 2:3 비율로 배치한다.
+private struct HomeExchangeBookLayout: Layout {
+    private let spacing: CGFloat = 20
+
+    private func sizes(width: CGFloat, subviews: Subviews) -> (cover: CGSize, information: CGSize, stacked: Bool) {
+        guard subviews.count == 2 else { return (.zero, .zero, false) }
+        var coverWidth: CGFloat = 0
+        var information = CGSize.zero
+        for _ in 0..<12 {
+            information = subviews[1].sizeThatFits(ProposedViewSize(width: max(1, width - coverWidth - spacing), height: nil))
+            let nextWidth = BookCoverView.width(forHeight: information.height)
+            // 긴 제목으로 가로 배치가 불가능하면 정보를 읽을 수 있도록 세로로 배치한다.
+            if nextWidth > width * 0.45 {
+                return (CGSize(width: 66, height: 99),
+                        subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil)), true)
+            }
+            if abs(nextWidth - coverWidth) < 0.1 {
+                return (CGSize(width: nextWidth, height: information.height), information, false)
+            }
+            coverWidth = nextWidth
+        }
+        return (CGSize(width: coverWidth, height: information.height), information, false)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let proposedWidth = proposal.width ?? 320
+        let width = proposedWidth.isFinite ? max(1, proposedWidth) : 320
+        let measured = sizes(width: width, subviews: subviews)
+        return CGSize(width: width, height: measured.stacked
+                      ? measured.cover.height + spacing + measured.information.height : measured.information.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let measured = sizes(width: bounds.width, subviews: subviews)
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(measured.cover))
+        subviews[1].place(at: CGPoint(x: bounds.minX + (measured.stacked ? 0 : measured.cover.width + spacing),
+                                    y: bounds.minY + (measured.stacked ? measured.cover.height + spacing : 0)),
+                          anchor: .topLeading, proposal: ProposedViewSize(measured.information))
     }
 }
 
