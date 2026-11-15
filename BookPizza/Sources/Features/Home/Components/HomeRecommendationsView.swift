@@ -105,26 +105,10 @@ struct HomeRecommendationsView: View {
         HStack(spacing: 16) {
             ForEach(character.homeContent.recommendations) { recommendation in
                 let book = recommendation.resolve(in: viewModel.books)
-                Button {
-                    if let book { presentDetail(book) }
-                } label: {
-                    Group {
-                        if let book {
-                            BookCoverView(book: book, coverAssetName: coverAssetName(book.id), cornerRadius: 12)
-                        } else {
-                            RoundedRectangle(cornerRadius: 12).fill(Color.surfaceEmphasized)
-                                .overlay { Image(systemName: "book.closed").foregroundStyle(Color.textTertiary) }
-                        }
-                    }
-                    .frame(width: BookCoverView.width(forHeight: coverHeight), height: coverHeight)
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(book == nil)
-                .accessibilityLabel(recommendation.title)
-                .accessibilityValue(recommendation.description)
-                .accessibilityHint(book == nil ? "책 정보 준비 중" : "책 상세보기")
+                HomeRecommendationCoverButton(recommendation: recommendation, book: book,
+                                              coverHeight: coverHeight, accentColor: character.homeAccentColor,
+                                              coverAssetName: book.flatMap { coverAssetName($0.id) },
+                                              showsRecommendation: AppLayout.isPhone, onSelect: presentDetail)
             }
         }
         .padding(.vertical, 8)
