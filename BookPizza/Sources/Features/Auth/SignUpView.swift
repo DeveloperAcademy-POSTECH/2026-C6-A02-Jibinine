@@ -39,7 +39,7 @@ struct SignUpView: View {
                 spokenError: emailErrorAnnouncement,
                 readsTitle: false
             ) {
-                AuthTextField(placeholder: "example@ex.com", text: $viewModel.email, fieldName: voiceOver("auth.field.email", "이메일 주소"))
+                AuthTextField(placeholder: "example@ex.com", text: $viewModel.email, fieldName: voiceOver("auth.field.email", "이메일 주소"), isInvalid: viewModel.emailError != nil)
                     .keyboardType(.emailAddress)
                     .textContentType(.username)
             }
@@ -55,10 +55,11 @@ struct SignUpView: View {
                     text: $viewModel.password,
                     isSecure: true,
                     fieldName: voiceOver("auth.field.password", "비밀번호"),
-                    fieldHint: voiceOver("auth.field.passwordHint", "영문, 숫자 포함 8자 이상")
+                    fieldHint: voiceOver("auth.field.passwordHint", "영문, 숫자 포함 8자 이상"),
+                    isInvalid: viewModel.passwordIssue == .requirements
                 )
                     .textContentType(.newPassword)
-                AuthTextField(placeholder: "비밀번호 재입력", text: $viewModel.passwordConfirm, isSecure: true, fieldName: voiceOver("auth.field.confirmPassword", "비밀번호 재입력"))
+                AuthTextField(placeholder: "비밀번호 재입력", text: $viewModel.passwordConfirm, isSecure: true, fieldName: voiceOver("auth.field.confirmPassword", "비밀번호 재입력"), isInvalid: viewModel.passwordIssue == .mismatch)
                     .textContentType(.newPassword)
             }
         }
