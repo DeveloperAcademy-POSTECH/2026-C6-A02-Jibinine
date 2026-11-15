@@ -330,10 +330,10 @@ struct RoomDetailHeaderView: View {
                     .font(Font.Pretendard.headline)
                     .lineLimit(1)
             }
-            .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
+            .foregroundStyle(Color.textAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
-                showsReviewButton ? Color.actionSecondaryBackground : Color.actionPrimaryBackground,
+                Color.surfaceEmphasized,
                 in: RoundedRectangle(cornerRadius: 16)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))
