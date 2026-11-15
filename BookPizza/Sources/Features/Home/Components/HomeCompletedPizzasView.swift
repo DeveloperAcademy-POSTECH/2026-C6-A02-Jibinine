@@ -177,3 +177,50 @@ private struct HomeCompletedPizzaInformation: View {
         .padding(12)
     }
 }
+
+private struct HomePizzaInformationPreview: View {
+    var roomIndex = 0
+    var showsPopover = false
+
+    init(roomIndex: Int = 0, showsPopover: Bool = false) {
+        self.roomIndex = roomIndex
+        self.showsPopover = showsPopover
+        RoomPreviewFonts.registerIfNeeded()
+    }
+
+    var body: some View {
+        let room = HomePreviewData.completedRooms[roomIndex]
+        Group {
+            if showsPopover {
+                HomeCompletedPizzaButton(room: room, diameter: 90,
+                                         coverAssetName: HomePreviewData.coverAssetName(for: room.id),
+                                         onOpenRoom: { _ in })
+                    .padding(60)
+            } else {
+                HomeCompletedPizzaInformation(room: room,
+                                              coverAssetName: HomePreviewData.coverAssetName(for: room.id),
+                                              onOpenRoom: {})
+                    .background(Color.surfaceEmphasized, in: RoundedRectangle(cornerRadius: 20))
+                    .padding(24)
+            }
+        }
+        .preferredColorScheme(.light)
+    }
+}
+
+#Preview("피자 상세 · 기본", traits: .sizeThatFitsLayout) {
+    HomePizzaInformationPreview()
+}
+
+#Preview("피자 상세 · 긴 방 이름", traits: .sizeThatFitsLayout) {
+    HomePizzaInformationPreview(roomIndex: 1)
+}
+
+#Preview("피자 상세 · 큰 글씨", traits: .sizeThatFitsLayout) {
+    HomePizzaInformationPreview()
+        .dynamicTypeSize(.accessibility3)
+}
+
+#Preview("피자 탭 → 팝오버") {
+    HomePizzaInformationPreview(showsPopover: true)
+}
