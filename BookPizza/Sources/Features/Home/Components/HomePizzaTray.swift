@@ -11,6 +11,11 @@ struct HomePizzaTray: View {
     let onClose: () -> Void
     let onOpenRoom: (String) -> Void
 
+    private var retractionDistance: CGFloat {
+        rooms.isEmpty ? 260 : HomeCompletedPizzasView.height(roomCount: rooms.count, diameter: max(44, box.width),
+                                                            maximum: max(44, availableSize.width - box.minX))
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.contentShape(Rectangle())
@@ -36,6 +41,26 @@ struct HomePizzaTray: View {
             }
         }
         .frame(width: availableSize.width, height: availableSize.height)
-        .transition(.identity)
+        .transition(reduceMotion ? .opacity : .modifier(
+            active: HomePizzaTrayRetraction(progress: 0, originX: box.minX, travel: retractionDistance),
+            identity: HomePizzaTrayRetraction(progress: 1, originX: box.minX, travel: retractionDistance)))
+    }
+}
+
+/// 피자 모양을 유지하며 상자 쪽으로 이동시키고, 상자 왼쪽으로 넘어간 부분은 가린다.
+private struct HomePizzaTrayRetraction: AnimatableModifier {
+    var progress: CGFloat
+    let originX: CGFloat
+    let travel: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+    func body(content: Content) -> some View {
+        content
+            .offset(x: -(1 - progress) * travel)
+            .mask { Rectangle().padding(.leading, max(0, originX)) }
+            .opacity(min(1, progress * 5))
+            .allowsHitTesting(progress > 0.99)
     }
 }

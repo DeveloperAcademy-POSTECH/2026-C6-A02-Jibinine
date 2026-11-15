@@ -172,12 +172,7 @@ private struct PhoneTabHeader<Trailing: View>: ViewModifier {
                         }
                     }
                 }
-                .transaction { transaction in
-                    if !showsPizzas {
-                        transaction.animation = nil
-                        transaction.disablesAnimations = true
-                    }
-                }
+
             }
             .onDisappear { showsPizzas = false }
             .toolbar(.hidden, for: .navigationBar)

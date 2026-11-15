@@ -142,13 +142,7 @@ struct HomeView: View {
                         }
                     }
                 }
-                .transaction { transaction in
-                    // 목록은 즉시 제거하고, 형제 뷰인 박스 뚜껑의 닫힘 애니메이션은 유지한다.
-                    if !showsPizzas {
-                        transaction.animation = nil
-                        transaction.disablesAnimations = true
-                    }
-                }
+
             }
             .overlayPreferenceValue(HomeExchangeStatusAnchor.self) { anchor in
                 GeometryReader { menu in
