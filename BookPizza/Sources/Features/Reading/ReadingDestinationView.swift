@@ -27,6 +27,11 @@ struct ReadingDestinationView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 로딩 중 뒤로 버튼 배율: 읽기 화면 툴바의 뒤로 버튼과 같은 크기 규칙 (글자 크기 상한 xxxLarge)
+    private var backButtonScale: CGFloat {
+        min(dynamicTypeSize, ReadingToolbar.maximumDynamicTypeSize).bodyScale
+    }
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
@@ -137,9 +142,9 @@ struct ReadingDestinationView: View {
         HStack {
             Button(action: { dismiss() }) {
                 Image(systemName: "chevron.backward")
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: 20 * backButtonScale, weight: .medium))
                     .foregroundStyle(Color.iconPrimary)
-                    .frame(width: 50, height: 50)
+                    .frame(width: 50 * backButtonScale, height: 50 * backButtonScale)
                     .modifier(ReadingLoadingBackButtonStyle())
             }
             .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))

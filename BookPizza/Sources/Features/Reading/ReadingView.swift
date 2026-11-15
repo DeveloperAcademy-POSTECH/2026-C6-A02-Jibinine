@@ -30,6 +30,7 @@ struct ReadingView: View {
     @Environment(\.services) private var services
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var windowSize: CGSize?
     @State private var isDiscussionSheetActive = false
     @State private var isPenWidthPresented = false
@@ -508,6 +509,17 @@ struct ReadingView: View {
             onUndo: { requestHistoryAction(undoing: true) },
             onRedo: { requestHistoryAction(undoing: false) }
         )
+        // 본문 위에 떠 있는 바라서 글자 크기 상한을 둔다 (자세한 이유는 ReadingToolbar.maximumDynamicTypeSize)
+        .dynamicTypeSize(...ReadingToolbar.maximumDynamicTypeSize)
+    }
+
+    /// 하단 쪽수 이동 컨트롤의 글자 크기 상한
+    /// - 본문 위에 떠 있어서 접근성 크기 끝까지 키우면 본문을 가린다 → AX2까지만 키운다
+    private static let pageControlsMaximumDynamicTypeSize: DynamicTypeSize = .accessibility2
+
+    /// 하단 쪽수 이동 컨트롤 배율 (위 상한을 적용한 글자 크기 기준. 기본 1)
+    private var pageControlsScale: CGFloat {
+        min(dynamicTypeSize, Self.pageControlsMaximumDynamicTypeSize).bodyScale
     }
 
     @ViewBuilder
@@ -913,7 +925,7 @@ struct ReadingView: View {
                 movePage(by: -1, displaysTwoPages: displaysTwoPages)
             } label: {
                 Image(systemName: "chevron.left")
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44 * pageControlsScale, height: 44 * pageControlsScale)
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: -1, displaysTwoPages: displaysTwoPages) == nil)
@@ -925,7 +937,7 @@ struct ReadingView: View {
                 movePage(by: 1, displaysTwoPages: displaysTwoPages)
             } label: {
                 Image(systemName: "chevron.right")
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44 * pageControlsScale, height: 44 * pageControlsScale)
                     .contentShape(Rectangle())
             }
             .disabled(adjacentPage(by: 1, displaysTwoPages: displaysTwoPages) == nil)
@@ -941,19 +953,21 @@ struct ReadingView: View {
             in: Capsule()
         )
         .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
+        .dynamicTypeSize(...Self.pageControlsMaximumDynamicTypeSize)
     }
 
     /// 평소에는 쪽수 범위를, 누르면 숫자 입력창을 표시한다. 유효한 숫자는 입력 즉시 반영한다.
     private func pageNumberControl(displaysTwoPages: Bool) -> some View {
         let label = pageLabel(displaysTwoPages: displaysTwoPages)
-        let width = displaysTwoPages ? max(96, CGFloat(label.count) * 12) : 64
+        // 글자 크기를 키우면 쪽수 칸도 같이 넓혀서 "1…"처럼 잘리지 않게 한다
+        let width = (displaysTwoPages ? max(96, CGFloat(label.count) * 12) : 64) * pageControlsScale
 
         // 입력 필드는 계속 유지해 숫자를 누르는 즉시 포커스를 받을 수 있게 함.
         return TextField("", text: $pageInput)
             .keyboardType(.numberPad)
             .multilineTextAlignment(.center)
             .monospacedDigit()
-            .frame(width: width, height: 44)
+            .frame(width: width, height: 44 * pageControlsScale)
             .focused($isPageInputFocused)
             .onChange(of: pageInput) { _, input in
                 let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
