@@ -11,6 +11,8 @@ import SwiftUI
 struct RoomListView: View {
     @State private var viewModel: RoomListViewModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 필터 화살표·검색·지우기 아이콘 배율: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var iconScale: CGFloat = 1
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.voiceOverLocalization) private var voiceOver
     @FocusState private var isSearchFocused: Bool
@@ -214,7 +216,7 @@ struct RoomListView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: usesSidebarLayout ? 14 : 18, height: usesSidebarLayout ? 14 : 18)
+                    .frame(width: (usesSidebarLayout ? 14 : 18) * iconScale, height: (usesSidebarLayout ? 14 : 18) * iconScale)
                     .accessibilityHidden(true)
             }
             .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
@@ -238,7 +240,7 @@ struct RoomListView: View {
                         .resizable()
                         .scaledToFit()
                         .foregroundStyle(Color.iconAccent)
-                        .frame(width: usesSidebarLayout ? 18 : 24, height: usesSidebarLayout ? 18 : 24)
+                        .frame(width: (usesSidebarLayout ? 18 : 24) * iconScale, height: (usesSidebarLayout ? 18 : 24) * iconScale)
                         .accessibilityHidden(true)
                 }
 
@@ -267,8 +269,8 @@ struct RoomListView: View {
                             .resizable()
                             .scaledToFit()
                             .foregroundStyle(Color.iconPrimary)
-                            .frame(width: 14, height: 14)
-                            .frame(width: 24, height: 44)
+                            .frame(width: 14 * iconScale, height: 14 * iconScale)
+                            .frame(minWidth: 24, minHeight: 44)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(voiceOver("room.list.search.clear", "검색어 지우기"))
@@ -289,10 +291,10 @@ struct RoomListView: View {
                         .resizable()
                         .scaledToFit()
                         .foregroundStyle(.accent)
-                        .frame(width: 24, height: 24)
+                        .frame(width: 24 * iconScale, height: 24 * iconScale)
                 }
                 .buttonStyle(.plain)
-                .frame(width: 48, height: 48)
+                .frame(width: 48 * iconScale, height: 48 * iconScale)
                 .contentShape(Circle())
                 .platformGlassEffect(interactive: true, in: Circle())
                 .accessibilityLabel(voiceOver("room.list.search.clear", "검색어 지우기"))

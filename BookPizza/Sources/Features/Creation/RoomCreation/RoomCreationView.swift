@@ -51,6 +51,9 @@ private struct RoomCreationForm: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 모드 안내(?)·모드 화살표 아이콘 배율: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var iconScale: CGFloat = 1
     @State private var viewModel: RoomCreationViewModel
     @State private var isModeGuidePresented = false
     @Namespace private var rotorNamespace
@@ -130,7 +133,10 @@ private struct RoomCreationForm: View {
 
     private var formContent: some View {
         VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
-            let layout = (AppLayout.isPhone && !(isDuoDevice && horizontalSizeClass == .regular)) || (!AppLayout.isPhone && windowLayout.isCompact)
+            // 접근성 글자 크기에서는 방 이름·모드 선택을 나란히 두면 칸이 좁아서 위아래로 쌓는다
+            let layout = (AppLayout.isPhone && !(isDuoDevice && horizontalSizeClass == .regular))
+                || (!AppLayout.isPhone && windowLayout.isCompact)
+                || dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Layout.fieldSpacing))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: Layout.fieldSpacing))
             layout {
@@ -169,8 +175,8 @@ private struct RoomCreationForm: View {
                         .resizable()
                         .scaledToFit()
                         .frame(
-                            width: Layout.modeInfoIconSize,
-                            height: Layout.modeInfoIconSize
+                            width: Layout.modeInfoIconSize * iconScale,
+                            height: Layout.modeInfoIconSize * iconScale
                         )
                         .foregroundStyle(Color.iconSecondary)
                 }
@@ -194,8 +200,8 @@ private struct RoomCreationForm: View {
                         .resizable()
                         .scaledToFit()
                         .frame(
-                            width: Layout.modeChevronSize,
-                            height: Layout.modeChevronSize
+                            width: Layout.modeChevronSize * iconScale,
+                            height: Layout.modeChevronSize * iconScale
                         )
                         .foregroundStyle(Color.iconSecondary)
                 }

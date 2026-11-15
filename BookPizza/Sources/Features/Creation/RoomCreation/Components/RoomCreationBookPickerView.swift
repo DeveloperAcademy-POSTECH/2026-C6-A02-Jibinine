@@ -251,7 +251,8 @@ struct RoomCreationBookPickerView: View {
             }
         }
         .scrollIndicators(.hidden)
-        .frame(height: Layout.bookListHeight)
+        // 높이를 고정하면 글자가 커질 때 책 제목이 한 줄로 잘린다 → 최소 높이만 (카드 높이만큼 늘어남)
+        .frame(minHeight: Layout.bookListHeight)
     }
     
     /// 전체 책 목록은 화면 스크롤을 따라 세로로 이어지는 그리드로 표시
@@ -285,35 +286,48 @@ struct RoomCreationBookPickerView: View {
 /// - 책 목록을 스크롤해도 보이도록 하단 다음 버튼 위에 고정해서 사용
 struct RoomCreationSelectedBookRow: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let viewModel: RoomCreationViewModel
 
+    /// 접근성 글자 크기(AX1~AX5): "선택한 책" 제목 아래에 책 이름을 둔다 (한 줄이면 책 이름이 잘림)
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
-        HStack(spacing: RoomCreationBookPickerView.Layout.inlineSpacing) {
+        let layout = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: RoomCreationBookPickerView.Layout.inlineSpacing))
+
+        layout {
             RoomCreationPanelTitle(title: "선택한 책", iconName: "book")
                 .accessibilityLabel(voiceOver("creation.books.selected", "선택한 책"))
             
-            Spacer(minLength: RoomCreationBookPickerView.Layout.inlineSpacing)
+            if !isLarge {
+                Spacer(minLength: RoomCreationBookPickerView.Layout.inlineSpacing)
+            }
             
             if let book = viewModel.selectedBook {
-                Text("\(book.title) (\(book.author))")
-                    .font(Font.Pretendard.body)
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(1)
-                
-                if viewModel.bookSelectionPolicy == .editable {
-                    Button(action: viewModel.clearSelection) {
-                        Image("x")
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 18, height: 18)
-                            .foregroundStyle(.accent)
+                // 책 이름과 해제(X) 버튼은 같은 줄에 둔다 (접근성 글자 크기에서 제목 아래로 내려가도 함께 이동)
+                HStack(spacing: RoomCreationBookPickerView.Layout.inlineSpacing) {
+                    Text("\(book.title) (\(book.author))")
+                        .font(Font.Pretendard.body)
+                        .foregroundStyle(Color.textPrimary)
+                        .lineLimit(isLarge ? nil : 1)
+
+                    if viewModel.bookSelectionPolicy == .editable {
+                        Button(action: viewModel.clearSelection) {
+                            Image("x")
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
+                                .foregroundStyle(.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: 34, height: 34)
+                        .contentShape(Circle())
+                        .platformGlassEffect(interactive: true, in: Circle())
+                        .accessibilityLabel(voiceOver("creation.books.clearSelection", "선택한 책 해제"))
                     }
-                    .buttonStyle(.plain)
-                    .frame(width: 34, height: 34)
-                    .contentShape(Circle())
-                    .platformGlassEffect(interactive: true, in: Circle())
-                    .accessibilityLabel(voiceOver("creation.books.clearSelection", "선택한 책 해제"))
                 }
             } else {
                 Text("아직 선택한 책이 없어요.")
@@ -323,7 +337,8 @@ struct RoomCreationSelectedBookRow: View {
             }
         }
         .padding(.horizontal, RoomCreationBookPickerView.Layout.controlHorizontalPadding)
-        .frame(maxWidth: .infinity, minHeight: RoomCreationBookPickerView.Layout.controlHeight)
+        .padding(.vertical, isLarge ? 12 : 0)
+        .frame(maxWidth: .infinity, minHeight: RoomCreationBookPickerView.Layout.controlHeight, alignment: .leading)
         .background(Color.surfaceCard, in: .rect(cornerRadius: RoomCreationBookPickerView.Layout.cornerRadius))
     }
 }

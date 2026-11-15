@@ -12,7 +12,12 @@ struct RoomDetailHeaderView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
+    /// 접근성 글자 크기(AX1~AX5): 읽기·리뷰 버튼을 위아래로 쌓고, 버튼 글자 줄 수 제한을 푼다
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// 기간 깃발·책 화살표·버튼 아이콘 배율: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var iconScale: CGFloat = 1
     let data: RoomDetailDisplayData
     let readingIllustrationStage: RoomReadingIllustrationStage?
     /// 내 진도 (0~1). VoiceOver가 피자 단계와 함께 퍼센트로 읽는다
@@ -33,7 +38,7 @@ struct RoomDetailHeaderView: View {
     // 표지·책 정보·화덕을 같은 줄에 둘 수 있는 공간이 있을 때만 기존 가로 배치를 사용한다.
     private var showsWideContent: Bool { availableWidth >= 600 }
     private var buttonsWidth: CGFloat { availableWidth - (showsWideContent ? 147 : 0) }
-    private var showsInlineButtons: Bool { buttonsWidth >= 340 }
+    private var showsInlineButtons: Bool { buttonsWidth >= 340 && !isLarge }
     private var showsSpinningDough: Bool {
         !isRoomFinished && readingIllustrationStage == .spinningDough
     }
@@ -258,7 +263,7 @@ struct RoomDetailHeaderView: View {
                         .resizable()
                         .scaledToFit()
                         .foregroundStyle(Color.iconSecondary)
-                        .frame(width: 18, height: 18)
+                        .frame(width: 18 * iconScale, height: 18 * iconScale)
                         .accessibilityHidden(true)
 
                     Text(readingPeriodText)
@@ -282,7 +287,7 @@ struct RoomDetailHeaderView: View {
                             .renderingMode(.template)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 24, height: 24)
+                            .frame(width: 24 * iconScale, height: 24 * iconScale)
                     }
 
                     Text(data.bookSubtitle)
@@ -323,13 +328,18 @@ struct RoomDetailHeaderView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 24, height: 24)
+                    .frame(width: 24 * iconScale, height: 24 * iconScale)
                     .accessibilityHidden(true)
 
                 Text(readButtonTitle)
                     .font(Font.Pretendard.headline)
-                    .lineLimit(1)
+                    // 접근성 글자 크기에서는 버튼을 위아래로 쌓아 폭이 넓으니, 그래도 넘치면 줄바꿈
+                    .lineLimit(isLarge ? nil : 1)
+                    .multilineTextAlignment(.center)
             }
+            // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다 (공통 버튼과 같은 여백)
+            .padding(.horizontal, ButtonLayout.horizontalPadding)
+            .padding(.vertical, ButtonLayout.verticalPadding)
             .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
@@ -352,13 +362,18 @@ struct RoomDetailHeaderView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 24, height: 24)
+                    .frame(width: 24 * iconScale, height: 24 * iconScale)
                     .accessibilityHidden(true)
 
                 Text("완독 리뷰 남기기")
                     .font(Font.Pretendard.headline)
-                    .lineLimit(1)
+                    // 접근성 글자 크기에서는 버튼을 위아래로 쌓아 폭이 넓으니, 그래도 넘치면 줄바꿈
+                    .lineLimit(isLarge ? nil : 1)
+                    .multilineTextAlignment(.center)
             }
+            // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다 (공통 버튼과 같은 여백)
+            .padding(.horizontal, ButtonLayout.horizontalPadding)
+            .padding(.vertical, ButtonLayout.verticalPadding)
             .foregroundStyle(Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Color.actionPrimaryBackground, in: RoundedRectangle(cornerRadius: 16))

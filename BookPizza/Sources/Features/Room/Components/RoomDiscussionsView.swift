@@ -11,6 +11,8 @@ import SwiftUI
 struct RoomDiscussionsView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
+    /// 제목 옆 말풍선 아이콘: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var headerIconSize: CGFloat = 24
     let discussions: [RoomDiscussionDisplayData]
     let onOpenAllDiscussions: () -> Void
     let onOpenDiscussion: (RoomDiscussionDisplayData) -> Void
@@ -23,7 +25,7 @@ struct RoomDiscussionsView: View {
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
-                    .frame(width: 24, height: 24)
+                    .frame(width: headerIconSize, height: headerIconSize)
                     .accessibilityHidden(true)
 
                 Text("대화의 장")
@@ -46,7 +48,8 @@ struct RoomDiscussionsView: View {
                 .accessibilityLabel(voiceOver("room.discussion.all", "대화의 장 전체보기"))
                 .accessibilityHint(voiceOver("room.discussion.all.hint", "이 방의 모든 대화를 최근 활동 순으로 보여줘요"))
             }
-            .frame(height: 24)
+            // 줄 높이를 고정하면 글자가 커질 때 제목이 아래 카드와 겹친다 → 최소 높이만
+            .frame(minHeight: 24)
 
             if discussions.isEmpty {
                 // TODO: 빈 상태 디자인이 확정되면 안내 문구·배치를 맞춘다.

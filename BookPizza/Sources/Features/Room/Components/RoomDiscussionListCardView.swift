@@ -11,6 +11,11 @@ import SwiftUI
 /// - 방 상세 미리보기 카드(RoomDiscussionCardView)와 달리 제목을 크게, 본문 한 줄을 함께 보여준다.
 struct RoomDiscussionListCardView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 캐릭터·화살표·투표/댓글 아이콘 배율: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var iconScale: CGFloat = 1
+    /// 제목·본문 줄 수: 기본 한 줄, 접근성 글자 크기에서는 두 줄까지
+    private var contentLineLimit: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
     let data: RoomDiscussionDisplayData
     let onOpenDiscussion: () -> Void
 
@@ -24,13 +29,13 @@ struct RoomDiscussionListCardView: View {
                         .font(Font.Pretendard.title2)
                         .tracking(-0.36)
                         .foregroundStyle(Color.textPrimary)
-                        .lineLimit(1)
+                        .lineLimit(contentLineLimit)
 
                     if !data.body.isEmpty {
                         Text(data.body)
                             .font(Font.Pretendard.body)
                             .foregroundStyle(Color.textPrimary)
-                            .lineLimit(1)
+                            .lineLimit(contentLineLimit)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +101,7 @@ struct RoomDiscussionListCardView: View {
                     .background(Color.selectionChipBackgroundDefault, in: Circle())
             }
         }
-        .frame(width: 24, height: 24)
+        .frame(width: 24 * iconScale, height: 24 * iconScale)
     }
 
     private func counter(icon name: String, count: Int) -> some View {
@@ -115,6 +120,6 @@ struct RoomDiscussionListCardView: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .frame(width: size, height: size)
+            .frame(width: size * iconScale, height: size * iconScale)
     }
 }
