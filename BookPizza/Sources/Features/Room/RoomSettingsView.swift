@@ -107,16 +107,18 @@ struct RoomSettingsView: View {
             .background(Color.surfaceCanvas)
         }
         .overlay(alignment: .bottom) {
-            if let feedback = viewModel.feedback {
-                FeedbackToastView(message: feedback.message.text)
-                    .accessibilityLabel(feedback.message.accessibilityText(using: voiceOver))
-                    .padding(.horizontal, windowLayout.horizontalPadding)
-                    // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
-                    .padding(.bottom, 56)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            ZStack {
+                if let feedback = viewModel.feedback {
+                    FeedbackToastView(message: feedback.message.text)
+                        .accessibilityLabel(feedback.message.accessibilityText(using: voiceOver))
+                        .padding(.horizontal, windowLayout.horizontalPadding)
+                        // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
+                        .padding(.bottom, 56)
+                        .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
         }
-        .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
         // 화면 아래에 잠깐 떴다 사라지는 안내·오류는 VoiceOver 포커스가 가지 않아서 들리지 않는다 → 바로 읽어준다
         .onChange(of: viewModel.feedback?.id) { _, _ in
             announce(viewModel.feedback?.message)
