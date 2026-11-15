@@ -98,7 +98,7 @@ struct HomeCharacterStage: View {
         let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: character) ?? 0
         let characterPosition = position(for: index, in: size)
         let isOnRight = characterPosition.x > width / 2
-        return HomeSpeechLayout(selectedIndex: index, compact: usesCompactLayout) {
+        return HomeSpeechLayout(selectedIndex: index, compact: usesCompactLayout, isPhone: AppLayout.isPhone) {
             Text(character.homeContent.speech)
                 .font(.custom("GriunMyoeunHeullim-Regular", size: usesCompactLayout ? 15.5 : 18.5, relativeTo: .body))
                 .foregroundStyle(Color.textOnAccent)
@@ -117,6 +117,7 @@ struct HomeCharacterStage: View {
 private struct HomeSpeechLayout: Layout {
     let selectedIndex: Int
     let compact: Bool
+    let isPhone: Bool
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
@@ -127,7 +128,8 @@ private struct HomeSpeechLayout: Layout {
         let width = HomeCharacterGeometry.speechWidth(in: bounds.size, selectedIndex: selectedIndex, compact: compact)
         let measured = speech.sizeThatFits(ProposedViewSize(width: width, height: nil))
         let frame = HomeCharacterGeometry.speechFrame(in: bounds.size, selectedIndex: selectedIndex,
-                                                     compact: compact, bubbleSize: CGSize(width: width, height: measured.height))
+                                                     compact: compact, bubbleSize: CGSize(width: width, height: measured.height),
+                                                     isPhone: isPhone)
         speech.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                      anchor: .topLeading, proposal: ProposedViewSize(frame.size))
     }

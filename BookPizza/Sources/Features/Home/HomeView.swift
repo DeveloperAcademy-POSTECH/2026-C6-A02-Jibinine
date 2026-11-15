@@ -92,7 +92,8 @@ struct HomeView: View {
                             .frame(height: HomeRecommendationLayout.stageHeight(containerWidth: layout.width,
                                                                                 coversOnly: true,
                                                                                 isSelected: selectedCharacter != nil,
-                                                                                availableHeight: geometry.size.height))
+                                                                                availableHeight: geometry.size.height,
+                                                                                isPhone: AppLayout.isPhone))
                         } else {
                             if let selectedCharacter {
                                 recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: false)

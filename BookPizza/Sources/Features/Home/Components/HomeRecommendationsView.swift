@@ -36,7 +36,9 @@ struct HomeRecommendationsView: View {
         } ?? BookcaseViewModel(bookService: services.book))
     }
 
-    private var coverHeight: CGFloat { HomeRecommendationLayout.coverHeight(availableWidth: availableWidth) }
+    private var coverHeight: CGFloat {
+        HomeRecommendationLayout.coverHeight(availableWidth: availableWidth, isPhone: AppLayout.isPhone)
+    }
 
     var body: some View {
         Group {
@@ -71,7 +73,8 @@ struct HomeRecommendationsView: View {
                 .transition(characterTransition)
             }
         }
-        .frame(height: coversOnly ? HomeRecommendationLayout.recommendationHeight(availableWidth: availableWidth) : nil)
+        .frame(height: coversOnly ? HomeRecommendationLayout.recommendationHeight(availableWidth: availableWidth,
+                                                                                isPhone: AppLayout.isPhone) : nil)
         .clipped()
         .task { await viewModel.refreshWishlist() }
         .authenticationRequiredAlert(isPresented: $showsAuthenticationAlert)
