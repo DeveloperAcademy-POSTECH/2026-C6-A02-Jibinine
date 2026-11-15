@@ -117,12 +117,7 @@ struct EmailVerificationView: View {
             Button {
                 Task { await check(showsMessage: true) }
             } label: {
-                if viewModel.isChecking {
-                    ProgressView()
-                        .tint(Color.textOnAccent)
-                } else {
-                    Text("인증 완료")
-                }
+                Text("인증 완료")
             }
             .buttonStyle(.primary)
             .disabled(viewModel.isChecking)

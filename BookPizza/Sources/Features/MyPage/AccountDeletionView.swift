@@ -49,8 +49,10 @@ struct AccountDeletionView: View {
         .disabled(viewModel.isProcessing)
         .overlay {
             if viewModel.isProcessing {
-                ProgressView()
-                    .controlSize(.large)
+                Color.clear
+                    .frame(width: 112, height: 112)
+                    .allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("profile.delete.processing", "탈퇴 처리 중"))
             }
         }

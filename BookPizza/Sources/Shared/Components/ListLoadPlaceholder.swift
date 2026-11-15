@@ -30,7 +30,7 @@ struct ListLoadPlaceholder: View {
                     .frame(maxWidth: 220)
                     .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             } else {
-                ProgressView()
+                DoughLoadingIndicator(size: .large)
                 Text("교환독서 정보를 불러오는 중이에요.")
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
@@ -40,4 +40,10 @@ struct ListLoadPlaceholder: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, minHeight: 220)
     }
+}
+
+#Preview("목록 로딩") {
+    ListLoadPlaceholder(phase: .loading, onRetry: {})
+        .padding(32)
+        .background(Color.surfaceCanvas)
 }

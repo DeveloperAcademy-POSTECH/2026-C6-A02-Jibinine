@@ -19,7 +19,9 @@ struct RootView: View {
         Group {
             switch session.state {
             case .loading:
-                ProgressView()
+                Color.surfaceCanvas
+                    .ignoresSafeArea()
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("auth.session.loading", "로그인 상태 확인 중"))
             case .signedOut:
                 // 로그인 전에도 공개 콘텐츠를 둘러볼 수 있도록 메인 탭으로 진입한다.

@@ -185,8 +185,7 @@ private extension BookCoverView {
     func remoteCover(url: URL) -> some View {
         CachedRemoteBookCover(
             url: url,
-            fallbackAssetName: coverAssetName,
-            progressTint: bandColor
+            fallbackAssetName: coverAssetName
         )
     }
 
@@ -251,14 +250,12 @@ private extension BookCoverView {
 private struct CachedRemoteBookCover: View {
     let url: URL
     let fallbackAssetName: String?
-    let progressTint: Color
 
     @State private var state: State
 
-    init(url: URL, fallbackAssetName: String?, progressTint: Color) {
+    init(url: URL, fallbackAssetName: String?) {
         self.url = url
         self.fallbackAssetName = fallbackAssetName
-        self.progressTint = progressTint
         // 이미 받아 둔 표지면 로딩 표시 없이 첫 화면부터 표지를 그린다
         _state = SwiftUI.State(
             initialValue: BookCoverImageCache.shared.cachedImage(for: url).map(State.loaded) ?? .loading
@@ -270,8 +267,7 @@ private struct CachedRemoteBookCover: View {
             Group {
                 switch state {
                 case .loading:
-                    ProgressView()
-                        .tint(progressTint)
+                    Color.clear
                         .frame(
                             width: geometry.size.width,
                             height: geometry.size.height

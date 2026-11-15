@@ -61,6 +61,13 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             drawingCanvas.contentInsetAdjustmentBehavior = .never
             drawingCanvas.isRulerActive = false
             addSubview(drawingCanvas)
+            // PencilKit은 필기 제스처를 내부 입력 뷰에 붙인다. 메모는 그 뷰의 형제라서
+            // 메모 위에서 시작한 획도 받도록 공개 제스처를 공통 부모인 캔버스에 연결한다.
+            // 제스처의 delegate·입력 정책과 메모의 손가락 편집 제스처는 그대로 둔다.
+            let drawingGesture = drawingCanvas.drawingGestureRecognizer
+            if drawingGesture.view !== drawingCanvas {
+                drawingCanvas.addGestureRecognizer(drawingGesture)
+            }
         }
         eraserCanvas.tool = PKEraserTool(.vector)
         render()
@@ -120,7 +127,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         eraserCanvas.isDrawingEnabled = erasing
         eraserCanvas.isUserInteractionEnabled = erasing
         eraserCanvas.isHidden = !erasing
-        // 기록을 캔버스의 자손으로 두면 기록 위에서 시작한 Pencil도 필기 recognizer가 받는다.
+        // 필기 제스처가 붙은 캔버스의 자손으로 기록을 두어 기록 위에서 시작한 Pencil도 받는다.
         // 손가락은 기록의 기존 제어기로 전달하며, 도구가 바뀔 때만 컨테이너를 옮긴다.
         let contentHost: UIView = model.usesDrawingCanvas ? (erasing ? eraserCanvas : canvas) : self
         if annotationContentView.superview !== contentHost {

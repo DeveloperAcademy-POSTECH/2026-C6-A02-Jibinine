@@ -1,20 +1,22 @@
 import Combine
 import Foundation
 
-/// 확인 버튼을 누른 경우에만 진도 100% 저장 → 완독 처리를 순서대로 실행한다.
+/// 기존 리뷰를 확인한 뒤 진도 100%·완독을 저장하고, 리뷰 화면이 필요한지 돌려준다.
 @MainActor
 final class ReadingCompletionViewModel: ObservableObject {
     struct Completion {
         let participants: [Participant]
         let participant: Participant
         let newlyFinished: Bool
+        let hasReviewedBook: Bool
     }
 
     @Published private(set) var isCompleting = false
     @Published private(set) var errorMessage: String?
 
     func complete(book: Book, participant: Participant, totalPageCount: Int,
-                  bookService: any BookService, roomService: any RoomService) async -> Completion? {
+                  bookService: any BookService, roomService: any RoomService,
+                  reviewService: any ReviewService) async -> Completion? {
         guard !isCompleting else { return nil }
         isCompleting = true
         errorMessage = nil
@@ -30,11 +32,15 @@ final class ReadingCompletionViewModel: ObservableObject {
 
             async let roomResult = roomService.fetchRoom(id: participant.roomId)
             async let participantsResult = roomService.fetchParticipants(roomId: participant.roomId)
+            async let reviewsResult = reviewService.fetchReviews(bookId: book.id)
             let (room, members) = try await (roomResult, participantsResult)
             guard room.id == participant.roomId, room.bookId == book.id,
                   let me = members.first(where: {
                       $0.roomId == participant.roomId && $0.userId == participant.userId
                   }) else { throw ServiceError.notFound }
+            // 리뷰는 방별이 아니라 사용자·책별이다. 조회 실패 시 완독을 저장하지 않아 재시도할 수 있다.
+            let reviews = try await reviewsResult
+            let hasReviewedBook = reviews.contains { $0.bookId == book.id && $0.userId == participant.userId }
             try Task.checkCancellation()
 
             // 가로 펼침의 왼쪽 쪽수가 아니라 소감까지 포함한 마지막 쪽수를 저장한다.
@@ -54,7 +60,8 @@ final class ReadingCompletionViewModel: ObservableObject {
             var finishedParticipant = me
             finishedParticipant.currentPage = totalPageCount
             finishedParticipant.finishedAt = me.finishedAt ?? .now
-            return Completion(participants: members, participant: finishedParticipant, newlyFinished: !me.isFinished)
+            return Completion(participants: members, participant: finishedParticipant,
+                              newlyFinished: !me.isFinished, hasReviewedBook: hasReviewedBook)
         } catch is CancellationError {
             return nil
         } catch let error as Book.EPUBPaginationError {
