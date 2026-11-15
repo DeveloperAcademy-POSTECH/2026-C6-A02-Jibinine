@@ -8,6 +8,7 @@ import SwiftUI
 /// 수평 책 상세 시트 목록과 드래그 종료 동작을 관리
 struct BookDetailPresentationView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let books: [Book]
     let initialBookID: Book.ID
     let userID: AppUser.ID?
@@ -320,7 +321,7 @@ private extension BookDetailPresentationView {
         }
         .allowsHitTesting(isActive)
         .accessibilityHidden(!isActive)
-        .animation(
+        .reduceMotionAnimation(
             .easeInOut(duration: Layout.pageStateAnimationDuration),
             value: isActive
         )
@@ -397,7 +398,7 @@ private extension BookDetailPresentationView {
             if shouldDismiss {
                 onDismiss()
             } else {
-                withAnimation(.snappy) {
+                withAnimation(reduceMotion ? nil : .snappy) {
                     dismissalOffset = 0
                 }
             }
