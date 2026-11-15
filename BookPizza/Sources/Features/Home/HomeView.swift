@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
+    @Environment(HomeLaunchState.self) private var launch: HomeLaunchState?
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.selectTab) private var selectTab
     @Environment(\.services) private var services
@@ -130,6 +131,8 @@ struct HomeView: View {
         HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !viewModel.completedRooms.isEmpty,
                          pizzaCount: viewModel.completedRooms.count, opensSideways: true)
             .frame(width: 44, height: 46)
+            .anchorPreference(key: HomeLaunchTargetsKey.self, value: .bounds) { ["box": HomeLaunchTarget(bounds: $0)] }
+            .opacity(launch?.isPresenting == true ? 0 : 1)
             .popover(isPresented: $showsPizzas, arrowEdge: .top) {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("함께 구운 피자")

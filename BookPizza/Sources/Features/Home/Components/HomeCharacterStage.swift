@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 선택 전에는 여섯 컬러 캐릭터, 선택 후에는 컬러 한 개와 흰색 캐릭터를 고정 배치한다.
 struct HomeCharacterStage: View {
+    @Environment(HomeLaunchState.self) private var launch: HomeLaunchState?
     @Binding var selection: RoomCardCharacter?
     var isActive = true
     var usesCompactLayout = false
@@ -39,7 +40,12 @@ struct HomeCharacterStage: View {
                     .simultaneousGesture(characterDrag(index: index, size: geometry.size))
                     .accessibilityIdentifier("home.character.\(character.rawValue)")
                     .rotationEffect(.degrees(displayAngle(for: index)))
+                    .anchorPreference(key: HomeLaunchTargetsKey.self, value: .bounds) {
+                        [character.rawValue: HomeLaunchTarget(bounds: $0, diameter: max(44, diameter),
+                                                             angle: displayAngle(for: index))]
+                    }
                     .position(position(for: index, in: geometry.size))
+                    .opacity(launch?.isPresenting == true ? 0 : 1)
                     .zIndex(isSelected ? 1 : 0)
                     .accessibilityLabel(character.homeContent.title)
                     .accessibilityFocused($focusedCharacter, equals: character)
@@ -76,6 +82,7 @@ struct HomeCharacterStage: View {
             .onChange(of: scenePhase) { synchronizeMotion(in: geometry.size) }
             .onChange(of: reduceMotion) { synchronizeMotion(in: geometry.size) }
             .onChange(of: voiceOverEnabled) { synchronizeMotion(in: geometry.size) }
+            .onChange(of: launch?.isPresenting) { synchronizeMotion(in: geometry.size) }
             .onChange(of: dragInProgress) { _, active in
                 if !active, draggingCharacter != nil { finishDrag() }
             }
@@ -87,7 +94,7 @@ struct HomeCharacterStage: View {
         DragGesture(minimumDistance: 8, coordinateSpace: .named("home.characterStage"))
             .updating($dragInProgress) { _, active, _ in active = true }
             .onChanged { value in
-                guard selection == nil, isActive, !reduceMotion, !voiceOverEnabled else { return }
+                guard selection == nil, isActive, !reduceMotion, !voiceOverEnabled, launch?.isPresenting != true else { return }
                 if draggingCharacter == nil {
                     draggingCharacter = index
                     motion.beginDrag(index: index, location: value.startLocation, in: size)
@@ -108,6 +115,11 @@ struct HomeCharacterStage: View {
     }
 
     private func synchronizeMotion(in size: CGSize) {
+        if launch?.isPresenting == true {
+            motion.stop()
+            motion.resize(in: size)
+            return
+        }
         if let selection, let index = RoomCardCharacter.homeDisplayOrder.firstIndex(of: selection) {
             motion.arrange(in: size, selectedIndex: index, compact: usesCompactLayout, isPhone: AppLayout.isPhone)
         } else if isActive && scenePhase == .active && !reduceMotion && !voiceOverEnabled {
