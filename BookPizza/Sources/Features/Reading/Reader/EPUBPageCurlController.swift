@@ -23,6 +23,7 @@ final class EPUBPageCurlController: UIPageViewController,
     private let makePage: (Int) -> UIViewController
     private var selectedPageIndex: Int
     private var pages: [Int: EPUBCurlLeafController] = [:]
+    private let pageFade = ReadingPageFadeTransition()
     private var isTurning = false
     private var isActive = true
     private var selectionRevision: UInt = 0
@@ -111,6 +112,7 @@ final class EPUBPageCurlController: UIPageViewController,
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        synchronizePages(animated: false)
         disableTapToTurn()
         // 자식의 본문 준비가 먼저 끝나도, 내비게이션 전환이 뒤로가기로 초점을 덮지 않게 기다린다.
         hasAppeared = false
@@ -136,6 +138,7 @@ final class EPUBPageCurlController: UIPageViewController,
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         hasAppeared = false
+        cancelPageFade()
         initialFocusRequestID = UUID()
         initialFocusPending = false
         pendingVoiceOverPageIndex = nil
@@ -165,6 +168,7 @@ final class EPUBPageCurlController: UIPageViewController,
 
     func stopPaging() {
         isActive = false
+        pageFade.cancel()
         initialFocusRequestID = UUID()
         initialFocusPending = false
         onPageTurn = nil
@@ -253,7 +257,7 @@ final class EPUBPageCurlController: UIPageViewController,
             let target = start.spread + (translation.x < 0 ? pagesPerSpread : -pagesPerSpread)
             guard target >= 0, target < logicalPageCount else { return }
             showPage(at: target, animated: false)
-            // 즉시 교체는 네이티브 드래그 delegate를 거치지 않아 진도·메모 구독을 여기서 갱신한다.
+            // 프로그래밍 방식 교체는 네이티브 드래그 delegate를 거치지 않아 진도·메모 구독을 여기서 갱신한다.
             onPageTurn?(target)
         case .cancelled, .failed:
             reducedMotionDragStart = nil
@@ -284,7 +288,7 @@ final class EPUBPageCurlController: UIPageViewController,
             .min()
     }
 
-    /// 선택한 쪽이 속한 펼침을 표시한다. 멀리 떨어진 쪽으로 점프할 때는 넘김 애니메이션을 생략한다.
+    /// 선택한 펼침을 표시한다. 페이지 말림은 인접한 펼침으로 이동할 때만 사용한다.
     private func synchronizePages(animated: Bool) {
         guard isActive, !isTurning else { return }
         let target = selectedSpreadStart
@@ -297,9 +301,12 @@ final class EPUBPageCurlController: UIPageViewController,
             && !reduceMotion
             && current.map { abs(target - $0) == pagesPerSpread } == true
             && view.window != nil
-        let controllers: [UIViewController] = (0..<pagesPerSpread).map {
+        let controllers = (0..<pagesPerSpread).map {
             leaf(at: target + $0)
         }
+        // 손가락 넘김과 쪽수 입력은 animated=false여도 동작 줄이기의 페이드를 사용한다.
+        let snapshot = reduceMotion && current != nil && hasAppeared
+            ? pageFade.begin(in: view) : nil
 
         isTurning = true
         if shouldAnimate { onCurlStateChange?(true) }
@@ -309,16 +316,38 @@ final class EPUBPageCurlController: UIPageViewController,
             animated: shouldAnimate
         ) { [weak self] _ in
             guard let self, self.isActive else { return }
-            self.isTurning = false
-            self.onCurlStateChange?(false)
-            self.prunePages()
-            self.finishInitialLoadingIfNeeded()
-            self.disableTapToTurn()
-            self.synchronizePages(animated: false)
-            self.focusInitialReadingStartIfNeeded()
-            self.refreshVoiceOverOrder()
-            self.finishVoiceOverPageTurnIfReady()
+            if let snapshot {
+                self.pageFade.revealWhenReady(snapshot, isReady: {
+                    controllers.allSatisfy { $0.isContentReady || $0.hasContentFailed }
+                }, completion: { [weak self] in
+                    self?.finishPageTransition()
+                })
+            } else {
+                self.finishPageTransition()
+            }
         }
+        pageFade.refresh()
+    }
+
+    private func finishPageTransition() {
+        guard isActive else { return }
+        isTurning = false
+        onCurlStateChange?(false)
+        prunePages()
+        finishInitialLoadingIfNeeded()
+        disableTapToTurn()
+        synchronizePages(animated: false)
+        focusInitialReadingStartIfNeeded()
+        refreshVoiceOverOrder()
+        finishVoiceOverPageTurnIfReady()
+    }
+
+    private func cancelPageFade() {
+        guard pageFade.isActive else { return }
+        pageFade.cancel()
+        isTurning = false
+        onCurlStateChange?(false)
+        disableTapToTurn()
     }
 
     private func leaf(at index: Int) -> EPUBCurlLeafController {
@@ -328,6 +357,7 @@ final class EPUBPageCurlController: UIPageViewController,
             ? (index.isMultiple(of: 2) ? .trailing : .leading) : .centered
         let page = EPUBCurlLeafController(logicalIndex: index, content: content, placement: placement)
         page.onContentReady = { [weak self] in
+            self?.pageFade.refresh()
             self?.finishInitialLoadingIfNeeded()
             self?.refreshVoiceOverOrder()
             self?.focusInitialReadingStartIfNeeded()
@@ -335,6 +365,7 @@ final class EPUBPageCurlController: UIPageViewController,
         }
         page.onContentUnavailable = { [weak self] in
             guard let self else { return }
+            self.pageFade.refresh()
             if let first = self.visibleSpreadStart,
                index >= first, index < first + self.pagesPerSpread {
                 // 실패 안내까지 로딩 화면으로 가리지 않는다.
@@ -389,6 +420,7 @@ final class EPUBPageCurlController: UIPageViewController,
 
     private var canFocusInitialReading: Bool {
         guard isActive, hasAppeared, !isTurning, isReadingAccessibilityEnabled,
+              UIApplication.shared.applicationState == .active,
               viewIfLoaded?.window != nil else { return false }
         var ancestor: UIViewController? = self
         while let current = ancestor {
@@ -422,6 +454,16 @@ final class EPUBPageCurlController: UIPageViewController,
     }
 
     private func observeVoiceOverNavigation() {
+        // 페이드 중 앱을 벗어나면 VoiceOver 초점은 앱으로 돌아온 뒤 이어서 처리한다.
+        voiceOverObservers.append(NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.refreshVoiceOverOrder()
+                self?.focusInitialReadingStartIfNeeded()
+                self?.finishVoiceOverPageTurnIfReady()
+            }
+        })
         previousReadingPage.readingText = "이전 페이지 넘기기"
         previousReadingPage.onActivate = { [weak self] in self?.turnPreviousPageForVoiceOver() ?? false }
         nextReadingPage.readingText = "다음 페이지 넘기기"
