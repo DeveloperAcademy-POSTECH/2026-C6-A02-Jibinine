@@ -183,12 +183,14 @@ struct BookcaseView: View {
         }
         .background(Color.surfaceCanvas)
         .overlay(alignment: .bottom) {
-            feedbackOverlay
+            ZStack {
+                feedbackOverlay
+            }
+            .animation(
+                .easeInOut(duration: Layout.feedbackAnimationDuration),
+                value: viewModel.feedback?.id
+            )
         }
-        .animation(
-            .easeInOut(duration: Layout.feedbackAnimationDuration),
-            value: viewModel.feedback?.id
-        )
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
         }
@@ -293,14 +295,14 @@ private extension BookcaseView {
                 }
             )
             .overlay(alignment: .bottom) {
-                feedbackOverlay
+                ZStack {
+                    feedbackOverlay
+                }
+                .animation(
+                    .easeInOut(duration: Layout.feedbackAnimationDuration),
+                    value: viewModel.feedback?.id
+                )
             }
-            .animation(
-                .easeInOut(
-                    duration: Layout.feedbackAnimationDuration
-                ),
-                value: viewModel.feedback?.id
-            )
         } onDismissCompleted: {
             selectedBookID = nil
             presentPendingDetailDestinationIfNeeded()
@@ -326,7 +328,7 @@ private extension BookcaseView {
                 .bottom,
                 Layout.feedbackBottomPadding
             )
-            .transition(
+            .reduceMotionTransition(
                 .move(edge: .bottom)
                     .combined(with: .opacity)
             )

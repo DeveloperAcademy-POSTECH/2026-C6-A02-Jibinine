@@ -8,6 +8,7 @@ import UIKit
 
 /// SwiftUI의 페이지 상태와 UIKit의 책장 넘김 컨트롤러를 연결한다.
 struct EPUBReaderView: UIViewControllerRepresentable {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let document: EPUBReadingDocument
     @Binding var currentPageIndex: Int
     let mode: EPUBReaderMode
@@ -103,6 +104,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
             controller?.turnPageForVoiceCommand(forward: forward) ?? .unavailable
         }
 
+        controller.setReduceMotion(reduceMotion)
         controller.setReadingAccessibilityEnabled(isReadingAccessibilityEnabled)
         if let annotations {
             controller.onPencilDoubleTap = { [weak annotations] in
@@ -121,6 +123,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: EPUBZoomReaderController, context: Context) {
         context.coordinator.parent = self
+        controller.setReduceMotion(reduceMotion)
         controller.setReadingAccessibilityEnabled(isReadingAccessibilityEnabled)
 
         if let annotations {

@@ -18,14 +18,16 @@ private struct MyPageFeedbackToast: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .bottom) {
-                if let feedback = viewModel.feedback {
-                    FeedbackToastView(message: feedback.message)
-                        .accessibilityLabel(spokenMessage(for: feedback.kind))
-                        .padding(.bottom, Layout.bottomPadding)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                ZStack {
+                    if let feedback = viewModel.feedback {
+                        FeedbackToastView(message: feedback.message)
+                            .accessibilityLabel(spokenMessage(for: feedback.kind))
+                            .padding(.bottom, Layout.bottomPadding)
+                            .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
+                .animation(.easeInOut(duration: Layout.animationDuration), value: viewModel.feedback?.id)
             }
-            .animation(.easeInOut(duration: Layout.animationDuration), value: viewModel.feedback?.id)
             // 토스트는 화면 아래에 잠깐 떴다 사라져서 VoiceOver 포커스가 가지 않는다 → 문구를 바로 읽어준다
             // (예: 위시리스트에서 뺐을 때 "위시리스트에서 제거되었어요.")
             .onChange(of: viewModel.feedback?.id) { _, _ in
