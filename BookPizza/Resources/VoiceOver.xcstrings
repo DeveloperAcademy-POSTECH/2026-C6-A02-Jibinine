@@ -3809,6 +3809,74 @@
         }
       }
     },
+    "home.character.deselectHint" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap again to deselect this character."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 누르면 선택을 해제해요."
+          }
+        }
+      }
+    },
+    "home.character.next" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next character"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 캐릭터"
+          }
+        }
+      }
+    },
+    "home.character.previous" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous character"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 캐릭터"
+          }
+        }
+      }
+    },
+    "home.character.selectHint" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows recommended books."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 책을 확인해요."
+          }
+        }
+      }
+    },
     "home.guest.allBooks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4378,6 +4446,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "함께 완독한 책"
+          }
+        }
+      }
+    },
+    "home.pizzas.guest" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to start reading together."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인하고 교환독서를 시작해요."
           }
         }
       }
@@ -10347,86 +10432,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "마이페이지"
-          }
-        }
-      }
-    },
-    "home.character.deselectHint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-tap again to deselect this character."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다시 누르면 선택을 해제해요."
-          }
-        }
-      }
-    },
-    "home.character.selectHint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows recommended books."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "추천 책을 확인해요."
-          }
-        }
-      }
-    },
-    "home.character.next" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next character"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음 캐릭터"
-          }
-        }
-      }
-    },
-    "home.character.previous" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Previous character"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이전 캐릭터"
-          }
-        }
-      }
-    },
-    "home.pizzas.guest" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "로그인하고 교환독서를 시작해요."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to start reading together."
           }
         }
       }
