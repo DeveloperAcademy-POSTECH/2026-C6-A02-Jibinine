@@ -61,13 +61,13 @@ struct HomeRecommendationsView: View {
                     if coversOnly {
                         coverOnlyRow
                     } else {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: HomeRecommendationLayout.descriptionColumnCount(availableWidth: availableWidth, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)), spacing: 24) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 24) {
                             ForEach(character.homeContent.recommendations) { recommendation in
                                 let book = recommendation.resolve(in: viewModel.books)
                                 HomeRecommendationCard(recommendation: recommendation, book: book,
                                                        accentColor: character.homeAccentColor,
                                                        coverAssetName: book.flatMap { coverAssetName($0.id) },
-                                                       onSelect: presentDetail)
+                                                       onSelect: presentDetail, usesCompactInformation: availableWidth < 1000)
                             }
                         }
                     }

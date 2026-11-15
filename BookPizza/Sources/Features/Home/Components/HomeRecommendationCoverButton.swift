@@ -43,7 +43,7 @@ struct HomeRecommendationCoverButton: View {
         .accessibilityHint(book == nil ? "책 정보 준비 중" : (showsRecommendation ? "추천 한마디 보기" : "책 상세보기"))
         .accessibilityIdentifier("home.recommendation.\(recommendation.bookID ?? recommendation.id)")
         .accessibilityFocused($focusesCover)
-        .popover(isPresented: $showsInformation) {
+        .popover(isPresented: $showsInformation, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
             if let book {
                 HomeRecommendationInformation(book: book, recommendation: recommendation, accentColor: accentColor) {
                     opensDetailAfterDismiss = true

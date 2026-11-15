@@ -4,29 +4,53 @@ import SwiftUI
 struct HomeExchangeStatusBar: View {
     let roomCount: Int
     let isGuest: Bool
+    var loadPhase: ListLoadState.Phase? = nil
     let onSelect: () -> Void
+
+    private var title: String {
+        if let loadPhase {
+            return loadPhase == .failed ? "불러오지 못했어요. 다시 시도" : "교환독서 정보를 불러오는 중이에요."
+        }
+        return isGuest ? "로그인하고 함께읽기" : (roomCount > 0 ? "진행 중인 교환독서 \(roomCount)개" : "함께 읽기 시작하기")
+    }
+
+    private var isPrimary: Bool { isGuest && loadPhase == nil }
 
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 12) {
-                Image("book").renderingMode(.template).resizable().scaledToFit()
-                    .frame(width: 24, height: 24).accessibilityHidden(true)
-                Text(isGuest ? "로그인하고 함께읽기" : (roomCount > 0 ? "함께 읽는 방 \(roomCount)개" : "함께 읽기 시작하기"))
+                Group {
+                    if let loadPhase, loadPhase != .failed {
+                        ProgressView()
+                    } else {
+                        Image("book").renderingMode(.template).resizable().scaledToFit()
+                    }
+                }
+                .frame(width: 24, height: 24).accessibilityHidden(true)
+                Text(title)
                     .font(Font.Pretendard.headline)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
-                Image("chevron-right").renderingMode(.template).resizable().scaledToFit()
-                    .frame(width: 20, height: 20).accessibilityHidden(true)
+                Group {
+                    if loadPhase == .failed {
+                        Image(systemName: "arrow.clockwise").resizable().scaledToFit()
+                    } else {
+                        Image("chevron-right").renderingMode(.template).resizable().scaledToFit()
+                            .opacity(loadPhase == nil ? 1 : 0)
+                    }
+                }
+                .frame(width: 20, height: 20).accessibilityHidden(true)
             }
-            .foregroundStyle(isGuest ? Color.textOnAccent : Color.textAccent)
+            .foregroundStyle(isPrimary ? Color.textOnAccent : Color.textAccent)
             .padding(.horizontal, 20).padding(.vertical, 16)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(isGuest ? Color.actionPrimaryBackground : Color.surfaceEmphasized,
+            .background(isPrimary ? Color.actionPrimaryBackground : Color.surfaceEmphasized,
                         in: RoundedRectangle(cornerRadius: 20))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint(isGuest ? "로그인 화면을 열어요." : "교환독서 탭에서 방을 선택하고 읽기를 이어가요.")
+        .disabled(loadPhase != nil && loadPhase != .failed)
+        .accessibilityHint(loadPhase == .failed ? "교환독서 정보를 다시 불러와요." : (isGuest ? "로그인 화면을 열어요." : "교환독서 탭에서 방을 선택하고 읽기를 이어가요."))
         .accessibilityIdentifier("home.exchangeBar")
     }
 }

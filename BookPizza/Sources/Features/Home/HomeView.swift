@@ -80,8 +80,7 @@ struct HomeView: View {
                     stableIntroduction
                         .onTapGesture { selectCharacter(nil); closePizzaBox() }
                     GeometryReader { center in
-                        let coversOnly = AppLayout.isPhone || layout.isCompact || contentWidth < 1000
-                            || center.size.height < 380 || dynamicTypeSize.isAccessibilitySize
+                        let coversOnly = AppLayout.isPhone || layout.width < 500
                         if coversOnly {
                             ZStack(alignment: .top) {
                                 characterStage(coversOnly: true, recommendationHeight: min(HomeRecommendationLayout.coverHeight(availableWidth: contentWidth, isPhone: AppLayout.isPhone), max(44, (center.size.height - characterBottomPadding) * 0.38)) + 16)
@@ -96,7 +95,7 @@ struct HomeView: View {
                         } else {
                             // 추천 책은 무대 위에 겹친다. 선택 전후 무대 높이가 같아야 캐릭터 크기도 유지된다.
                             ZStack(alignment: .top) {
-                                characterStage(coversOnly: false)
+                                characterStage(coversOnly: contentWidth < 1000)
                                     .padding(.horizontal, -layout.horizontalPadding)
                                 if let selectedCharacter {
                                     recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: false)
@@ -264,15 +263,11 @@ struct HomeView: View {
     }
 
     private func footer(availableWidth: CGFloat) -> some View {
-        Group {
-            if !viewModel.loadState.hasLoadedContent {
-                ListLoadPlaceholder(phase: viewModel.loadState.phase, onRetry: onRetryLoading)
-            } else {
-                HomeExchangeStatusBar(roomCount: viewModel.readingRooms.count, isGuest: currentUser == nil) {
-                    if currentUser == nil { onCreateRoom() }
-                    else { selectTab(.exchange) }
-                }
-            }
+        HomeExchangeStatusBar(roomCount: viewModel.readingRooms.count, isGuest: currentUser == nil,
+                              loadPhase: viewModel.loadState.hasLoadedContent ? nil : viewModel.loadState.phase) {
+            if !viewModel.loadState.hasLoadedContent { onRetryLoading() }
+            else if currentUser == nil { onCreateRoom() }
+            else { selectTab(.exchange) }
         }
     }
 }
