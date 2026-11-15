@@ -17,6 +17,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: HomeViewModel
     @State private var showsPizzas = false
+    @State private var showsReadingActions = false
     @State private var selectedCharacter: RoomCardCharacter?
     @State private var swipeDirection = 1
     private let isActive: Bool
@@ -76,7 +77,7 @@ struct HomeView: View {
                     if layout.usesCompactLayout { NotificationBellButton() }
                 }
                 .frame(height: 44)
-                HomeScreenLayout {
+                HomeScreenLayout(titleSpacing: geometry.size.width > geometry.size.height ? 32 : 20) {
                     stableIntroduction
                         .onTapGesture { selectCharacter(nil); closePizzaBox() }
                     GeometryReader { center in
@@ -93,15 +94,28 @@ struct HomeView: View {
                                 }
                             }
                         } else {
-                            // 추천 책은 무대 위에 겹친다. 선택 전후 무대 높이가 같아야 캐릭터 크기도 유지된다.
+                            let gap: CGFloat = min(24, max(0, center.size.height * 0.08))
+                            let bookHeight = max(0, center.size.height * 0.42 - gap)
+                            let rows = geometry.size.height >= geometry.size.width || center.size.width < 900
                             ZStack(alignment: .top) {
-                                characterStage(coversOnly: contentWidth < 1000)
-                                    .padding(.horizontal, -layout.horizontalPadding)
+                                // 책은 상단 영역 안에서만 표시하되, 물리 공간은 중앙 전체를 사용한다.
+                                characterStage(coversOnly: center.size.width < 1000, recommendationHeight: bookHeight)
+                                    .frame(width: center.size.width + layout.horizontalPadding * 2, height: center.size.height)
+                                    .clipped()
+                                    .frame(width: center.size.width)
                                 if let selectedCharacter {
-                                    recommendations(for: selectedCharacter, availableWidth: contentWidth, coversOnly: false)
-                                        .transition(.opacity)
+                                    ScrollView(.vertical) {
+                                        recommendations(for: selectedCharacter, availableWidth: center.size.width, coversOnly: false,
+                                                        usesRows: rows,
+                                                        informationCoverHeight: rows ? min(140, max(88, (bookHeight - 48) / 3)) : 140)
+                                    }
+                                    .scrollBounceBehavior(.basedOnSize)
+                                    .frame(height: bookHeight)
+                                    .accessibilityIdentifier("home.recommendationList")
+                                    .transition(.opacity)
                                 }
                             }
+
                         }
                     }
                     .contentShape(Rectangle())
@@ -115,6 +129,7 @@ struct HomeView: View {
             .padding(.bottom, 16)
             .frame(width: layout.width, height: geometry.size.height)
             .background { selectionBackground }
+            .accessibilityHidden(showsReadingActions)
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
                 GeometryReader { overlay in
                     if showsPizzas, let anchor {
@@ -135,14 +150,23 @@ struct HomeView: View {
                     }
                 }
             }
+            .overlayPreferenceValue(HomeExchangeStatusAnchor.self) { anchor in
+                GeometryReader { menu in
+                    if showsReadingActions, let anchor {
+                        HomeReadingActionsMenu(anchor: menu[anchor], availableSize: menu.size,
+                                               onClose: { showsReadingActions = false },
+                                               onCreate: onCreateRoom, onJoin: onJoinWithCode)
+                    }
+                }
+            }
             .environment(\.appWindowLayout, layout)
         }
         .toolbar(.hidden, for: .navigationBar)
         .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
         .minimalNavigationBackButtonTitle()
-        .onDisappear { showsPizzas = false }
+        .onDisappear { showsPizzas = false; showsReadingActions = false }
         .onChange(of: isActive) { _, active in
-            if !active { showsPizzas = false }
+            if !active { showsPizzas = false; showsReadingActions = false }
         }
     }
 
@@ -165,7 +189,7 @@ struct HomeView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.65, dampingFraction: 0.9)) { showsPizzas = false }
     }
 
-    private var characterBottomPadding: CGFloat { AppLayout.isPhone ? 40 : 0 }
+    private var characterBottomPadding: CGFloat { AppLayout.isPhone ? 40 : 16 }
 
     private func characterStage(coversOnly: Bool, recommendationHeight: CGFloat? = nil) -> some View {
         HomeCharacterStage(selection: Binding(get: { selectedCharacter }, set: selectCharacter),
@@ -176,11 +200,13 @@ struct HomeView: View {
     }
 
     private func recommendations(for character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool,
-                                 maximumCoverHeight: CGFloat? = nil) -> some View {
+                                 maximumCoverHeight: CGFloat? = nil, usesRows: Bool = false,
+                                 informationCoverHeight: CGFloat = 165) -> some View {
         HomeRecommendationsView(character: character, availableWidth: availableWidth, coversOnly: coversOnly,
                                 userID: currentUser?.id, services: services,
                                 coverAssetName: coverAssetNameForBook,
-                                characterTransition: characterTransition, maximumCoverHeight: maximumCoverHeight)
+                                characterTransition: characterTransition, maximumCoverHeight: maximumCoverHeight,
+                                usesRows: usesRows, informationCoverHeight: informationCoverHeight)
             .simultaneousGesture(characterSwipe)
     }
 
@@ -261,13 +287,18 @@ struct HomeView: View {
                               loadPhase: viewModel.loadState.hasLoadedContent ? nil : viewModel.loadState.phase) {
             if !viewModel.loadState.hasLoadedContent { onRetryLoading() }
             else if currentUser == nil { onCreateRoom() }
-            else { selectTab(.exchange) }
+            else if viewModel.readingRooms.isEmpty {
+                closePizzaBox()
+                showsReadingActions = true
+            } else { selectTab(.exchange) }
         }
+        .anchorPreference(key: HomeExchangeStatusAnchor.self, value: .bounds) { $0 }
     }
 }
 
 /// 본문은 스크롤하지 않고, 제목과 상태 바를 측정한 나머지 높이를 캐릭터에게 준다.
 private struct HomeScreenLayout: Layout {
+    var titleSpacing: CGFloat = 20
     private let spacing: CGFloat = 16
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
@@ -289,9 +320,9 @@ private struct HomeScreenLayout: Layout {
         }
         let title = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
         let status = subviews[2].sizeThatFits(ProposedViewSize(width: width, height: nil))
-        let centerHeight = max(0, bounds.height - title.height - status.height - spacing * 2)
+        let centerHeight = max(0, bounds.height - title.height - status.height - titleSpacing - spacing)
         subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: width, height: title.height))
-        subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + title.height + spacing), anchor: .topLeading,
+        subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + title.height + titleSpacing), anchor: .topLeading,
                           proposal: ProposedViewSize(width: width, height: centerHeight))
         subviews[2].place(at: CGPoint(x: bounds.minX, y: bounds.maxY - status.height), anchor: .topLeading,
                           proposal: ProposedViewSize(width: width, height: status.height))

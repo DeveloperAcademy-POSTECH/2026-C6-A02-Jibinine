@@ -12,14 +12,14 @@ struct HomeCompletedPizzasView: View {
     let coverAssetName: (String) -> String?
     let onOpenRoom: (String) -> Void
 
-    private var step: CGFloat { max(44, pizzaDiameter * 0.52) }
+    private var step: CGFloat { max(34, pizzaDiameter * 0.52) }
     private var isHorizontal: Bool { maximumWidth != nil }
     private var height: CGFloat {
         isHorizontal ? pizzaDiameter : Self.height(roomCount: rooms.count, diameter: pizzaDiameter, maximum: maximumHeight)
     }
 
     static func height(roomCount: Int, diameter: CGFloat, maximum: CGFloat) -> CGFloat {
-        min(maximum, diameter + CGFloat(max(0, roomCount - 1)) * max(44, diameter * 0.52) + 16)
+        min(maximum, diameter + CGFloat(max(0, roomCount - 1)) * max(34, diameter * 0.52) + 16)
     }
 
     var body: some View {

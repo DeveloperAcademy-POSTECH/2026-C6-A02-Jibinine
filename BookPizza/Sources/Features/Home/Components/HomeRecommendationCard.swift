@@ -9,13 +9,15 @@ struct HomeRecommendationCard: View {
     let onSelect: (Book) -> Void
     var usesCompactInformation = false
 
-    private var coverHeight: CGFloat { usesCompactInformation ? 96 : 165 }
+    var informationCoverHeight: CGFloat = 165
+
+    private var coverHeight: CGFloat { informationCoverHeight }
 
     var body: some View {
         Button {
             if let book { onSelect(book) }
         } label: {
-            let layout = dynamicTypeSize.isAccessibilitySize || usesCompactInformation
+            let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
             layout {
@@ -36,12 +38,12 @@ struct HomeRecommendationCard: View {
                     Text(book.map { "\($0.bibliographicSubtitle) | \($0.genre)" } ?? "책 정보 준비 중")
                         .font(usesCompactInformation ? Font.Pretendard.caption : Font.Pretendard.body)
                         .foregroundStyle(Color.textSecondary)
-                    if !usesCompactInformation { Spacer(minLength: 8) }
+                    Spacer(minLength: 4)
                     Text(recommendation.description)
                         .font(.custom("GriunMyoeunHeullim-Regular", size: usesCompactInformation ? 13 : 15, relativeTo: .body))
                         .foregroundStyle(accentColor)
                 }
-                .frame(maxWidth: .infinity, minHeight: usesCompactInformation ? 0 : 165, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: coverHeight, alignment: .topLeading)
                 .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, usesCompactInformation ? 0 : 12)

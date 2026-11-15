@@ -22,10 +22,14 @@ struct HomeRecommendationsView: View {
     let coverAssetName: (String) -> String?
     let characterTransition: AnyTransition
     let maximumCoverHeight: CGFloat?
+    let usesRows: Bool
+    let informationCoverHeight: CGFloat
 
     init(character: RoomCardCharacter, availableWidth: CGFloat, coversOnly: Bool, userID: String?, services: AppServices,
          coverAssetName: @escaping (String) -> String?, characterTransition: AnyTransition = .opacity,
-         maximumCoverHeight: CGFloat? = nil) {
+         maximumCoverHeight: CGFloat? = nil, usesRows: Bool = false, informationCoverHeight: CGFloat = 165) {
+        self.usesRows = usesRows
+        self.informationCoverHeight = informationCoverHeight
         self.maximumCoverHeight = maximumCoverHeight
         self.characterTransition = characterTransition
         self.character = character
@@ -61,13 +65,13 @@ struct HomeRecommendationsView: View {
                     if coversOnly {
                         coverOnlyRow
                     } else {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 24) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: usesRows || dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 24) {
                             ForEach(character.homeContent.recommendations) { recommendation in
                                 let book = recommendation.resolve(in: viewModel.books)
                                 HomeRecommendationCard(recommendation: recommendation, book: book,
                                                        accentColor: character.homeAccentColor,
                                                        coverAssetName: book.flatMap { coverAssetName($0.id) },
-                                                       onSelect: presentDetail, usesCompactInformation: availableWidth < 1000)
+                                                       onSelect: presentDetail, usesCompactInformation: availableWidth < 1000, informationCoverHeight: informationCoverHeight)
                             }
                         }
                     }

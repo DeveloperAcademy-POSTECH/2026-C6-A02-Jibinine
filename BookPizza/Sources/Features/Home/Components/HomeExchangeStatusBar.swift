@@ -11,7 +11,7 @@ struct HomeExchangeStatusBar: View {
         if let loadPhase {
             return loadPhase == .failed ? "불러오지 못했어요. 다시 시도" : "교환독서 정보를 불러오는 중이에요."
         }
-        return isGuest ? "로그인하고 함께읽기" : (roomCount > 0 ? "진행 중인 교환독서 \(roomCount)개" : "함께 읽기 시작하기")
+        return isGuest ? "로그인하고 함께읽기" : (roomCount > 0 ? "진행 중인 교환독서 \(roomCount)개" : "진행 중인 교환독서가 없어요.")
     }
 
     private var isPrimary: Bool { isGuest && loadPhase == nil }
@@ -50,7 +50,7 @@ struct HomeExchangeStatusBar: View {
         }
         .buttonStyle(.plain)
         .disabled(loadPhase != nil && loadPhase != .failed)
-        .accessibilityHint(loadPhase == .failed ? "교환독서 정보를 다시 불러와요." : (isGuest ? "로그인 화면을 열어요." : "교환독서 탭에서 방을 선택하고 읽기를 이어가요."))
+        .accessibilityHint(loadPhase == .failed ? "교환독서 정보를 다시 불러와요." : (isGuest ? "로그인 화면을 열어요." : (roomCount == 0 ? "방 만들기·참여 메뉴를 열어요." : "교환독서 탭에서 방을 선택하고 읽기를 이어가요.")))
         .accessibilityIdentifier("home.exchangeBar")
     }
 }
