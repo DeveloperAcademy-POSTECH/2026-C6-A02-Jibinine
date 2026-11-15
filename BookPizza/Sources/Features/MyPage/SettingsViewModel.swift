@@ -19,8 +19,11 @@ final class SettingsViewModel {
 
     // MARK: - 닉네임 / 알림
 
-    /// 입력 중인 닉네임 (최대 글자 수는 프로필 설정과 같은 규칙, 자르기는 입력창 AuthTextField maxLength에서 처리)
+    /// 입력 중인 닉네임 (최대 글자 수는 프로필 설정과 같은 규칙, 자르기는 limitNicknameLength에서 처리)
     var nickname = ""
+    /// 닉네임을 최대 글자 수보다 길게 입력하려고 했는지 (입력칸 테두리와 안내 문구 표시용)
+    /// - 넘겨 입력하면 켜지고, 글자를 지워 최대 글자 수보다 짧아지면 꺼진다
+    private(set) var isNicknameOverLimit = false
     private(set) var isNotificationEnabled = true
     /// 서버에 저장된 사용자 정보 (닉네임이 바뀌었는지 비교하는 기준)
     private(set) var user: AppUser?
@@ -32,6 +35,23 @@ final class SettingsViewModel {
             && trimmedNickname.count <= ProfileSetupViewModel.nicknameMaxLength
             && trimmedNickname != user?.nickname
             && !isSavingNickname
+    }
+
+    /// 불러온 닉네임을 모두 지워 빈 칸이 됐는지 (불러오기 전에는 안내하지 않는다)
+    var isNicknameEmpty: Bool {
+        user != nil && trimmedNickname.isEmpty
+    }
+
+    /// 최대 글자 수를 넘긴 닉네임을 잘라내고, 안내 표시 여부를 갱신한다
+    /// - 입력칸이 넘친 값을 먼저 받은 뒤 잘린 값으로 다시 그려지도록, View의 onChange에서 부른다
+    func limitNicknameLength() {
+        let maximumLength = ProfileSetupViewModel.nicknameMaxLength
+        if nickname.count > maximumLength {
+            isNicknameOverLimit = true
+            nickname = String(nickname.prefix(maximumLength))
+        } else if nickname.count < maximumLength {
+            isNicknameOverLimit = false
+        }
     }
 
     private var trimmedNickname: String {

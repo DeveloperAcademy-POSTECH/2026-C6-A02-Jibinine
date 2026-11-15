@@ -3180,6 +3180,17 @@
         }
       }
     },
+    "profile.settings.nicknameOverLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Nicknames can be up to %lld characters." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "닉네임은 최대 %lld자까지 작성 가능해요." }
+        }
+      }
+    },
     "profile.settings.nicknameSave" : {
       "extractionState" : "manual",
       "localizations" : {
