@@ -38,8 +38,9 @@ final class HomeCharacterMotionController {
         lastDragTime = time
     }
 
-    func endDrag() {
-        physics.endDrag(cancelled: lastDragTime.map { Date().timeIntervalSince($0) > 0.15 } ?? true)
+    func endDrag(velocity: CGVector? = nil) {
+        let stale = lastDragTime.map { Date().timeIntervalSince($0) > 0.15 } ?? true
+        physics.endDrag(cancelled: velocity == nil && stale, velocity: velocity)
         bodies = physics.bodies
         lastDragPoint = nil
         lastDragTime = nil

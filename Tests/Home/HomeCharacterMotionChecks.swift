@@ -52,11 +52,21 @@ print("PASS: \(steps) physics frames across four sizes, four gravity directions,
 for (orientation, gravity) in [
     (HomeCharacterMotionInput.Orientation.portrait, CGVector(dx: 0, dy: -1)),
     (.upsideDown, CGVector(dx: 0, dy: 1)),
-    (.landscapeLeft, CGVector(dx: -1, dy: 0)),
-    (.landscapeRight, CGVector(dx: 1, dy: 0))
+    (.landscapeLeft, CGVector(dx: 1, dy: 0)),
+    (.landscapeRight, CGVector(dx: -1, dy: 0))
 ] {
     let input = HomeCharacterMotionInput.acceleration(gravity: gravity, userAcceleration: .zero, orientation: orientation)
     verify(input.dx == 0 && input.dy == 1, "All interface orientations must map gravity to the screen's bottom")
+}
+// UI landscapeLeft has the home edge on the left: device +x points down, +y right.
+for (orientation, rightwardGravity) in [
+    (HomeCharacterMotionInput.Orientation.landscapeLeft, CGVector(dx: 0, dy: 1)),
+    (.landscapeRight, CGVector(dx: 0, dy: -1))
+] {
+    let tilt = HomeCharacterMotionInput.acceleration(gravity: rightwardGravity, userAcceleration: .zero, orientation: orientation)
+    verify(tilt.dx == 1 && tilt.dy == 0, "Landscape rightward tilt rolls toward the screen's right")
+    let inertia = HomeCharacterMotionInput.acceleration(gravity: .zero, userAcceleration: rightwardGravity, orientation: orientation)
+    verify(inertia.dx < 0 && inertia.dy == 0, "Landscape shake inertia opposes screen-right acceleration")
 }
 let shaken = HomeCharacterMotionInput.acceleration(gravity: CGVector(dx: 0, dy: -1),
                                                   userAcceleration: CGVector(dx: 1, dy: 0), orientation: .portrait)
@@ -201,3 +211,41 @@ for size in [CGSize(width: 393, height: 400), CGSize(width: 820, height: 500)] {
     verify(dragging.draggedIndex == nil, "Resizing releases a held character")
 }
 print("PASS: drag hold, release inertia, wall/contact rebound, boundaries, cancellation and resize")
+
+// Release velocity comes from the actual finger lift, without boosting collision impulses.
+var thrown = HomeCharacterPhysics()
+thrown.resize(to: CGSize(width: 820, height: 1000))
+thrown.beginDrag(index: 0)
+thrown.moveDrag(to: CGPoint(x: 410, y: 250), velocity: .zero)
+let otherVelocities = thrown.bodies.dropFirst().map(\.velocity)
+thrown.endDrag(velocity: CGVector(dx: 0, dy: -900))
+verify(thrown.bodies[0].velocity.dy == -900, "Finger-lift velocity overrides a slow last drag sample")
+verify(thrown.bodies.dropFirst().map(\.velocity) == otherVelocities, "Releasing never boosts other characters")
+for _ in 0..<12 { thrown.step(deltaTime: 1.0 / 120, acceleration: CGVector(dx: 0, dy: 1)) }
+verify(thrown.bodies[0].velocity.dy < -750, "The thrown character retains upward momentum after release")
+verify(thrown.bodies.dropFirst().allSatisfy { $0.throwTimeRemaining == 0 }, "Reduced gravity applies only to the thrown character")
+thrown.beginDrag(index: 0)
+thrown.endDrag(cancelled: true)
+verify(thrown.bodies[0].throwTimeRemaining == 0 && thrown.bodies[0].velocity == .zero, "Cancellation clears throw assistance")
+print("PASS: finger-lift inertia persists without amplifying other characters")
+
+// Both iPad orientations use the full central field, including its upper portion.
+for size in [CGSize(width: 1180, height: 440), CGSize(width: 820, height: 820)] {
+    var physics = HomeCharacterPhysics()
+    physics.resize(to: size)
+    for index in 0..<6 {
+        physics.beginDrag(index: index)
+        physics.moveDrag(to: CGPoint(x: size.width * (CGFloat(index) + 0.5) / 6, y: size.height * 0.85), velocity: .zero)
+        physics.endDrag(cancelled: true)
+    }
+    physics.beginDrag(index: 3)
+    physics.moveDrag(to: CGPoint(x: size.width / 2, y: size.height * 0.55), velocity: .zero)
+    physics.endDrag(velocity: CGVector(dx: 0, dy: -1600))
+    var highestY = physics.bodies[3].position.y
+    for _ in 0..<60 {
+        physics.step(deltaTime: 1.0 / 120, acceleration: CGVector(dx: 0, dy: 1))
+        highestY = min(highestY, physics.bodies[3].position.y)
+    }
+    verify(highestY < size.height * 0.3, "iPad throws can reach the upper third in both orientations")
+}
+print("PASS: iPad portrait and landscape throws reach the upper field")

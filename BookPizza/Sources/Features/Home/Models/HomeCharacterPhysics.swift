@@ -10,6 +10,7 @@ nonisolated struct HomeCharacterPhysics {
         var spin: Double = 0
         var mass: CGFloat = 1
         var restitution: CGFloat = 0.74
+        var throwTimeRemaining: CGFloat = 0
     }
 
     private(set) var bodies: [Body] = []
@@ -25,6 +26,7 @@ nonisolated struct HomeCharacterPhysics {
         draggedIndex = index
         bodies[index].velocity = .zero
         bodies[index].spin = 0
+        bodies[index].throwTimeRemaining = 0
     }
 
     mutating func moveDrag(to point: CGPoint, velocity: CGVector) {
@@ -40,10 +42,18 @@ nonisolated struct HomeCharacterPhysics {
         confine()
     }
 
-    mutating func endDrag(cancelled: Bool = false) {
+    mutating func endDrag(cancelled: Bool = false, velocity: CGVector? = nil) {
         guard let index = draggedIndex else { return }
-        bodies[index].velocity = cancelled ? .zero : releaseVelocity
-        bodies[index].spin = cancelled ? 0 : Double(releaseVelocity.dx / max(radius, 1)) * 12
+        let input = velocity ?? releaseVelocity
+        let speed = hypot(input.dx, input.dy)
+        let limit = max(size.width, size.height) * 2.8
+        let scale = min(1, limit / max(1, speed))
+        let valid = !cancelled && input.dx.isFinite && input.dy.isFinite
+        bodies[index].velocity = valid ? CGVector(dx: input.dx * scale, dy: input.dy * scale) : .zero
+        bodies[index].spin = valid ? Double(bodies[index].velocity.dx / max(radius, 1)) * 12 : 0
+        // 던진 캐릭터만 잠깐 중력 영향을 줄여 손을 뗀 방향의 관성을 유지한다.
+        // 속도를 증폭하지 않으므로 주변 캐릭터에 전달되는 충돌 힘은 기존과 같다.
+        bodies[index].throwTimeRemaining = valid && speed > 120 ? 0.65 : 0
         draggedIndex = nil
         releaseVelocity = .zero
     }
@@ -93,6 +103,7 @@ nonisolated struct HomeCharacterPhysics {
             bodies[index].angle = HomeCharacterGeometry.angle(for: index, nearest: bodies[index].angle)
             bodies[index].velocity = .zero
             bodies[index].spin = 0
+            bodies[index].throwTimeRemaining = 0
         }
     }
 
@@ -108,8 +119,10 @@ nonisolated struct HomeCharacterPhysics {
             for index in bodies.indices {
                 if index == draggedIndex { continue }
                 var body = bodies[index]
-                body.velocity.dx += min(10, max(-10, acceleration.dx)) * strength * dt
-                body.velocity.dy += min(10, max(-10, acceleration.dy)) * strength * dt
+                let gravityScale: CGFloat = body.throwTimeRemaining > 0 ? 0.25 : 1
+                body.throwTimeRemaining = max(0, body.throwTimeRemaining - dt)
+                body.velocity.dx += min(10, max(-10, acceleration.dx)) * strength * dt * gravityScale
+                body.velocity.dy += min(10, max(-10, acceleration.dy)) * strength * dt * gravityScale
                 let damping = pow(0.93, dt)
                 body.velocity.dx *= damping
                 body.velocity.dy *= damping
@@ -182,7 +195,10 @@ nonisolated struct HomeCharacterPhysics {
     }
 
     private mutating func confine() {
-        let horizontalInset = HomeCharacterGeometry.diameter(in: size, isPhone: isPhone) * 0.54
+        let diameter = HomeCharacterGeometry.diameter(in: size, isPhone: isPhone)
+        let horizontalInset = diameter * 0.54
+        // 패드에서도 그림 전체가 보이도록 벽의 여유를 확보한다.
+        let verticalInset = isPhone ? radius : max(radius, diameter * 0.6)
         for index in bodies.indices {
             var body = bodies[index]
             if body.position.x < horizontalInset {
@@ -192,11 +208,11 @@ nonisolated struct HomeCharacterPhysics {
                 body.position.x = size.width - horizontalInset
                 body.velocity.dx = -abs(body.velocity.dx) * body.restitution
             }
-            if body.position.y < radius {
-                body.position.y = radius
+            if body.position.y < verticalInset {
+                body.position.y = verticalInset
                 body.velocity.dy = abs(body.velocity.dy) * body.restitution
-            } else if body.position.y > size.height - radius {
-                body.position.y = size.height - radius
+            } else if body.position.y > size.height - verticalInset {
+                body.position.y = size.height - verticalInset
                 body.velocity.dy = -abs(body.velocity.dy) * body.restitution
                 body.velocity.dx *= 0.996
             }
@@ -221,6 +237,7 @@ nonisolated enum HomeCharacterNavigation {
 }
 
 nonisolated enum HomeCharacterMotionInput {
+    // UIInterfaceOrientation 기준. 가로 방향은 UIDeviceOrientation의 이름과 반대다.
     enum Orientation { case portrait, upsideDown, landscapeLeft, landscapeRight }
 
     static func acceleration(gravity: CGVector, userAcceleration: CGVector, orientation: Orientation) -> CGVector {
@@ -229,8 +246,8 @@ nonisolated enum HomeCharacterMotionInput {
         switch orientation {
         case .portrait: return CGVector(dx: x, dy: -y)
         case .upsideDown: return CGVector(dx: -x, dy: y)
-        case .landscapeLeft: return CGVector(dx: -y, dy: -x)
-        case .landscapeRight: return CGVector(dx: y, dy: x)
+        case .landscapeLeft: return CGVector(dx: y, dy: x)
+        case .landscapeRight: return CGVector(dx: -y, dy: -x)
         }
     }
 }

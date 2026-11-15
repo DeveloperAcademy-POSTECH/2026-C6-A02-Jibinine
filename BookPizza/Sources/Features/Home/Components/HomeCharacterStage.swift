@@ -71,6 +71,7 @@ struct HomeCharacterStage: View {
             }
             .coordinateSpace(name: "home.characterStage")
             .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home.characterStage")
             .animation(reduceMotion || voiceOverEnabled ? nil : .spring(response: 0.5, dampingFraction: 0.88), value: selection)
             .onAppear { synchronizeMotion(in: geometry.size) }
             .onChange(of: geometry.size) { synchronizeMotion(in: geometry.size) }
@@ -84,7 +85,12 @@ struct HomeCharacterStage: View {
             .onChange(of: voiceOverEnabled) { synchronizeMotion(in: geometry.size) }
             .onChange(of: launch?.isPresenting) { synchronizeMotion(in: geometry.size) }
             .onChange(of: dragInProgress) { _, active in
-                if !active, draggingCharacter != nil { finishDrag() }
+                if !active {
+                    Task { @MainActor in
+                        await Task.yield()
+                        if !dragInProgress, draggingCharacter != nil { finishDrag() }
+                    }
+                }
             }
         }
         .onDisappear { motion.stop() }
@@ -103,13 +109,15 @@ struct HomeCharacterStage: View {
                 suppressTapUntil = Date().addingTimeInterval(0.2)
                 motion.moveDrag(to: value.location, time: value.time)
             }
-            .onEnded { _ in
-                if draggingCharacter == index { finishDrag() }
+            .onEnded { value in
+                if draggingCharacter == index {
+                    finishDrag(velocity: CGVector(dx: value.velocity.width, dy: value.velocity.height))
+                }
             }
     }
 
-    private func finishDrag() {
-        motion.endDrag()
+    private func finishDrag(velocity: CGVector? = nil) {
+        motion.endDrag(velocity: velocity)
         draggingCharacter = nil
         suppressTapUntil = Date().addingTimeInterval(0.2)
     }
