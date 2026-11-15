@@ -14,9 +14,14 @@ struct SettingsView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(SessionStore.self) private var session
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: SettingsViewModel
 
-    private var stacksNicknameFields: Bool { !AppLayout.isPhone && windowLayout.width < 500 }
+    /// 입력칸 아래로 "수정하기" 버튼을 내리는 경우
+    /// - 좁은 iPad 창, 또는 접근성 글자 크기(옆에 두면 버튼 폭 112~140이 좁아 "수정하/기"처럼 끊김)
+    private var stacksNicknameFields: Bool {
+        (!AppLayout.isPhone && windowLayout.width < 500) || dynamicTypeSize.isAccessibilitySize
+    }
 
     private var saveButtonWidth: CGFloat? {
         guard !stacksNicknameFields else { return nil }
@@ -167,7 +172,12 @@ struct SettingsView: View {
     // MARK: - 하단 로그아웃 / 탈퇴하기
 
     private var accountButtons: some View {
-        HStack(spacing: Layout.accountButtonSpacing) {
+        // 접근성 글자 크기에서는 iPhone 폭에 두 버튼이 한 줄로 안 들어가서 위아래로 쌓는다
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Layout.accountButtonSpacing))
+
+        return layout {
             Button {
                 viewModel.isConfirmingSignOut = true
             } label: {

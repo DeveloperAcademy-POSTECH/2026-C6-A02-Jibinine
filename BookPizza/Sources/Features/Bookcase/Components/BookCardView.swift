@@ -22,11 +22,6 @@ struct BookCardView: View {
     /// 적응형 그리드에서 사용하는 카드 기준 너비
     static var preferredWidth: CGFloat { Presentation.bookcase.cardWidth }
 
-    /// 위시리스트 카드 높이 (마이페이지 가로 스크롤처럼 바깥에서 높이를 고정해야 할 때 사용)
-    static var wishlistHeight: CGFloat {
-        Presentation.wishlist.cardHeight
-    }
-
     let book: Book
     private let coverAssetName: String?
     private let compactWidth: CGFloat?

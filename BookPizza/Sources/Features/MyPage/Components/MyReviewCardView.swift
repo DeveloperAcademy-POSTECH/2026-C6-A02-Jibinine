@@ -11,6 +11,9 @@ import SwiftUI
 /// - 책 상세의 BookReviewCardView는 "작성자 닉네임" 기준이라 따로 만듦
 struct MyReviewCardView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 책 제목·저자 줄 수: 기본 한 줄, 접근성 글자 크기에서는 두 줄까지
+    private var bookInformationLineLimit: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
     enum Style {
         /// 마이페이지: 리뷰 내용 없이 책 정보 + 별점만
         case compact
@@ -72,13 +75,13 @@ struct MyReviewCardView: View {
             Text(item.book?.title ?? "알 수 없는 책")
                 .font(Font.Pretendard.label)
                 .foregroundStyle(style == .full ? Color.textAccent : Color.textPrimary)
-                .lineLimit(1)
+                .lineLimit(bookInformationLineLimit)
 
             if let author = item.book?.author {
                 Text(author)
                     .font(Font.Pretendard.caption3)
                     .foregroundStyle(Color.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(bookInformationLineLimit)
             }
         }
     }

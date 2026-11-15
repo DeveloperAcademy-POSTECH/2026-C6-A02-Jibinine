@@ -205,10 +205,10 @@ struct MyPageView: View {
             }
         }
         .scrollIndicators(.hidden)
-        // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 높이로 고정. 프레임 고정 안하면 Spacer()가 세로 공간도 다 먹음
-        // 좁은 화면 카드는 너비에 따라 높이가 정해져서 내용 높이에 맞춘다
-        .frame(height: compactMetrics == nil ? BookCardView.wishlistHeight : nil)
-        .fixedSize(horizontal: false, vertical: compactMetrics != nil)
+        // 가로 ScrollView는 세로로 남는 공간을 다 차지하려 해서 높이를 카드 내용 높이에 맞춘다 (안 하면 Spacer()가 세로 공간도 다 먹음)
+        // - 예전에는 넓은 화면에서 카드 높이(268)로 고정했지만, 글자가 커지면 제목·작가가 잘려서 내용 높이를 따르게 했다
+        //   (카드는 최소 높이 268이라 기본 글자 크기에서는 예전과 같다)
+        .fixedSize(horizontal: false, vertical: true)
         .contentMargins(.horizontal, windowLayout.horizontalPadding, for: .scrollContent)
         .padding(.horizontal, -windowLayout.horizontalPadding)
     }
@@ -227,7 +227,11 @@ struct MyPageView: View {
             if viewModel.reviewItems.isEmpty {
                 MyPageEmptyView(message: "작성한 리뷰가 없어요.", spokenMessage: voiceOver("profile.reviews.empty", "작성한 리뷰가 없어요."))
             } else {
-                LazyVGrid(columns: Layout.reviewColumns, spacing: Layout.reviewSpacing) {
+                // 접근성 글자 크기에서는 두 칸이면 카드가 좁아 별점·제목이 잘려서 한 칸으로 둔다
+                LazyVGrid(
+                    columns: dynamicTypeSize.isAccessibilitySize ? Layout.largeTextReviewColumns : Layout.reviewColumns,
+                    spacing: Layout.reviewSpacing
+                ) {
                     ForEach(viewModel.previewReviewItems) { item in
                         MyReviewCardView(item: item)
                     }
@@ -267,6 +271,9 @@ private extension MyPageView {
         static let reviewSpacing: CGFloat = 16
         static let reviewColumns = [
             GridItem(.flexible(), spacing: reviewSpacing, alignment: .top),
+            GridItem(.flexible(), spacing: reviewSpacing, alignment: .top)
+        ]
+        static let largeTextReviewColumns = [
             GridItem(.flexible(), spacing: reviewSpacing, alignment: .top)
         ]
         static let stateMinimumHeight: CGFloat = 300
