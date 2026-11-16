@@ -76,7 +76,7 @@ struct NotificationBellButton: View {
     }
 
     /// 유리 원형 버튼 지름 = iPad 떠 있는 탭 바 높이 (실기기 스크린샷 기준 44pt)
-    static let glassDiameter: CGFloat = 44
+    static let glassDiameter = TabHeaderMetrics.touchSize
 
     /// 종 아이콘 + 안 읽음 점 (아이콘 색은 탭 바 아이콘과 같은 강조색)
     @ViewBuilder
@@ -86,7 +86,7 @@ struct NotificationBellButton: View {
             .resizable()
             .scaledToFit()
             .foregroundStyle(Color.iconAccent)
-            .frame(width: 24, height: 24)
+            .frame(width: TabHeaderMetrics.iconSize, height: TabHeaderMetrics.iconSize)
             .overlay(alignment: .topTrailing) {
                 if unreadCount > 0 {
                     Circle()
@@ -98,7 +98,7 @@ struct NotificationBellButton: View {
         switch style {
         case .plain:
             icon
-                .frame(width: 44, height: 44) // 누르기 쉬운 최소 크기
+                .frame(width: TabHeaderMetrics.touchSize, height: TabHeaderMetrics.touchSize) // 누르기 쉬운 최소 크기
                 .contentShape(Rectangle())
         case .toolbarIcon:
             icon
@@ -132,6 +132,8 @@ struct NotificationBellButton: View {
 ///   그래서 탭의 첫 화면일 때만 보이도록 isVisible로 받는다 (예: path.isEmpty)
 private struct NotificationBellOverlayModifier: ViewModifier {
     let isVisible: Bool
+    let showsLogo: Bool
+    @Environment(\.voiceOverLocalization) private var voiceOver
 
     @Environment(NotificationInbox.self) private var inbox: NotificationInbox?
     @Environment(\.appWindowLayout) private var windowLayout
@@ -149,18 +151,28 @@ private struct NotificationBellOverlayModifier: ViewModifier {
     }
 
     /// iPhone(로고 헤더에 버튼이 있음)이 아니고, 로그인했고, 탭 첫 화면일 때
-    private var showsButton: Bool {
-        isVisible && inbox != nil && (!AppLayout.isPhone || isDuoDevice)
+    private var showsHeader: Bool {
+        isVisible && (showsLogo || inbox != nil) && !windowLayout.usesCenteredTabHeader(isDuoDevice: isDuoDevice)
     }
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .topTrailing) {
-            if showsButton {
-                NotificationBellButton(style: .glassCircle)
-                    .padding(.top, statusBarHeight + Self.topOffsetBelowStatusBar)
-                    .padding(.trailing, windowLayout.horizontalPadding)
-                    // 화면 맨 위(상태 막대 위쪽 끝)부터 재려고 위쪽 안전 영역을 무시한다
-                    .ignoresSafeArea(.container, edges: .top)
+        content.overlay(alignment: .top) {
+            if showsHeader {
+                HStack(spacing: 0) {
+                    if showsLogo {
+                        Image("reto-illust-logo")
+                            .resizable().scaledToFit()
+                            .frame(width: TabHeaderMetrics.wideLogoSize, height: TabHeaderMetrics.wideLogoSize)
+                            .frame(width: TabHeaderMetrics.touchSize, height: TabHeaderMetrics.touchSize, alignment: .leading)
+                            .accessibilityLabel(voiceOver("home.title.phone", "RETO, 홈"))
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    Spacer(minLength: 0)
+                    NotificationBellButton(style: .glassCircle)
+                }
+                .padding(.top, statusBarHeight + Self.topOffsetBelowStatusBar)
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .ignoresSafeArea(.container, edges: .top)
             }
         }
     }
@@ -169,8 +181,8 @@ private struct NotificationBellOverlayModifier: ViewModifier {
 extension View {
     /// 탭 바 줄 오른쪽 끝에 알림 버튼 (iPad·Duo)
     /// - isVisible: 탭 첫 화면일 때만 true (예: path.isEmpty. 화면을 밀어 넣지 않는 탭은 기본값 그대로)
-    func notificationBellOverlay(isVisible: Bool = true) -> some View {
-        modifier(NotificationBellOverlayModifier(isVisible: isVisible))
+    func notificationBellOverlay(isVisible: Bool = true, showsLogo: Bool = false) -> some View {
+        modifier(NotificationBellOverlayModifier(isVisible: isVisible, showsLogo: showsLogo))
     }
 }
 

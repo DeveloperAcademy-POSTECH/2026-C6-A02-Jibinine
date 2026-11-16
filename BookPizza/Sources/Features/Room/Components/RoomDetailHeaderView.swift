@@ -343,7 +343,7 @@ struct RoomDetailHeaderView: View {
             .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
-                showsReviewButton ? Color.actionSecondaryBackground : Color.actionPrimaryBackground,
+                Color.surfaceEmphasized,
                 in: RoundedRectangle(cornerRadius: 16)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))

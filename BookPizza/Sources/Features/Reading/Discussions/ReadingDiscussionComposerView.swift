@@ -105,8 +105,7 @@ struct ReadingDiscussionComposerView: View {
                         Task { await model.save(title: title, body: content,
                                                 options: includesPoll ? options : [], composer: composer) }
                     } label: {
-                        if model.isSaving { ProgressView().tint(Color.iconOnAccent) }
-                        else { ReadingDiscussionIcon("check", size: 24) }
+                        ReadingDiscussionIcon("check", size: 24)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(canSave ? Color.iconAccent : Color.iconSecondary)
@@ -149,15 +148,22 @@ struct ReadingDiscussionComposerView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                     .listRowSeparator(.hidden)
                     .disabled(pollLocked)
-                    .deleteDisabled(pollLocked || options.count <= 2)
-            }
-            .onDelete { offsets in
-                guard !pollLocked, options.count - offsets.count >= 2 else { return }
-                options.remove(atOffsets: offsets)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        if !pollLocked, options.count > 2 {
+                            Button(role: .destructive) {
+                                guard !pollLocked, options.count > 2 else { return }
+                                let optionID = option.id
+                                options.removeAll { $0.id == optionID }
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .accessibilityLabel(voiceOver("reading.discussion.delete", "삭제하기"))
+                        }
+                    }
             }
             if !pollLocked {
                 Button {
-                    guard options.count < 8 else { showsOptionLimit = true; return }
+                    guard options.count < 8 else { showsOptionLimit = true; return } 
                     let option = Discussion.PollOption()
                     options.append(option)
                     focusedField = .option(option.id)

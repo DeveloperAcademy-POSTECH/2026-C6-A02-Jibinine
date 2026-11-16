@@ -1,0 +1,50 @@
+//
+//  DoughLoadingIndicator.swift
+//  BookPizza
+//
+//  Created by JISEOK SONG on 11/13/26.
+//
+
+import SwiftUI
+
+/// 로딩 안내 뷰의 문구와 함께 사용한다. 버튼 안에는 넣지 않고 문구와 레이아웃은 호출 화면이 유지한다.
+struct DoughLoadingIndicator: View {
+    enum Size: CGFloat {
+        case medium = 48
+        case large = 112
+    }
+
+    var size: Size = .medium
+    var isPlaying = true
+
+    var body: some View {
+        DoughSpinView(isPlaying: isPlaying, repeatCount: nil)
+            .frame(width: size.rawValue, height: size.rawValue)
+            .allowsHitTesting(false)
+            // 함께 표시하는 문구가 로딩 상태를 안내한다.
+            .accessibilityHidden(true)
+    }
+}
+
+#Preview("공통 도우 로딩") {
+    @Previewable @State var showsLoading = true
+    @Previewable @State var isPlaying = true
+
+    VStack(spacing: 24) {
+        Toggle("로딩 표시", isOn: $showsLoading)
+        Toggle("재생", isOn: $isPlaying)
+
+        if showsLoading {
+            DoughLoadingIndicator(size: .large, isPlaying: isPlaying)
+            Text("기존 로딩 문구")
+            DoughLoadingIndicator(size: .medium, isPlaying: isPlaying)
+        }
+
+        Divider()
+        Text("방 상세 일러스트 · 기존 5회 재생")
+            .font(.caption)
+        DoughSpinView()
+            .frame(width: 112, height: 112)
+    }
+    .padding(24)
+}

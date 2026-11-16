@@ -21,10 +21,6 @@ struct MyPageEmptyView: View {
     var spokenButtonTitle: String? = nil
     var action: () -> Void = {}
 
-    private var cardCornerRadius: CGFloat {
-        buttonTitle == nil ? Layout.cornerRadius : 12 + Layout.padding
-    }
-
     var body: some View {
         VStack(spacing: Layout.sectionSpacing) {
             VStack(spacing: Layout.messageSpacing) {
@@ -52,7 +48,7 @@ struct MyPageEmptyView: View {
         }
         .padding(Layout.padding)
         .frame(maxWidth: .infinity, minHeight: Layout.minimumHeight)
-        .background(Color.surfaceCard, in: .rect(cornerRadius: cardCornerRadius))
+        .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
     }
 }
 

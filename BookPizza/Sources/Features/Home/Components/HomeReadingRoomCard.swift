@@ -259,7 +259,7 @@ private struct HomeReadingActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let usesFlexibleHeight = (AppLayout.isPhone || windowLayout.isCompact) && dynamicTypeSize.isAccessibilitySize
         let background = isEnabled
-            ? (isPrimary ? Color.actionPrimaryBackground : Color.actionSecondaryBackground)
+            ? (isPrimary ? Color.actionPrimaryBackground : Color.actionRoomEntryBackground)
             : Color.actionDisabledBackground
 
         // SwiftUI가 연결한 이 스타일의 환경값을 사용해 활성 상태를 반영한다.

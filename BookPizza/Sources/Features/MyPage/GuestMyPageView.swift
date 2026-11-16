@@ -25,7 +25,6 @@ struct GuestMyPageView: View {
         }
         .phoneTabHeader("마이페이지", accessibilityTitle: voiceOver("profile.phoneTitle", "RETO, 마이페이지"))
         .background(Color.surfaceCanvas)
-        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

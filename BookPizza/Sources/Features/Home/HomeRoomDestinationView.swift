@@ -79,6 +79,7 @@ struct HomeRoomDestinationView: View {
                 loadingContent
             }
         }
+        .toolbar(.hidden, for: .tabBar)
         .task {
             if let detail = await viewModel.loadIfNeeded() { onDetailLoaded(detail) }
         }
@@ -179,7 +180,7 @@ struct HomeRoomDestinationView: View {
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             } else {
-                ProgressView()
+                DoughLoadingIndicator(size: .large)
                     // 아래 문구가 무엇을 기다리는지 알려주므로, "진행 중"을 따로 읽지 않는다
                     .accessibilityHidden(true)
                 Text("방 정보를 불러오는 중이에요.")

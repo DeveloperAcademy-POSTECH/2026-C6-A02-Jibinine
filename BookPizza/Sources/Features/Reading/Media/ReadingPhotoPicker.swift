@@ -92,6 +92,7 @@ nonisolated enum ReadingImageFile {
 
 /// 사진 선택 → 업로드 요청을 연결한다. 실패하면 파일을 유지해 같은 사진으로 재시도할 수 있다.
 struct ImageMemoAttachmentView: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let onSave: @MainActor (AnnotationMediaFile) async -> Bool
     let onCancel: () -> Void
     @State private var file: AnnotationMediaFile?
@@ -112,7 +113,12 @@ struct ImageMemoAttachmentView: View {
                 }
             } else {
                 VStack(spacing: 20) {
-                    if isSaving { ProgressView() }
+                    if isSaving {
+                        Color.clear
+                            .frame(width: 112, height: 112)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(voiceOver("reading.photo.saving", "사진 메모 저장 중"))
+                    }
                     if hasFailed {
                         Text("사진을 저장하지 못했어요.")
                         if file != nil { Button("다시 저장") { save() } }
@@ -141,6 +147,7 @@ struct ImageMemoAttachmentView: View {
 
 /// 사진 메모를 누르면 열리는 읽기 전용 상세 이미지. 파일 경로가 바뀌면 다시 불러온다.
 struct ReadingAttachmentImage: View {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     let note: Annotation
     let model: ReadingAnnotationsViewModel
     @State private var image: UIImage?
@@ -150,7 +157,12 @@ struct ReadingAttachmentImage: View {
         Group {
             if let image { Image(uiImage: image).resizable().scaledToFit() }
             else if failed { Image(systemName: "photo.badge.exclamationmark") }
-            else { ProgressView() }
+            else {
+                Color.clear
+                    .frame(width: 112, height: 112)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(voiceOver("reading.photo.loading", "사진 메모 불러오는 중"))
+            }
         }
         .task(id: note.attachment?.storagePath) {
             do {

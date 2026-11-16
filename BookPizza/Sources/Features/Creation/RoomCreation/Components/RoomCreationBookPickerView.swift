@@ -110,7 +110,11 @@ struct RoomCreationBookPickerView: View {
             
             switch viewModel.wishlistLoadState {
             case .idle, .loading:
-                ProgressView("위시리스트 불러오는 중")
+                VStack(spacing: 8) {
+                    DoughLoadingIndicator()
+                    Text("위시리스트 불러오는 중")
+                }
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("creation.books.wishlistLoading", "위시리스트 불러오는 중"))
                     .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .failed:
@@ -132,7 +136,7 @@ struct RoomCreationBookPickerView: View {
             }
         }
         .padding(Layout.panelPadding)
-        .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
     
@@ -144,7 +148,11 @@ struct RoomCreationBookPickerView: View {
             
             switch viewModel.allBooksLoadState {
             case .idle, .loading:
-                ProgressView("전체 책 불러오는 중")
+                VStack(spacing: 8) {
+                    DoughLoadingIndicator()
+                    Text("전체 책 불러오는 중")
+                }
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("creation.books.loading", "전체 책 불러오는 중"))
                     .frame(maxWidth: .infinity, minHeight: Layout.bookListHeight)
             case .failed:
@@ -172,7 +180,7 @@ struct RoomCreationBookPickerView: View {
             }
         }
         .padding(Layout.panelPadding)
-        .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
     
@@ -199,7 +207,11 @@ struct RoomCreationBookPickerView: View {
         switch viewModel.searchState {
         case .searching:
             searchPanel {
-                ProgressView("검색 중")
+                VStack(spacing: 8) {
+                    DoughLoadingIndicator()
+                    Text("검색 중")
+                }
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("creation.books.searchLoading", "검색 중"))
             }
         case .failed:
@@ -220,7 +232,7 @@ struct RoomCreationBookPickerView: View {
             } else {
                 bookScroller(books: viewModel.searchResults)
                     .padding(Layout.panelPadding)
-                    .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+                    .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
             }
         }
     }
@@ -230,7 +242,7 @@ struct RoomCreationBookPickerView: View {
     ) -> some View {
         content()
             .frame(maxWidth: .infinity, minHeight: Layout.searchResultsHeight)
-            .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+            .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
     }
     
     private func searchMessage(_ message: String, spokenMessage: String) -> some View {

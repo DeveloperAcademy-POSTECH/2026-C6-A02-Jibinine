@@ -83,6 +83,10 @@ struct BookCardView: View {
                 wishlistButton
                     .padding(.trailing, (cardWidth - coverWidth) / 2)
             }
+
+            if presentation.showsSelectionCheck && isSelected {
+                selectionCheck
+            }
         }
         // 정렬 우선순위가 카드 안에서만 적용되도록 카드를 하나의 묶음으로 만든다
         // (묶지 않으면 우선순위가 화면 전체 기준이 되어 다른 카드의 하트보다도 앞서게 된다)
@@ -101,6 +105,23 @@ struct BookCardView: View {
                         : Color.clear
                 )
         }
+    }
+
+    /// 선택한 책 표지 오른쪽 위에 두는 선택 표시
+    /// - 선택 배경색만으로는 색을 구별하기 어려운 사용자가 알 수 없어서, 도형(체크 아이콘)으로도 알린다
+    /// - 표지 위에서도 보이도록 화면 배경색 원을 깔고, 선택 상태는 카드의 isSelected 특성으로 읽으므로 VoiceOver에서는 숨긴다
+    private var selectionCheck: some View {
+        Image("circle-check")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(Color.iconAccent)
+            .frame(width: Layout.selectionCheckSize, height: Layout.selectionCheckSize)
+            .background(Color.surfaceCanvas, in: Circle())
+            .padding(.trailing, (cardWidth - coverWidth) / 2 + Layout.selectionCheckInset)
+            .padding(.top, Layout.selectionCheckInset)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// 책 상세 화면 이동용 카드 선택 영역
@@ -138,7 +159,7 @@ struct BookCardView: View {
                 .foregroundStyle(.accent)
                 .frame(width: Layout.heartIconWidth, height: Layout.heartIconHeight)
                 .frame(width: Layout.heartVisualSize, height: Layout.heartVisualSize)
-                .background(Color.surfaceCanvas, in: .circle)
+                .background(Color.surfaceEmphasized, in: .circle)
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
@@ -189,6 +210,9 @@ private extension BookCardView {
     enum Layout {
         static let selectionCornerRadius: CGFloat = 16
         static let compactSelectionInset: CGFloat = 6
+        static let selectionCheckSize: CGFloat = 24
+        /// 표지 오른쪽 위 모서리에서 안쪽으로 들인 거리
+        static let selectionCheckInset: CGFloat = 6
         static let contentSpacing: CGFloat = 12
         static let informationSpacing: CGFloat = 2
         static let minimumHitArea: CGFloat = 44
@@ -237,6 +261,11 @@ private extension BookCardView.Presentation {
     }
 
     /// 선택 배경과 표지 사이 위쪽 여백 (선택 배경이 없는 위시리스트는 0)
+    /// 선택했을 때 표지 위에 체크 아이콘을 보여줄지 (방 만들기 책 고르기에서만)
+    var showsSelectionCheck: Bool {
+        self == .roomSelection
+    }
+
     var contentTopInset: CGFloat {
         switch self {
         case .wishlist, .homeRecommendation: 0

@@ -102,9 +102,8 @@ struct RoomParticipantsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .background {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.surfaceCanvas)
-                .shadow(color: .shadowCard, radius: 10)
+            RoundedRectangle(cornerRadius: RoomDetailSectionStyle.cornerRadius)
+                .fill(RoomDetailSectionStyle.background)
         }
         // 참여자 섹션을 하나의 묶음(컨테이너)으로 만든다
         // → VoiceOver가 섹션 안(제목 → 참여자 → 전체·내 진도)을 다 읽은 뒤에 옆의 대화의 장으로 넘어간다

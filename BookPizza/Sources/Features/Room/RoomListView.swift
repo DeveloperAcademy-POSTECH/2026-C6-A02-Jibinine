@@ -60,7 +60,7 @@ struct RoomListView: View {
         AppLayoutReader { layout in
             ZStack {
                 roomListContent(layout: layout)
-                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true) {
+                    .phoneTabHeader("교환독서", anchorsAccessibilityTitle: true, usesSidebarLayout: usesSidebarLayout) {
                         NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝 (iPad는 RoomNavigationView에서)
                     }
                     .allowsHitTesting(!isAddMenuPresented)
@@ -104,7 +104,6 @@ struct RoomListView: View {
         // 제목은 화면의 큰 제목(TabScreenTitle)만 보여주고 바의 제목은 지운다.
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
         .onChange(of: isAddMenuPresented) { _, isPresented in
@@ -134,7 +133,7 @@ struct RoomListView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: viewModel.visibleCards.isEmpty ? 32 : RoomListStyle.spacing) {
                     VStack(alignment: .leading, spacing: RoomListStyle.spacing) {
-                        TabScreenTitle("교환독서", anchorsAccessibilityTitle: true)
+                        TabScreenTitle("교환독서", anchorsAccessibilityTitle: true, usesSidebarLayout: usesSidebarLayout)
                             // 스택 간격(16)이 제목 아래 간격(32)보다 작아서 차이만큼 더함
                             .padding(.bottom, AppLayout.isPhone && !isDuoDevice ? 0 : TabScreenLayout.titleSpacing - RoomListStyle.spacing)
 

@@ -34,6 +34,7 @@ struct HomeNavigationView: View {
     /// 초대코드 입력 다이얼로그 표시 여부
     @State private var showsJoinWithCode = false
 
+    private let currentUser: AppUser?
     private let userId: String
     private let isActive: Bool
     private let coverAssetNameForRoom: (String) -> String?
@@ -58,12 +59,14 @@ struct HomeNavigationView: View {
     init(
         viewModel: HomeViewModel,
         userId: String,
+        currentUser: AppUser? = nil,
         services: AppServices,
         isActive: Bool = true,
         coverAssetNameForRoom: @escaping (String) -> String? = { _ in nil },
         coverAssetNameForBook: @escaping (String) -> String? = { _ in nil }
     ) {
         _viewModel = State(initialValue: viewModel)
+        self.currentUser = currentUser
         self.userId = userId
         self.isActive = isActive
         // 부모 탭이 다시 그려져도 생성·설정에 사용한 같은 Mock actor들을 유지한다.
@@ -96,6 +99,9 @@ struct HomeNavigationView: View {
         NavigationStack(path: $path) {
             HomeView(
                 viewModel: viewModel,
+                currentUser: currentUser,
+                isActive: isActive && path.isEmpty && !showsCreation && !showsJoinWithCode,
+                coverAssetNameForBook: coverAssetNameForBook,
                 coverAssetNameForRoom: { roomId in
                     coverAssetNameForRoom(roomId) ?? viewModel.bookId(forRoom: roomId).flatMap(coverAssetNameForBook)
                 },
@@ -131,7 +137,8 @@ struct HomeNavigationView: View {
                     }
                 case let .reading(roomId, discussion):
                     ReadingDestinationView(
-                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion
+                        roomId: roomId, userId: userId, services: services, openingDiscussion: discussion,
+                        onReadingCompleted: { finishReading(roomId: roomId) }
                     )
                 }
             }
@@ -231,6 +238,17 @@ struct HomeNavigationView: View {
         var announcement = AttributedString(message)
         announcement.accessibilitySpeechAnnouncementPriority = .low
         AccessibilityNotification.Announcement(announcement).post()
+    }
+
+    /// 홈에서 바로 읽었어도 완독 후에는 해당 방 상세로 이동한다. 기존 상세는 중복해서 쌓지 않는다.
+    private func finishReading(roomId: String) {
+        guard path.last?.readingRoomId == roomId else { return }
+        path.removeLast()
+        if let detailIndex = path.lastIndex(of: .detail(roomId: roomId)) {
+            path = Array(path.prefix(through: detailIndex))
+        } else {
+            path.append(.detail(roomId: roomId))
+        }
     }
 
     /// 알림의 갈 곳을 홈 안에서 연다 (입장 알림: 방 상세 / 대화 알림: 읽기 화면에서 대화)

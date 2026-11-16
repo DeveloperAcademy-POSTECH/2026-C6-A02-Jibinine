@@ -7,18 +7,20 @@
 
 import SwiftUI
 
-/// 소감의 '완독하기' 요청을 받은 경우에만 진도·완독을 저장하고 기존 리뷰 화면을 연다.
+/// '완독하기' 요청에 진도·완독을 저장한다. 이미 평가한 책이면 리뷰 화면을 건너뛴다.
 struct ReadingCompletionModifier: ViewModifier {
+    @Environment(\.voiceOverLocalization) private var voiceOver
     @Binding var isRequested: Bool
     let book: Book
     @Binding var participant: Participant
     let totalPageCount: Int
     let services: AppServices
-    /// 리뷰 완료·나중에 할게요로 닫으면 독서 화면도 닫고 원래 화면으로 돌아간다.
+    /// 리뷰 완료·나중에 할게요·기존 리뷰 확인 후 독서를 마치고 방 상세로 돌아간다.
     let onFinished: () -> Void
 
     @StateObject private var completion = ReadingCompletionViewModel()
     @State private var presentation: Presentation?
+    @State private var showsExistingReviewAlert = false
 
     private struct Presentation: Identifiable {
         let id = UUID()
@@ -30,7 +32,13 @@ struct ReadingCompletionModifier: ViewModifier {
         content
             .disabled(completion.isCompleting)
             .overlay {
-                if completion.isCompleting { ProgressView() }
+                if completion.isCompleting {
+                    Color.clear
+                        .frame(width: 112, height: 112)
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(voiceOver("reading.progress.saving", "독서 진도 저장 중"))
+                }
             }
             .task(id: isRequested) {
                 guard isRequested else { return }
@@ -49,6 +57,12 @@ struct ReadingCompletionModifier: ViewModifier {
             } message: {
                 Text(completion.errorMessage ?? "")
             }
+            .alert(voiceOver("reading.completion.reviewSkipped.title", "완독했어요"),
+                   isPresented: $showsExistingReviewAlert) {
+                Button(voiceOver("alert.ok", "확인"), action: onFinished)
+            } message: {
+                Text(voiceOver("reading.completion.reviewSkipped.message", "이미 리뷰를 남긴 책이라 리뷰 작성을 건너뛰어요.\n확인을 누르면 방 상세로 이동해요."))
+            }
             .fullScreenCover(item: $presentation, onDismiss: onFinished) { presentation in
                 BookReviewView(
                     viewModel: presentation.viewModel,
@@ -62,10 +76,15 @@ struct ReadingCompletionModifier: ViewModifier {
     private func completeReading() async {
         guard let result = await completion.complete(
             book: book, participant: participant, totalPageCount: totalPageCount,
-            bookService: services.book, roomService: services.room
+            bookService: services.book, roomService: services.room, reviewService: services.review
         ) else { return }
+        guard !Task.isCancelled else { return }
         // 완독 상태를 읽기 화면에도 돌려줘 다음으로 버튼을 숨긴다. 다른 참여자의 상태는 바꾸지 않는다.
         participant = result.participant
+        if result.hasReviewedBook {
+            showsExistingReviewAlert = true
+            return
+        }
         guard result.newlyFinished else { return }
         presentation = Presentation(
             viewModel: BookReviewViewModel(

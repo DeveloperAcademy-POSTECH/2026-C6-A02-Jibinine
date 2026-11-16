@@ -12,18 +12,21 @@ import SwiftUI
 /// - 사용: TabScreenTitle("마이페이지")
 struct TabScreenTitle: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.appWindowLayout) private var windowLayout
     let title: String
     private let anchorsAccessibilityTitle: Bool
     private let accessibilityTitle: String?
+    private let usesSidebarLayout: Bool
 
-    init(_ title: String, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil) {
+    init(_ title: String, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil, usesSidebarLayout: Bool = false) {
+        self.usesSidebarLayout = usesSidebarLayout
         self.title = title
         self.anchorsAccessibilityTitle = anchorsAccessibilityTitle
         self.accessibilityTitle = accessibilityTitle
     }
 
     var body: some View {
-        if !AppLayout.isPhone || isDuoDevice {
+        if usesSidebarLayout || !windowLayout.usesCenteredTabHeader(isDuoDevice: isDuoDevice) {
             Text(title)
                 .font(Font.Pretendard.display)
                 .tracking(TabScreenLayout.titleTracking)
@@ -47,13 +50,15 @@ enum TabScreenLayout {
 }
 
 extension View {
-    /// 일반 iPhone 메인 화면에서 로고와 불투명한 배경을 스크롤 영역 밖에 고정한다.
+    /// iPhone·좁은 iPad에서 중앙 로고와 우측 버튼을 스크롤 영역 밖에 고정한다.
     func phoneTabHeader(
         _ title: String,
         anchorsAccessibilityTitle: Bool = false,
-        accessibilityTitle: String? = nil
+        accessibilityTitle: String? = nil,
+        usesSidebarLayout: Bool = false,
+        backgroundColor: Color = .surfaceCanvas
     ) -> some View {
-        phoneTabHeader(title, anchorsAccessibilityTitle: anchorsAccessibilityTitle, accessibilityTitle: accessibilityTitle) {
+        phoneTabHeader(title, anchorsAccessibilityTitle: anchorsAccessibilityTitle, accessibilityTitle: accessibilityTitle, usesSidebarLayout: usesSidebarLayout, backgroundColor: backgroundColor) {
             EmptyView()
         }
     }
@@ -63,12 +68,16 @@ extension View {
         _ title: String,
         anchorsAccessibilityTitle: Bool = false,
         accessibilityTitle: String? = nil,
+        usesSidebarLayout: Bool = false,
+        backgroundColor: Color = .surfaceCanvas,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         modifier(PhoneTabHeader(
             accessibilityTitle: accessibilityTitle ?? "RETO, \(title)",
             anchorsAccessibilityTitle: anchorsAccessibilityTitle,
-            trailing: trailing()
+            trailing: trailing(),
+            backgroundColor: backgroundColor,
+            usesSidebarLayout: usesSidebarLayout
         ))
     }
 
@@ -117,33 +126,73 @@ private struct PhoneTabHeader<Trailing: View>: ViewModifier {
     let anchorsAccessibilityTitle: Bool
     /// 로고 줄 오른쪽 끝 버튼 (없으면 EmptyView)
     let trailing: Trailing
+    let backgroundColor: Color
+    let usesSidebarLayout: Bool
+
+    @Environment(RoomStore.self) private var roomStore: RoomStore?
+    @Environment(SessionStore.self) private var session: SessionStore?
+    @Environment(\.openRoom) private var openRoom
+    @State private var showsPizzas = false
+
+    private var completedRooms: [RoomCardDisplayData] {
+        (roomStore?.details ?? []).filter { $0.status == .finished }.map { RoomCardDisplayData(detail: $0) }
+    }
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if AppLayout.isPhone && !isDuoDevice {
+        if !usesSidebarLayout && windowLayout.usesCenteredTabHeader(isDuoDevice: isDuoDevice) {
             content.safeAreaInset(edge: .top, spacing: 0) {
-                Image("reto-illust-logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 32, height: 32)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .accessibilityLabel(accessibilityTitle)
-                    .accessibilityAddTraits(.isHeader)
-                    .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
-                    // 로고 줄 높이(32)는 그대로 두고 오른쪽 끝에 겹쳐 둔다 (버튼 터치 영역 44가 위아래로 조금 넘쳐도 헤더 높이는 안 바뀜)
-                    // 로고의 접근성 설정(숨김·제목) 뒤에 붙여서 버튼은 따로 읽힌다
-                    .overlay(alignment: .trailing) {
-                        trailing
-                            .padding(.trailing, windowLayout.horizontalPadding - 10)
+                HStack {
+                    if AppLayout.isPhone {
+                        HomePizzaBoxView(isExpanded: $showsPizzas, hasPizzas: !completedRooms.isEmpty,
+                                         pizzaCount: completedRooms.count, opensSideways: true)
+                            .frame(width: 44, height: 46)
+                    } else {
+                        Image("reto-illust-logo").resizable().scaledToFit()
+                            .frame(width: TabHeaderMetrics.centeredLogoSize, height: TabHeaderMetrics.centeredLogoSize)
+                            .accessibilityLabel(accessibilityTitle)
                     }
-                    .padding(.top, 12)
-                    .padding(.bottom, 20)
-                    .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
+                    Spacer()
+                    trailing
+                }
+                .frame(height: 44)
+                .padding(.horizontal, windowLayout.horizontalPadding)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+                .background(backgroundColor.ignoresSafeArea(edges: .top))
             }
+            .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
+                GeometryReader { geometry in
+                    if AppLayout.isPhone, showsPizzas, let anchor {
+                        HomePizzaTray(rooms: completedRooms, isGuest: session?.currentUser == nil,
+                                      box: geometry[anchor], availableSize: geometry.size,
+                                      onClose: { showsPizzas = false }) { roomID in
+                            showsPizzas = false
+                            openRoom(roomID)
+                        }
+                    }
+                }
+
+            }
+            .onDisappear { showsPizzas = false }
+            .toolbar(.hidden, for: .navigationBar)
         } else {
             content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar(.visible, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
         }
     }
+}
+
+/// 로고·알림이 공유하는 헤더 치수. 좌우 여백은 AppWindowLayout에서 가져온다.
+enum TabHeaderMetrics {
+    static let centeredLogoSize: CGFloat = 32
+    static let wideLogoSize: CGFloat = 40
+    static let touchSize: CGFloat = 44
+    static let iconSize: CGFloat = 24
+    static let iconTouchInset = (touchSize - iconSize) / 2
 }
 
 #Preview {

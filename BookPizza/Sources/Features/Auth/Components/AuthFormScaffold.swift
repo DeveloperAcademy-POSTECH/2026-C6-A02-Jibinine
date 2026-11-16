@@ -56,16 +56,11 @@ struct AuthFormScaffold<Content: View>: View {
         // 입력 중에도 하단 버튼이 키보드 위로 따라 올라오지 않게 한다
         .keyboardStableBottomBar {
             Button(action: action) {
-                if isLoading {
-                    ProgressView()
-                        .tint(Color.textOnAccent)
-                } else {
-                    Text(buttonTitle)
-                }
+                Text(buttonTitle)
             }
             .buttonStyle(.primary)
             .disabled(!isButtonEnabled || isLoading)
-            // 처리 중에는 스피너만 있어서 버튼 이름이 사라진다
+            // 화면의 버튼 제목은 유지하고, VoiceOver에는 처리 중임을 안내한다.
             .accessibilityLabel(isLoading ? voiceOver("auth.processing", "처리 중") : spokenButtonTitle)
             .accessibilityHint(isButtonEnabled || isLoading ? "" : (buttonHint ?? ""))
             .padding(.horizontal, windowLayout.horizontalPadding)
@@ -77,7 +72,6 @@ struct AuthFormScaffold<Content: View>: View {
 
 /// "이메일 주소", "비밀번호" 같은 소제목 + 입력창 묶음 (+ 에러 문구)
 struct AuthFieldSection<Content: View>: View {
-    @Environment(\.voiceOverLocalization) private var voiceOver
     let title: String
     var errorMessage: String?
     var spokenTitle: String? = nil
@@ -98,11 +92,8 @@ struct AuthFieldSection<Content: View>: View {
                 content
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textError)
-                        // 화면에서는 빨간색으로 오류임을 알 수 있지만, 소리로는 색을 알 수 없어서 "오류"를 붙인다
-                        .accessibilityLabel(voiceOver("auth.field.error", "오류: \(spokenError ?? errorMessage)"))
+                    InputErrorMessage(text: errorMessage, accessibilityText: spokenError)
+                        .transition(.opacity)
                 }
             }
         }
