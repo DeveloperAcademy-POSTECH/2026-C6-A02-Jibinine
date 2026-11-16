@@ -115,7 +115,7 @@ struct NotificationBellButton: View {
 
 /// 탭 바 줄 오른쪽 끝에 알림 버튼을 겹쳐 그린다
 /// - 화면 배치(제목 위치, 내비게이션 바, 스크롤)에는 영향이 없다
-/// - 세로 위치: 상태 막대 바로 아래 = 떠 있는 탭 바 윗변과 같은 높이 (버튼 지름 44 = 탭 바 높이라 위·아래·가운데가 다 맞는다)
+/// - 세로 위치: 밀어 넣은 화면의 상단 줄(뒤로가기·설정)과 같은 높이 (상태 막대 아래 NavigationHeaderMetrics.topSpacing)
 /// - 오른쪽 여백: 본문 좌우 여백과 같게
 /// - 네 탭 모두 iPad에서 투명한 내비게이션 바를 쓰므로 NavigationStack 바깥에 붙여야 한다
 ///   (안쪽에 붙이면 투명한 내비게이션 바가 위에 덮여서 버튼이 눌리지 않을 수 있다)
@@ -129,8 +129,8 @@ private struct NotificationBellOverlayModifier: ViewModifier {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoDevice) private var isDuoDevice
 
-    /// 상태 막대 아래에서 버튼 윗변까지 (iPad 실기기 스크린샷: 탭 바 윗변이 상태 막대 바로 아래라 0)
-    private static let topOffsetBelowStatusBar: CGFloat = 0
+    /// 상태 막대 아래에서 버튼 윗변까지 = 상단 줄과 같은 간격 (iPad 12)
+    private static var topOffsetBelowStatusBar: CGFloat { NavigationHeaderMetrics.topSpacing }
 
     /// 지금 창의 상태 막대 높이 (본문 위 안전 영역에는 탭 바·내비게이션 바 자리도 들어 있어서 따로 구한다)
     private var statusBarHeight: CGFloat {
