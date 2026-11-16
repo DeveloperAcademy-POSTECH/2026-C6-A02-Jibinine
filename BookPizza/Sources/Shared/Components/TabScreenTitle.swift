@@ -53,9 +53,22 @@ extension View {
         anchorsAccessibilityTitle: Bool = false,
         accessibilityTitle: String? = nil
     ) -> some View {
+        phoneTabHeader(title, anchorsAccessibilityTitle: anchorsAccessibilityTitle, accessibilityTitle: accessibilityTitle) {
+            EmptyView()
+        }
+    }
+
+    /// 위와 같고, 로고 줄 오른쪽 끝에 버튼을 둔다 (예: 알림 버튼)
+    func phoneTabHeader<Trailing: View>(
+        _ title: String,
+        anchorsAccessibilityTitle: Bool = false,
+        accessibilityTitle: String? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
         modifier(PhoneTabHeader(
             accessibilityTitle: accessibilityTitle ?? "RETO, \(title)",
-            anchorsAccessibilityTitle: anchorsAccessibilityTitle
+            anchorsAccessibilityTitle: anchorsAccessibilityTitle,
+            trailing: trailing()
         ))
     }
 
@@ -97,10 +110,13 @@ private struct TabScreenPadding: ViewModifier {
     }
 }
 
-private struct PhoneTabHeader: ViewModifier {
+private struct PhoneTabHeader<Trailing: View>: ViewModifier {
     @Environment(\.isDuoDevice) private var isDuoDevice
+    @Environment(\.appWindowLayout) private var windowLayout
     let accessibilityTitle: String
     let anchorsAccessibilityTitle: Bool
+    /// 로고 줄 오른쪽 끝 버튼 (없으면 EmptyView)
+    let trailing: Trailing
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -111,12 +127,18 @@ private struct PhoneTabHeader: ViewModifier {
                     .scaledToFit()
                     .frame(width: 32, height: 32)
                     .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 12)
-                    .padding(.bottom, 20)
-                    .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
                     .accessibilityLabel(accessibilityTitle)
                     .accessibilityAddTraits(.isHeader)
                     .tabScreenTitleAccessibilityAnchor(anchorsAccessibilityTitle)
+                    // 로고 줄 높이(32)는 그대로 두고 오른쪽 끝에 겹쳐 둔다 (버튼 터치 영역 44가 위아래로 조금 넘쳐도 헤더 높이는 안 바뀜)
+                    // 로고의 접근성 설정(숨김·제목) 뒤에 붙여서 버튼은 따로 읽힌다
+                    .overlay(alignment: .trailing) {
+                        trailing
+                            .padding(.trailing, windowLayout.horizontalPadding - 10)
+                    }
+                    .padding(.top, 12)
+                    .padding(.bottom, 20)
+                    .background(Color.surfaceCanvas.ignoresSafeArea(edges: .top))
             }
         } else {
             content

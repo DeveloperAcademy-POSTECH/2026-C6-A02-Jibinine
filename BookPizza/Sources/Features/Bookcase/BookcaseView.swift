@@ -144,8 +144,15 @@ struct BookcaseView: View {
             }
             .environment(\.appWindowLayout, layout)
         }
-        .phoneTabHeader("책장", accessibilityTitle: voiceOver("books.library.phoneTitle", "RETO, 책장"))
-        .toolbar(.hidden, for: .navigationBar)
+        .phoneTabHeader("책장", accessibilityTitle: voiceOver("books.library.phoneTitle", "RETO, 책장")) {
+            NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝
+        }
+        // 내비게이션 바는 홈·교환독서와 똑같이 둔다 (iPad: 투명한 바를 남겨 떠 있는 탭 바가 그 줄에 들어간다)
+        // - 바를 숨기면 탭 바 자리만큼 본문이 더 내려가서, 탭마다 큰 제목 위치가 달라진다
+        // - iPhone은 위쪽 로고 헤더를 쓰므로 그대로 숨긴다
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .task(id: isActive) {
             guard isActive else { return }
 
@@ -176,12 +183,14 @@ struct BookcaseView: View {
         }
         .background(Color.surfaceCanvas)
         .overlay(alignment: .bottom) {
-            feedbackOverlay
+            ZStack {
+                feedbackOverlay
+            }
+            .animation(
+                .easeInOut(duration: Layout.feedbackAnimationDuration),
+                value: viewModel.feedback?.id
+            )
         }
-        .animation(
-            .easeInOut(duration: Layout.feedbackAnimationDuration),
-            value: viewModel.feedback?.id
-        )
         .task(id: viewModel.feedback?.id) {
             await dismissFeedbackAfterDelay()
         }
@@ -203,7 +212,11 @@ struct BookcaseView: View {
         ) { book in
             BookPreviewView(
                 book: book,
-                documentService: services.bookDocument
+                documentService: services.bookDocument,
+                onStartExchangeReading: userID == nil ? nil : {
+                    pendingRoomCreationBook = book
+                    previewBook = nil
+                }
             )
         }
         .fullScreenCover(
@@ -282,14 +295,14 @@ private extension BookcaseView {
                 }
             )
             .overlay(alignment: .bottom) {
-                feedbackOverlay
+                ZStack {
+                    feedbackOverlay
+                }
+                .animation(
+                    .easeInOut(duration: Layout.feedbackAnimationDuration),
+                    value: viewModel.feedback?.id
+                )
             }
-            .animation(
-                .easeInOut(
-                    duration: Layout.feedbackAnimationDuration
-                ),
-                value: viewModel.feedback?.id
-            )
         } onDismissCompleted: {
             selectedBookID = nil
             presentPendingDetailDestinationIfNeeded()
@@ -315,7 +328,7 @@ private extension BookcaseView {
                 .bottom,
                 Layout.feedbackBottomPadding
             )
-            .transition(
+            .reduceMotionTransition(
                 .move(edge: .bottom)
                     .combined(with: .opacity)
             )

@@ -14,8 +14,7 @@ enum RoomCardPreviewData {
         book: Book.mocks[0],
         memberCount: 4,
         overallProgress: 0.25,
-        myProgress: 0.4,
-        hasUnreadNotifications: true
+        myProgress: 0.4
     )
     static let finished = make(
         room: .mockFinished,
@@ -63,7 +62,6 @@ enum RoomCardPreviewData {
         roomName: String? = nil,
         bookTitle: String? = nil,
         characters: [RoomCardCharacter] = RoomCardCharacter.allCases,
-        hasUnreadNotifications: Bool = false,
         mode: RoomMode? = nil
     ) -> RoomCardDisplayData {
         RoomCardDisplayData(
@@ -82,8 +80,7 @@ enum RoomCardPreviewData {
             overallProgress: overallProgress,
             myProgress: myProgress,
             readingAction: room.status == .reading ? .resume : .read,
-            myMemberId: AppUser.mocks.first?.id,
-            hasUnreadNotifications: hasUnreadNotifications
+            myMemberId: AppUser.mocks.first?.id
         )
     }
 }

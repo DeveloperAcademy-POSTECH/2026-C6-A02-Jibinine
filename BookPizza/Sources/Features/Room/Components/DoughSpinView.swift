@@ -49,11 +49,13 @@ private struct DoughSpinTiming {
 struct DoughSpinView: View {
     var isPlaying = true
     var playbackRate = 1.0
+    var repeatCount: Int? = 5
     private let timing = DoughSpinTiming(durations: DoughSpinSettings.segmentDurations)
     var body: some View {
         let rate = playbackRate.isFinite && playbackRate > 0 ? playbackRate : 1
         return RoomIllustrationTimeline(cycleDuration: timing.cycleDuration / rate,
-                                 minimumInterval: 1 / 60, isPlaying: isPlaying) { time, stopped in
+                                 minimumInterval: 1 / 60, isPlaying: isPlaying,
+                                 repeatCount: repeatCount) { time, stopped in
             DoughSpinComposition(phase: stopped ? 0 : timing.phase(at: time * rate))
         }
         .accessibilityLabel("손 위에서 회전하는 피자 도우")

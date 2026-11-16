@@ -10,80 +10,20 @@ import SwiftUI
 /// 진행 중인 방과 완독한 방이 없는 홈의 기본 구성.
 struct HomeEmptyStateView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
-    @Environment(\.isDuoDevice) private var isDuoDevice
-    @Environment(\.isDuoFolded) private var isDuoFolded
     let availableWidth: CGFloat
-    let notifications: [HomeNotificationDisplayData]
-    @Binding var isNotificationMenuPresented: Bool
-    let onMarkAllAsRead: () -> Void
-    let onClearAll: () -> Void
-    var onOpenNotification: (HomeNotificationDisplayData) -> Void = { _ in }
     let onCreateRoom: () -> Void
     let onJoinWithCode: () -> Void
 
-    // 방향이 같아도 창 너비는 달라질 수 있으므로 실제 사용할 수 있는 폭으로 배치를 정한다.
-    private var showsSideNotifications: Bool { !isDuoDevice && availableWidth >= 1_000 }
-
-    private var showsBottomColumns: Bool {
-        availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
-    }
-
+    /// 소개 카드 안쪽 폭 (카드 좌우 여백 20씩)
     private var introductionContentWidth: CGFloat {
-        max(0, availableWidth - (showsSideNotifications ? 332 : 0) - 40)
+        max(0, availableWidth - 40)
     }
 
+    // 알림은 탭 바 줄의 알림 버튼으로 옮겨서, 소개 카드와 진행 중 카드만 위아래로 둔다
     var body: some View {
-        if AppLayout.isPhone && !isDuoDevice {
-            VStack(spacing: 32) {
-                introductionCard
-                readingEmptyCard
-                HomeNotificationsView(
-                    notifications: notifications,
-                    contentHeight: 220,
-                    isMenuPresented: $isNotificationMenuPresented,
-                    onMarkAllAsRead: onMarkAllAsRead,
-                    onClearAll: onClearAll,
-                    onOpenNotification: onOpenNotification
-                )
-            }
-        } else if showsSideNotifications {
-            HStack(alignment: .top, spacing: 32) {
-                VStack(spacing: 32) {
-                    introductionCard
-                    readingEmptyCard
-                }
-                .frame(maxWidth: .infinity)
-
-                HomeNotificationsView(
-                    notifications: notifications,
-                    contentHeight: 544,
-                    isMenuPresented: $isNotificationMenuPresented,
-                    onMarkAllAsRead: onMarkAllAsRead,
-                    onClearAll: onClearAll,
-                    onOpenNotification: onOpenNotification
-                )
-                    .frame(maxWidth: 300)
-            }
-        } else {
-            VStack(spacing: 32) {
-                introductionCard
-
-                let layout = showsBottomColumns
-                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
-                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
-
-                layout {
-                    readingEmptyCard
-                    HomeNotificationsView(
-                        notifications: notifications,
-                        contentHeight: 220,
-                        isMenuPresented: $isNotificationMenuPresented,
-                        onMarkAllAsRead: onMarkAllAsRead,
-                        onClearAll: onClearAll,
-                        onOpenNotification: onOpenNotification
-                    )
-                }
-            }
+        VStack(spacing: 32) {
+            introductionCard
+            readingEmptyCard
         }
     }
 
@@ -125,7 +65,7 @@ struct HomeEmptyStateView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: showsSideNotifications ? 207 : 202)
+                .frame(minHeight: 202)
 
                 let buttonLayout = introductionContentWidth >= 400
                     ? AnyLayout(HStackLayout(spacing: 12))
@@ -167,7 +107,7 @@ struct HomeEmptyStateView: View {
                     .accessibilityLabel(voiceOver("home.reading.empty", "진행 중인 교환독서가 없어요."))
             }
             .frame(maxWidth: .infinity)
-            .frame(height: showsSideNotifications ? 157 : 220)
+            .frame(height: 220)
         }
     }
 

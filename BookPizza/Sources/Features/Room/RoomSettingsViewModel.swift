@@ -74,6 +74,9 @@ final class RoomSettingsViewModel {
         didSet { saveErrorMessage = nil }
     }
     private(set) var isSavingRoomName = false
+    /// 방 이름을 최대 글자 수보다 길게 입력하려고 했는지 (입력칸 테두리와 안내 문구 표시용)
+    /// - 넘겨 입력하면 켜지고, 글자를 지워 최대 글자 수보다 짧아지면 꺼진다
+    private(set) var isRoomNameOverLimit = false
     private(set) var feedback: Feedback?
     private(set) var isLeavingRoom = false
     private(set) var hasLeftRoom = false
@@ -91,6 +94,19 @@ final class RoomSettingsViewModel {
     var roomNameErrorMessage: Message? {
         if normalizedRoomName.isEmpty { return .nameRequired }
         return saveErrorMessage
+    }
+
+    /// 최대 글자 수를 넘긴 방 이름을 잘라내고, 안내 표시 여부를 갱신한다
+    /// - didSet에서 자르면 값이 이전과 같아져 입력칸이 다시 그려지지 않고 넘친 글자가 화면에 남는다
+    /// - 그래서 입력칸이 넘친 값을 먼저 받은 뒤, View의 onChange에서 부른다
+    func limitRoomNameLength() {
+        let maximumLength = RoomCreationViewModel.maximumRoomNameLength
+        if roomName.count > maximumLength {
+            isRoomNameOverLimit = true
+            roomName = String(roomName.prefix(maximumLength))
+        } else if roomName.count < maximumLength {
+            isRoomNameOverLimit = false
+        }
     }
 
     var canSaveRoomName: Bool {

@@ -19,7 +19,9 @@ struct RootView: View {
         Group {
             switch session.state {
             case .loading:
-                ProgressView()
+                Color.surfaceCanvas
+                    .ignoresSafeArea()
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(voiceOver("auth.session.loading", "로그인 상태 확인 중"))
             case .signedOut:
                 // 로그인 전에도 공개 콘텐츠를 둘러볼 수 있도록 메인 탭으로 진입한다.
@@ -54,7 +56,7 @@ struct RootView: View {
                 }
             }
         }
-        .animation(.default, value: session.state)
+        .reduceMotionAnimation(.default, value: session.state)
         // 앱 첫 화면 음성 도움말: 로그인 상태 확인(로딩)이 끝나 첫 화면이 보인 뒤에 시작
         .voiceHelp(.welcome, isEnabled: session.state != .loading)
         // 환경값은 "안쪽"에만 전달된다 → voiceHelp modifier가 진행자를 읽을 수 있게 그 바깥에서 넣는다

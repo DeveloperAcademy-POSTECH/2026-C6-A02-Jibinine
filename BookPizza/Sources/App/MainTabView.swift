@@ -13,6 +13,7 @@ import SwiftUI
 final class BookDetailOverlayCoordinator {
     var content: AnyView?
     var isSheetVisible = false
+    var reduceMotion = false
 
     private(set) var isDismissing = false
     private var onDismissCompleted: (() -> Void)?
@@ -45,7 +46,9 @@ final class BookDetailOverlayCoordinator {
         guard !isDismissing else { return }
 
         withAnimation(
-            .easeOut(duration: Layout.animationDuration)
+            reduceMotion
+                ? .easeInOut(duration: Layout.reducedAnimationDuration)
+                : .easeOut(duration: Layout.animationDuration)
         ) {
             isSheetVisible = true
         }
@@ -60,7 +63,9 @@ final class BookDetailOverlayCoordinator {
         let id = presentationID
 
         withAnimation(
-            .easeIn(duration: Layout.animationDuration),
+            reduceMotion
+                ? .easeInOut(duration: Layout.reducedAnimationDuration)
+                : .easeIn(duration: Layout.animationDuration),
             completionCriteria: .removed
         ) {
             isSheetVisible = false
@@ -91,6 +96,7 @@ final class BookDetailOverlayCoordinator {
 
     enum Layout {
         static let animationDuration: Double = 0.35
+        static let reducedAnimationDuration: Double = 0.15
     }
 }
 
@@ -98,6 +104,7 @@ final class BookDetailOverlayCoordinator {
 struct MainTabView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.voiceOverLocalization) private var voiceOver
 
@@ -109,6 +116,8 @@ struct MainTabView: View {
 
     /// 교환독서 탭 밖에서 열기를 요청한 방
     @State private var requestedRoomID: Room.ID?
+    /// 교환독서 탭 밖에서 열기를 요청한 대화 (알림 버튼에서 대화 알림을 눌렀을 때)
+    @State private var requestedDiscussion: RoomDiscussionRequest?
 
     /// Guest 화면에서 요청한 로그인 시작 화면의 표시 여부
     @State private var showsAuthentication = false
@@ -147,7 +156,8 @@ struct MainTabView: View {
                         listViewModel: RoomListViewModel(),
                         userId: currentUser.id,
                         services: session.services,
-                        requestedRoomID: $requestedRoomID
+                        requestedRoomID: $requestedRoomID,
+                        requestedDiscussion: $requestedDiscussion
                     )
                 } else {
                     NavigationStack {
@@ -175,6 +185,10 @@ struct MainTabView: View {
                         )
                     }
                 }
+                // iPad 알림 버튼 (탭 바 줄 오른쪽 끝)
+                // - 투명한 내비게이션 바에 덮이지 않게 NavigationStack 바깥에 겹쳐 그린다
+                // - 책장은 화면을 밀어 넣지 않고(상세는 전체 화면으로 덮음) 늘 첫 화면이라 항상 보인다
+                .notificationBellOverlay()
             } label: {
                 tabLabel(.bookcase)
             }
@@ -203,6 +217,14 @@ struct MainTabView: View {
         // 시스템 TabBar보다 상위 계층에 책 상세 화면 배치
         .overlay {
             bookDetailOverlayView
+        }
+        .onChange(of: reduceMotion, initial: true) { _, reduceMotion in
+            // 열기·닫기 효과와 표시 위치가 같은 설정을 쓰도록, 설정 변경 자체는 애니메이션하지 않는다.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                bookDetailOverlay.reduceMotion = reduceMotion
+            }
         }
         .onAppear {
             PerformanceSignpost.loadingEvent(
@@ -275,6 +297,13 @@ struct MainTabView: View {
             \.openRoom,
             OpenRoomAction { roomID in
                 openRoom(roomID)
+            }
+        )
+        // 알림 버튼에서 알림을 눌렀을 때 기본 이동: 교환독서 탭에서 방·대화를 연다 (홈 탭은 자기 화면 안에서 열도록 덮어씀)
+        .environment(
+            \.openNotification,
+            OpenNotificationAction { destination in
+                openNotificationDestination(destination)
             }
         )
         .environment(
@@ -378,10 +407,17 @@ struct MainTabView: View {
                             height: geometry.size.height
                         )
                         .offset(
-                            y: bookDetailOverlay.isSheetVisible
+                            y: bookDetailOverlay.reduceMotion || bookDetailOverlay.isSheetVisible
                                 ? 0
                                 : geometry.size.height
                         )
+                        .opacity(
+                            !bookDetailOverlay.reduceMotion || bookDetailOverlay.isSheetVisible
+                                ? 1
+                                : 0
+                        )
+                        .allowsHitTesting(bookDetailOverlay.isSheetVisible && !bookDetailOverlay.isDismissing)
+                        .accessibilityHidden(!bookDetailOverlay.isSheetVisible || bookDetailOverlay.isDismissing)
                 }
                 .frame(
                     width: geometry.size.width,
@@ -451,6 +487,21 @@ struct MainTabView: View {
     private func openRoom(_ roomID: Room.ID) {
         requestedRoomID = roomID
         selectedTab = .exchange
+    }
+
+    /// 알림의 갈 곳을 교환독서 탭에서 연다
+    /// - 입장 알림: 방 상세 / 대화·댓글 알림: 방 상세를 열고 그 위에 읽기 화면을 띄워 대화를 연다
+    private func openNotificationDestination(_ destination: HomeNotificationDestination) {
+        switch destination {
+        case let .room(roomId):
+            openRoom(roomId)
+        case let .discussion(roomId, discussionId, page):
+            requestedDiscussion = RoomDiscussionRequest(
+                roomID: roomId,
+                target: ReadingDiscussionTarget(discussionID: discussionId, page: page)
+            )
+            selectedTab = .exchange
+        }
     }
 
     /// 텍스트는 숨기고 VoiceOver에는 탭 이름을 전달한다.

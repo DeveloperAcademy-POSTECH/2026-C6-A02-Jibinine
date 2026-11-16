@@ -1,6 +1,105 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "reading.completion.reviewSkipped.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading completed" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "완독했어요" }
+        }
+      }
+    },
+    "reading.completion.reviewSkipped.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You've already reviewed this book, so we'll skip writing a review.\nTap OK to return to the room details." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "이미 리뷰를 남긴 책이라 리뷰 작성을 건너뛰어요.\n확인을 누르면 방 상세로 이동해요." }
+        }
+      }
+    },
+    "notifications.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Notifications" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림" }
+        }
+      }
+    },
+    "notifications.button.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%lld unread" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "읽지 않은 알림 %lld개" }
+        }
+      }
+    },
+    "notifications.button.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No new notifications" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "새 알림 없음" }
+        }
+      }
+    },
+    "notifications.error.markReadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't mark notifications as read. Please try again later." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림을 읽음 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }
+        }
+      }
+    },
+    "notifications.error.openFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn't open the notification. Please try again later." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "알림을 열지 못했어요. 잠시 후 다시 시도해 주세요." }
+        }
+      }
+    },
+    "notifications.error.roomUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This room was deleted or you're no longer in it." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "삭제된 방이거나 더 이상 참여 중인 방이 아니에요." }
+        }
+      }
+    },
+    "notifications.error.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "This conversation was deleted or you're no longer in the room." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요." }
+        }
+      }
+    },
     "alert.cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -225,10 +324,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "This clears all notifications from Home on this device. New notifications will still appear." }
+          "stringUnit" : { "state" : "translated", "value" : "This clears all notifications from the list on this device. New notifications will still appear." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "이 기기의 홈 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요." }
+          "stringUnit" : { "state" : "translated", "value" : "이 기기의 알림 목록에서 모두 지워요. 새로 도착하는 알림은 계속 표시돼요." }
         }
       }
     },
@@ -1695,6 +1794,28 @@
         }
       }
     },
+    "reading.photo.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Loading photo note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "사진 메모 불러오는 중" }
+        }
+      }
+    },
+    "reading.photo.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Saving photo note" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "사진 메모 저장 중" }
+        }
+      }
+    },
     "reading.preview.loading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2645,10 +2766,10 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "The passwords do not match." }
+          "stringUnit" : { "state" : "translated", "value" : "The password does not match the one you entered." }
         },
         "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "비밀번호가 일치하지 않아요." }
+          "stringUnit" : { "state" : "translated", "value" : "입력하신 비밀번호와 일치하지 않아요." }
         }
       }
     },
@@ -3100,6 +3221,17 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "닉네임 수정" }
+        }
+      }
+    },
+    "profile.settings.nicknameOverLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Nicknames can be up to %lld characters." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "닉네임은 최대 %lld자까지 작성 가능해요." }
         }
       }
     },
@@ -4445,6 +4577,17 @@
         }
       }
     },
+    "creation.name.overLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Room names can be up to %lld characters." }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "방 이름은 최대 %lld자까지 작성 가능해요." }
+        }
+      }
+    },
     "creation.name.required" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5006,28 +5149,6 @@
         }
       }
     },
-    "home.notifications.menu.collapsed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Collapsed" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "접힘" }
-        }
-      }
-    },
-    "home.notifications.menu.expanded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Expanded" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "펼쳐짐" }
-        }
-      }
-    },
     "home.pizzas.empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5215,17 +5336,6 @@
         }
       }
     },
-    "room.card.noUnreadNotifications" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Notifications: none unread" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "알람: 없음" }
-        }
-      }
-    },
     "room.card.openRoom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5331,17 +5441,6 @@
         },
         "ko" : {
           "stringUnit" : { "state" : "translated", "value" : "교환독서 방: %@" }
-        }
-      }
-    },
-    "room.card.unreadNotifications" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Notifications: unread" }
-        },
-        "ko" : {
-          "stringUnit" : { "state" : "translated", "value" : "알람: 있음" }
         }
       }
     },

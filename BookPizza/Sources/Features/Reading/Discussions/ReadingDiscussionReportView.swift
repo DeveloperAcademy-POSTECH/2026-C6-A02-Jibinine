@@ -48,8 +48,7 @@ struct ReadingDiscussionReportView: View {
                             showsResult = true
                         }
                     } label: {
-                        if model.isSubmittingReport { ProgressView() }
-                        else { Text("신고") }
+                        Text("신고")
                     }
                     .disabled(trimmedReason.isEmpty || trimmedReason.count > 1000
                               || model.isSubmittingReport || didSubmit)

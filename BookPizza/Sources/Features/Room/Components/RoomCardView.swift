@@ -128,20 +128,10 @@ struct RoomCardView: View {
         }
     }
 
+    /// 카드 오른쪽 위 상태 표시 (진행 중 / 완독)
+    /// - 방별 알림 종은 없앴다. 알림은 각 탭 상단의 알림 버튼에서 모아 본다
     private var statusIndicators: some View {
-        HStack(spacing: 6) {
-            // 알람은 이 방의 읽지 않은 알림 유무다. 내용은 방 상세에서 확인한다.
-            Image(data.hasUnreadNotifications ? "bell" : "alarm-blank")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(data.hasUnreadNotifications ? Color.iconAccent : Color.iconSecondary)
-                .frame(width: usesSidebarLayout ? 16 : 24, height: usesSidebarLayout ? 16 : 24)
-                .accessibilityLabel(data.accessibilityNotifications(using: voiceOver))
-                .accessibilityRemoveTraits(.isImage)
-                .accessibilitySortPriority(6)
-            statusBadge
-        }
+        statusBadge
     }
 
     private var roomName: some View {

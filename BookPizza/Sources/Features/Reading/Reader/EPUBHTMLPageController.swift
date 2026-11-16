@@ -53,7 +53,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     private var activeNavigation: WKNavigation?
     private let errorLabel = UILabel()
     private let loadingCover = UIView()
-    private let spinner = UIActivityIndicatorView(style: .medium)
     private var initialPreparationTask: Task<Void, Never>?
     private var initialTaskID = UUID()
     private var didPrepareInitialPage = false
@@ -157,9 +156,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         container.addSubview(pageContainer)
         loadingCover.backgroundColor = .white
         loadingCover.accessibilityElementsHidden = true
-        spinner.isAccessibilityElement = false
-        loadingCover.addSubview(spinner)
-        spinner.startAnimating()
         container.addSubview(loadingCover)
         errorLabel.textAlignment = .center
         errorLabel.numberOfLines = 0
@@ -353,7 +349,6 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         annotationOverlay?.frame = pageContainer.bounds
         annotationOverlay?.displayScale = scale
         loadingCover.frame = view.bounds
-        spinner.center = CGPoint(x: size.width / 2, y: size.height / 2)
         errorLabel.frame = view.bounds.insetBy(dx: 24, dy: 24)
     }
 

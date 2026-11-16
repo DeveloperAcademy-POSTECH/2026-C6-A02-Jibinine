@@ -78,15 +78,17 @@ struct RoomBookDetailView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let feedback = viewModel.feedback {
-                FeedbackToastView(message: feedback.message)
-                    // 토스트는 표시될 때 한 번 읽어 주므로 탐색에서는 건너뛴다.
-                    .accessibilityHidden(true)
-                    .padding(.bottom, 12)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            ZStack {
+                if let feedback = viewModel.feedback {
+                    FeedbackToastView(message: feedback.message)
+                        // 토스트는 표시될 때 한 번 읽어 주므로 탐색에서는 건너뛴다.
+                        .accessibilityHidden(true)
+                        .padding(.bottom, 12)
+                        .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
         }
-        .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
         .onChange(of: viewModel.feedback?.id) { _, _ in
             guard isVoiceOverEnabled, let feedback = viewModel.feedback else { return }
             AccessibilityNotification.Announcement(feedbackAnnouncement(for: feedback.kind)).post()
@@ -165,8 +167,7 @@ struct RoomBookDetailView: View {
                     .buttonStyle(.borderedProminent)
                     .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
                 } else {
-                    ProgressView()
-                        .controlSize(.large)
+                    DoughLoadingIndicator(size: .large)
                     Text("책 정보를 불러오는 중이에요.")
                         .font(Font.Pretendard.body)
                         .accessibilityLabel(voiceOver("books.details.loading", "책 정보를 불러오는 중이에요."))

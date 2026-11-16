@@ -28,23 +28,20 @@ final class SignUpViewModel {
         return AuthServiceError.invalidEmail.errorDescription
     }
 
-    enum PasswordIssue {
-        case requirements
-        case mismatch
-
-        var message: String {
-            switch self {
-            case .requirements: AuthValidator.passwordGuide
-            case .mismatch: "비밀번호가 일치하지 않아요."
-            }
-        }
+    /// 비밀번호 칸 안내: 입력한 뒤 규칙(영문, 숫자 포함 8자 이상)에 맞지 않을 때만 (빈 칸일 때는 nil)
+    var passwordError: String? {
+        guard !password.isEmpty, !AuthValidator.isValidPassword(password) else { return nil }
+        return AuthValidator.passwordGuide
     }
 
-    var passwordIssue: PasswordIssue? {
-        if !password.isEmpty, !AuthValidator.isValidPassword(password) { return .requirements }
-        if !passwordConfirm.isEmpty, password != passwordConfirm { return .mismatch }
-        return nil
+    /// 비밀번호 재입력 칸 안내: 재입력한 값이 비밀번호와 다를 때만 (빈 칸일 때는 nil)
+    /// - 비밀번호 칸 안내와 따로 두어서, 어느 칸이 틀렸는지 각 칸 아래에서 알 수 있게 한다
+    var passwordConfirmError: String? {
+        guard !passwordConfirm.isEmpty, password != passwordConfirm else { return nil }
+        return Self.passwordMismatchMessage
     }
+
+    static let passwordMismatchMessage = "입력하신 비밀번호와 일치하지 않아요."
 
     /// "다음" 버튼 활성화 조건
     var canSignUp: Bool {

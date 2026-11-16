@@ -10,16 +10,12 @@ import SwiftUI
 /// 홈 탭. 다른 담당 화면으로의 이동은 호출하는 쪽에서 연결한다.
 struct HomeView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
-    @Environment(\.isDuoDevice) private var isDuoDevice
-    @Environment(\.isDuoFolded) private var isDuoFolded
     @State private var viewModel: HomeViewModel
-    @State private var isNotificationMenuPresented = false
     private let coverAssetNameForRoom: (String) -> String?
     private let onReadBook: (String) -> Void
     private let onOpenRoom: (String) -> Void
     private let onCreateRoom: () -> Void
     private let onJoinWithCode: () -> Void
-    private let onOpenNotification: (HomeNotificationDisplayData) -> Void
     /// 당겨서 새로고침. 다른 참여자의 진도·방 이름처럼 알림 없이 바뀌는 정보를 직접 갱신한다
     private let onRefresh: () async -> Void
     private let onRetryLoading: () -> Void
@@ -33,8 +29,7 @@ struct HomeView: View {
         onCreateRoom: @escaping () -> Void = {},
         onJoinWithCode: @escaping () -> Void = {},
         onRefresh: @escaping () async -> Void = {},
-        onRetryLoading: @escaping () -> Void = {},
-        onOpenNotification: @escaping (HomeNotificationDisplayData) -> Void = { _ in }
+        onRetryLoading: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
         self.coverAssetNameForRoom = coverAssetNameForRoom
@@ -42,7 +37,6 @@ struct HomeView: View {
         self.onOpenRoom = onOpenRoom
         self.onCreateRoom = onCreateRoom
         self.onJoinWithCode = onJoinWithCode
-        self.onOpenNotification = onOpenNotification
         self.onRefresh = onRefresh
         self.onRetryLoading = onRetryLoading
     }
@@ -72,22 +66,17 @@ struct HomeView: View {
                             onReadBook: onReadBook,
                             onOpenRoom: onOpenRoom
                         )
-                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
+                        completedPizzasSection
                     } else if !viewModel.completedRooms.isEmpty {
                         HomeReadingEmptyCard(
                             availableWidth: contentWidth,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
                         )
-                        readingSupplementarySections(availableWidth: contentWidth, usesCompactLayout: layout.isCompact)
+                        completedPizzasSection
                     } else {
                         HomeEmptyStateView(
                             availableWidth: contentWidth,
-                            notifications: viewModel.notifications,
-                            isNotificationMenuPresented: $isNotificationMenuPresented,
-                            onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-                            onClearAll: viewModel.clearAllNotifications,
-                            onOpenNotification: onOpenNotification,
                             onCreateRoom: onCreateRoom,
                             onJoinWithCode: onJoinWithCode
                         )
@@ -103,7 +92,9 @@ struct HomeView: View {
                 await Task { await onRefresh() }.value
             }
         }
-        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈"))
+        .phoneTabHeader("홈", accessibilityTitle: voiceOver("home.title.phone", "RETO, 홈")) {
+            NotificationBellButton() // iPhone: 로고 줄 오른쪽 끝
+        }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("홈")
         // 내비게이션 바를 숨기면 iPad 플로팅 탭 바가 놓일 자리가 없어 콘텐츠 위에 겹친다.
@@ -114,54 +105,26 @@ struct HomeView: View {
         .toolbar(AppLayout.isPhone ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
-        .onTapGesture { isNotificationMenuPresented = false }
-        .onDisappear { isNotificationMenuPresented = false }
     }
 
-    private func readingSupplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
-        let showsColumns = availableWidth >= 650 || (isDuoDevice && !isDuoFolded && availableWidth >= 500)
-        let pizzaColumnWidth = isDuoDevice ? min(330, (availableWidth - 32) / 2) : 330
-        // 자식 뷰는 그대로 두고, 창에 두 카드가 들어가는지에 따라 쌓는 방향만 바꾼다.
-        let layout = showsColumns
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 32))
-
-        return layout {
-            if AppLayout.isPhone || usesCompactLayout { notificationsSection }
-            HomeSectionCard(
-                title: "함께 구운 피자",
-                accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
-                iconName: "pizza"
-            ) {
-                HomeCompletedPizzasView(
-                    rooms: viewModel.completedRooms,
-                    onOpenRoom: onOpenRoom
-                )
-            }
-            .frame(maxWidth: showsColumns ? pizzaColumnWidth : .infinity)
-
-            if !AppLayout.isPhone && !usesCompactLayout { notificationsSection }
+    /// 함께 구운 피자 (진행 중인 방 카드 아래)
+    /// - 알림은 탭 바 줄의 알림 버튼으로 옮겨서, 피자 카드 혼자 전체 폭을 쓴다 (카드가 넓어지면 피자 열 수가 늘어남)
+    private var completedPizzasSection: some View {
+        HomeSectionCard(
+            title: "함께 구운 피자",
+            accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
+            iconName: "pizza"
+        ) {
+            HomeCompletedPizzasView(
+                rooms: viewModel.completedRooms,
+                onOpenRoom: onOpenRoom
+            )
         }
     }
-
-    private var notificationsSection: some View {
-        HomeNotificationsView(
-            notifications: viewModel.notifications,
-            contentHeight: 413,
-            isMenuPresented: $isNotificationMenuPresented,
-            onMarkAllAsRead: viewModel.markAllNotificationsAsRead,
-            onClearAll: viewModel.clearAllNotifications,
-            onOpenNotification: onOpenNotification
-        )
-    }
-
 }
 
 private struct HomePreview: View {
-    @State private var viewModel = HomeViewModel(
-        roomsByRecentReading: HomePreviewData.allRooms,
-        notifications: HomePreviewData.notifications
-    )
+    @State private var viewModel = HomeViewModel(roomsByRecentReading: HomePreviewData.allRooms)
     @State private var services = HomePreviewData.makeServices(cards: HomePreviewData.allRooms)
     @State private var previewSessionID = UUID()
 
@@ -188,9 +151,6 @@ private struct HomePreview: View {
                 Button("진행 중 · 완독 피자 없음") {
                     resetPreview(cards: HomePreviewData.rooms)
                 }
-                Button("알림 없음") {
-                    resetPreview(cards: HomePreviewData.allRooms, showsNotifications: false)
-                }
                 Button("완독한 방만 있음") {
                     resetPreview(cards: HomePreviewData.completedRooms)
                 }
@@ -207,9 +167,8 @@ private struct HomePreview: View {
         .preferredColorScheme(.light)
     }
 
-    private func resetPreview(cards: [RoomCardDisplayData], showsNotifications: Bool = true) {
+    private func resetPreview(cards: [RoomCardDisplayData]) {
         viewModel.updateRooms(roomsByRecentReading: cards)
-        viewModel.updateNotifications(showsNotifications ? HomePreviewData.notifications(in: cards) : [])
         services = HomePreviewData.makeServices(cards: cards)
         // 상세·설정이 이전 Mock 저장소를 계속 보관하지 않도록 이동 상태도 새로 만든다.
         previewSessionID = UUID()
