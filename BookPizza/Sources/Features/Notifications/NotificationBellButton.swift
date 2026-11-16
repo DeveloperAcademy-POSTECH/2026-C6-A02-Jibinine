@@ -23,13 +23,11 @@ import UIKit
 struct NotificationBellButton: View {
     /// 버튼 모양
     enum Style {
-        /// 일반 버튼: 아이콘 24 + 누르기 쉬운 44×44 영역 (iPhone 로고 헤더)
-        case plain
-        /// 탭 바 줄 버튼: 탭 바와 같은 높이(44)의 유리 원형 (iPad·Duo, 겹쳐 그릴 때)
+        /// 44 유리 원형: 탭 바·뒤로가기 버튼과 같은 모양 (iPhone 로고 헤더, iPad·Duo 탭 바 줄, 방 상세 상단 줄)
         case glassCircle
     }
 
-    var style: Style = .plain
+    var style: Style = .glassCircle
 
     @Environment(NotificationInbox.self) private var inbox: NotificationInbox?
     @Environment(\.openNotification) private var openNotification
@@ -94,10 +92,6 @@ struct NotificationBellButton: View {
                 }
             }
         switch style {
-        case .plain:
-            icon
-                .frame(width: TabHeaderMetrics.touchSize, height: TabHeaderMetrics.touchSize) // 누르기 쉬운 최소 크기
-                .contentShape(Rectangle())
         case .glassCircle:
             if #available(iOS 26.0, *) {
                 icon
