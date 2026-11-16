@@ -87,48 +87,10 @@ struct RoomSettingsView: View {
         .background(Color.surfaceCanvas.ignoresSafeArea())
         // 방 이름 입력 중에도 방 나가기 버튼이 키보드 위로 따라 올라오지 않게 한다
         .keyboardStableBottomBar(spacing: 0) {
-            VStack(spacing: 0) {
-                if let message = viewModel.leaveErrorMessage {
-                    // 확인창이 닫히는 중에도 실패 안내가 유실되지 않도록 화면에 남긴다.
-                    Text(message.text)
-                        .accessibilityLabel(message.accessibilityText(using: voiceOver))
-                        .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textError)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, windowLayout.horizontalPadding)
-                        .padding(.top, 8)
-                }
-
-                Button(action: requestLeaving) {
-                    Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
-                        .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textSecondary)
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, windowLayout.horizontalPadding)
-                }
-                .buttonStyle(.plain)
-                .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
-                // 누르기 전에 결과를 알 수 있게 한다 (leaveRoom이 내 메모·첨부 파일·대화·댓글을 지운 뒤 나감)
-                .accessibilityLabel(viewModel.isLeavingRoom
-                    ? voiceOver("room.settings.leaving", "나가는 중…")
-                    : voiceOver("room.settings.leave", "방 나가기"))
-                .accessibilityHint(voiceOver("room.settings.leave.hint", "방을 나가면 내가 남긴 메모와 대화, 댓글이 삭제돼요. 누르면 한 번 더 확인해요"))
-            }
-            .frame(maxWidth: .infinity)
-            .background(Color.surfaceCanvas)
+            leaveRoomBar
         }
         .overlay(alignment: .bottom) {
-            ZStack {
-                if let feedback = viewModel.feedback {
-                    FeedbackToastView(message: feedback.message.text)
-                        .accessibilityLabel(feedback.message.accessibilityText(using: voiceOver))
-                        .padding(.horizontal, windowLayout.horizontalPadding)
-                        // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
-                        .padding(.bottom, 56)
-                        .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+            feedbackToast
         }
         // 화면 아래에 잠깐 떴다 사라지는 안내·오류는 VoiceOver 포커스가 가지 않아서 들리지 않는다 → 바로 읽어준다
         .onChange(of: viewModel.feedback?.id) { _, _ in
@@ -150,10 +112,7 @@ struct RoomSettingsView: View {
             Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}
             Button(voiceOver("alert.leaveRoom.leave", "나가기"), role: .destructive) { confirmLeaving() }
         } message: {
-            // 한국어 문구는 ViewModel의 leaveConfirmationMessage와 같다
-            Text(viewModel.isLastParticipant
-                ? voiceOver("alert.leaveRoom.message.last", "마지막 참여자가 나가면 방과 방 전용 기록·대화가 삭제돼요. 개인 책 리뷰는 유지돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요.")
-                : voiceOver("alert.leaveRoom.message", "방을 나가면 내가 남긴 메모, 대화, 댓글이 삭제돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요. 개인 책 리뷰는 유지돼요."))
+            Text(leaveConfirmationText)
         }
         .fullScreenCover(item: $toppingSelection) { selection in
             NavigationStack {
@@ -174,6 +133,70 @@ struct RoomSettingsView: View {
         // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄 (방 상세와 같은 자리)
         .navigationHeader()
     }
+
+    // MARK: - 하단 방 나가기 · 안내 토스트
+    // body 한 식이 길어지면 컴파일러가 타입 확인을 제한 시간 안에 못 끝내서("unable to type-check") 따로 뺀다
+
+    /// 화면 아래 고정된 방 나가기 버튼 (+ 나가기 실패 안내)
+    private var leaveRoomBar: some View {
+        VStack(spacing: 0) {
+            if let message = viewModel.leaveErrorMessage {
+                // 확인창이 닫히는 중에도 실패 안내가 유실되지 않도록 화면에 남긴다.
+                Text(message.text)
+                    .accessibilityLabel(message.accessibilityText(using: voiceOver))
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textError)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
+                    .padding(.top, 8)
+            }
+
+            Button(action: requestLeaving) {
+                Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
+                    .font(Font.Pretendard.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, windowLayout.horizontalPadding)
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+            // 누르기 전에 결과를 알 수 있게 한다 (leaveRoom이 내 메모·첨부 파일·대화·댓글을 지운 뒤 나감)
+            .accessibilityLabel(leaveButtonAccessibilityLabel)
+            .accessibilityHint(voiceOver("room.settings.leave.hint", "방을 나가면 내가 남긴 메모와 대화, 댓글이 삭제돼요. 누르면 한 번 더 확인해요"))
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color.surfaceCanvas)
+    }
+
+    private var leaveButtonAccessibilityLabel: String {
+        viewModel.isLeavingRoom
+            ? voiceOver("room.settings.leaving", "나가는 중…")
+            : voiceOver("room.settings.leave", "방 나가기")
+    }
+
+    /// 방 나가기 확인창 문구 (한국어 문구는 ViewModel의 leaveConfirmationMessage와 같다)
+    private var leaveConfirmationText: String {
+        viewModel.isLastParticipant
+            ? voiceOver("alert.leaveRoom.message.last", "마지막 참여자가 나가면 방과 방 전용 기록·대화가 삭제돼요. 개인 책 리뷰는 유지돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요.")
+            : voiceOver("alert.leaveRoom.message", "방을 나가면 내가 남긴 메모, 대화, 댓글이 삭제돼요.\n다시 입장하면 진도와 완독 상태는 새로 시작해요. 개인 책 리뷰는 유지돼요.")
+    }
+
+    /// 화면 아래 잠깐 떴다 사라지는 안내 (나가기 버튼 위)
+    private var feedbackToast: some View {
+        ZStack {
+            if let feedback = viewModel.feedback {
+                FeedbackToastView(message: feedback.message.text)
+                    .accessibilityLabel(feedback.message.accessibilityText(using: voiceOver))
+                    .padding(.horizontal, windowLayout.horizontalPadding)
+                    // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
+                    .padding(.bottom, 56)
+                    .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
+    }
+
+    // MARK: - 방 이름
 
     private var roomNameSection: some View {
         @Bindable var viewModel = viewModel
