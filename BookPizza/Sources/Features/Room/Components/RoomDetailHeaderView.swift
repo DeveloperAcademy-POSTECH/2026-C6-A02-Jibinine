@@ -353,7 +353,7 @@ struct RoomDetailHeaderView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(isMyReadingFinished
             ? voiceOver("room.action.read", "책 읽기")
-            : voiceOver("room.detail.resume", "책 이어읽기"))
+            : voiceOver("room.detail.resume", "책 이어 읽기"))
         .accessibilityHint(voiceOver("room.detail.read.hint", "\(data.bookTitle) 책을 펼쳐요"))
     }
 

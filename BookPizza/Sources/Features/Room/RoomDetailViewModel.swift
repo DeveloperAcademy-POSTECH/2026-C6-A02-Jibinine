@@ -64,7 +64,7 @@ final class RoomDetailViewModel {
 
     var isMyReadingFinished: Bool { myMember?.finishedAt != nil }
 
-    var readButtonTitle: String { isMyReadingFinished ? "책 읽기" : "책 이어읽기" }
+    var readButtonTitle: String { isMyReadingFinished ? "책 읽기" : "책 이어 읽기" }
 
     var hasReviewedBook: Bool {
         guard let userId = myMember?.userId else { return false }
