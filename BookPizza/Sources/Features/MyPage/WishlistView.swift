@@ -43,6 +43,8 @@ struct WishlistView: View {
         .padding(.top, windowLayout.contentTopPadding(iPad: 24))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
+        // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄
+        .navigationHeader()
         .safeAreaInset(edge: .bottom) {
             if viewModel.wishlistBooks.isEmpty {
                 Button("책 살펴보기") {

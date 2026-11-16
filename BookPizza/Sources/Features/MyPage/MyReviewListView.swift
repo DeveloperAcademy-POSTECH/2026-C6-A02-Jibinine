@@ -26,6 +26,8 @@ struct MyReviewListView: View {
         } rowContent: { item in
             MyReviewCardView(item: item, style: .full)
         }
+        // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄
+        .navigationHeader()
     }
 }
 

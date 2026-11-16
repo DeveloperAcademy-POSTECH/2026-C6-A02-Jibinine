@@ -34,6 +34,8 @@ struct AccountDeletionView: View {
         .padding(.top, windowLayout.contentTopPadding(iPad: 24))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.surfaceCanvas)
+        // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄
+        .navigationHeader()
         .safeAreaInset(edge: .bottom) {
             Button("상기 내용을 확인했습니다.") {
                 viewModel.requestDeletion()
