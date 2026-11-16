@@ -62,7 +62,6 @@ struct MyPageView: View {
             // - iPhone은 위쪽 로고 헤더를 쓰므로 그대로 숨긴다
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
-            .minimalNavigationBackButtonTitle()
             .navigationDestination(for: Route.self) { route in
                 destination(for: route)
             }

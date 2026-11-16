@@ -115,15 +115,11 @@ private struct RoomCreationForm: View {
         .task { await viewModel.loadIfNeeded() }
         .onDisappear(perform: viewModel.cancelPendingTasks)
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(action: onBack) {
-                    Image("x")
-                        .renderingMode(.template)
-                }
-                .accessibilityLabel(voiceOver("creation.close", "닫기"))
-            }
-        }
+        // 닫기 버튼을 본문 좌우 여백에 맞춘 상단 줄
+        .navigationHeader(close: NavigationHeaderClose(
+            accessibilityLabel: voiceOver("creation.close", "닫기"),
+            action: onBack
+        ))
     }
 
     private var screenTitle: some View {

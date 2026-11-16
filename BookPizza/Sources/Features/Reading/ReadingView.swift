@@ -371,9 +371,10 @@ struct ReadingView: View {
             let usesTopStatusArea = usesTrailingTools && !isDuoFolded
                 && size.height > size.width && geometry.safeAreaInsets.top >= 68
             let toolsWidth = hasSideStatusArea ? geometry.safeAreaInsets.trailing : 80
+            // iPad는 다른 화면의 상단 줄과 같은 높이 (ReadingHeaderMetrics)
             let headerTopPadding = usesTopStatusArea
                 ? max(12, (geometry.safeAreaInsets.top - 56) / 2)
-                : (usesTrailingTools ? 24 : 6)
+                : (AppLayout.isPhone ? (usesTrailingTools ? 24 : 6) : ReadingHeaderMetrics.topPadding)
             let ignoredEdges = (hasSideStatusArea ? Edge.Set.trailing : [])
                 .union(usesTopStatusArea ? .top : [])
             HStack(spacing: 0) {

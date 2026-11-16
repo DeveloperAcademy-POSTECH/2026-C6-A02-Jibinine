@@ -37,15 +37,11 @@ struct RoomInvitationCodeView: View {
             enterRoomButton
         }
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(action: onDismiss) {
-                    Image("x")
-                        .renderingMode(.template)
-                }
-                .accessibilityLabel(voiceOver("creation.close", "닫기"))
-            }
-        }
+        // 닫기 버튼을 본문 좌우 여백에 맞춘 상단 줄
+        .navigationHeader(close: NavigationHeaderClose(
+            accessibilityLabel: voiceOver("creation.close", "닫기"),
+            action: onDismiss
+        ))
         .overlay(alignment: .bottom) {
             ZStack {
                 copyFeedback

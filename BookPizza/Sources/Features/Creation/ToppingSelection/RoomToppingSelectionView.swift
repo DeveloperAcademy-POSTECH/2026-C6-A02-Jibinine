@@ -71,16 +71,12 @@ private struct RoomToppingSelectionContent: View {
             Text(viewModel.errorMessage ?? "")
         }
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(action: onDismiss) {
-                    Image("x")
-                        .renderingMode(.template)
-                }
-                .disabled(viewModel.submissionState == .submitting)
-                .accessibilityLabel(dismissAccessibilityLabel)
-            }
-        }
+        // 닫기 버튼을 본문 좌우 여백에 맞춘 상단 줄
+        .navigationHeader(close: NavigationHeaderClose(
+            accessibilityLabel: dismissAccessibilityLabel,
+            isDisabled: viewModel.submissionState == .submitting,
+            action: onDismiss
+        ))
     }
 
     private var screenTitle: some View {

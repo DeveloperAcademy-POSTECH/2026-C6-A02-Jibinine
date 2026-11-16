@@ -79,7 +79,8 @@ struct HomeView: View {
             let measuredBookHeight = recommendationHeights[Int(contentWidth)] ?? (rows ? 378 : 165)
             let centerMinimum: CGFloat = fullInformation ? measuredBookHeight + (rows ? 300 : 240) + 24 : 0
             ScrollView(.vertical) {
-                VStack(spacing: 16) {
+                // 로고·알림 줄과 본문 사이: iPhone·좁은 창 20 (다른 탭의 고정 헤더와 같음)
+                VStack(spacing: layout.usesCompactLayout ? TabScreenLayout.headerContentSpacing : 16) {
                     HStack {
                         pizzaBox(width: pizzaBoxWidth, height: pizzaBoxHeight)
                         Spacer()
@@ -136,10 +137,12 @@ struct HomeView: View {
                     }
                 }
                 .padding(.horizontal, layout.horizontalPadding)
-                .padding(.top, 12)
+                // 밀어 넣은 화면의 뒤로가기 버튼과 같은 높이 (iPhone은 시스템 툴바 자리)
+                .padding(.top, NavigationHeaderMetrics.topSpacing)
                 .padding(.bottom, 16)
                 .frame(width: layout.width)
-                .frame(minHeight: geometry.size.height)
+                // 내용이 화면보다 짧아도 위에서부터 그린다 (가운데 정렬이면 로고·알림 줄이 다른 탭보다 내려간다)
+                .frame(minHeight: geometry.size.height, alignment: .top)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDisabled(AppLayout.isPhone)
@@ -193,7 +196,6 @@ struct HomeView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
-        .minimalNavigationBackButtonTitle()
         .onDisappear { showsPizzas = false; showsReadingActions = false }
         .onChange(of: isActive) { _, active in
             if !active { showsPizzas = false; showsReadingActions = false }

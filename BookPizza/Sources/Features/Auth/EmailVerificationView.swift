@@ -47,21 +47,17 @@ struct EmailVerificationView: View {
         .safeAreaInset(edge: .bottom) {
             bottomButtons
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                // 뒤로가기 = 방금 만든(인증 안 된) 계정을 지우고 로그인 화면으로
-                Button {
-                    Task {
-                        await viewModel.discardAccount()
-                        await session.refresh() // → signedOut → 로그인 화면
-                    }
-                } label: {
-                    Image(systemName: "chevron.left")
+        // 뒤로가기 = 방금 만든(인증 안 된) 계정을 지우고 로그인 화면으로 (본문 좌우 여백에 맞춘 상단 줄)
+        .navigationHeader(
+            onBack: {
+                Task {
+                    await viewModel.discardAccount()
+                    await session.refresh() // → signedOut → 로그인 화면
                 }
-                .accessibilityLabel(voiceOver("auth.verify.cancel", "회원가입 취소"))
-                .accessibilityHint(voiceOver("auth.verify.cancelHint", "방금 만든 계정을 지우고 로그인 화면으로 돌아가요"))
-            }
-        }
+            },
+            accessibilityLabel: voiceOver("auth.verify.cancel", "회원가입 취소"),
+            accessibilityHint: voiceOver("auth.verify.cancelHint", "방금 만든 계정을 지우고 로그인 화면으로 돌아가요")
+        )
         .onAppear {
             viewModel.startCooldown()
         }

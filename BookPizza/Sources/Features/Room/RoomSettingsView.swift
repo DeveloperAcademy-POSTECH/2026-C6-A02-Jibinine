@@ -171,9 +171,8 @@ struct RoomSettingsView: View {
             .interactiveDismissDisabled(selection.viewModel.submissionState == .submitting)
         }
         .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄 (방 상세와 같은 자리)
+        .navigationHeader()
     }
 
     private var roomNameSection: some View {

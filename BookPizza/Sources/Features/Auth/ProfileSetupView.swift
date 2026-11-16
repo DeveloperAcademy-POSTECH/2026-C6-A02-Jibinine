@@ -29,18 +29,12 @@ struct ProfileSetupView: View {
                 }
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                // 뒤로가기 = 로그아웃 후 로그인 화면으로
-                Button {
-                    Task { await session.signOut() }
-                } label: {
-                    Image(systemName: "chevron.left")
-                }
-                .accessibilityLabel(voiceOver("auth.profile.back", "로그인 화면으로 돌아가기"))
-                .accessibilityHint(voiceOver("auth.profile.backHint", "로그아웃돼요. 다시 로그인하면 닉네임 설정부터 이어서 해요"))
-            }
-        }
+        // 뒤로가기 = 로그아웃 후 로그인 화면으로 (본문 좌우 여백에 맞춘 상단 줄)
+        .navigationHeader(
+            onBack: { Task { await session.signOut() } },
+            accessibilityLabel: voiceOver("auth.profile.back", "로그인 화면으로 돌아가기"),
+            accessibilityHint: voiceOver("auth.profile.backHint", "로그아웃돼요. 다시 로그인하면 닉네임 설정부터 이어서 해요")
+        )
         .alert(
             "저장 실패",
             isPresented: Binding(

@@ -1,6 +1,20 @@
 import SwiftUI
 import UIKit
 
+/// 읽기 화면 위쪽 버튼 줄의 여백
+/// - iPhone: 기존 그대로 (좌우 16, 위 6)
+/// - iPad: 다른 화면의 상단 줄(뒤로가기·설정)과 같은 자리
+///   좌우는 본문 여백(넓은 창 32), 위는 버튼(50) 가운데가 상단 줄(상태 막대 아래 12 + 44 줄)의 가운데에 오도록
+enum ReadingHeaderMetrics {
+    static func horizontalPadding(width: CGFloat) -> CGFloat {
+        AppLayout.isPhone ? 16 : AppWindowLayout(width: width).horizontalPadding
+    }
+
+    static var topPadding: CGFloat {
+        AppLayout.isPhone ? 6 : NavigationHeaderMetrics.topSpacing + (TabHeaderMetrics.touchSize - 50) / 2
+    }
+}
+
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
@@ -94,6 +108,7 @@ struct ReadingToolbar: View {
 
     private var topBar: some View {
         GeometryReader { geometry in
+            let horizontalPadding = ReadingHeaderMetrics.horizontalPadding(width: geometry.size.width)
             Group {
                 if layout == .headerOnly {
                     let readersWidth = activeReaders.isEmpty ? 0 : min(
@@ -101,7 +116,7 @@ struct ReadingToolbar: View {
                     )
                     HStack(spacing: 16) {
                         bookInfo(titleWidth: max(0, min(preferredTitleWidth,
-                            geometry.size.width - 32 - buttonSize - 16 - 32 - 44 * scale - readersWidth
+                            geometry.size.width - horizontalPadding * 2 - buttonSize - 16 - 32 - 44 * scale - readersWidth
                                 - (activeReaders.isEmpty ? 0 : 12))))
                         Spacer(minLength: 0)
                         HStack(spacing: 12) {
@@ -118,7 +133,7 @@ struct ReadingToolbar: View {
                     horizontalToolbar(availableWidth: geometry.size.width)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, horizontalPadding)
         }
         // 기본 크기에서는 50, 글자를 키우면 제목·쪽수 두 줄이 들어가도록 같이 커진다
         .frame(height: buttonSize)
