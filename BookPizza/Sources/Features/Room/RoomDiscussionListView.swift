@@ -65,7 +65,6 @@ struct RoomDiscussionListView: View {
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
-        .minimalNavigationBackButtonTitle()
         // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄 (방 상세와 같은 자리)
         .navigationHeader()
         // 화면이 나타날 때마다 실행됨 → 읽기 화면에서 돌아오면 새 대화·댓글 수가 반영됨

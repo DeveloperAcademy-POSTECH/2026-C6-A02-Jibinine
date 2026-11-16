@@ -59,7 +59,6 @@ struct SettingsView: View {
         .background(Color.surfaceCanvas)
         // 뒤로가기를 본문 좌우 여백에 맞춘 상단 줄
         .navigationHeader()
-        .minimalNavigationBackButtonTitle()
         // 닉네임 입력 중에도 하단 버튼이 키보드 위로 따라 올라오지 않게 한다
         .keyboardStableBottomBar {
             accountButtons

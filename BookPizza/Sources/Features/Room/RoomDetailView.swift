@@ -86,7 +86,6 @@ struct RoomDetailView: View {
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
-        .minimalNavigationBackButtonTitle()
         // 뒤로가기·설정 버튼을 본문 좌우 여백에 맞춘 상단 줄 (가로 분할의 오른쪽 첫 화면이면 뒤로가기 없음)
         .navigationHeader {
             HStack(spacing: 12) {

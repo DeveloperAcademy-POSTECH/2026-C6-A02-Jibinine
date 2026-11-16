@@ -196,7 +196,6 @@ struct HomeView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .background((selectedCharacter?.homeBackgroundColor ?? Color.surfaceCanvas).ignoresSafeArea())
-        .minimalNavigationBackButtonTitle()
         .onDisappear { showsPizzas = false; showsReadingActions = false }
         .onChange(of: isActive) { _, active in
             if !active { showsPizzas = false; showsReadingActions = false }

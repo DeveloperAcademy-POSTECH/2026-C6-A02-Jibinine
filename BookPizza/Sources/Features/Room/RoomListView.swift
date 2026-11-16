@@ -105,7 +105,6 @@ struct RoomListView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .toolbarBackground(.hidden, for: .navigationBar)
-        .minimalNavigationBackButtonTitle()
         .onChange(of: isAddMenuPresented) { _, isPresented in
             if isPresented { isSearchFocused = false }
         }
