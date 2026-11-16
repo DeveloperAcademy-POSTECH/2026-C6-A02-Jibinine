@@ -11,6 +11,11 @@ import SwiftUI
 struct RoomParticipantsView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 제목 옆 사람 아이콘: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var headerIconSize: CGFloat = 24
+    /// 참여자 칸 최소 폭: 기본 44(토핑 크기), 접근성 글자 크기에서는 이름이 한 글자씩 끊기지 않도록 넓힌다
+    private var participantColumnWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 120 : 44 }
     let roomId: String
     let members: [RoomDetailDisplayData.Member]
     /// 나를 구분해 "나"라고 읽기 위한 내 참여자 ID
@@ -33,7 +38,7 @@ struct RoomParticipantsView: View {
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
-                    .frame(width: 24, height: 24)
+                    .frame(width: headerIconSize, height: headerIconSize)
                     .accessibilityHidden(true)
 
                 Text("참여자")
@@ -58,7 +63,7 @@ struct RoomParticipantsView: View {
 
             if !members.isEmpty {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 44), spacing: windowLayout.usesCompactLayout ? 8 : 30, alignment: .top)],
+                    columns: [GridItem(.adaptive(minimum: participantColumnWidth), spacing: windowLayout.usesCompactLayout ? 8 : 30, alignment: .top)],
                     alignment: .leading,
                     spacing: 24
                 ) {

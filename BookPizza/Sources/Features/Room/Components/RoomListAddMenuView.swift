@@ -17,6 +17,15 @@ struct RoomListAddMenuView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 메뉴 항목 아이콘: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var menuIconSize: CGFloat = 24
+
+    /// 메뉴 폭: 기본 230, 접근성 글자 크기에서는 화면 폭(좌우 여백 제외)까지 넓혀 글자가 잘리거나 넘치지 않게 한다
+    private var menuWidth: CGFloat {
+        guard dynamicTypeSize.isAccessibilitySize else { return Layout.menuWidth }
+        return max(Layout.menuWidth, windowLayout.width - windowLayout.horizontalPadding * 2)
+    }
     @AccessibilityFocusState(for: .voiceOver) private var accessibilityFocus: AccessibilityTarget?
     /// 마지막 카드를 플러스 버튼 위까지 스크롤할 수 있도록 확보할 공간.
     static func reservedBottomSpace(for layout: AppWindowLayout, usesSidebarLayout: Bool = false) -> CGFloat {
@@ -64,7 +73,7 @@ struct RoomListAddMenuView: View {
             menuButton(title: "초대코드로 참여하기", icon: "invite", action: onJoinWithCode)
                 .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
         }
-        .frame(width: 230)
+        .frame(width: menuWidth)
         .task {
             if isVoiceOverEnabled { accessibilityFocus = .createRoom }
         }
@@ -142,17 +151,27 @@ struct RoomListAddMenuView: View {
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
-                    .frame(width: 24, height: 24)
+                    .frame(width: menuIconSize, height: menuIconSize)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(Font.Pretendard.headline)
                     .foregroundStyle(Color.textAccent)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .multilineTextAlignment(.leading)
             }
-            .frame(width: 230, height: 52)
+            // 기본 크기에서는 230×52 그대로, 글자가 커지면 줄바꿈되고 높이가 늘어난다
+            .padding(.horizontal, 16)
+            .padding(.vertical, ButtonLayout.verticalPadding)
+            .frame(maxWidth: .infinity, minHeight: Layout.menuItemHeight)
             .background(Color.surfaceCard, in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(RoomListAddMenuButtonStyle())
+    }
+}
+
+private extension RoomListAddMenuView {
+    enum Layout {
+        static let menuWidth: CGFloat = 230
+        static let menuItemHeight: CGFloat = 52
     }
 }
 

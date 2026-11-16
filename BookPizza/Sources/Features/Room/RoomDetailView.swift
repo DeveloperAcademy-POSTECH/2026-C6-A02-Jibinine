@@ -10,6 +10,7 @@ import SwiftUI
 /// 교환독서 방 상세. 표시 정보와 화면 이동 동작을 외부에서 주입받는다.
 struct RoomDetailView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: RoomDetailViewModel
     @State private var selectedBookDetail: BookDetailSelection?
     @State private var selectedReview: ReviewPresentation?
@@ -152,7 +153,8 @@ struct RoomDetailView: View {
     }
 
     private func supplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
-        let showsColumns = availableWidth >= 600
+        // 접근성 글자 크기에서는 참여자 칸(232)이 너무 좁아 이름·진도가 한 글자씩 끊겨서 위아래로 쌓는다
+        let showsColumns = availableWidth >= 600 && !dynamicTypeSize.isAccessibilitySize
         let layout = showsColumns
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))

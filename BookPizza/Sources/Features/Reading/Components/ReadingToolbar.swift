@@ -4,6 +4,19 @@ import UIKit
 /// 책 정보와 도구 버튼을 표시한다. 버튼을 눌렀을 때의 실제 작업은 ReadingView에 전달한다.
 struct ReadingToolbar: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// 읽기 화면 위에 떠 있는 바라서 글자 크기에 상한을 둔다 (ReadingView에서 .dynamicTypeSize(...maximumDynamicTypeSize))
+    /// - 접근성 크기까지 키우면 바가 본문을 크게 가리고, 도구 버튼이 바 높이를 넘어 본문 아래로 잘린다
+    static let maximumDynamicTypeSize: DynamicTypeSize = .xxxLarge
+
+    /// 버튼·아이콘·바 높이 배율: 글자 크기를 따라 커진다 (상한 xxxLarge에서 약 1.35배)
+    /// - 오른쪽 세로 도구 열(.trailing)은 폭(56)이 고정이라 그대로 둔다
+    private var scale: CGFloat { layout == .trailing ? 1 : dynamicTypeSize.bodyScale }
+    private var buttonSize: CGFloat { Metrics.button * scale }
+    private var toolButtonSize: CGFloat { Metrics.toolButton * scale }
+    private var iconSize: CGFloat { Metrics.icon * scale }
+    private var toolIconSize: CGFloat { Metrics.toolIcon * scale }
     enum Layout {
         case top, headerOnly, trailing
     }
@@ -58,14 +71,16 @@ struct ReadingToolbar: View {
 
     // 제목과 페이지 표시 중 더 긴 쪽의 폭을 확보한다. 공간이 모자라면 도구를 더보기 메뉴로 접는다.
     private var preferredTitleWidth: CGFloat {
-        let font = UIFont(name: "Pretendard-SemiBold", size: 16)
-            ?? UIFont.systemFont(ofSize: 16, weight: .semibold)
+        // 글자 크기 설정만큼 키운 폰트로 재야 큰 글자에서 제목이 "곧,…"처럼 잘리지 않는다
+        let textScale = dynamicTypeSize.bodyScale
+        let font = UIFont(name: "Pretendard-SemiBold", size: 16 * textScale)
+            ?? UIFont.systemFont(ofSize: 16 * textScale, weight: .semibold)
         let titleWidth = (displayedTitle as NSString).size(withAttributes: [.font: font]).width
-        let captionFont = UIFont(name: "Pretendard-Regular", size: 14)
-            ?? UIFont.systemFont(ofSize: 14)
+        let captionFont = UIFont(name: "Pretendard-Regular", size: 14 * textScale)
+            ?? UIFont.systemFont(ofSize: 14 * textScale)
         let pageWidth = totalPageCount > 0
             ? (pageProgressText as NSString).size(withAttributes: [.font: captionFont]).width : 0
-        return max(80, ceil(max(titleWidth, pageWidth)))
+        return max(80 * textScale, ceil(max(titleWidth, pageWidth)))
     }
 
     @ViewBuilder
@@ -86,7 +101,7 @@ struct ReadingToolbar: View {
                     )
                     HStack(spacing: 16) {
                         bookInfo(titleWidth: max(0, min(preferredTitleWidth,
-                            geometry.size.width - 32 - Metrics.button - 16 - 32 - 44 - readersWidth
+                            geometry.size.width - 32 - buttonSize - 16 - 32 - 44 * scale - readersWidth
                                 - (activeReaders.isEmpty ? 0 : 12))))
                         Spacer(minLength: 0)
                         HStack(spacing: 12) {
@@ -105,7 +120,8 @@ struct ReadingToolbar: View {
             }
             .padding(.horizontal, 16)
         }
-        .frame(height: Metrics.button)
+        // 기본 크기에서는 50, 글자를 키우면 제목·쪽수 두 줄이 들어가도록 같이 커진다
+        .frame(height: buttonSize)
     }
 
     private func horizontalToolbar(availableWidth: CGFloat) -> some View {
@@ -120,7 +136,7 @@ struct ReadingToolbar: View {
                 }
             }
             HStack(spacing: 16) {
-                bookInfo(titleWidth: max(0, min(preferredTitleWidth, availableWidth - 164
+                bookInfo(titleWidth: max(0, min(preferredTitleWidth, availableWidth - 164 * scale
                     - min(ReadingActiveReadersView.width(for: activeReaders.count), max(42, availableWidth - 196))
                     - (activeReaders.isEmpty ? 0 : 16))))
                 Spacer(minLength: 0)
@@ -186,9 +202,9 @@ struct ReadingToolbar: View {
             HStack(spacing: 16) {
                 Button(action: onBack) {
                     Image(systemName: "chevron.backward")
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 20 * scale, weight: .medium))
                 }
-                .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button, iconColor: .iconPrimary))
+                .buttonStyle(ReadingToolbarButtonStyle(diameter: buttonSize, iconColor: .iconPrimary))
                 .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))
                 .accessibilityRemoveTraits(.isButton)
 
@@ -307,9 +323,9 @@ struct ReadingToolbar: View {
                        selected: false, action: onToggleAnnotations)
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: Metrics.icon, weight: .medium))
+                .font(.system(size: iconSize, weight: .medium))
         }
-        .buttonStyle(ReadingToolbarButtonStyle(diameter: Metrics.button))
+        .buttonStyle(ReadingToolbarButtonStyle(diameter: buttonSize))
         // 좁은 창에서는 펜 대신 더보기 버튼 아래에 굵기 조절 패널을 배치한다.
         .anchorPreference(key: ReadingPenWidthAnchorKey.self, value: .bounds) { $0 }
         .anchorPreference(key: ReadingTextSizeAnchorKey.self, value: .bounds) { $0 }
@@ -344,13 +360,13 @@ struct ReadingToolbar: View {
                 .resizable()
                 .scaledToFit()
                 .frame(
-                    width: usesCompactSize ? Metrics.toolIcon : Metrics.icon,
-                    height: usesCompactSize ? Metrics.toolIcon : Metrics.icon
+                    width: usesCompactSize ? toolIconSize : iconSize,
+                    height: usesCompactSize ? toolIconSize : iconSize
                 )
                 .accessibilityHidden(true)
         }
         .buttonStyle(ReadingToolbarButtonStyle(
-            diameter: usesCompactSize ? (layout == .top ? Metrics.toolButton : 44) : Metrics.button,
+            diameter: usesCompactSize ? (layout == .top ? toolButtonSize : 44 * scale) : buttonSize,
             isSelected: selected,
             usesGlassBackground: usesIndividualGlass
         ))

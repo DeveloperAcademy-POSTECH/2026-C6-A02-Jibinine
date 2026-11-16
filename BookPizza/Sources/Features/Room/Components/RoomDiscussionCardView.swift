@@ -10,6 +10,11 @@ import SwiftUI
 /// 대화의 장 미리보기 카드. 카드 전체를 눌러 해당 대화를 선택한다.
 struct RoomDiscussionCardView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// 캐릭터·화살표·투표/댓글 아이콘 배율: 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var iconScale: CGFloat = 1
+    /// 접근성 글자 크기에서는 대화 제목을 두 줄까지 보여준다
+    private var titleLineLimit: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
     let data: RoomDiscussionDisplayData
     let onOpenDiscussion: () -> Void
 
@@ -33,8 +38,9 @@ struct RoomDiscussionCardView: View {
                 Text(data.title)
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textPrimary)
-                    .lineLimit(1)
-                    .frame(height: 20, alignment: .leading)
+                    .lineLimit(titleLineLimit)
+                    // 줄 높이를 고정하면 글자가 커질 때 아래 쪽수와 겹친다 → 최소 높이만
+                    .frame(minHeight: 20, alignment: .leading)
 
                 ViewThatFits(in: .horizontal) {
                     HStack {
@@ -42,7 +48,7 @@ struct RoomDiscussionCardView: View {
                         Spacer(minLength: 8)
                         counters.fixedSize()
                     }
-                    .frame(height: 20)
+                    .frame(minHeight: 20)
 
                     VStack(alignment: .leading, spacing: 8) {
                         pageLabel
@@ -93,7 +99,7 @@ struct RoomDiscussionCardView: View {
                     .background(Color.selectionChipBackgroundDefault, in: Circle())
             }
         }
-        .frame(width: 24, height: 24)
+        .frame(width: 24 * iconScale, height: 24 * iconScale)
     }
 
     private func counter(icon name: String, count: Int) -> some View {
@@ -112,6 +118,6 @@ struct RoomDiscussionCardView: View {
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
-            .frame(width: size, height: size)
+            .frame(width: size * iconScale, height: size * iconScale)
     }
 }

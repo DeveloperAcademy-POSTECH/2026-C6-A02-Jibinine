@@ -8,6 +8,8 @@ import SwiftUI
 /// 리뷰 조회 상태와 리뷰 카드 목록의 표시 영역
 struct BookReviewSectionView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    /// "리뷰 >" 화살표: 기본 14, 제목 글자와 같이 커진다
+    @ScaledMetric(relativeTo: .title3) private var chevronSize: CGFloat = Layout.chevronSize
     let reviewItems: [BookDetailViewModel.ReviewItem]
     let loadState: BookDetailViewModel.LoadState
     let onRetry: () async -> Void
@@ -21,7 +23,7 @@ struct BookReviewSectionView: View {
                         .font(Font.Pretendard.title2)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: Layout.chevronSize, weight: .semibold))
+                        .font(.system(size: chevronSize, weight: .semibold))
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(Color.textPrimary)
@@ -38,6 +40,7 @@ struct BookReviewSectionView: View {
 /// Guest 상세에서 리뷰 대신 로그인 필요 상태를 표시하는 영역
 struct GuestBookReviewSectionView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @ScaledMetric(relativeTo: .title3) private var chevronSize: CGFloat = Layout.chevronSize
     let onRequestAuthentication: () -> Void
 
     var body: some View {
@@ -48,7 +51,7 @@ struct GuestBookReviewSectionView: View {
                         .font(Font.Pretendard.title2)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: Layout.chevronSize, weight: .semibold))
+                        .font(.system(size: chevronSize, weight: .semibold))
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(Color.textPrimary)

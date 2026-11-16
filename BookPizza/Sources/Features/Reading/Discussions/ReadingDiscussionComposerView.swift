@@ -12,6 +12,8 @@ struct ReadingDiscussionComposerView: View {
     @State private var includesPoll: Bool
     @State private var showsOptionLimit = false
     @FocusState private var focusedField: Field?
+    /// 내용 입력칸 높이: 기본 96(약 4줄), 글자를 키우면 같은 줄 수가 보이도록 같이 커진다
+    @ScaledMetric(relativeTo: .body) private var contentEditorHeight: CGFloat = 96
 
     private enum Field: Hashable { case title, content, option(String) }
 
@@ -58,7 +60,7 @@ struct ReadingDiscussionComposerView: View {
                             .focused($focusedField, equals: .content)
                             .accessibilityLabel(voiceOver("reading.discussion.bodyField", "내용"))
                     }
-                    .frame(height: 96)
+                    .frame(height: contentEditorHeight)
                     .padding(.vertical, 12)
                     .padding(.horizontal, 20)
                     .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))

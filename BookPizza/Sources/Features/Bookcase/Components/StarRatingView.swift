@@ -6,32 +6,41 @@
 import SwiftUI
 
 /// 0.5점 단위의 별점 시각화
+/// - 더 큰 텍스트: 별 크기·간격이 글자 크기(본문 기준) 비율만큼 같이 커진다
+///   (별점 입력처럼 별 위치에 맞춰 터치 영역을 겹쳐 둔 곳은 scalesWithText: false로 고정)
 struct StarRatingView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
     let rating: Double?
     private let starSize: CGFloat
     private let spacing: CGFloat
+    private let scalesWithText: Bool
+    /// 글자 크기 비율 (기본 크기에서 1, 글자를 키우면 같이 커짐)
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
 
     /// 사용 위치별 별 크기와 간격 구성
     init(
         rating: Double?,
         starSize: CGFloat = Layout.defaultStarSize,
-        spacing: CGFloat = Layout.defaultSpacing
+        spacing: CGFloat = Layout.defaultSpacing,
+        scalesWithText: Bool = true
     ) {
         self.rating = rating
         self.starSize = starSize
         self.spacing = spacing
+        self.scalesWithText = scalesWithText
     }
 
+    private var scale: CGFloat { scalesWithText ? textScale : 1 }
+
     var body: some View {
-        HStack(spacing: spacing) {
+        HStack(spacing: spacing * scale) {
             ForEach(0..<Layout.starCount, id: \.self) { index in
                 Image(starAssetName(at: index))
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(Color.iconAccent)
-                    .frame(width: starSize, height: starSize)
+                    .frame(width: starSize * scale, height: starSize * scale)
             }
         }
         .accessibilityLabel(accessibilityDescription)

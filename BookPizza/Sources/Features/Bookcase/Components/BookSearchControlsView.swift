@@ -9,7 +9,20 @@ import SwiftUI
 struct BookSearchControlsView: View {
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var usesCompactLayout: Bool { windowLayout.usesCompactLayout }
+    /// 검색·취소·필터 화살표 아이콘과 취소 버튼(원형) 지름: 글자 크기(본문 기준)를 따라 커진다
+    /// - 본문 비율 그대로 키우면 AX5에서 3배 가까이 커져서 너무 크다 → 아래 계산 프로퍼티에서 상한을 둔다
+    @ScaledMetric(relativeTo: .body) private var scaledIconSize: CGFloat = Layout.iconSize
+    @ScaledMetric(relativeTo: .body) private var scaledChevronSize: CGFloat = Layout.chevronSize
+    @ScaledMetric(relativeTo: .body) private var scaledControlHeight: CGFloat = Layout.controlHeight
+
+    /// 기본 크기 24 → 최대 32
+    private var iconSize: CGFloat { min(scaledIconSize, Layout.maxIconSize) }
+    /// 기본 크기 18 → 최대 24
+    private var chevronSize: CGFloat { min(scaledChevronSize, Layout.maxChevronSize) }
+    /// 기본 크기 48 → 최대 64 (작은 글자 설정에서도 누르기 쉬운 44 아래로는 줄이지 않음)
+    private var controlHeight: CGFloat { min(max(scaledControlHeight, 44), Layout.maxControlHeight) }
     @Binding var searchText: String
     @Binding var languageFilter: BookLanguageFilter
     /// 검색 닫기 동작. 있으면 검색창 포커스 중 취소 버튼을 모든 크기에서 보여 주고 검색 화면을 닫는다 (방 만들기)
@@ -20,15 +33,23 @@ struct BookSearchControlsView: View {
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        HStack(spacing: usesCompactLayout ? 12 : Layout.controlSpacing) {
+        let spacing = usesCompactLayout ? 12 : Layout.controlSpacing
+        // 좁은 화면 + 접근성 글자 크기에서는 필터와 검색창이 한 줄에 안 들어가서 위아래로 쌓는다
+        let layout = usesCompactLayout && dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(spacing: spacing))
+
+        layout {
             // 교환독서 목록처럼 필터를 검색창 앞에 둔다
             languageFilterMenu
 
-            searchFieldView
+            HStack(spacing: spacing) {
+                searchFieldView
 
-            // 교환독서·책장 탭처럼 검색창을 눌러 활성화된 동안에만 취소 버튼을 보여 준다
-            if isSearchFocused && (onClose != nil || !usesCompactLayout) {
-                cancelButton
+                // 교환독서·책장 탭처럼 검색창을 눌러 활성화된 동안에만 취소 버튼을 보여 준다
+                if isSearchFocused && (onClose != nil || !usesCompactLayout) {
+                    cancelButton
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -49,7 +70,9 @@ struct BookSearchControlsView: View {
         HStack(spacing: Layout.searchContentSpacing) {
             Image("search")
                 .renderingMode(.template)
+                .resizable()
                 .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(.accent)
                 .accessibilityHidden(true)
 
@@ -86,12 +109,14 @@ struct BookSearchControlsView: View {
         } label: {
             Image("x")
                 .renderingMode(.template)
+                .resizable()
                 .scaledToFit()
+                .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(.accent)
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
-        .frame(width: Layout.controlHeight, height: Layout.controlHeight)
+        .frame(width: controlHeight, height: controlHeight)
         .contentShape(Circle())
         .platformGlassEffect(interactive: true, in: Circle())
         .accessibilityLabel(onClose == nil
@@ -117,7 +142,7 @@ struct BookSearchControlsView: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: Layout.chevronSize, height: Layout.chevronSize)
+                    .frame(width: chevronSize, height: chevronSize)
                     .accessibilityHidden(true)
             }
             .font(Font.Pretendard.body)
@@ -143,11 +168,17 @@ struct BookSearchControlsView: View {
 private extension BookSearchControlsView {
     enum Layout {
         static let controlHeight: CGFloat = 48
+        /// 취소 버튼 최대 지름 (더 큰 텍스트)
+        static let maxControlHeight: CGFloat = 64
         static let controlSpacing: CGFloat = 20
         static let searchContentSpacing: CGFloat = 12
         static let searchHorizontalPadding: CGFloat = 16
         static let filterHorizontalPadding: CGFloat = 12
         static let chevronSize: CGFloat = 18
+        static let maxChevronSize: CGFloat = 24
+        /// 검색·취소 아이콘 원본 크기 (에셋 24pt)
+        static let iconSize: CGFloat = 24
+        static let maxIconSize: CGFloat = 32
     }
 }
 

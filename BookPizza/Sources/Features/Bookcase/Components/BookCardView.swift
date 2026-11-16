@@ -8,6 +8,7 @@ import SwiftUI
 /// 책 표지, 위시리스트, 제목, 작가를 조합한 책 카드
 struct BookCardView: View {
     @Environment(\.voiceOverLocalization) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// 사용하는 화면에 따른 카드 규격과 부가 기능 구성
     enum Presentation: Equatable {
         case bookcase
@@ -20,11 +21,6 @@ struct BookCardView: View {
 
     /// 적응형 그리드에서 사용하는 카드 기준 너비
     static var preferredWidth: CGFloat { Presentation.bookcase.cardWidth }
-
-    /// 위시리스트 카드 높이 (마이페이지 가로 스크롤처럼 바깥에서 높이를 고정해야 할 때 사용)
-    static var wishlistHeight: CGFloat {
-        Presentation.wishlist.cardHeight
-    }
 
     let book: Book
     private let coverAssetName: String?
@@ -97,11 +93,10 @@ struct BookCardView: View {
         .accessibilityElement(children: .contain)
         .padding(.top, compactWidth == nil ? presentation.contentTopInset : compactSelectionInset)
         .padding(.bottom, compactWidth == nil ? 0 : compactSelectionInset)
-        .frame(
-            width: cardWidth,
-            height: compactWidth == nil ? presentation.cardHeight : nil,
-            alignment: .top
-        )
+        // 높이는 최소값만 정한다: 기본 글자 크기에서는 카드 높이 그대로, 글자가 커지면 제목·작가만큼 늘어나
+        // 아래 줄 카드 표지와 겹치지 않는다
+        .frame(width: cardWidth, alignment: .top)
+        .frame(minHeight: compactWidth == nil ? presentation.cardHeight : nil, alignment: .top)
         .background {
             RoundedRectangle(cornerRadius: Layout.selectionCornerRadius)
                 .fill(
@@ -188,19 +183,23 @@ struct BookCardView: View {
             : voiceOver("books.wishlist.notAdded", "담기지 않음")
     }
 
+    /// 제목·작가 줄 수: 기본 한 줄, 접근성 글자 크기에서는 두 줄까지 (카드 폭이 좁아 한 줄이면 거의 다 잘림)
+    private var informationLineLimit: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
+
     /// 책 제목과 작가 정보
     private var bookInformation: some View {
         VStack(spacing: Layout.informationSpacing) {
             Text(book.title)
                 .font(Font.Pretendard.bookTitle)
                 .foregroundStyle(Color.textPrimary)
-                .lineLimit(1)
+                .lineLimit(informationLineLimit)
 
             Text(book.author)
                 .font(Font.Pretendard.caption3)
                 .foregroundStyle(Color.textSecondary)
-                .lineLimit(1)
+                .lineLimit(informationLineLimit)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         // 좁은 화면에서는 제목·작가도 표지와 같은 좌우 여백 안에 두어 선택 배경 끝에 붙지 않게 한다
         .padding(.horizontal, compactWidth != nil && compactSelectionInset > 0 ? (cardWidth - coverWidth) / 2 : 0)

@@ -13,6 +13,8 @@ struct MyPageSectionHeader: View {
     let title: String
     /// 전체보기로 이동할 수 있을 때만 화살표 표시
     var showsChevron = true
+    /// 화살표: 제목 글자와 같이 커지되 1.5배까지
+    @CappedScaledMetric private var chevronSize: CGFloat = Layout.chevronSize
 
     var body: some View {
         HStack(spacing: Layout.spacing) {
@@ -26,7 +28,7 @@ struct MyPageSectionHeader: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: Layout.chevronSize, height: Layout.chevronSize)
+                    .frame(width: chevronSize, height: chevronSize)
                     .foregroundStyle(Color.iconPrimary)
                     .accessibilityHidden(true) // 특정 뷰를 VoiceOver 같은 접근성(Accessibility) 기술에서 완전히 숨겨서 읽히지 않게 만드는 기능
             }

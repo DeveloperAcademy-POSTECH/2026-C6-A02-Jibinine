@@ -17,7 +17,8 @@ struct BookReviewRatingPicker: View {
 
     var body: some View {
         // 책장에서 사용하는 별점 표시를 재사용하고, 반 별점 입력 영역만 덧붙인다.
-        StarRatingView(rating: rating, starSize: 36, spacing: 8)
+        // - 입력 영역(18×36 버튼)이 별 위치에 맞춰 겹쳐 있어서, 글자 크기를 키워도 별 크기는 고정한다
+        StarRatingView(rating: rating, starSize: 36, spacing: 8, scalesWithText: false)
             .overlay {
                 HStack(spacing: 8) {
                     ForEach(0..<5, id: \.self) { star in
