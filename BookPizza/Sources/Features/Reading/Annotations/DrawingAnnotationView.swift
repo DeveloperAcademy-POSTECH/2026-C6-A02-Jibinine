@@ -16,11 +16,19 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private let pageKey: String
     // 저장된 획은 이미지로 표시하고, 새로 그리는 획만 별도의 입력 캔버스에 받는다.
     private let savedDrawing = UIImageView()
+    /// 작성자 이름표가 가리키는 참여자의 획만 따로 진하게 그린다 (나머지 필기는 연하게)
+    private let highlightedDrawing = UIImageView()
+    private var highlightedAnnotationID: String?
     private let canvas = AnnotationCanvasView()
     // 지우개에는 내 획만 넣는다. 다른 사람의 획은 이미지에 남아 지워지지 않는다.
     private let eraserCanvas = AnnotationCanvasView()
     let annotationContentView: UIView = AnnotationContentView()
     var acceptsFingerDrawing: Bool { canvas.drawingPolicy == .anyInput }
+    /// 저장된 획 전체의 투명도. 다른 참여자의 메모 작성자를 보여 주는 동안 다른 메모를 연하게 할 때 쓴다.
+    var savedDrawingAlpha: CGFloat {
+        get { savedDrawing.alpha }
+        set { savedDrawing.alpha = newValue }
+    }
     private var eraserState = DrawingEraserState()
     private var strokeIDs: [StrokeKey: String] = [:]
     private var previousNotes: [Annotation] = []
@@ -43,6 +51,9 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         clipsToBounds = true
         savedDrawing.isUserInteractionEnabled = false
         addSubview(savedDrawing)
+        highlightedDrawing.isUserInteractionEnabled = false
+        highlightedDrawing.isHidden = true
+        addSubview(highlightedDrawing)
         for drawingCanvas in [canvas, eraserCanvas] {
             drawingCanvas.annotationContentView = annotationContentView
             drawingCanvas.delegate = self
@@ -138,6 +149,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             // 필기 표시보다 뒤에 두어 사진 위에 그린 획도 보이도록 한다.
             contentHost.insertSubview(annotationContentView, at: 0)
             contentHost.insertSubview(savedDrawing, aboveSubview: annotationContentView)
+            contentHost.insertSubview(highlightedDrawing, aboveSubview: savedDrawing)
         }
         annotationContentView.frame = bounds
         let color = model.color.annotationUIColor.resolvedColor(with: traitCollection)
@@ -213,6 +225,70 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private func commitErasures() {
         guard model.tool == .erase, !isApplyingEraserDrawing else { return }
         for id in eraserState.removedAnnotationIDs(from: eraserCanvas.drawing) { model.delete(id) }
+    }
+
+    /// 누른 위치 가까이에 있는 다른 참여자의 필기 메모 ID. 겹치면 가장 위(나중에 그린) 획을 고른다.
+    /// - 획은 쪽 좌표(고정 크기 페이지)로 저장되어 있어, 누른 위치도 같은 좌표로 비교한다
+    func otherDrawingNoteID(at point: CGPoint) -> String? {
+        let notes = model.annotations.filter {
+            $0.pageKey == pageKey && $0.isDrawing && $0.authorId != model.userID
+        }
+        let threshold = DrawingHitTest.distance
+        for note in notes.reversed() {
+            guard let data = note.drawingData, let drawing = try? PKDrawing(data: data) else { continue }
+            for stroke in drawing.strokes.reversed()
+            where stroke.renderBounds.insetBy(dx: -threshold, dy: -threshold).contains(point) {
+                let isNear = stroke.path.interpolatedPoints(by: .distance(DrawingHitTest.sampleSpacing)).contains { sample in
+                    let location = sample.location.applying(stroke.transform)
+                    return hypot(location.x - point.x, location.y - point.y) <= threshold + sample.size.width / 2
+                }
+                if isNear { return note.id }
+            }
+        }
+        return nil
+    }
+
+    /// 작성자 이름표가 가리키는 필기 메모의 작성자 획을 이 쪽에서 모두 모아 진하게 그린다.
+    /// - nil이면 강조를 해제한다. 강조한 뷰를 돌려줘서, 이름표를 띄울 때 커졌다 돌아오는 효과를 줄 수 있다
+    @discardableResult
+    func highlightDrawing(of annotationID: String?) -> UIView? {
+        guard let annotationID,
+              let target = model.annotations.first(where: { $0.id == annotationID && $0.isDrawing }) else {
+            highlightedAnnotationID = nil
+            highlightedDrawing.isHidden = true
+            highlightedDrawing.image = nil
+            return nil
+        }
+        guard highlightedAnnotationID != annotationID else { return highlightedDrawing }
+        highlightedAnnotationID = annotationID
+        var strokes: [PKStroke] = []
+        for note in model.annotations where note.pageKey == pageKey && note.isDrawing && note.authorId == target.authorId {
+            guard let data = note.drawingData, let drawing = try? PKDrawing(data: data) else { continue }
+            let color = model.displayColor(for: note).annotationUIColor
+            strokes += drawing.strokes.map { original in
+                var stroke = original
+                stroke.ink = PKInk(.monoline, color: color)
+                return stroke
+            }
+        }
+        let highlighted = PKDrawing(strokes: strokes)
+        let rect = highlighted.bounds.insetBy(dx: -DrawingHitTest.highlightPadding, dy: -DrawingHitTest.highlightPadding)
+        guard !strokes.isEmpty, rect.width > 0, rect.height > 0 else {
+            highlightedDrawing.isHidden = true
+            return nil
+        }
+        // 획이 있는 영역만 이미지로 만들어, 커졌다 돌아오는 효과가 필기 묶음의 가운데를 기준으로 동작하게 한다
+        highlightedDrawing.image = highlighted.image(from: rect, scale: max(traitCollection.displayScale, 1))
+        highlightedDrawing.frame = rect
+        highlightedDrawing.isHidden = false
+        return highlightedDrawing
+    }
+
+    private enum DrawingHitTest {
+        /// 획에서 이 거리(쪽 좌표) 안을 누르면 그 획을 누른 것으로 본다
+        static let distance: CGFloat = 14
+        static let sampleSpacing: CGFloat = 4
+        static let highlightPadding: CGFloat = 8
     }
 
     /// 메모·색상·크기가 바뀌었을 때만 저장된 필기 이미지를 다시 만든다.

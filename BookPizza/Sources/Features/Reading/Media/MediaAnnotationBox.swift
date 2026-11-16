@@ -90,6 +90,10 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
         let color = participantColor.annotationUIColor
         let isImage = attachment.kind == .image
         let editable = selected && value.authorId == model.userID
+        // 다른 참여자의 사진·음성은 색으로만 작성자가 구분되므로, 작성자 이름을 함께 읽어 준다
+        let authorValue = value.authorId == model.userID
+            ? voiceOver("reading.annotation.own", "내 메모")
+            : model.authorName(of: value).memoAccessibilityValue(using: voiceOver)
         movePan.isEnabled = editable
         imageView.isHidden = !isImage
         audioBadge.isHidden = isImage
@@ -111,6 +115,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             resizeHandle.layer.borderColor = color.cgColor
             resizeHandle.tintColor = UIColor(Color.iconOnAccent)
             accessibilityLabel = voiceOver("reading.annotation.photo", "사진 메모")
+            accessibilityValue = authorValue
             accessibilityHint = voiceOver("reading.annotation.photo.hint", "탭하여 선택하고, 드래그하여 메모를 이동할 수 있어요.")
             loadImage(attachment.storagePath, note: value)
         } else {
@@ -119,7 +124,7 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
             audioBadge.backgroundColor = participantColor.annotationBackgroundUIColor.withAlphaComponent(0.95)
             timeLabel.textColor = color
             timeLabel.text = AnnotationTime.label(attachment.duration ?? 0, padsMinutes: true)
-            playButton.accessibilityValue = timeLabel.text
+            playButton.accessibilityValue = [authorValue, timeLabel.text].compactMap { $0 }.joined(separator: ", ")
             let isPlaying = model.playingAudioID == id
             audioIcon.image = isPlaying ? UIImage(systemName: "stop.fill")
                 : UIImage(named: "mic")?.withRenderingMode(.alwaysTemplate)
@@ -236,11 +241,14 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     @objc private func tapped() {
         if value?.authorId == model.userID { model.select(id) }
         else if value?.attachment?.kind == .audio { return }
-        else { model.inspect(id) }
+        // 다른 참여자의 사진은 상세 화면 대신 작성자 이름표를 띄운다
+        else { model.showAuthor(of: id) }
     }
     @objc private func playAudio() {
         // 영역 전체가 재생 버튼이므로, 내 음성은 탭할 때 선택도 함께 해 삭제·이동을 유지한다.
+        // 다른 참여자의 음성은 재생과 함께 작성자 이름표를 띄운다.
         if value?.authorId == model.userID { model.select(id) }
+        else { model.showAuthor(of: id) }
         model.toggleAudio(id)
     }
     @objc private func deleteNote() {

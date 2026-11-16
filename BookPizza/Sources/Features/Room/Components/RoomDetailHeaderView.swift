@@ -122,6 +122,12 @@ struct RoomDetailHeaderView: View {
         }
     }
 
+    /// 넓은 화면에서 버튼 위 영역의 최소 높이: 표지 높이 - 간격(28) - 버튼 높이(52)
+    /// - 글자가 커져 정보가 길어지면 그만큼 늘어난다
+    private var wideTopMinHeight: CGFloat {
+        max(illustrationHeight, bookCoverHeight - 28 - 52)
+    }
+
     private var wideContent: some View {
         HStack(alignment: .top, spacing: 20) {
             bookCover
@@ -131,10 +137,13 @@ struct RoomDetailHeaderView: View {
                     roomAndBookInformation
                         .frame(maxWidth: .infinity, alignment: .leading)
 
+                    // 그림은 버튼 바로 위에 붙도록 아래쪽에 맞춘다 (버튼을 내린 만큼 같이 내려감)
                     pizzaIllustration
                         .myPizzaAccessibility(myPizzaAccessibilityContent, hint: pizzaAccessibilityHint)
+                        .frame(minHeight: wideTopMinHeight, alignment: .bottom)
                 }
-                .frame(minHeight: 130, alignment: .top)
+                // 버튼 밑선이 책 표지 밑선과 맞도록 위쪽 영역 높이를 확보한다
+                .frame(minHeight: wideTopMinHeight, alignment: .top)
 
                 actionButtons
             }
@@ -329,6 +338,7 @@ struct RoomDetailHeaderView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24 * iconScale, height: 24 * iconScale)
+                    .foregroundStyle(showsReviewButton ? Color.textAccent : Color.iconOnAccent)
                     .accessibilityHidden(true)
 
                 Text(readButtonTitle)
@@ -340,10 +350,11 @@ struct RoomDetailHeaderView: View {
             // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다 (공통 버튼과 같은 여백)
             .padding(.horizontal, ButtonLayout.horizontalPadding)
             .padding(.vertical, ButtonLayout.verticalPadding)
-            .foregroundStyle(Color.textAccent)
+            // 리뷰 버튼이 함께 보일 때는 리뷰 버튼을 강조하고, 그 외에는 이어읽기를 주 버튼 색으로 보여 준다
+            .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
-                Color.surfaceEmphasized,
+                showsReviewButton ? Color.surfaceEmphasized : Color.actionPrimaryBackground,
                 in: RoundedRectangle(cornerRadius: 16)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))
@@ -351,7 +362,7 @@ struct RoomDetailHeaderView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(isMyReadingFinished
             ? voiceOver("room.action.read", "책 읽기")
-            : voiceOver("room.detail.resume", "책 이어읽기"))
+            : voiceOver("room.detail.resume", "책 이어 읽기"))
         .accessibilityHint(voiceOver("room.detail.read.hint", "\(data.bookTitle) 책을 펼쳐요"))
     }
 
