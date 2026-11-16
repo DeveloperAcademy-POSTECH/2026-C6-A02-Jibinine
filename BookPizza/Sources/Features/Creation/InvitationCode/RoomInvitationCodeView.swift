@@ -47,12 +47,14 @@ struct RoomInvitationCodeView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            copyFeedback
+            ZStack {
+                copyFeedback
+            }
+            .animation(
+                .easeInOut(duration: Layout.feedbackAnimationDuration),
+                value: copyFeedbackID
+            )
         }
-        .animation(
-            .easeInOut(duration: Layout.feedbackAnimationDuration),
-            value: copyFeedbackID
-        )
         .task(id: copyFeedbackID) {
             await dismissCopyFeedbackAfterDelay()
         }
@@ -147,7 +149,7 @@ struct RoomInvitationCodeView: View {
             FeedbackToastView(message: "복사되었습니다.")
                 .accessibilityLabel(voiceOver("creation.invitation.copied", "복사되었습니다."))
                 .padding(.bottom, Layout.feedbackBottomPadding)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 

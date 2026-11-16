@@ -55,10 +55,14 @@ struct RoomSettingsView: View {
                     .accessibilityLabel(voiceOver("room.settings.title", "방 설정"))
                     .accessibilityAddTraits(.isHeader)
 
-                roomNameSection
-                modeSection
-                characterSection
-                inviteCodeSection
+                // 방 만들기에서 방 이름 칸과 "책 고르기" 사이에 보이는 간격(32 + 머리 버튼 높이 정렬 약 13)과 맞춘다
+                // 방 이름 안내 문구도 이 간격 안에 띄운다
+                VStack(alignment: .leading, spacing: 48) {
+                    roomNameSection
+                    modeSection
+                    characterSection
+                    inviteCodeSection
+                }
             }
             .foregroundStyle(Color.textPrimary)
             .padding(.horizontal, windowLayout.horizontalPadding)
@@ -107,16 +111,18 @@ struct RoomSettingsView: View {
             .background(Color.surfaceCanvas)
         }
         .overlay(alignment: .bottom) {
-            if let feedback = viewModel.feedback {
-                FeedbackToastView(message: feedback.message.text)
-                    .accessibilityLabel(feedback.message.accessibilityText(using: voiceOver))
-                    .padding(.horizontal, windowLayout.horizontalPadding)
-                    // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
-                    .padding(.bottom, 56)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            ZStack {
+                if let feedback = viewModel.feedback {
+                    FeedbackToastView(message: feedback.message.text)
+                        .accessibilityLabel(feedback.message.accessibilityText(using: voiceOver))
+                        .padding(.horizontal, windowLayout.horizontalPadding)
+                        // 하단 나가기 버튼을 가리지 않고 그 위에 표시한다.
+                        .padding(.bottom, 56)
+                        .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
         }
-        .animation(.easeInOut(duration: 0.2), value: viewModel.feedback?.id)
         // 화면 아래에 잠깐 떴다 사라지는 안내·오류는 VoiceOver 포커스가 가지 않아서 들리지 않는다 → 바로 읽어준다
         .onChange(of: viewModel.feedback?.id) { _, _ in
             announce(viewModel.feedback?.message)
@@ -168,36 +174,25 @@ struct RoomSettingsView: View {
 
         return section("방 이름 수정", accessibilityTitle: voiceOver("room.settings.name.heading", "방 이름 수정")) {
             HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    TextField("", text: $viewModel.roomName)
-                        .screenOnlyPlaceholder("방 이름", isShown: viewModel.roomName.isEmpty)
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textPrimary)
-                        .autocorrectionDisabled()
-                        .focused($isRoomNameFocused)
-                        .submitLabel(.done)
-                        .onSubmit(saveRoomName)
-                        .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
-                        // 입력값이 있으면 placeholder("방 이름")가 사라져 무슨 칸인지 알 수 없어서 라벨을 고정한다
-                        .accessibilityLabel(voiceOver("room.settings.name", "방 이름"))
-                        .padding(.horizontal, 20)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay {
-                            if viewModel.roomNameErrorMessage != nil {
-                                RoundedRectangle(cornerRadius: 16)
-                                    .strokeBorder(Color.borderError, lineWidth: 1)
-                            }
-                        }
-
-                    if let message = viewModel.roomNameErrorMessage {
-                        Text(message.text)
-                            .accessibilityLabel(message.accessibilityText(using: voiceOver))
-                            .font(Font.Pretendard.caption)
-                            .foregroundStyle(Color.textError)
+                TextField("", text: $viewModel.roomName)
+                    .screenOnlyPlaceholder("방 이름", isShown: viewModel.roomName.isEmpty)
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .autocorrectionDisabled()
+                    .focused($isRoomNameFocused)
+                    .submitLabel(.done)
+                    .onSubmit(saveRoomName)
+                    .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+                    // 입력값이 있으면 placeholder("방 이름")가 사라져 무슨 칸인지 알 수 없어서 라벨을 고정한다
+                    .accessibilityLabel(voiceOver("room.settings.name", "방 이름"))
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                    .inputErrorBorder(viewModel.isRoomNameOverLimit || viewModel.roomNameErrorMessage != nil)
+                    .onChange(of: viewModel.roomName) { _, _ in
+                        viewModel.limitRoomNameLength()
                     }
-                }
 
                 Button(action: saveRoomName) {
                     if viewModel.isSavingRoomName {
@@ -214,7 +209,30 @@ struct RoomSettingsView: View {
                     ? voiceOver("room.settings.name.saving", "방 이름 저장 중")
                     : voiceOver("room.settings.name.save", "방 이름 수정하기"))
             }
+            // 안내 문구는 아래 "모드 정보"와의 간격 안에 띄워서, 문구가 생겨도 아래 내용이 밀리지 않게 한다
+            // 수정하기 버튼 아래까지 너비를 써서 좁은 화면에서도 한 줄로 보이게 한다
+            .inputErrorMessageOverlay(roomNameErrorText, accessibilityText: roomNameErrorAccessibilityText)
         }
+    }
+
+    /// 글자 수 초과 안내를 먼저, 없으면 빈 이름·저장 실패 안내를 보여준다
+    private var roomNameErrorText: String? {
+        if viewModel.isRoomNameOverLimit { return roomNameOverLimitText }
+        return viewModel.roomNameErrorMessage?.text
+    }
+
+    private var roomNameErrorAccessibilityText: String? {
+        if viewModel.isRoomNameOverLimit {
+            return voiceOver(
+                "creation.name.overLimit",
+                "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요."
+            )
+        }
+        return viewModel.roomNameErrorMessage?.accessibilityText(using: voiceOver)
+    }
+
+    private var roomNameOverLimitText: String {
+        "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요."
     }
 
     private var modeSection: some View {

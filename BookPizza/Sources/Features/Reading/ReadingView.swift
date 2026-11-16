@@ -670,7 +670,7 @@ struct ReadingView: View {
                         // 본문 높이는 그대로 두고 컨트롤만 옮기며, 올라간 컨트롤이 본문 아래에 가려지지 않게 위 레이어로 올린다.
                         .offset(y: isPageInputFocused ? -discussionKeyboardOverlap : 0)
                         .zIndex(isPageInputFocused ? 2 : 0)
-                        .animation(.easeOut(duration: 0.25), value: isPageInputFocused ? discussionKeyboardOverlap : 0)
+                        .reduceMotionAnimation(.easeOut(duration: 0.25), value: isPageInputFocused ? discussionKeyboardOverlap : 0)
                     }
                 }
                 // 하단 버튼의 최소 너비가 UIKit 본문·소감 캔버스까지 넓히지 않게 실제 영역을 고정한다.

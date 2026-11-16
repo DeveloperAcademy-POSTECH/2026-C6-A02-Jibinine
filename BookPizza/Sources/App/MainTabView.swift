@@ -13,6 +13,7 @@ import SwiftUI
 final class BookDetailOverlayCoordinator {
     var content: AnyView?
     var isSheetVisible = false
+    var reduceMotion = false
 
     private(set) var isDismissing = false
     private var onDismissCompleted: (() -> Void)?
@@ -45,7 +46,9 @@ final class BookDetailOverlayCoordinator {
         guard !isDismissing else { return }
 
         withAnimation(
-            .easeOut(duration: Layout.animationDuration)
+            reduceMotion
+                ? .easeInOut(duration: Layout.reducedAnimationDuration)
+                : .easeOut(duration: Layout.animationDuration)
         ) {
             isSheetVisible = true
         }
@@ -60,7 +63,9 @@ final class BookDetailOverlayCoordinator {
         let id = presentationID
 
         withAnimation(
-            .easeIn(duration: Layout.animationDuration),
+            reduceMotion
+                ? .easeInOut(duration: Layout.reducedAnimationDuration)
+                : .easeIn(duration: Layout.animationDuration),
             completionCriteria: .removed
         ) {
             isSheetVisible = false
@@ -91,6 +96,7 @@ final class BookDetailOverlayCoordinator {
 
     enum Layout {
         static let animationDuration: Double = 0.35
+        static let reducedAnimationDuration: Double = 0.15
     }
 }
 
@@ -98,6 +104,7 @@ final class BookDetailOverlayCoordinator {
 struct MainTabView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     @Environment(\.voiceOverLocalization) private var voiceOver
 
@@ -212,6 +219,14 @@ struct MainTabView: View {
         // 시스템 TabBar보다 상위 계층에 책 상세 화면 배치
         .overlay {
             bookDetailOverlayView
+        }
+        .onChange(of: reduceMotion, initial: true) { _, reduceMotion in
+            // 열기·닫기 효과와 표시 위치가 같은 설정을 쓰도록, 설정 변경 자체는 애니메이션하지 않는다.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                bookDetailOverlay.reduceMotion = reduceMotion
+            }
         }
         .onAppear {
             PerformanceSignpost.loadingEvent(
@@ -394,10 +409,17 @@ struct MainTabView: View {
                             height: geometry.size.height
                         )
                         .offset(
-                            y: bookDetailOverlay.isSheetVisible
+                            y: bookDetailOverlay.reduceMotion || bookDetailOverlay.isSheetVisible
                                 ? 0
                                 : geometry.size.height
                         )
+                        .opacity(
+                            !bookDetailOverlay.reduceMotion || bookDetailOverlay.isSheetVisible
+                                ? 1
+                                : 0
+                        )
+                        .allowsHitTesting(bookDetailOverlay.isSheetVisible && !bookDetailOverlay.isDismissing)
+                        .accessibilityHidden(!bookDetailOverlay.isSheetVisible || bookDetailOverlay.isDismissing)
                 }
                 .frame(
                     width: geometry.size.width,

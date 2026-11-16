@@ -108,7 +108,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             box.frame = CGRect(x: value.x * bounds.width, y: value.y * bounds.height,
                                width: value.width * bounds.width, height: value.height * bounds.height)
             box.configure(value, selected: model.selectedID == value.id)
-            box.accessibilityElementsHidden = usesGroupedVoiceOverMemos
+            box.accessibilityElementsHidden =  usesGroupedVoiceOverMemos
             box.isUserInteractionEnabled = !model.usesDrawingCanvas || !drawingView.acceptsFingerDrawing
         }
         let attachments = model.annotations.filter { $0.pageKey == pageKey && $0.attachment != nil }

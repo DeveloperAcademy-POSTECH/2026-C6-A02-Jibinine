@@ -20,6 +20,8 @@ struct AuthTextField: View {
     var fieldName: String? = nil
     /// VoiceOver 힌트: 입력 규칙 등 (예: "영문, 숫자 포함 8자 이상")
     var fieldHint: String? = nil
+    /// 오입력 상태면 테두리를 안내 문구와 같은 색으로 그린다
+    var isInvalid: Bool = false
 
     @State private var isTextVisible = false
 
@@ -67,6 +69,7 @@ struct AuthTextField: View {
         .padding(.horizontal, 16)
         .frame(height: 52)
         .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+        .inputErrorBorder(isInvalid)
         // ViewModel(didSet)에서 바로 자르면 값이 "이전과 같아져서" 입력창이 다시 그려지지 않고 넘친 글자가 화면에 남는다.
         // 그래서 넘친 값이 먼저 들어온 다음(값 변화), 여기서 한 번 더 바꿔서 입력창이 잘린 값으로 다시 그려지게 한다.
         .onChange(of: text) { _, newValue in

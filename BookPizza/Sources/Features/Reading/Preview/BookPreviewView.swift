@@ -18,13 +18,16 @@ struct BookPreviewView: View {
 
     let book: Book
     let documentService: any BookDocumentService
+    let onStartExchangeReading: (() -> Void)?
 
     init(
         book: Book,
-        documentService: any BookDocumentService
+        documentService: any BookDocumentService,
+        onStartExchangeReading: (() -> Void)? = nil
     ) {
         self.book = book
         self.documentService = documentService
+        self.onStartExchangeReading = onStartExchangeReading
     }
 
     private var displaysTwoPages: Bool {
@@ -75,6 +78,12 @@ private extension BookPreviewView {
                     Button("닫기", systemImage: "xmark", action: dismiss.callAsFunction)
                         .labelStyle(.iconOnly)
                         .accessibilityLabel(voiceOver("creation.close", "닫기"))
+                }
+
+                if let onStartExchangeReading {
+                    BookPreviewStartReadingToolbar(
+                        action: onStartExchangeReading
+                    )
                 }
             }
         }
@@ -142,9 +151,82 @@ private extension BookPreviewView {
     }
 }
 
+private struct BookPreviewStartReadingToolbar: ToolbarContent {
+    @Environment(\.voiceOverLocalization) private var voiceOver
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .primaryAction) {
+                button
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                button
+            }
+        }
+    }
+
+    private var button: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image("book")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
+
+                Text("방 만들기")
+                    .font(Font.Pretendard.headline)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 4)
+        }
+        .buttonStyle(BookPreviewToolbarCapsuleButtonStyle())
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityLabel(voiceOver("creation.title", "방 만들기"))
+    }
+}
+
+/// 상단 툴바의 닫기 버튼과 같은 높이(44)의 캡슐 모양 버튼
+/// - 시스템 글래스 강조 스타일(glassProminent)은 이 툴바에서 버튼이 보이지 않아, 모양을 직접 그린다
+private struct BookPreviewToolbarCapsuleButtonStyle: ButtonStyle {
+    @ScaledMetric(relativeTo: .headline) private var height: CGFloat = 44
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Color.textOnAccent)
+            .padding(.horizontal, 12)
+            .frame(minHeight: height)
+            .background(Color.actionPrimaryBackground, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+#Preview("교환독서 시작 버튼 · 상단 배치") {
+    NavigationStack {
+        Color.white.ignoresSafeArea()
+            .navigationTitle("책 미리보기")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("닫기", systemImage: "xmark", action: {})
+                        .labelStyle(.iconOnly)
+                }
+                BookPreviewStartReadingToolbar(
+                    action: {}
+                )
+            }
+    }
+}
+
 #Preview("책 미리보기 · 샘플 EPUB") {
     BookPreviewView(
         book: .mock,
-        documentService: MockBookDocumentService()
+        documentService: MockBookDocumentService(),
+        onStartExchangeReading: {}
     )
 }

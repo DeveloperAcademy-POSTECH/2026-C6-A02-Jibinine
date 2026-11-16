@@ -97,7 +97,7 @@ private struct ReadingMemberProgressIndexItem: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceOver("reading.presence.bookmark", "\(marker.nickname)가 읽은 페이지"))
-        .animation(AppLayout.isPhone ? .easeInOut(duration: isExpanded ? 0.2 : 0.12) : nil, value: isExpanded)
+        .reduceMotionAnimation(AppLayout.isPhone ? .easeInOut(duration: isExpanded ? 0.2 : 0.12) : nil, value: isExpanded)
         .onChange(of: showsNickname) { _, isPresented in
             if AppLayout.isPhone && !isPresented { isExpanded = false }
         }

@@ -72,7 +72,6 @@ struct AuthFormScaffold<Content: View>: View {
 
 /// "이메일 주소", "비밀번호" 같은 소제목 + 입력창 묶음 (+ 에러 문구)
 struct AuthFieldSection<Content: View>: View {
-    @Environment(\.voiceOverLocalization) private var voiceOver
     let title: String
     var errorMessage: String?
     var spokenTitle: String? = nil
@@ -93,11 +92,8 @@ struct AuthFieldSection<Content: View>: View {
                 content
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textError)
-                        // 화면에서는 빨간색으로 오류임을 알 수 있지만, 소리로는 색을 알 수 없어서 "오류"를 붙인다
-                        .accessibilityLabel(voiceOver("auth.field.error", "오류: \(spokenError ?? errorMessage)"))
+                    InputErrorMessage(text: errorMessage, accessibilityText: spokenError)
+                        .transition(.opacity)
                 }
             }
         }
