@@ -11,13 +11,15 @@ import UIKit
 /// - 좌우 여백: 본문 여백과 같다 (iPhone·좁은 iPad 창 20, 넓은 iPad 창 32) → 알림 버튼과 같은 세로선
 /// - 세로 위치: iPhone은 시스템 내비게이션 바 버튼 자리(안전 영역 바로 아래), iPad는 상태 막대 아래 12를 띄운 44 높이 줄
 /// - 뒤로가기: 스택에 밀어 넣은 화면이거나 onBack이 있을 때만 보인다
-/// - 스와이프 뒤로가기는 NavigationSwipeBackSupport가 유지한다
+/// - 닫기: close가 있으면 뒤로가기 대신 왼쪽에 닫기(x) 버튼 (방 만들기처럼 흐름 전체를 닫는 화면)
+/// - 스와이프 뒤로가기는 NavigationSwipeBackSupport가 유지한다 (닫기 화면은 기존처럼 스와이프로 돌아가지 않음)
 private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPresented
     @Environment(\.voiceOverLocalization) private var voiceOver
 
     let onBack: (() -> Void)?
+    var close: NavigationHeaderClose?
     let trailing: Trailing
 
     private var showsBackButton: Bool { onBack != nil || isPresented }
@@ -28,7 +30,20 @@ private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationHeaderBar {
                     HStack(spacing: 12) {
-                        if showsBackButton {
+                        if let close {
+                            Button(action: close.action) {
+                                Image("x")
+                                    .renderingMode(.template)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: TabHeaderMetrics.iconSize, height: TabHeaderMetrics.iconSize)
+                                    .foregroundStyle(Color.iconPrimary)
+                                    .navigationHeaderCircle()
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(close.isDisabled)
+                            .accessibilityLabel(close.accessibilityLabel)
+                        } else if showsBackButton {
                             Button {
                                 if let onBack { onBack() } else { dismiss() }
                             } label: {
@@ -51,11 +66,20 @@ private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
                     .padding(.bottom, NavigationHeaderMetrics.bottomSpacing)
                 }
                 .background {
-                    NavigationSwipeBackSupport()
-                        .frame(width: 0, height: 0)
+                    if close == nil {
+                        NavigationSwipeBackSupport()
+                            .frame(width: 0, height: 0)
+                    }
                 }
         }
     }
+}
+
+/// 상단 줄 왼쪽 닫기 버튼
+struct NavigationHeaderClose {
+    let accessibilityLabel: String
+    var isDisabled = false
+    let action: () -> Void
 }
 
 enum NavigationHeaderMetrics {
@@ -143,6 +167,11 @@ extension View {
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         modifier(NavigationHeaderModifier(onBack: onBack, trailing: trailing()))
+    }
+
+    /// 상단 줄 왼쪽에 닫기(x) 버튼을 둔다 (뒤로가기 대신)
+    func navigationHeader(close: NavigationHeaderClose) -> some View {
+        modifier(NavigationHeaderModifier(onBack: nil, close: close, trailing: EmptyView()))
     }
 
     /// 상단 줄에 뒤로가기만 둔다
