@@ -16,19 +16,17 @@ struct BookPreviewView: View {
     @StateObject private var documentLoader = EPUBDocumentLoader()
     @State private var currentPageIndex = 0
     @State private var windowSize: CGSize?
+    @State private var hasFinishedInitialLoading = false
 
     let book: Book
     let documentService: any BookDocumentService
-    let onStartExchangeReading: (() -> Void)?
 
     init(
         book: Book,
-        documentService: any BookDocumentService,
-        onStartExchangeReading: (() -> Void)? = nil
+        documentService: any BookDocumentService
     ) {
         self.book = book
         self.documentService = documentService
-        self.onStartExchangeReading = onStartExchangeReading
     }
 
     private var displaysTwoPages: Bool {
@@ -43,14 +41,12 @@ struct BookPreviewView: View {
         documentLoader.document?.pageSequence(for: .preview).totalPageCount ?? 0
     }
 
+    private var isOpeningPreview: Bool {
+        documentLoader.errorMessage == nil && !hasFinishedInitialLoading
+    }
+
     var body: some View {
-        Group {
-            if documentLoader.document == nil && documentLoader.errorMessage == nil {
-                previewLoadingView
-            } else {
-                previewNavigationView
-            }
-        }
+        previewNavigationView
         .background(Color(EPUBReadingAppearance.background).ignoresSafeArea())
         .background {
             ReadingWindowSizeObserver { windowSize = $0 }
@@ -72,6 +68,13 @@ private extension BookPreviewView {
             ZStack {
                 Color(EPUBReadingAppearance.background).ignoresSafeArea()
                 previewContent
+                    .allowsHitTesting(!isOpeningPreview)
+                    .accessibilityHidden(isOpeningPreview)
+
+                // 준비 WebView와 첫 본문은 뒤에서 계속 로드하고, 실제 표시 완료까지 안내를 유지한다.
+                if isOpeningPreview {
+                    previewLoadingView
+                }
             }
             .voiceOverNavigationTitle("책 미리보기", accessibilityTitle: voiceOver("reading.preview.title", "책 미리보기"))
             .navigationBarTitleDisplayMode(.inline)
@@ -85,24 +88,21 @@ private extension BookPreviewView {
                         .labelStyle(.iconOnly)
                         .accessibilityLabel(voiceOver("creation.close", "닫기"))
                 }
-
-                if let onStartExchangeReading {
-                    BookPreviewStartReadingToolbar(
-                        action: onStartExchangeReading
-                    )
-                }
             }
         }
     }
 
     var previewLoadingView: some View {
-        ZStack {
-            if !documentLoader.preparationControllers.isEmpty {
-                EPUBPreparationViews(controllers: documentLoader.preparationControllers)
-            }
-
-            Color(EPUBReadingAppearance.background).ignoresSafeArea()
+        VStack(spacing: 20) {
+            DoughLoadingIndicator(size: .large)
+            Text("책을 불러오는 중이에요")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textPrimary)
         }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, windowLayout.horizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(EPUBReadingAppearance.background).ignoresSafeArea())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
     }
@@ -115,7 +115,8 @@ private extension BookPreviewView {
                     document: document,
                     currentPageIndex: $currentPageIndex,
                     mode: .preview,
-                    displaysTwoPages: displaysTwoPages
+                    displaysTwoPages: displaysTwoPages,
+                    onInitialLoadingFinished: { hasFinishedInitialLoading = true }
                 )
                 .id("\(document.id)-\(displaysTwoPages)")
 
@@ -133,6 +134,7 @@ private extension BookPreviewView {
             } actions: {
                 Button("다시 시도") {
                     Task {
+                        hasFinishedInitialLoading = false
                         await documentLoader.load(
                             book: book,
                             service: documentService,
@@ -144,7 +146,9 @@ private extension BookPreviewView {
                 .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
         } else {
-            previewLoadingView
+            if !documentLoader.preparationControllers.isEmpty {
+                EPUBPreparationViews(controllers: documentLoader.preparationControllers)
+            }
         }
     }
 
@@ -157,82 +161,9 @@ private extension BookPreviewView {
     }
 }
 
-private struct BookPreviewStartReadingToolbar: ToolbarContent {
-    @Environment(\.voiceOverLocalization) private var voiceOver
-    let action: () -> Void
-
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .primaryAction) {
-                button
-            }
-            .sharedBackgroundVisibility(.hidden)
-        } else {
-            ToolbarItem(placement: .primaryAction) {
-                button
-            }
-        }
-    }
-
-    private var button: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image("book")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
-
-                Text("방 만들기")
-                    .font(Font.Pretendard.headline)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 4)
-        }
-        .buttonStyle(BookPreviewToolbarCapsuleButtonStyle())
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel(voiceOver("creation.title", "방 만들기"))
-    }
-}
-
-/// 상단 툴바의 닫기 버튼과 같은 높이(44)의 캡슐 모양 버튼
-/// - 시스템 글래스 강조 스타일(glassProminent)은 이 툴바에서 버튼이 보이지 않아, 모양을 직접 그린다
-private struct BookPreviewToolbarCapsuleButtonStyle: ButtonStyle {
-    @ScaledMetric(relativeTo: .headline) private var height: CGFloat = 44
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(Color.textOnAccent)
-            .padding(.horizontal, 12)
-            .frame(minHeight: height)
-            .background(Color.actionPrimaryBackground, in: Capsule())
-            .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-#Preview("교환독서 시작 버튼 · 상단 배치") {
-    NavigationStack {
-        Color(EPUBReadingAppearance.background).ignoresSafeArea()
-            .navigationTitle("책 미리보기")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("닫기", systemImage: "xmark", action: {})
-                        .labelStyle(.iconOnly)
-                }
-                BookPreviewStartReadingToolbar(
-                    action: {}
-                )
-            }
-    }
-}
-
 #Preview("책 미리보기 · 샘플 EPUB") {
     BookPreviewView(
         book: .mock,
-        documentService: MockBookDocumentService(),
-        onStartExchangeReading: {}
+        documentService: MockBookDocumentService()
     )
 }

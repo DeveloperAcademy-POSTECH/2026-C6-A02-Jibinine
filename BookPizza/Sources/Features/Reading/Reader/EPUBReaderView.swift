@@ -58,7 +58,8 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         currentPageIndex: Binding<Int>,
         mode: EPUBReaderMode,
         displaysTwoPages: Bool = false,
-        animatesPageChanges: Bool = true
+        animatesPageChanges: Bool = true,
+        onInitialLoadingFinished: @escaping () -> Void = {}
     ) {
         self.document = document
         _currentPageIndex = currentPageIndex
@@ -66,6 +67,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
         annotations = nil
         self.displaysTwoPages = displaysTwoPages
         self.animatesPageChanges = animatesPageChanges
+        self.onInitialLoadingFinished = onInitialLoadingFinished
     }
 
     private var pageCount: Int {
