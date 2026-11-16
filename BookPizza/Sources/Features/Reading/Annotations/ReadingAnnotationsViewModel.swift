@@ -474,7 +474,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     }
 
     /// 이름표를 보여 주는 시간 (그 뒤 자동으로 닫힘)
-    static let authorTagDuration: Duration = .milliseconds(2500)
+    static let authorTagDuration: Duration = .seconds(2)
     /// 참여자 정보는 있지만 닉네임을 불러오지 못했을 때
     private static let unnamedMemberTitle = "멤버"
 
