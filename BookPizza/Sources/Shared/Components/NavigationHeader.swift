@@ -20,6 +20,9 @@ private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
 
     let onBack: (() -> Void)?
     var close: NavigationHeaderClose?
+    /// 뒤로가기가 단순 뒤로가기가 아닐 때(로그아웃 등) 읽어 줄 문구
+    var backAccessibilityLabel: String?
+    var backAccessibilityHint: String?
     let trailing: Trailing
 
     private var showsBackButton: Bool { onBack != nil || isPresented }
@@ -53,7 +56,8 @@ private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
                                     .navigationHeaderCircle()
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(voiceOver("reading.toolbar.back", "뒤로"))
+                            .accessibilityLabel(backAccessibilityLabel ?? voiceOver("reading.toolbar.back", "뒤로"))
+                            .accessibilityHint(backAccessibilityHint ?? "")
                         }
                         Spacer(minLength: 0)
                         trailing
@@ -172,6 +176,16 @@ extension View {
     /// 상단 줄 왼쪽에 닫기(x) 버튼을 둔다 (뒤로가기 대신)
     func navigationHeader(close: NavigationHeaderClose) -> some View {
         modifier(NavigationHeaderModifier(onBack: nil, close: close, trailing: EmptyView()))
+    }
+
+    /// 상단 줄에 뒤로가기만 두고, 누르면 하는 일을 VoiceOver로 따로 알린다 (로그아웃·가입 취소처럼 단순 뒤로가기가 아닐 때)
+    func navigationHeader(onBack: @escaping () -> Void, accessibilityLabel: String, accessibilityHint: String) -> some View {
+        modifier(NavigationHeaderModifier(
+            onBack: onBack,
+            backAccessibilityLabel: accessibilityLabel,
+            backAccessibilityHint: accessibilityHint,
+            trailing: EmptyView()
+        ))
     }
 
     /// 상단 줄에 뒤로가기만 둔다
