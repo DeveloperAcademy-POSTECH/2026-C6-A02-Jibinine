@@ -12,6 +12,10 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private var boxes: [String: AnnotationTextBox] = [:]
     private var mediaBoxes: [String: MediaAnnotationBox] = [:]
     private var createdDiscussionBoxes: [String: ReadingCreatedDiscussionMarkerView] = [:]
+    /// 다른 참여자의 메모를 눌렀을 때 이 쪽 상단에 띄우는 작성자 이름표
+    private var authorChip: UIHostingController<AnnotationAuthorChip>?
+    /// 강조 효과를 한 번만 주기 위해, 마지막으로 보여 준 이름표를 기억한다
+    private var shownAuthorTagID: UUID?
     private var observation: AnyCancellable?
     private var voiceOverObservation: AnyCancellable?
     /// 문단별 목록으로 확인하는 메모만 기존 레이어의 탐색에서 제외해 중복 낭독을 막는다.
@@ -65,7 +69,8 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
         }
         if let hit = super.hitTest(point, with: event), hit !== self { return hit }
         // 읽기 모드의 빈 영역에서는 네이티브 책장 넘기기 제스처를 방해하지 않는다.
-        return model.tool != .read || model.selectedID != nil ? self : nil
+        // 작성자 이름표가 떠 있으면 빈 곳을 눌러 닫을 수 있게 탭을 받는다.
+        return model.tool != .read || model.selectedID != nil || model.authorTag != nil ? self : nil
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -79,7 +84,10 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func tappedBackground(_ gesture: UITapGestureRecognizer) {
-        if model.selectedID != nil {
+        if model.authorTag != nil {
+            // 이름표가 떠 있을 때 빈 곳을 누르면 이름표만 닫는다 (메모를 새로 추가하지 않음)
+            model.dismissAuthorTag()
+        } else if model.selectedID != nil {
             model.finishEditing()
         } else if bounds.width > 0, bounds.height > 0 {
             let point = gesture.location(in: self)
@@ -138,6 +146,92 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             else if let box = boxes[selectedID] { drawingView.annotationContentView.bringSubviewToFront(box) }
         }
         renderCreatedDiscussions()
+        renderAuthorTag()
+    }
+
+    /// 작성자 이름표가 이 쪽의 메모를 가리키면, 쪽 상단 가운데에 이름표를 띄우고 그 메모를 강조한다.
+    /// - 누른 메모는 맨 앞으로 올리고, 같은 쪽의 다른 메모는 연하게 해서 겹친 메모도 읽을 수 있게 한다
+    private func renderAuthorTag() {
+        let tag = model.authorTag.flatMap { $0.pageKey == pageKey ? $0 : nil }
+        let target: UIView? = tag.flatMap { boxes[$0.annotationID] ?? mediaBoxes[$0.annotationID] }
+        applyAuthorTagDimming(target: tag == nil ? nil : target, isActive: tag != nil)
+
+        guard let tag else {
+            hideAuthorChip()
+            shownAuthorTagID = nil
+            return
+        }
+        if let target { drawingView.annotationContentView.bringSubviewToFront(target) }
+        let chip = authorChip ?? makeAuthorChip(tag)
+        chip.rootView = AnnotationAuthorChip(tag: tag)
+        layoutAuthorChip(chip.view)
+        bringSubviewToFront(chip.view)
+
+        guard shownAuthorTagID != tag.id else { return }
+        shownAuthorTagID = tag.id
+        UIView.animate(withDuration: AuthorTagLayout.fadeDuration) { chip.view.alpha = 1 }
+        if let target { bounce(target) }
+    }
+
+    /// 누른 메모 외의 메모·필기를 연하게 한다. 값이 바뀔 때만 애니메이션을 준다.
+    private func applyAuthorTagDimming(target: UIView?, isActive: Bool) {
+        let others: [UIView] = Array(boxes.values) + Array(mediaBoxes.values) + Array(createdDiscussionBoxes.values)
+        let otherAlpha: CGFloat = isActive ? AuthorTagLayout.dimmedAlpha : 1
+        let needsChange = drawingView.savedDrawingAlpha != otherAlpha
+            || others.contains { $0.alpha != ($0 === target ? 1 : otherAlpha) }
+        guard needsChange else { return }
+        UIView.animate(withDuration: AuthorTagLayout.fadeDuration) {
+            for view in others { view.alpha = view === target ? 1 : otherAlpha }
+            self.drawingView.savedDrawingAlpha = otherAlpha
+        }
+    }
+
+    private func makeAuthorChip(_ tag: AnnotationAuthorTag) -> UIHostingController<AnnotationAuthorChip> {
+        let chip = UIHostingController(rootView: AnnotationAuthorChip(tag: tag))
+        chip.view.backgroundColor = .clear
+        chip.view.isUserInteractionEnabled = false
+        chip.view.alpha = 0
+        addSubview(chip.view)
+        authorChip = chip
+        return chip
+    }
+
+    /// 쪽 상단 가운데에 둔다. 쪽이 표시 배율로 줄거나 커져도 이름표는 화면 기준 같은 크기로 보이게 배율을 상쇄한다.
+    private func layoutAuthorChip(_ chipView: UIView) {
+        let scale = max(displayScale, 0.01)
+        let size = chipView.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        chipView.transform = .identity
+        chipView.bounds = CGRect(origin: .zero, size: size)
+        chipView.transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
+        chipView.center = CGPoint(
+            x: bounds.midX,
+            y: (AuthorTagLayout.topInset + size.height / 2) / scale
+        )
+    }
+
+    private func hideAuthorChip() {
+        guard let chipView = authorChip?.view, chipView.alpha > 0 else { return }
+        UIView.animate(withDuration: AuthorTagLayout.fadeDuration) { chipView.alpha = 0 }
+    }
+
+    /// 누른 메모가 살짝 커졌다 돌아온다. 동작 줄이기가 켜져 있으면 생략한다 (다른 메모를 연하게 하는 것만 유지).
+    private func bounce(_ view: UIView) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let animation = CAKeyframeAnimation(keyPath: "transform.scale")
+        animation.values = [1, AuthorTagLayout.bounceScale, 1]
+        animation.keyTimes = [0, 0.4, 1]
+        animation.duration = AuthorTagLayout.bounceDuration
+        animation.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeInEaseOut)]
+        view.layer.add(animation, forKey: "authorTagBounce")
+    }
+
+    private enum AuthorTagLayout {
+        /// 쪽 위쪽 끝에서 이름표까지의 화면 기준 거리
+        static let topInset: CGFloat = 8
+        static let dimmedAlpha: CGFloat = 0.25
+        static let fadeDuration: TimeInterval = 0.2
+        static let bounceScale: CGFloat = 1.08
+        static let bounceDuration: CFTimeInterval = 0.3
     }
 
     private func renderCreatedDiscussions() {
@@ -404,7 +498,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
             if model.selectedID != id { model.select(id) }
             if selected { requestEditorFocus() }
         }
-        else { model.inspect(id) }
+        else { model.showAuthor(of: id) }
     }
     @objc private func removeNote() { model.delete(id) }
 

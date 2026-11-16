@@ -21,6 +21,11 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private let eraserCanvas = AnnotationCanvasView()
     let annotationContentView: UIView = AnnotationContentView()
     var acceptsFingerDrawing: Bool { canvas.drawingPolicy == .anyInput }
+    /// 저장된 획 전체의 투명도. 다른 참여자의 메모 작성자를 보여 주는 동안 다른 메모를 연하게 할 때 쓴다.
+    var savedDrawingAlpha: CGFloat {
+        get { savedDrawing.alpha }
+        set { savedDrawing.alpha = newValue }
+    }
     private var eraserState = DrawingEraserState()
     private var strokeIDs: [StrokeKey: String] = [:]
     private var previousNotes: [Annotation] = []
