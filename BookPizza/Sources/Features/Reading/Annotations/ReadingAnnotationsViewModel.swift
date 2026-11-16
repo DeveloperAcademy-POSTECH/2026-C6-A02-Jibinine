@@ -440,11 +440,11 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     func showAuthor(of id: String) {
         guard areAnnotationsVisible, let value = annotation(id), value.authorId != userID else { return }
         finishEditing()
-        let member = discussions?.members[value.authorId]
-        let color = member?.participant.color ?? participantColors[value.authorId]
-        let nickname = member.map { member in
-            let trimmed = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return trimmed.isEmpty ? Self.unnamedMemberTitle : trimmed
+        let color = discussions?.members[value.authorId]?.participant.color ?? participantColors[value.authorId]
+        let nickname: String? = switch authorName(of: value) {
+        case .named(let name): name
+        case .unnamed: Self.unnamedMemberTitle
+        case .departed: nil
         }
         authorTag = AnnotationAuthorTag(
             annotationID: value.id,
@@ -458,6 +458,13 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
             self?.authorTag = nil
         }
+    }
+
+    /// 메모 작성자 이름. 대화의 장 참여자 목록에서 찾고, 목록에 없으면 방을 나간 참여자로 본다.
+    func authorName(of value: Annotation) -> AnnotationAuthorName {
+        guard let member = discussions?.members[value.authorId] else { return .departed }
+        let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return nickname.isEmpty ? .unnamed : .named(nickname)
     }
 
     func dismissAuthorTag() {

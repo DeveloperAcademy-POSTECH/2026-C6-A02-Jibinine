@@ -416,9 +416,10 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         for handle in [leftResizeHandle, rightResizeHandle] {
             handle.accessibilityHint = voiceOver("reading.annotation.resize.widthHint", "위로 쓸면 너비가 넓어지고, 아래로 쓸면 좁아집니다.")
         }
+        // 다른 참여자의 메모는 색으로만 작성자가 구분되므로, 작성자 이름을 함께 읽어 준다
         editor.accessibilityValue = own
             ? voiceOver("reading.annotation.own", "내 메모")
-            : voiceOver("reading.annotation.other", "다른 참여자의 메모")
+            : model.authorName(of: value).memoAccessibilityValue(using: voiceOver)
         if selected {
             model.registerEditor(id: id) { [weak self] in self?.commitAndResign() }
         } else if editor.isFirstResponder {

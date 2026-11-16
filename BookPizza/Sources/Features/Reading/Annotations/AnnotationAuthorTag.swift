@@ -18,6 +18,25 @@ struct AnnotationAuthorTag: Equatable {
     let id = UUID()
 }
 
+/// 메모 작성자 이름. 화면 이름표와 VoiceOver 메모 라벨에서 함께 쓴다.
+enum AnnotationAuthorName: Equatable {
+    case named(String)
+    /// 참여자 정보는 있지만 닉네임을 불러오지 못함
+    case unnamed
+    /// 방을 나간 참여자
+    case departed
+
+    /// 다른 참여자의 메모를 VoiceOver로 읽을 때의 값 (예: '영희의 메모')
+    /// - 화면 이름표는 VoiceOver에서 숨기므로, 메모 자체에서 작성자를 읽어 준다
+    func memoAccessibilityValue(using voiceOver: VoiceOverLocalization) -> String {
+        switch self {
+        case .named(let name): voiceOver("reading.annotation.otherAuthor", "\(name)의 메모")
+        case .unnamed: voiceOver("reading.annotation.other", "다른 참여자의 메모")
+        case .departed: voiceOver("reading.annotation.departedAuthor", "나간 참여자의 메모")
+        }
+    }
+}
+
 /// 작성자 이름표 모양: 왼쪽 동그란 아바타 + 오른쪽 닉네임, Liquid Glass 캡슐
 /// - 아바타는 상단 접속자 아바타와 같은 모양 (원 안에 토핑 캐릭터, 배경은 참여자 색)
 /// - glass에는 참여자 색을 섞지 않고, 색은 아바타 원 안에만 둔다
