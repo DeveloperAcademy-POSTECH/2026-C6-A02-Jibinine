@@ -122,6 +122,12 @@ struct RoomDetailHeaderView: View {
         }
     }
 
+    /// 넓은 화면에서 버튼 위 영역의 최소 높이: 표지 높이 - 간격(28) - 버튼 높이(52)
+    /// - 글자가 커져 정보가 길어지면 그만큼 늘어난다
+    private var wideTopMinHeight: CGFloat {
+        max(illustrationHeight, bookCoverHeight - 28 - 52)
+    }
+
     private var wideContent: some View {
         HStack(alignment: .top, spacing: 20) {
             bookCover
@@ -131,10 +137,13 @@ struct RoomDetailHeaderView: View {
                     roomAndBookInformation
                         .frame(maxWidth: .infinity, alignment: .leading)
 
+                    // 그림은 버튼 바로 위에 붙도록 아래쪽에 맞춘다 (버튼을 내린 만큼 같이 내려감)
                     pizzaIllustration
                         .myPizzaAccessibility(myPizzaAccessibilityContent, hint: pizzaAccessibilityHint)
+                        .frame(minHeight: wideTopMinHeight, alignment: .bottom)
                 }
-                .frame(minHeight: 130, alignment: .top)
+                // 버튼 밑선이 책 표지 밑선과 맞도록 위쪽 영역 높이를 확보한다
+                .frame(minHeight: wideTopMinHeight, alignment: .top)
 
                 actionButtons
             }
