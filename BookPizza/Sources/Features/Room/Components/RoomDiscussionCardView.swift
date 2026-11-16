@@ -59,7 +59,7 @@ struct RoomDiscussionCardView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.surfaceCanvas, in: RoundedRectangle(cornerRadius: 12))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)

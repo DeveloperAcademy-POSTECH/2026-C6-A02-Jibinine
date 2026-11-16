@@ -17,6 +17,10 @@ struct RoomProgressView: View {
     let progress: Double?
 
     var usesInlineLayout = false
+    /// 피자 크기. nil이면 배치에 맞는 기본 크기(가로 32, 세로 60)를 쓴다
+    var pizzaSize: CGFloat? = nil
+
+    private var resolvedPizzaSize: CGFloat { pizzaSize ?? (usesInlineLayout ? 32 : 60) }
 
     private var value: Double? {
         guard let progress, progress.isFinite else { return nil }
@@ -33,7 +37,7 @@ struct RoomProgressView: View {
             : AnyLayout(VStackLayout(spacing: 8))
         layout {
             RoomPizzaView(roomId: roomId, toppings: toppings, progress: value)
-                .frame(width: usesInlineLayout ? 32 : 60, height: usesInlineLayout ? 32 : 60)
+                .frame(width: resolvedPizzaSize, height: resolvedPizzaSize)
             VStack(alignment: usesInlineLayout ? .leading : .center, spacing: 2) {
                 Text(kind.title)
                     .font(Font.Pretendard.caption2)
