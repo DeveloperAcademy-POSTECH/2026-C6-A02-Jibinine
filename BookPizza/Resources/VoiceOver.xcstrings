@@ -9091,6 +9091,23 @@
         }
       }
     },
+    "room.detail.progress.heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진도율"
+          }
+        }
+      }
+    },
     "room.detail.progress.percent" : {
       "extractionState" : "manual",
       "localizations" : {

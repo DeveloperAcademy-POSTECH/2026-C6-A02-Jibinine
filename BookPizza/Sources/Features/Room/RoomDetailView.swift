@@ -155,23 +155,34 @@ struct RoomDetailView: View {
     private func supplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
         // 접근성 글자 크기에서는 왼쪽 칸(312)이 너무 좁아 이름·진도가 한 글자씩 끊겨서 위아래로 쌓는다
         let showsColumns = availableWidth >= 600 && !dynamicTypeSize.isAccessibilitySize
+        // iPhone은 카드 사이를 좁게(8), 그 외 세로 배치는 16 (Figma)
+        let stackSpacing: CGFloat = usesCompactLayout ? 8 : 16
         let layout = showsColumns
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: stackSpacing))
 
         return layout {
-            RoomParticipantsView(
-                roomId: viewModel.detail.id,
-                members: viewModel.detail.members,
-                myMemberId: viewModel.detail.myMemberId,
-                overallProgress: viewModel.overallProgress,
-                myProgress: viewModel.myProgress,
-                myCharacter: viewModel.myMember?.character,
-                showsProgress: viewModel.showsProgress,
-                progressForMember: { viewModel.progress(for: $0) },
-                readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
-                readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver)
-            )
+            // 진도율 → 참여자를 왼쪽 열(세로 배치에서는 위쪽)에 묶는다
+            VStack(alignment: .leading, spacing: showsColumns ? 20 : stackSpacing) {
+                if viewModel.showsProgress {
+                    RoomProgressSectionView(
+                        roomId: viewModel.detail.id,
+                        members: viewModel.detail.members,
+                        overallProgress: viewModel.overallProgress,
+                        myProgress: viewModel.myProgress,
+                        myCharacter: viewModel.myMember?.character
+                    )
+                }
+
+                RoomParticipantsView(
+                    roomId: viewModel.detail.id,
+                    members: viewModel.detail.members,
+                    myMemberId: viewModel.detail.myMemberId,
+                    progressForMember: { viewModel.progress(for: $0) },
+                    readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
+                    readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver)
+                )
+            }
             .frame(maxWidth: showsColumns ? Layout.leadingColumnWidth : .infinity, alignment: .leading)
 
             RoomDiscussionsView(
