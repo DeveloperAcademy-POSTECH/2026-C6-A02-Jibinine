@@ -70,7 +70,9 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
         if let hit = super.hitTest(point, with: event), hit !== self { return hit }
         // 읽기 모드의 빈 영역에서는 네이티브 책장 넘기기 제스처를 방해하지 않는다.
         // 작성자 이름표가 떠 있으면 빈 곳을 눌러 닫을 수 있게 탭을 받는다.
-        return model.tool != .read || model.selectedID != nil || model.authorTag != nil ? self : nil
+        // 읽기 모드에서 다른 참여자의 필기를 누르면 작성자를 보여 줄 수 있게 탭을 받는다.
+        if model.tool != .read || model.selectedID != nil || model.authorTag != nil { return self }
+        return drawingView.otherDrawingNoteID(at: point) != nil ? self : nil
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
@@ -84,7 +86,11 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func tappedBackground(_ gesture: UITapGestureRecognizer) {
-        if model.authorTag != nil {
+        // 필기는 펜·지우개가 아닌 읽기 모드에서만 작성자를 보여 준다 (다른 도구에서는 탭이 메모를 놓는 위치라서)
+        if model.tool == .read, model.selectedID == nil,
+           let id = drawingView.otherDrawingNoteID(at: gesture.location(in: self)) {
+            model.showAuthor(of: id)
+        } else if model.authorTag != nil {
             // 이름표가 떠 있을 때 빈 곳을 누르면 이름표만 닫는다 (메모를 새로 추가하지 않음)
             model.dismissAuthorTag()
         } else if model.selectedID != nil {
@@ -153,7 +159,8 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     /// - 누른 메모는 맨 앞으로 올리고, 같은 쪽의 다른 메모는 연하게 해서 겹친 메모도 읽을 수 있게 한다
     private func renderAuthorTag() {
         let tag = model.authorTag.flatMap { $0.pageKey == pageKey ? $0 : nil }
-        let target: UIView? = tag.flatMap { boxes[$0.annotationID] ?? mediaBoxes[$0.annotationID] }
+        let highlightedDrawing = drawingView.highlightDrawing(of: tag?.annotationID)
+        let target: UIView? = tag.flatMap { boxes[$0.annotationID] ?? mediaBoxes[$0.annotationID] } ?? highlightedDrawing
         applyAuthorTagDimming(target: tag == nil ? nil : target, isActive: tag != nil)
 
         guard let tag else {
@@ -161,7 +168,9 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
             shownAuthorTagID = nil
             return
         }
-        if let target { drawingView.annotationContentView.bringSubviewToFront(target) }
+        if let target, target.superview === drawingView.annotationContentView {
+            drawingView.annotationContentView.bringSubviewToFront(target)
+        }
         let chip = authorChip ?? makeAuthorChip(tag)
         chip.rootView = AnnotationAuthorChip(tag: tag)
         layoutAuthorChip(chip.view)
