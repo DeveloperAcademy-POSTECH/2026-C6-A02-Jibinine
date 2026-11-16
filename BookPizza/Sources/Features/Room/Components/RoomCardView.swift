@@ -188,7 +188,9 @@ struct RoomCardView: View {
     }
 
     private var statusColor: Color {
-        data.status == .finished ? Color.iconSecondary : Color.iconAccentMuted
+        data.status == .finished
+            ? Color("color-semantic/surface-room-status-finished")
+            : Color("color-semantic/surface-room-status-reading")
     }
 
     /// 선택과 식별에 필요한 정보만 남기고, 진도와 읽기 버튼은 오른쪽 상세에서 보여준다.
@@ -379,7 +381,7 @@ private struct RoomCardButtonStyle: ButtonStyle {
 
 /// 공통 시맨틱 컬러를 사용하는 카드 내부 스타일.
 private enum RoomCardStyle {
-    static let background = Color.surfaceEmphasized
+    static let background = Color("color-semantic/surface-room-list")
     static let accent = Color.textAccent
     static let primaryText = Color.textPrimary
     static let onAccent = Color.textOnAccent

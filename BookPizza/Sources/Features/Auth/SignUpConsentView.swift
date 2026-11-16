@@ -137,7 +137,7 @@ private struct ConsentCheckRow: View {
                         .renderingMode(.template)
                         .resizable()
                         .frame(width: iconSize, height: iconSize)
-                        .foregroundStyle(Color.iconAccent)
+                        .foregroundStyle(Color.brandBrown)
                         .accessibilityHidden(true)
                     Text(title)
                         .font(isEmphasized ? Font.Pretendard.headline : Font.Pretendard.body)

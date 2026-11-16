@@ -232,7 +232,7 @@ struct RoomListView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 if !usesSidebarLayout || viewModel.searchText.isEmpty {
                     Image("search")
                         .renderingMode(.template)

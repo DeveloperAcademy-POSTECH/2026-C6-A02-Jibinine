@@ -90,7 +90,7 @@ struct NotificationBellButton: View {
             .overlay(alignment: .topTrailing) {
                 if unreadCount > 0 {
                     Circle()
-                        .fill(Color.iconError)
+                        .fill(Color.iconNotificationBadge)
                         .frame(width: 8, height: 8)
                         .offset(x: 1, y: -1)
                 }

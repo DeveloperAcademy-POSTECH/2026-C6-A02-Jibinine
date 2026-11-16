@@ -66,6 +66,7 @@ struct BookCoverView: View {
         GeometryReader { geometry in
             ZStack {
                 generatedCover
+                    .environment(\.colorScheme, .light)
 
                 if let coverURL {
                     remoteCover(url: coverURL)
@@ -233,9 +234,8 @@ private extension BookCoverView {
             .illustrationOliveBase
         ]
 
-        return colors[
-            Int(stableBookIDHash % UInt64(colors.count))
-        ]
+        let color = colors[Int(stableBookIDHash % UInt64(colors.count))]
+        return Color(UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
     }
 
     var stableBookIDHash: UInt64 {

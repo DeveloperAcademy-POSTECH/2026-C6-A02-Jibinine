@@ -9,6 +9,7 @@ import SwiftUI
 
 /// 로그인 화면
 struct LoginView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(SessionStore.self) private var session
@@ -145,12 +146,15 @@ struct LoginView: View {
                     .font(Font.Pretendard.headline)
                     .multilineTextAlignment(.center)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
             // 공통 버튼(.primary)과 같은 크기 규칙: 기본 높이 52, 글자가 커지면 늘어남
             .padding(.horizontal, ButtonLayout.horizontalPadding)
             .padding(.vertical, ButtonLayout.verticalPadding)
             .frame(maxWidth: .infinity, minHeight: ButtonLayout.minHeight)
-            .background(.black, in: RoundedRectangle(cornerRadius: 16))
+            .background(
+                colorScheme == .dark ? Color.white : Color.black,
+                in: RoundedRectangle(cornerRadius: 16)
+            )
         }
         .disabled(viewModel.isLoading)
         .accessibilityLabel(voiceOver("auth.login.apple", "Apple로 계속하기"))

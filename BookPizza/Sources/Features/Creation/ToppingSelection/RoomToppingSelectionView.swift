@@ -85,7 +85,7 @@ private struct RoomToppingSelectionContent: View {
 
     private var screenTitle: some View {
         Text(
-            "\(Text(viewModel.roomName).foregroundStyle(Color.textAccent)) \(Text(viewModel.actionTitle).foregroundStyle(Color.textPrimary))"
+            "\(Text(viewModel.roomName).foregroundStyle(Color.brandBrown)) \(Text(viewModel.actionTitle).foregroundStyle(Color.textPrimary))"
         )
         .font(Font.Pretendard.display)
         .tracking(-0.56)

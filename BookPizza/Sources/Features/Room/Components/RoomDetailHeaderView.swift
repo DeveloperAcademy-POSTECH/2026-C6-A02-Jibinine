@@ -75,7 +75,7 @@ struct RoomDetailHeaderView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(data.name)
                         .font(Font.Pretendard.caption)
-                        .foregroundStyle(Color.textAccent)
+                        .foregroundStyle(Color.brandBrown)
                         .lineLimit(2)
                         .accessibilityLabel(voiceOver("room.card.name", "방 이름: \(data.name)"))
                         .accessibilityAddTraits(.isHeader)
@@ -252,7 +252,7 @@ struct RoomDetailHeaderView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(data.name)
                     .font(Font.Pretendard.headline)
-                    .foregroundStyle(Color.textAccent)
+                    .foregroundStyle(Color.brandBrown)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(voiceOver("room.card.name", "방 이름: \(data.name)"))
                     .accessibilityAddTraits(.isHeader)

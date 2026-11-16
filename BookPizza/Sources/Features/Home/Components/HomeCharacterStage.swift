@@ -8,6 +8,7 @@ struct HomeCharacterStage: View {
     var usesCompactLayout = false
     var recommendationHeight: CGFloat? = nil
     var onBackgroundTap: () -> Void = {}
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -36,6 +37,7 @@ struct HomeCharacterStage: View {
                     } label: {
                         Image(selection == nil || isSelected ? character.assetName : character.homeUnselectedAssetName)
                             .resizable().scaledToFit()
+                            .opacity(colorScheme == .dark && selection != nil && !isSelected ? 0.12 : 1)
                             .frame(width: max(44, diameter), height: max(44, diameter))
                     }
                     .buttonStyle(.plain)
@@ -218,7 +220,7 @@ struct HomeCharacterStage: View {
                 .padding(.horizontal, usesCompactLayout ? 12 : 20)
                 .padding(.vertical, usesCompactLayout ? 10 : 14)
                 .padding(pointsDown ? .bottom : (isOnRight ? .trailing : .leading), pointsDown ? 12 : 10)
-                .background(character.homeAccentColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight, pointsDown: pointsDown))
+                .background(character.homeSpeechBackgroundColor, in: HomeSpeechBubbleShape(pointsRight: isOnRight, pointsDown: pointsDown))
                 .accessibilityIdentifier("home.speech")
         }
         .allowsHitTesting(false)
