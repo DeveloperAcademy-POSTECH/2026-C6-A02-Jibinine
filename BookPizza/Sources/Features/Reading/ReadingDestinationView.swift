@@ -29,6 +29,9 @@ struct ReadingDestinationView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// 로딩 중 뒤로 버튼 배율: 읽기 화면 툴바의 뒤로 버튼과 같은 크기 규칙 (글자 크기 상한 xxxLarge)
+    /// 로딩 중 뒤로가기 줄의 너비 (iPad 좁은 창이면 좌우 여백을 줄인다)
+    @State private var loadingHeaderWidth: CGFloat = .infinity
+
     private var backButtonScale: CGFloat {
         min(dynamicTypeSize, ReadingToolbar.maximumDynamicTypeSize).bodyScale
     }
@@ -157,8 +160,11 @@ struct ReadingDestinationView: View {
 
             Spacer()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        // 책을 연 뒤의 읽기 화면 뒤로가기와 같은 자리
+        .padding(.horizontal, ReadingHeaderMetrics.horizontalPadding(width: loadingHeaderWidth))
+        .padding(.top, ReadingHeaderMetrics.topPadding)
+        .padding(.bottom, 6)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { loadingHeaderWidth = $0 }
     }
 
     private var placeholder: some View {
