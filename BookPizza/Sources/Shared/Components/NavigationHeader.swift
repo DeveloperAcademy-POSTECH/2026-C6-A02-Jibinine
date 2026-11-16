@@ -9,7 +9,7 @@ import UIKit
 /// 밀어 넣은 화면의 상단 줄 (왼쪽 뒤로가기 + 오른쪽 버튼)
 /// - 시스템 내비게이션 바는 좌우 여백을 바꿀 수 없어서(iOS 26부터 바 여백 설정을 무시함) 바를 숨기고 직접 그린다
 /// - 좌우 여백: 본문 여백과 같다 (iPhone·좁은 iPad 창 20, 넓은 iPad 창 32) → 알림 버튼과 같은 세로선
-/// - 세로 위치: 안전 영역(상태 막대) 아래 12를 띄운 44 높이 줄 (사진·음악 등 기본 앱처럼 시간·배터리와 간격을 둔다)
+/// - 세로 위치: iPhone은 시스템 내비게이션 바 버튼 자리(안전 영역 바로 아래), iPad는 상태 막대 아래 12를 띄운 44 높이 줄
 /// - 뒤로가기: 스택에 밀어 넣은 화면이거나 onBack이 있을 때만 보인다
 /// - 스와이프 뒤로가기는 NavigationSwipeBackSupport가 유지한다
 private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
@@ -59,8 +59,10 @@ private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
 }
 
 enum NavigationHeaderMetrics {
-    /// 상태 막대 아래에서 버튼 줄까지 (사진·음악 등 기본 앱과 같은 간격)
-    static let topSpacing: CGFloat = 12
+    /// 상태 막대 아래에서 버튼 줄까지
+    /// - iPhone: 0 = 시스템 내비게이션 바 버튼 자리 (다이내믹 아일랜드 영역이 커서 따로 띄우지 않음)
+    /// - iPad: 12 (상태 막대가 얇아서 시간·배터리와 간격을 둔다)
+    static var topSpacing: CGFloat { AppLayout.isPhone ? 0 : 12 }
     /// 버튼 줄(44) 아래 여백 = 시스템 내비게이션 바 높이 - 44
     static var bottomSpacing: CGFloat {
         if #available(iOS 26.0, *) { 10 } else { 0 }

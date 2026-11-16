@@ -43,6 +43,8 @@ struct TabScreenTitle: View {
 enum TabScreenLayout {
     /// 화면 위 · 아래 여백 (안전 영역 기준)
     static let verticalPadding: CGFloat = 32
+    /// 고정 헤더(로고·알림 줄)와 본문 사이 간격 (iPhone·좁은 iPad 창)
+    static let headerContentSpacing: CGFloat = 20
     /// 제목과 바로 아래 내용 사이 간격
     static let titleSpacing: CGFloat = 32
     /// 제목(.display) 자간
@@ -109,11 +111,19 @@ struct TabScreenTitleAccessibilityAnchor: PreferenceKey {
 
 private struct TabScreenPadding: ViewModifier {
     @Environment(\.appWindowLayout) private var windowLayout
+    @Environment(\.isDuoDevice) private var isDuoDevice
+
+    /// 고정 헤더가 있으면 헤더 바로 아래에서 20, 없으면(큰 제목을 본문에 그림) 32
+    private var topPadding: CGFloat {
+        windowLayout.usesCenteredTabHeader(isDuoDevice: isDuoDevice)
+            ? TabScreenLayout.headerContentSpacing
+            : TabScreenLayout.verticalPadding
+    }
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, windowLayout.horizontalPadding)
-            .padding(.top, TabScreenLayout.verticalPadding)
+            .padding(.top, topPadding)
             .padding(.bottom, TabScreenLayout.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
@@ -157,8 +167,9 @@ private struct PhoneTabHeader<Trailing: View>: ViewModifier {
                 }
                 .frame(height: 44)
                 .padding(.horizontal, windowLayout.horizontalPadding)
-                .padding(.top, 12)
-                .padding(.bottom, 16)
+                // 밀어 넣은 화면의 뒤로가기 버튼과 같은 높이 (iPhone은 시스템 툴바 자리)
+                .padding(.top, NavigationHeaderMetrics.topSpacing)
+                // 본문과의 간격(20)은 본문 위 여백(tabScreenPadding)이 맡는다
                 .background(backgroundColor.ignoresSafeArea(edges: .top))
             }
             .overlayPreferenceValue(HomePizzaBoxAnchorKey.self) { anchor in
