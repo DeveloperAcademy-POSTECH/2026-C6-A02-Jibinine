@@ -185,35 +185,25 @@ struct RoomSettingsView: View {
 
         return section("방 이름 수정", accessibilityTitle: voiceOver("room.settings.name.heading", "방 이름 수정")) {
             rowLayout {
-                VStack(alignment: .leading, spacing: 4) {
-                    TextField("", text: $viewModel.roomName)
-                        .screenOnlyPlaceholder("방 이름", isShown: viewModel.roomName.isEmpty)
-                        .font(Font.Pretendard.body)
-                        .foregroundStyle(Color.textPrimary)
-                        .autocorrectionDisabled()
-                        .focused($isRoomNameFocused)
-                        .submitLabel(.done)
-                        .onSubmit(saveRoomName)
-                        .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
-                        // 입력값이 있으면 placeholder("방 이름")가 사라져 무슨 칸인지 알 수 없어서 라벨을 고정한다
-                        .accessibilityLabel(voiceOver("room.settings.name", "방 이름"))
-                        .padding(.horizontal, 20)
-                        // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다
-                        .padding(.vertical, 14)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
-                        .overlay {
-                            if viewModel.roomNameErrorMessage != nil {
-                                RoundedRectangle(cornerRadius: 16)
-                                    .strokeBorder(Color.borderError, lineWidth: 1)
-                            }
-                        }
-
-                    if let message = viewModel.roomNameErrorMessage {
-                        Text(message.text)
-                            .accessibilityLabel(message.accessibilityText(using: voiceOver))
-                            .font(Font.Pretendard.caption)
-                            .foregroundStyle(Color.textError)
+                TextField("", text: $viewModel.roomName)
+                    .screenOnlyPlaceholder("방 이름", isShown: viewModel.roomName.isEmpty)
+                    .font(Font.Pretendard.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .autocorrectionDisabled()
+                    .focused($isRoomNameFocused)
+                    .submitLabel(.done)
+                    .onSubmit(saveRoomName)
+                    .disabled(viewModel.isBusy || viewModel.hasLeftRoom)
+                    // 입력값이 있으면 placeholder("방 이름")가 사라져 무슨 칸인지 알 수 없어서 라벨을 고정한다
+                    .accessibilityLabel(voiceOver("room.settings.name", "방 이름"))
+                    .padding(.horizontal, 20)
+                    // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+                    .inputErrorBorder(viewModel.isRoomNameOverLimit || viewModel.roomNameErrorMessage != nil)
+                    .onChange(of: viewModel.roomName) { _, _ in
+                        viewModel.limitRoomNameLength()
                     }
 
                 Button(action: saveRoomName) {

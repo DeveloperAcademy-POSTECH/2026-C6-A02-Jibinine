@@ -340,7 +340,7 @@ struct RoomDetailHeaderView: View {
             // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다 (공통 버튼과 같은 여백)
             .padding(.horizontal, ButtonLayout.horizontalPadding)
             .padding(.vertical, ButtonLayout.verticalPadding)
-            .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
+            .foregroundStyle(Color.textAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
                 Color.surfaceEmphasized,

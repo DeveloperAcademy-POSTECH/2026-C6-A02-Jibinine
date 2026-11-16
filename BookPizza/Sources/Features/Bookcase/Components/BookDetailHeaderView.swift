@@ -283,7 +283,7 @@ private extension BookDetailHeaderView {
                 .frame(width: actionIconSize, height: actionIconSize)
                 .padding(Layout.actionIconPadding)
                 .frame(minWidth: Layout.actionHeight, minHeight: Layout.actionHeight)
-                .background(Color.actionSecondaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))
+                .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.actionCornerRadius))
                 .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
@@ -314,10 +314,7 @@ private extension BookDetailHeaderView {
                 .padding(.vertical, ButtonLayout.verticalPadding)
                 .foregroundStyle(Color.textAccent)
                 .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
-                .background(
-                    Color.actionSecondaryBackground,
-                    in: .rect(cornerRadius: Layout.actionCornerRadius)
-                )
+                .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.actionCornerRadius))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(previewAccessibilityLabel)

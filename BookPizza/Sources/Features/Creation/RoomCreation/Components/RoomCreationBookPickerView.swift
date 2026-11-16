@@ -351,7 +351,7 @@ struct RoomCreationSelectedBookRow: View {
         .padding(.horizontal, RoomCreationBookPickerView.Layout.controlHorizontalPadding)
         .padding(.vertical, isLarge ? 12 : 0)
         .frame(maxWidth: .infinity, minHeight: RoomCreationBookPickerView.Layout.controlHeight, alignment: .leading)
-        .background(Color.surfaceCard, in: .rect(cornerRadius: RoomCreationBookPickerView.Layout.cornerRadius))
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: RoomCreationBookPickerView.Layout.cornerRadius))
     }
 }
 
