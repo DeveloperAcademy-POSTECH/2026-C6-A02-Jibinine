@@ -173,13 +173,6 @@ struct ReadingView: View {
                 else { dismiss() }
             }
         )
-        // 다른 사람의 글이나 이미지는 편집 상자 대신 읽기 전용 상세 화면으로 연다.
-        .sheet(item: Binding(
-            get: { annotations.inspectedAnnotation },
-            set: { _ in annotations.dismissInspection() }
-        )) { note in
-            annotationDetail(note)
-        }
         .sheet(item: Binding(
             get: { annotations.attachmentPlacement },
             set: { _ in annotations.dismissAttachmentPlacement() }
@@ -787,31 +780,6 @@ struct ReadingView: View {
         case .image: voiceOver("reading.placement.image", "원하는 곳을 터치하여 이미지를 첨부하세요.")
         case .audio: voiceOver("reading.placement.audio", "원하는 곳을 터치하여 음성 녹음을 하세요.")
         default: voiceOver("reading.placement.drawing", "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요.")
-        }
-    }
-
-    private func annotationDetail(_ note: Annotation) -> some View {
-        NavigationStack {
-            ScrollView {
-                if note.attachment?.kind == .image {
-                    ReadingAttachmentImage(note: note, model: annotations).padding(24)
-                } else {
-                    Text(note.text)
-                        .font(.title3)
-                        .foregroundStyle(Color(annotations.displayColor(for: note).annotationUIColor))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(24)
-                }
-            }
-            .voiceOverNavigationTitle("메모", accessibilityTitle: voiceOver("reading.memo.title", "메모"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("닫기") { annotations.dismissInspection() }
-                        .accessibilityLabel(voiceOver("creation.close", "닫기"))
-                }
-            }
         }
     }
 

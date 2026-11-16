@@ -19,7 +19,8 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     var errorMessage: String? {
         errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
     }
-    @Published private(set) var inspectedAnnotation: Annotation?
+    /// 다른 참여자의 메모를 눌렀을 때 쪽 상단에 잠깐 띄우는 작성자 이름표
+    @Published private(set) var authorTag: AnnotationAuthorTag?
     @Published private(set) var participantColors: [String: ParticipantColor] = [:]
     @Published private(set) var attachmentPlacement: AnnotationPlacement?
     @Published private(set) var playingAudioID: String?
@@ -50,6 +51,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     private let audioPlayback = AnnotationAudioPlayback()
     private var audioTask: Task<Void, Never>?
     private var audioRequestID = UUID()
+    private var authorTagTask: Task<Void, Never>?
     private var uploads: Set<String> = []
     private var removedDocuments: Set<String> = []
     private var scope: AnnotationScope?
@@ -107,7 +109,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         clearHistory()
         historyEnabled = newScope != nil
         stopAudio()
-        inspectedAnnotation = nil
+        dismissAuthorTag()
         subscription = nil
         observationID = UUID()
         scope = newScope
@@ -226,6 +228,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         guard canUseTool(value), areAnnotationsVisible || value == .read else { return }
         finishEditing()
         hidePlacementHint()
+        dismissAuthorTag()
         discussions?.close()
         if value == .audio { stopAudio() }
         tool = value
@@ -292,7 +295,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         finishEditing()
         stopAudio()
         attachmentPlacement = nil
-        inspectedAnnotation = nil
+        dismissAuthorTag()
         hidePlacementHint()
         discussions?.close()
         areAnnotationsVisible.toggle()
@@ -422,7 +425,9 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         guard areAnnotationsVisible, let value = annotation(id), !value.isDrawing,
               value.authorId == userID, !deleted.contains(id) else { return }
         let requiredTool: Tool = value.isText ? .text : (value.attachment?.kind == .image ? .image : .audio)
-        guard canUseTool(requiredTool) else { inspect(id); return }
+        // 이 방 모드에서 쓸 수 없는 도구의 내 메모는 편집하지 않고 쪽 위에 보이는 그대로 둔다.
+        guard canUseTool(requiredTool) else { return }
+        dismissAuthorTag()
         if selectedID != id { finishEditing() }
         drafts[id] = annotation(id)
         selectedID = id
@@ -430,14 +435,48 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         refresh()
     }
 
-    func inspect(_ id: String) {
-        guard areAnnotationsVisible else { return }
+    /// 다른 참여자의 메모 작성자를 이름표로 잠깐 보여 준다. 같은 메모를 다시 누르면 표시 시간을 새로 시작한다.
+    /// - 닉네임·토핑은 대화의 장 참여자 목록에서 찾고, 목록에 없으면 방을 나간 참여자로 본다
+    func showAuthor(of id: String) {
+        guard areAnnotationsVisible, let value = annotation(id), value.authorId != userID else { return }
         finishEditing()
-        guard let value = annotation(id), !value.isDrawing else { return }
-        inspectedAnnotation = value
+        let color = discussions?.members[value.authorId]?.participant.color ?? participantColors[value.authorId]
+        let nickname: String? = switch authorName(of: value) {
+        case .named(let name): name
+        case .unnamed: Self.unnamedMemberTitle
+        case .departed: nil
+        }
+        authorTag = AnnotationAuthorTag(
+            annotationID: value.id,
+            pageKey: value.pageKey,
+            nickname: nickname,
+            character: color.flatMap(RoomCardCharacter.init(participantColor:))
+        )
+        authorTagTask?.cancel()
+        authorTagTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.authorTagDuration)
+            guard !Task.isCancelled else { return }
+            self?.authorTag = nil
+        }
     }
 
-    func dismissInspection() { inspectedAnnotation = nil }
+    /// 메모 작성자 이름. 대화의 장 참여자 목록에서 찾고, 목록에 없으면 방을 나간 참여자로 본다.
+    func authorName(of value: Annotation) -> AnnotationAuthorName {
+        guard let member = discussions?.members[value.authorId] else { return .departed }
+        let nickname = member.user?.nickname.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return nickname.isEmpty ? .unnamed : .named(nickname)
+    }
+
+    func dismissAuthorTag() {
+        authorTagTask?.cancel()
+        authorTagTask = nil
+        if authorTag != nil { authorTag = nil }
+    }
+
+    /// 이름표를 보여 주는 시간 (그 뒤 자동으로 닫힘)
+    static let authorTagDuration: Duration = .seconds(2)
+    /// 참여자 정보는 있지만 닉네임을 불러오지 못했을 때
+    private static let unnamedMemberTitle = "멤버"
 
     /// UITextView의 한글 조합 중 텍스트까지 확정한 뒤 페이지 이동/완료를 수행한다.
     func registerEditor(id: String, commit: @escaping () -> Void) {
@@ -632,7 +671,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
 
     private func applyHistory(_ changes: [ReadingAnnotationHistory.Change], undoing: Bool) {
         stopAudio()
-        inspectedAnnotation = nil
+        dismissAuthorTag()
         for change in changes {
             let desired = undoing ? change.before : change.after
             guard let source = desired ?? change.before ?? change.after,
@@ -719,9 +758,6 @@ final class ReadingAnnotationsViewModel: ObservableObject {
             !deleted.contains($0.id) && scope?.contains($0) == true
         }.sorted {
             $0.createdAt == $1.createdAt ? $0.id < $1.id : $0.createdAt < $1.createdAt
-        }
-        if let inspected = inspectedAnnotation {
-            inspectedAnnotation = annotations.first { $0.id == inspected.id }
         }
         updateHistoryAvailability()
     }

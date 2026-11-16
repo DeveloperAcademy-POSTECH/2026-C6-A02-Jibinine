@@ -144,34 +144,3 @@ struct ImageMemoAttachmentView: View {
         }
     }
 }
-
-/// 사진 메모를 누르면 열리는 읽기 전용 상세 이미지. 파일 경로가 바뀌면 다시 불러온다.
-struct ReadingAttachmentImage: View {
-    @Environment(\.voiceOverLocalization) private var voiceOver
-    let note: Annotation
-    let model: ReadingAnnotationsViewModel
-    @State private var image: UIImage?
-    @State private var failed = false
-
-    var body: some View {
-        Group {
-            if let image { Image(uiImage: image).resizable().scaledToFit() }
-            else if failed { Image(systemName: "photo.badge.exclamationmark") }
-            else {
-                Color.clear
-                    .frame(width: 112, height: 112)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(voiceOver("reading.photo.loading", "사진 메모 불러오는 중"))
-            }
-        }
-        .task(id: note.attachment?.storagePath) {
-            do {
-                let url = try await model.mediaFile(for: note)
-                let thumbnail = try await Task.detached { try ReadingImageFile.thumbnail(at: url) }.value
-                try Task.checkCancellation()
-                image = UIImage(cgImage: thumbnail)
-            } catch is CancellationError {
-            } catch { failed = true }
-        }
-    }
-}

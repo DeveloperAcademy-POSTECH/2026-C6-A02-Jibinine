@@ -5498,6 +5498,17 @@
         }
       }
     },
+    "reading.annotation.departedAuthor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Note by a participant who left" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "나간 참여자의 메모" }
+        }
+      }
+    },
     "reading.annotation.delete" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5563,6 +5574,17 @@
             "state" : "translated",
             "value" : "다른 참여자의 메모"
           }
+        }
+      }
+    },
+    "reading.annotation.otherAuthor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Note by %@" }
+        },
+        "ko" : {
+          "stringUnit" : { "state" : "translated", "value" : "%@의 메모" }
         }
       }
     },
