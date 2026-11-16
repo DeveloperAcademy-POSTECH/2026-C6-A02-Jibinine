@@ -14,7 +14,7 @@ struct ReadingPlacementHintView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 24, height: 24)
-                .foregroundStyle(Color.iconOnAccent)
+                .foregroundStyle(.white)
                 .accessibilityHidden(true)
             Text(message)
                 .font(Font.Pretendard.body)

@@ -91,11 +91,23 @@ final class EPUBResourceServer: NSObject, WKURLSchemeHandler {
             ))
         }
 
+        do {
+            let preservesCover = page?.href == publication.readingOrder.first?.href
+            configuration.userContentController.addUserScript(WKUserScript(
+                source: isFixedLayout
+                    ? EPUBReadingAppearance.fixedLayoutInstallScript(preservesCover: preservesCover)
+                    : EPUBReadingAppearance.installScript,
+                injectionTime: .atDocumentEnd,
+                forMainFrameOnly: true,
+                in: .defaultClient
+            ))
+        }
+
         let webView = WKWebView(frame: CGRect(origin: .zero, size: layout.pageSize),
                                 configuration: configuration)
         webView.isOpaque = true
-        webView.backgroundColor = .white
-        webView.scrollView.backgroundColor = .white
+        webView.backgroundColor = EPUBReadingAppearance.background
+        webView.scrollView.backgroundColor = EPUBReadingAppearance.background
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
         if isFixedLayout { webView.scrollView.contentInsetAdjustmentBehavior = .never }

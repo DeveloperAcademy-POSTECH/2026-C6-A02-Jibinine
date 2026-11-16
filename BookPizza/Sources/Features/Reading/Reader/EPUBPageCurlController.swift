@@ -96,7 +96,7 @@ final class EPUBPageCurlController: UIPageViewController,
         isDoubleSided = displaysTwoPages
         delegate = self
         dataSource = logicalPageCount > 0 ? self : nil
-        view.backgroundColor = .white
+        view.backgroundColor = EPUBReadingAppearance.background
         // 메모 편집도 pan 제스처를 사용하므로 기존 편집 우선권을 그대로 적용할 수 있다.
         view.addGestureRecognizer(reducedMotionPan)
         view.accessibilityElementsHidden = !isReadingAccessibilityEnabled || (needsInitialVoiceOverFocus && UIAccessibility.isVoiceOverRunning)
@@ -309,7 +309,9 @@ final class EPUBPageCurlController: UIPageViewController,
             ? pageFade.begin(in: view) : nil
 
         isTurning = true
-        if shouldAnimate { onCurlStateChange?(true) }
+        if shouldAnimate {
+            onCurlStateChange?(true)
+        }
         setViewControllers(
             controllers,
             direction: direction,
@@ -725,7 +727,6 @@ private final class EPUBCurlLeafController: UIViewController {
     let logicalIndex: Int
     private let content: UIViewController?
     private let placement: ReadingPagePlacement
-    private let spineDivider = UIView()
     private var memberMarkers: [ReadingMemberProgressMarker] = []
     /// 책갈피에 적용한 페이지 표시 배율
     private var indexScale: CGFloat = 1
@@ -767,15 +768,11 @@ private final class EPUBCurlLeafController: UIViewController {
 
     override func loadView() {
         view = UIView()
-        view.backgroundColor = .white
+        view.backgroundColor = EPUBReadingAppearance.background
         // 각 종이와 필기 레이어는 이 경계에서 잘려 반대쪽 페이지로 넘어가지 않는다.
         view.clipsToBounds = true
-        // 고정된 오버레이 대신 종이에 포함시켜, 넘기는 종이와 함께 가려지고 움직이게 한다.
-        spineDivider.backgroundColor = UIColor(named: "color-semantic/border-subtle")
-        spineDivider.isUserInteractionEnabled = false
-        spineDivider.isAccessibilityElement = false
-        spineDivider.isHidden = placement == .centered
-        view.addSubview(spineDivider)
+        // 불투명한 종이를 시스템 page curl에 전달해 앞·뒷면과 그림자가 함께 렌더링되게 한다.
+        view.isOpaque = true
         guard let content else { return }
         (content as? EPUBHTMLPageController)?.onReadingContentUnavailable = { [weak self] in
             self?.hasContentFailed = true
@@ -784,12 +781,10 @@ private final class EPUBCurlLeafController: UIViewController {
         (content as? ReadingPagePositioning)?.pagePlacement = placement
         if let loadingPage = content as? ReadingPageReadiness {
             pageReady = loadingPage.isPageReady
-            spineDivider.isHidden = placement == .centered || !loadingPage.isPageReady
             loadingPage.onPageReadinessChanged = { [weak self] ready in
                 guard let self else { return }
                 self.pageReady = ready
                 if ready { self.hasContentFailed = false }
-                self.spineDivider.isHidden = self.placement == .centered || !ready
                 self.indexHost.view.isHidden = !ready || self.memberMarkers.isEmpty
                 if ready { self.onContentReady?() }
             }
@@ -797,7 +792,7 @@ private final class EPUBCurlLeafController: UIViewController {
 
         addChild(content)
         content.view.translatesAutoresizingMaskIntoConstraints = false
-        view.insertSubview(content.view, belowSubview: spineDivider)
+        view.addSubview(content.view)
         NSLayoutConstraint.activate([
             content.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             content.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -867,13 +862,7 @@ private final class EPUBCurlLeafController: UIViewController {
             let y = min(preferredY, max(minimumY, view.bounds.maxY - height))
             indexHost.view.frame = CGRect(x: x, y: y, width: width, height: height)
         }
-        guard placement != .centered else { return }
-        // 양쪽 종이에 선을 절반씩 그려, 펼쳤을 때는 기존 두께의 한 줄로 보인다.
-        let halfWidth = 0.5 / max(traitCollection.displayScale, 1)
-        let height = page.height * 0.8
-        let x = placement == .trailing ? view.bounds.maxX - halfWidth : view.bounds.minX
-        spineDivider.frame = CGRect(x: x, y: page.midY - height / 2,
-                                    width: halfWidth, height: height)
+
     }
 }
 

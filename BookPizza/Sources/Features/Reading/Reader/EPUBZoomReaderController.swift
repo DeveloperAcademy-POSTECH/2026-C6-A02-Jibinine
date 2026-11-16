@@ -71,7 +71,7 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
 
     override func loadView() {
         view = UIView()
-        view.backgroundColor = .white
+        view.backgroundColor = EPUBReadingAppearance.background
         // 펼침의 양쪽 페이지에서 중복 수신하지 않도록 리더 전체에 한 번만 등록한다.
         pencilInteraction.delegate = self
         view.addInteraction(pencilInteraction)

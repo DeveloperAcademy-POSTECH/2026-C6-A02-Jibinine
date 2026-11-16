@@ -431,6 +431,7 @@ struct ReadingView: View {
             activeReaderPopover(anchors: anchors)
                 .accessibilityHidden(isDiscussionPresented)
         }
+        .background(Color(EPUBReadingAppearance.background).ignoresSafeArea())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -700,7 +701,7 @@ struct ReadingView: View {
                 }
                 // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
                 .overlay(alignment: .top) {
-                    annotationStatus.background(.background)
+                    annotationStatus.background(Color(EPUBReadingAppearance.background))
                         .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                 }
                 // 페이지나 화면 방향이 바뀌면, 현재 보이는 쪽의 메모 구독으로 교체한다.
@@ -921,7 +922,7 @@ struct ReadingView: View {
                     EPUBPreparationViews(controllers: epubLoader.preparationControllers)
                         .accessibilityHidden(true)
                 }
-                Rectangle().fill(.background)
+                Rectangle().fill(Color(EPUBReadingAppearance.background))
                 // 로딩 안내는 ReadingDestinationView의 단일 화면에서 표시한다.
             }
         }
@@ -954,11 +955,11 @@ struct ReadingView: View {
             .accessibilityFocused($isNextPageButtonFocused)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(Color(red: 0.60, green: 0.39, blue: 0.26))
+        .foregroundStyle(Color.textReadingControls)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            Color(red: 0.90, green: 0.86, blue: 0.82),
+            Color.surfaceReadingControls,
             in: Capsule()
         )
         .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)

@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 실제 독서 기록과 분리해 EPUB 본문을 렌더링 기준 최대 8쪽(ReadingPageSequence.previewPageLimit)까지 보여 준다.
 struct BookPreviewView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
@@ -50,6 +51,7 @@ struct BookPreviewView: View {
                 previewNavigationView
             }
         }
+        .background(Color(EPUBReadingAppearance.background).ignoresSafeArea())
         .background {
             ReadingWindowSizeObserver { windowSize = $0 }
         }
@@ -68,11 +70,15 @@ private extension BookPreviewView {
     var previewNavigationView: some View {
         NavigationStack {
             ZStack {
-                Color.white.ignoresSafeArea()
+                Color(EPUBReadingAppearance.background).ignoresSafeArea()
                 previewContent
             }
             .voiceOverNavigationTitle("책 미리보기", accessibilityTitle: voiceOver("reading.preview.title", "책 미리보기"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color(EPUBReadingAppearance.background), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
+            .tint(Color.iconPrimary)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("닫기", systemImage: "xmark", action: dismiss.callAsFunction)
@@ -95,7 +101,7 @@ private extension BookPreviewView {
                 EPUBPreparationViews(controllers: documentLoader.preparationControllers)
             }
 
-            Color.white.ignoresSafeArea()
+            Color(EPUBReadingAppearance.background).ignoresSafeArea()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
@@ -208,7 +214,7 @@ private struct BookPreviewToolbarCapsuleButtonStyle: ButtonStyle {
 
 #Preview("교환독서 시작 버튼 · 상단 배치") {
     NavigationStack {
-        Color.white.ignoresSafeArea()
+        Color(EPUBReadingAppearance.background).ignoresSafeArea()
             .navigationTitle("책 미리보기")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

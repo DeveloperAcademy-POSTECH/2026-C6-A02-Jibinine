@@ -70,6 +70,10 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             }
         }
         eraserCanvas.tool = PKEraserTool(.vector)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: DrawingAnnotationView, _: UITraitCollection) in
+            self.previousBounds = .zero
+            self.render()
+        }
         render()
     }
 
@@ -136,7 +140,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             contentHost.insertSubview(savedDrawing, aboveSubview: annotationContentView)
         }
         annotationContentView.frame = bounds
-        let color = model.color.annotationUIColor
+        let color = model.color.annotationUIColor.resolvedColor(with: traitCollection)
         let width = CGFloat(model.penWidth)
         // 진행 중인 획은 유지하고, 펜을 뗀 뒤 최신 색·굵기를 다음 획에 적용한다.
         if !isUsingTool && (toolColor != color || toolWidth != width) {
@@ -228,7 +232,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
             guard let data = note.drawingData, let drawing = try? PKDrawing(data: data) else { continue }
             strokes += drawing.strokes.map { original in
                 var stroke = original
-                stroke.ink = PKInk(.monoline, color: color.annotationUIColor)
+                stroke.ink = PKInk(.monoline, color: color.annotationUIColor.resolvedColor(with: traitCollection))
                 return stroke
             }
         }
@@ -239,7 +243,7 @@ final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
         if erasing {
             let ownStrokes = eraserState.load(notes, authorID: model.userID, pageKey: pageKey).map { original in
                 var stroke = original
-                stroke.ink = PKInk(.monoline, color: model.color.annotationUIColor)
+                stroke.ink = PKInk(.monoline, color: model.color.annotationUIColor.resolvedColor(with: traitCollection))
                 return stroke
             }
             eraserCanvas.drawing = PKDrawing(strokes: ownStrokes)

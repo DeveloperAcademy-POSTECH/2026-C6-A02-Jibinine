@@ -42,7 +42,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
 
     override func loadView() {
         view = UIView()
-        view.backgroundColor = .white
+        view.backgroundColor = EPUBReadingAppearance.background
         view.clipsToBounds = true
         pageContainer.backgroundColor = UIColor(Color.surfaceCard)
         pageContainer.layer.cornerRadius = 16
