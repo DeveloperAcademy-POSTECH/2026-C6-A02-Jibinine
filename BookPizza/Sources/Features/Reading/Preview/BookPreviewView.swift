@@ -16,6 +16,7 @@ struct BookPreviewView: View {
     @StateObject private var documentLoader = EPUBDocumentLoader()
     @State private var currentPageIndex = 0
     @State private var windowSize: CGSize?
+    @State private var hasFinishedInitialLoading = false
 
     let book: Book
     let documentService: any BookDocumentService
@@ -43,14 +44,12 @@ struct BookPreviewView: View {
         documentLoader.document?.pageSequence(for: .preview).totalPageCount ?? 0
     }
 
+    private var isOpeningPreview: Bool {
+        documentLoader.errorMessage == nil && !hasFinishedInitialLoading
+    }
+
     var body: some View {
-        Group {
-            if documentLoader.document == nil && documentLoader.errorMessage == nil {
-                previewLoadingView
-            } else {
-                previewNavigationView
-            }
-        }
+        previewNavigationView
         .background(Color(EPUBReadingAppearance.background).ignoresSafeArea())
         .background {
             ReadingWindowSizeObserver { windowSize = $0 }
@@ -72,6 +71,13 @@ private extension BookPreviewView {
             ZStack {
                 Color(EPUBReadingAppearance.background).ignoresSafeArea()
                 previewContent
+                    .allowsHitTesting(!isOpeningPreview)
+                    .accessibilityHidden(isOpeningPreview)
+
+                // 준비 WebView와 첫 본문은 뒤에서 계속 로드하고, 실제 표시 완료까지 안내를 유지한다.
+                if isOpeningPreview {
+                    previewLoadingView
+                }
             }
             .voiceOverNavigationTitle("책 미리보기", accessibilityTitle: voiceOver("reading.preview.title", "책 미리보기"))
             .navigationBarTitleDisplayMode(.inline)
@@ -96,13 +102,16 @@ private extension BookPreviewView {
     }
 
     var previewLoadingView: some View {
-        ZStack {
-            if !documentLoader.preparationControllers.isEmpty {
-                EPUBPreparationViews(controllers: documentLoader.preparationControllers)
-            }
-
-            Color(EPUBReadingAppearance.background).ignoresSafeArea()
+        VStack(spacing: 20) {
+            DoughLoadingIndicator(size: .large)
+            Text("책을 불러오는 중이에요")
+                .font(Font.Pretendard.headline)
+                .foregroundStyle(Color.textPrimary)
         }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, windowLayout.horizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(EPUBReadingAppearance.background).ignoresSafeArea())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(voiceOver("reading.preview.loading", "책 미리보기 준비 중"))
     }
@@ -115,7 +124,8 @@ private extension BookPreviewView {
                     document: document,
                     currentPageIndex: $currentPageIndex,
                     mode: .preview,
-                    displaysTwoPages: displaysTwoPages
+                    displaysTwoPages: displaysTwoPages,
+                    onInitialLoadingFinished: { hasFinishedInitialLoading = true }
                 )
                 .id("\(document.id)-\(displaysTwoPages)")
 
@@ -133,6 +143,7 @@ private extension BookPreviewView {
             } actions: {
                 Button("다시 시도") {
                     Task {
+                        hasFinishedInitialLoading = false
                         await documentLoader.load(
                             book: book,
                             service: documentService,
@@ -144,7 +155,9 @@ private extension BookPreviewView {
                 .accessibilityLabel(voiceOver("room.list.loading.retry", "다시 시도"))
             }
         } else {
-            previewLoadingView
+            if !documentLoader.preparationControllers.isEmpty {
+                EPUBPreparationViews(controllers: documentLoader.preparationControllers)
+            }
         }
     }
 
