@@ -153,7 +153,7 @@ struct RoomDetailView: View {
     }
 
     private func supplementarySections(availableWidth: CGFloat, usesCompactLayout: Bool) -> some View {
-        // 접근성 글자 크기에서는 참여자 칸(232)이 너무 좁아 이름·진도가 한 글자씩 끊겨서 위아래로 쌓는다
+        // 접근성 글자 크기에서는 왼쪽 칸(312)이 너무 좁아 이름·진도가 한 글자씩 끊겨서 위아래로 쌓는다
         let showsColumns = availableWidth >= 600 && !dynamicTypeSize.isAccessibilitySize
         let layout = showsColumns
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
@@ -172,7 +172,7 @@ struct RoomDetailView: View {
                 readingPeriodText: usesCompactLayout ? viewModel.readingPeriodText : nil,
                 readingPeriodAccessibilityText: viewModel.readingPeriodAccessibilityText(using: voiceOver)
             )
-            .frame(maxWidth: showsColumns ? 232 : .infinity, alignment: .leading)
+            .frame(maxWidth: showsColumns ? Layout.leadingColumnWidth : .infinity, alignment: .leading)
 
             RoomDiscussionsView(
                 discussions: viewModel.discussionPreviews,
@@ -181,6 +181,11 @@ struct RoomDetailView: View {
                 onOpenDiscussion: { onOpenDiscussion($0.id, $0.page) }
             )
         }
+    }
+
+    private enum Layout {
+        /// iPad 왼쪽 열 폭. 남은 폭은 대화의 장이 쓴다 (Figma 312)
+        static let leadingColumnWidth: CGFloat = 312
     }
 
     private struct BookDetailSelection: Identifiable {
