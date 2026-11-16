@@ -329,6 +329,7 @@ struct RoomDetailHeaderView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 24 * iconScale, height: 24 * iconScale)
+                    .foregroundStyle(showsReviewButton ? Color.textAccent : Color.iconOnAccent)
                     .accessibilityHidden(true)
 
                 Text(readButtonTitle)
@@ -340,10 +341,11 @@ struct RoomDetailHeaderView: View {
             // 기본 크기에서는 높이 52 그대로, 글자가 커지면 늘어난다 (공통 버튼과 같은 여백)
             .padding(.horizontal, ButtonLayout.horizontalPadding)
             .padding(.vertical, ButtonLayout.verticalPadding)
-            .foregroundStyle(Color.textAccent)
+            // 리뷰 버튼이 함께 보일 때는 리뷰 버튼을 강조하고, 그 외에는 이어읽기를 주 버튼 색으로 보여 준다
+            .foregroundStyle(showsReviewButton ? Color.textAccent : Color.textOnAccent)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
-                Color.surfaceEmphasized,
+                showsReviewButton ? Color.surfaceEmphasized : Color.actionPrimaryBackground,
                 in: RoundedRectangle(cornerRadius: 16)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))
