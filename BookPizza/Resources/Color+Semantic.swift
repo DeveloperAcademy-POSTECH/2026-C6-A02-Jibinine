@@ -1,11 +1,21 @@
 import SwiftUI
 
-/// Figma의 Color: Semantic / Light 토큰입니다.
-/// 각 시맨틱 에셋은 라이트 모드의 색상과 투명도를 제공합니다.
+/// Figma의 Color: Semantic / Light·Dark 토큰입니다.
+/// 각 시맨틱 에셋은 화면 모드에 맞는 색상과 투명도를 제공합니다.
 /// 예: Text("안녕하세요").foregroundStyle(Color.textPrimary)
 extension Color {
+    /// 모드와 관계없이 라이트 기준 브랜드 갈색을 유지하는 강조 요소.
+    static let brandBrown = Color("color-primitive/brown-600")
+
     // MARK: - Overlay
     static let overlayScrim = Color("color-semantic/overlay-scrim")
+
+    static let surfaceBookCover = Color("color-semantic/surface-book-cover")
+    static let surfaceReadingControls = Color("color-semantic/surface-reading-controls")
+    static let surfaceDiscussionInset = Color("color-semantic/surface-discussion-inset")
+    static let textReading = Color("color-semantic/text-reading")
+    static let textReadingControls = Color("color-semantic/text-reading-controls")
+    static let iconNotificationBadge = Color("color-semantic/icon-notification-badge")
 
     // MARK: - Surface
     // 화면 배경(common150) 위 입력창·카드는 common200, 카드 안 입력창은 common300으로 구분한다.
@@ -83,6 +93,7 @@ extension Color {
     static let iconError = Color("color-semantic/icon-error")
 
     // MARK: - Illustration
+    static let illustrationLogo = Color("color-semantic/illustration-logo")
     static let illustrationTomatoBase = Color("color-semantic/illustration-tomato-base")
     static let illustrationTomatoLeaf = Color("color-semantic/illustration-tomato-leaf")
     static let illustrationMozzarellaBase = Color("color-semantic/illustration-mozzarella-base")

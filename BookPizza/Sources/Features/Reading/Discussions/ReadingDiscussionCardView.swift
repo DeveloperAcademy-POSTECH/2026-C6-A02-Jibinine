@@ -55,7 +55,7 @@ struct ReadingDiscussionCardView: View {
             isScreenKeyboardVisible = false
         }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: Color("color-primitive/common-500").opacity(0.5), radius: 40)
+        .shadow(color: Color.shadowReadingOverlay, radius: 40)
         .confirmationDialog(voiceOver("alert.discussion.delete.title", "대화를 삭제할까요?"), isPresented: $confirmsDeletion, titleVisibility: .visible) {
             Button(voiceOver("alert.delete", "삭제하기"), role: .destructive) { Task { await model.deleteSelected(expectedID: discussion.id) } }
             Button(voiceOver("alert.cancel", "취소"), role: .cancel) {}

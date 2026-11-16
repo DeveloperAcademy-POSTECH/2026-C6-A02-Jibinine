@@ -12,6 +12,11 @@ extension RoomCardCharacter {
         }
     }
 
+    /// 말풍선은 밝은 제목색과 분리해 흰 글자가 읽히는 진한 캐릭터색을 사용한다.
+    var homeSpeechBackgroundColor: Color {
+        Color("color-semantic/surface-home-speech-" + rawValue)
+    }
+
     /// 타이틀·추천 문구·말풍선에 공통으로 사용하는 캐릭터 강조색.
     var homeAccentColor: Color {
         switch self {

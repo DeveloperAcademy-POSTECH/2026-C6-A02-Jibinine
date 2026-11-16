@@ -73,7 +73,7 @@ struct BookSearchControlsView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: iconSize, height: iconSize)
-                .foregroundStyle(.accent)
+                .foregroundStyle(Color.iconAccent)
                 .accessibilityHidden(true)
 
             // placeholder는 화면에만 (VoiceOver는 아래 라벨만 읽게)

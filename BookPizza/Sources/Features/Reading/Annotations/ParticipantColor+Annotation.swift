@@ -15,8 +15,19 @@ extension ParticipantColor {
         }
     }
 
-    /// 토핑 선택의 참여자 매핑에 맞춰 공용 text/character 색상을 텍스트·펜·편집 핸들에 사용한다.
+    /// 글·펜·편집 핸들의 색상을 통일한다. 올리브·바질은 다크 본문 대비를 위한 전용 색상을 사용한다.
     var annotationUIColor: UIColor {
+        if self == .color6 {
+            return UIColor(named: "color-semantic/text-annotation-olive")!
+        }
+        if self == .color4 {
+            return UIColor(named: "color-semantic/text-annotation-basil")!
+        }
+        return annotationSourceUIColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+    }
+
+    /// 글 메모·PencilKit 획·말풍선 아이콘은 같은 라이트 팔레트를 사용한다.
+    private var annotationSourceUIColor: UIColor {
         switch self {
         case .color1: return UIColor(Color.textCharacterTomato)
         case .color2: return UIColor(Color.textCharacterPineapple)

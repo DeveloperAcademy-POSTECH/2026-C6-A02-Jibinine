@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 책 표지, 위시리스트, 제목, 작가를 조합한 책 카드
 struct BookCardView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// 사용하는 화면에 따른 카드 규격과 부가 기능 구성
@@ -109,15 +110,14 @@ struct BookCardView: View {
 
     /// 선택한 책 표지 오른쪽 위에 두는 선택 표시
     /// - 선택 배경색만으로는 색을 구별하기 어려운 사용자가 알 수 없어서, 도형(체크 아이콘)으로도 알린다
-    /// - 표지 위에서도 보이도록 화면 배경색 원을 깔고, 선택 상태는 카드의 isSelected 특성으로 읽으므로 VoiceOver에서는 숨긴다
+    /// - 채운 원과 흰 체크로 표시한다. 선택 상태는 카드가 읽으므로 VoiceOver에서는 숨긴다
     private var selectionCheck: some View {
-        Image("circle-check")
-            .renderingMode(.template)
+        Image(systemName: "checkmark.circle.fill")
+            .symbolRenderingMode(.palette)
             .resizable()
             .scaledToFit()
-            .foregroundStyle(Color.iconAccent)
+            .foregroundStyle(Color.white, Color.actionPrimaryBackground)
             .frame(width: Layout.selectionCheckSize, height: Layout.selectionCheckSize)
-            .background(Color.surfaceCanvas, in: Circle())
             .padding(.trailing, (cardWidth - coverWidth) / 2 + Layout.selectionCheckInset)
             .padding(.top, Layout.selectionCheckInset)
             .allowsHitTesting(false)
@@ -156,7 +156,7 @@ struct BookCardView: View {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(.accent)
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.accentColor)
                 .frame(width: Layout.heartIconWidth, height: Layout.heartIconHeight)
                 .frame(width: Layout.heartVisualSize, height: Layout.heartVisualSize)
                 .background(Color.surfaceEmphasized, in: .circle)

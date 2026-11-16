@@ -44,7 +44,7 @@ struct RoomDiscussionListCardView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.surfaceInput, in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.surfaceDiscussionInset, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)

@@ -147,14 +147,14 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
 
     override func loadView() {
         let container = UIView()
-        container.backgroundColor = .white
+        container.backgroundColor = EPUBReadingAppearance.background
         container.clipsToBounds = true
         pageContainer.clipsToBounds = true
         pageContainer.accessibilityElementsHidden = true
         pageContainer.addSubview(webView)
         if let annotationOverlay { pageContainer.addSubview(annotationOverlay) }
         container.addSubview(pageContainer)
-        loadingCover.backgroundColor = .white
+        loadingCover.backgroundColor = EPUBReadingAppearance.background
         loadingCover.accessibilityElementsHidden = true
         container.addSubview(loadingCover)
         errorLabel.textAlignment = .center
@@ -513,7 +513,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
     }
 
     private func prepareFixedPage(identifier: UUID) {
-        webView.callAsyncJavaScript(EPUBFixedPageLayout.readinessScript, arguments: [:], in: nil, in: .defaultClient) {
+        webView.callAsyncJavaScript("await window.__bpAppearanceReady;\n" + EPUBFixedPageLayout.readinessScript, arguments: [:], in: nil, in: .defaultClient) {
             [weak self] result in
             guard let self, self.requestID == identifier, self.continuation != nil else { return }
             switch result {

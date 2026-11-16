@@ -7,6 +7,7 @@ import SwiftUI
 
 /// 책 상세 상단 정보와 주요 동작 구성
 struct BookDetailHeaderView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appWindowLayout) private var windowLayout
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -279,7 +280,7 @@ private extension BookDetailHeaderView {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(Color.iconAccent)
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.iconAccent)
                 .frame(width: actionIconSize, height: actionIconSize)
                 .padding(Layout.actionIconPadding)
                 .frame(minWidth: Layout.actionHeight, minHeight: Layout.actionHeight)
