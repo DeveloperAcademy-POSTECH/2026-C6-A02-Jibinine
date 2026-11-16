@@ -41,22 +41,30 @@ enum AnnotationAuthorName: Equatable {
 /// - 아바타는 상단 접속자 아바타와 같은 모양 (원 안에 토핑 캐릭터, 배경은 참여자 색)
 /// - glass에는 참여자 색을 섞지 않고, 색은 아바타 원 안에만 둔다
 struct AnnotationAuthorChip: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    // 닉네임 글자 크기(헤드라인)에 맞춰 아바타와 여백도 함께 커진다
+    @ScaledMetric(relativeTo: .headline) private var avatarSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .headline) private var characterSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .headline) private var spacing: CGFloat = 8
+    @ScaledMetric(relativeTo: .headline) private var trailingPadding: CGFloat = 14
     let tag: AnnotationAuthorTag
 
     var body: some View {
-        HStack(spacing: Layout.spacing) {
+        HStack(spacing: spacing) {
             avatar
 
             Text(tag.nickname ?? Self.departedTitle)
                 .font(Font.Pretendard.headline)
                 .foregroundStyle(Color.textPrimary)
-                .lineLimit(1)
+                // 큰 글씨(접근성 크기)에서는 쪽 너비를 넘지 않도록 두 줄까지 허용한다
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.leading, Layout.leadingPadding)
-        .padding(.trailing, Layout.trailingPadding)
+        .padding(.trailing, trailingPadding)
         .padding(.vertical, Layout.verticalPadding)
-        .platformGlassEffect(in: Capsule())
-        .fixedSize()
+        // 두 줄이 되면 캡슐 대신 둥근 사각형으로 바뀌어 글자가 모서리에 잘리지 않게 한다
+        .platformGlassEffect(in: RoundedRectangle(cornerRadius: (avatarSize + Layout.verticalPadding * 2) / 2))
         // 화면을 보지 않는 사용자에게는 메모 라벨에서 작성자를 읽어 준다
         .accessibilityHidden(true)
     }
@@ -67,8 +75,8 @@ struct AnnotationAuthorChip: View {
             Image(character.assetName)
                 .resizable()
                 .scaledToFit()
-                .frame(width: Layout.characterSize, height: Layout.characterSize)
-                .frame(width: Layout.avatarSize, height: Layout.avatarSize)
+                .frame(width: characterSize, height: characterSize)
+                .frame(width: avatarSize, height: avatarSize)
                 .background(Color(character.participantColor.annotationBackgroundUIColor), in: Circle())
         } else {
             Image("people")
@@ -76,8 +84,8 @@ struct AnnotationAuthorChip: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(Color.iconSecondary)
-                .frame(width: Layout.characterSize, height: Layout.characterSize)
-                .frame(width: Layout.avatarSize, height: Layout.avatarSize)
+                .frame(width: characterSize, height: characterSize)
+                .frame(width: avatarSize, height: avatarSize)
                 .background(Color.selectionChipBackgroundDefault, in: Circle())
         }
     }
@@ -85,11 +93,7 @@ struct AnnotationAuthorChip: View {
     static let departedTitle = "나간 참여자"
 
     private enum Layout {
-        static let spacing: CGFloat = 8
-        static let avatarSize: CGFloat = 28
-        static let characterSize: CGFloat = 20
         static let leadingPadding: CGFloat = 4
-        static let trailingPadding: CGFloat = 14
         static let verticalPadding: CGFloat = 4
     }
 }

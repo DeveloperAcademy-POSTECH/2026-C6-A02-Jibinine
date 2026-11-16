@@ -206,9 +206,12 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     }
 
     /// 쪽 상단 가운데에 둔다. 쪽이 표시 배율로 줄거나 커져도 이름표는 화면 기준 같은 크기로 보이게 배율을 상쇄한다.
+    /// - 큰 글씨에서도 쪽 너비(화면 기준)를 넘지 않도록 너비를 제한한다
     private func layoutAuthorChip(_ chipView: UIView) {
         let scale = max(displayScale, 0.01)
-        let size = chipView.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        let maxWidth = max(bounds.width * scale - AuthorTagLayout.horizontalInset * 2, 0)
+        let fitting = chipView.sizeThatFits(CGSize(width: maxWidth, height: .greatestFiniteMagnitude))
+        let size = CGSize(width: min(fitting.width, maxWidth), height: fitting.height)
         chipView.transform = .identity
         chipView.bounds = CGRect(origin: .zero, size: size)
         chipView.transform = CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)
@@ -237,6 +240,8 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
     private enum AuthorTagLayout {
         /// 쪽 위쪽 끝에서 이름표까지의 화면 기준 거리
         static let topInset: CGFloat = 8
+        /// 이름표가 쪽 좌우 끝에 붙지 않도록 남기는 화면 기준 여백
+        static let horizontalInset: CGFloat = 16
         static let dimmedAlpha: CGFloat = 0.25
         static let fadeDuration: TimeInterval = 0.2
         static let bounceScale: CGFloat = 1.08
