@@ -18,6 +18,8 @@ struct RoomDetailView: View {
     @State private var showsSettings = false
     @Environment(\.services) private var services
     @Environment(BookDetailOverlayCoordinator.self) private var detailOverlay
+    /// 교환독서 가로 분할의 오른쪽 방 상세면 설정 버튼 옆에 알림 버튼 (.notificationBellInHeader())
+    @Environment(\.showsNotificationBellInHeader) private var showsNotificationBell
 
     private let coverAssetName: String?
     private let onReadBook: (String) -> Void
@@ -84,12 +86,10 @@ struct RoomDetailView: View {
         }
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
         .minimalNavigationBackButtonTitle()
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+        // 뒤로가기·설정 버튼을 본문 좌우 여백에 맞춘 상단 줄 (가로 분할의 오른쪽 첫 화면이면 뒤로가기 없음)
+        .navigationHeader {
+            HStack(spacing: 12) {
                 Button { showsSettings = true } label: {
                     Image("gear")
                         .renderingMode(.template)
@@ -97,9 +97,15 @@ struct RoomDetailView: View {
                         .scaledToFit()
                         .foregroundStyle(Color.iconPrimary)
                         .frame(width: 24, height: 24)
+                        .navigationHeaderCircle()
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(voiceOver("room.settings.title", "방 설정"))
                 .accessibilityHint(voiceOver("room.settings.hint", "방 이름, 내 토핑, 초대코드를 확인하거나 방을 나갈 수 있어요"))
+
+                if showsNotificationBell {
+                    NotificationBellButton(style: .glassCircle)
+                }
             }
         }
         .navigationDestination(isPresented: $showsSettings) {

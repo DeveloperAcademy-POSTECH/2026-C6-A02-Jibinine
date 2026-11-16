@@ -197,7 +197,7 @@ struct HomeRoomDestinationView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.surfaceCanvas.ignoresSafeArea())
         .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        // 불러온 뒤의 방 상세와 같은 상단 줄 (불러오는 동안 뒤로가기 위치가 바뀌지 않게)
+        .navigationHeader()
     }
 }

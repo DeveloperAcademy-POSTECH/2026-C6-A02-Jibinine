@@ -228,7 +228,7 @@ struct RoomNavigationView: View {
                             if let selectedRoomID {
                                 detailDestination(roomId: selectedRoomID)
                                     // 가로 분할: 오른쪽 방 상세의 설정 버튼 옆에 알림 버튼 (겹쳐 그리면 설정 버튼을 가림)
-                                    .notificationBellToolbar()
+                                    .notificationBellInHeader()
                                     .id(selectedRoomID)
                             } else {
                                 Color.surfaceCanvas.ignoresSafeArea()
