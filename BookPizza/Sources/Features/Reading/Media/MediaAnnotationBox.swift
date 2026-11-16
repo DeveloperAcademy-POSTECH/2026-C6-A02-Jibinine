@@ -236,11 +236,14 @@ final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     @objc private func tapped() {
         if value?.authorId == model.userID { model.select(id) }
         else if value?.attachment?.kind == .audio { return }
-        else { model.inspect(id) }
+        // 다른 참여자의 사진은 상세 화면 대신 작성자 이름표를 띄운다
+        else { model.showAuthor(of: id) }
     }
     @objc private func playAudio() {
         // 영역 전체가 재생 버튼이므로, 내 음성은 탭할 때 선택도 함께 해 삭제·이동을 유지한다.
+        // 다른 참여자의 음성은 재생과 함께 작성자 이름표를 띄운다.
         if value?.authorId == model.userID { model.select(id) }
+        else { model.showAuthor(of: id) }
         model.toggleAudio(id)
     }
     @objc private func deleteNote() {
