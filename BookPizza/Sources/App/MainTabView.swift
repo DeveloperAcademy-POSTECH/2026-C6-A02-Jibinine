@@ -138,13 +138,15 @@ struct MainTabView: View {
                     HomeNavigationView(
                         viewModel: HomeViewModel(),
                         userId: currentUser.id,
+                        currentUser: currentUser,
                         services: session.services,
                         isActive: selectedTab == .home && bookDetailOverlay.content == nil
                     )
                 } else {
                     NavigationStack {
-                        GuestHomeView(bookService: session.services.book)
+                        GuestHomeView(services: session.services, isActive: selectedTab == .home && bookDetailOverlay.content == nil)
                     }
+                    .notificationBellOverlay()
                 }
             } label: {
                 tabLabel(.home)

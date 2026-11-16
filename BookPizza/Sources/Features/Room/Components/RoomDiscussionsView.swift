@@ -70,9 +70,8 @@ struct RoomDiscussionsView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
-            RoundedRectangle(cornerRadius: 32)
-                .fill(Color.surfaceEmphasized)
-                .shadow(color: .shadowCard, radius: 10)
+            RoundedRectangle(cornerRadius: RoomDetailSectionStyle.cornerRadius)
+                .fill(RoomDetailSectionStyle.background)
         }
         // 참여자 섹션처럼 하나의 묶음으로: 제목 → 전체보기 → 대화 카드를 다 읽은 뒤에 다음으로 넘어간다
         .accessibilityElement(children: .contain)

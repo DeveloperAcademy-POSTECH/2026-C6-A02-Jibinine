@@ -40,17 +40,19 @@ final class RoomListViewModel {
         !searchQuery.isEmpty
     }
 
-    /// 주입된 목록의 순서를 유지하면서 선택한 상태와 검색어를 함께 적용한다.
+    /// 진행 중인 방을 먼저 보여주고 완독한 방은 아래에 둔다. 같은 상태 안에서는 기존 순서를 유지한다.
     var visibleCards: [RoomCardDisplayData] {
         let query = searchQuery
         let filter = selectedFilter
-        return cards.filter { card in
+        let matchingCards = cards.filter { card in
             filter.includes(card.status) && (
                 query.isEmpty
                 || card.name.localizedStandardContains(query)
                 || card.bookTitle.localizedStandardContains(query)
             )
         }
+        return matchingCards.filter { $0.status != .finished }
+            + matchingCards.filter { $0.status == .finished }
     }
 
     private var searchQuery: String {

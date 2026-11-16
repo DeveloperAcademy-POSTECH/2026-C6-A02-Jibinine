@@ -228,7 +228,7 @@ private extension BookDetailHeaderView {
                     .foregroundStyle(Color.iconAccent)
                     .frame(width: Layout.actionIconSize, height: Layout.actionIconSize)
                     .frame(width: Layout.actionHeight, height: Layout.actionHeight)
-                    .background(Color.actionSecondaryBackground, in: .rect(cornerRadius: Layout.actionCornerRadius))
+                    .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.actionCornerRadius))
                     .accessibilityHidden(true)
             }
             .buttonStyle(.plain)
@@ -239,30 +239,30 @@ private extension BookDetailHeaderView {
             .accessibilityValue(wishlistAccessibilityValue)
 
             if isGuest, showsPreviewAction {
-                primaryActionButton(title: "책 미리보기", action: onPreviewBook)
-                    .accessibilityLabel(previewAccessibilityLabel)
+                previewActionButton
             } else {
                 primaryActionButton(title: "교환독서 시작하기", action: onStartExchangeReading)
                     .accessibilityLabel(voiceOver("books.details.startReading", "교환독서 시작하기"))
 
                 if showsPreviewAction {
-                    Button(action: onPreviewBook) {
-                    Text("책 미리보기")
-                        .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, usesCompactLayout ? 4 : 0)
-                        .foregroundStyle(Color.textAccent)
-                        .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
-                        .background(
-                            Color.actionSecondaryBackground,
-                            in: .rect(cornerRadius: Layout.actionCornerRadius)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(previewAccessibilityLabel)
+                    previewActionButton
                 }
             }
         }
+    }
+
+    var previewActionButton: some View {
+        Button(action: onPreviewBook) {
+            Text("책 미리보기")
+                .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, usesCompactLayout ? 4 : 0)
+                .foregroundStyle(Color.textAccent)
+                .frame(maxWidth: .infinity, minHeight: Layout.actionHeight)
+                .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.actionCornerRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(previewAccessibilityLabel)
     }
 
     func primaryActionButton(title: String, action: @escaping () -> Void) -> some View {

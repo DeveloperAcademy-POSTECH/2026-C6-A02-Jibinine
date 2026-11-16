@@ -136,7 +136,7 @@ struct RoomCreationBookPickerView: View {
             }
         }
         .padding(Layout.panelPadding)
-        .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
     
@@ -180,7 +180,7 @@ struct RoomCreationBookPickerView: View {
             }
         }
         .padding(Layout.panelPadding)
-        .background(Color.surfaceCanvas, in: .rect(cornerRadius: Layout.cornerRadius))
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
         .shadow(color: Color.shadowCard, radius: Layout.shadowRadius)
     }
     
@@ -232,7 +232,7 @@ struct RoomCreationBookPickerView: View {
             } else {
                 bookScroller(books: viewModel.searchResults)
                     .padding(Layout.panelPadding)
-                    .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+                    .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
             }
         }
     }
@@ -242,7 +242,7 @@ struct RoomCreationBookPickerView: View {
     ) -> some View {
         content()
             .frame(maxWidth: .infinity, minHeight: Layout.searchResultsHeight)
-            .background(Color.surfaceCard, in: .rect(cornerRadius: Layout.cornerRadius))
+            .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
     }
     
     private func searchMessage(_ message: String, spokenMessage: String) -> some View {
@@ -336,7 +336,7 @@ struct RoomCreationSelectedBookRow: View {
         }
         .padding(.horizontal, RoomCreationBookPickerView.Layout.controlHorizontalPadding)
         .frame(maxWidth: .infinity, minHeight: RoomCreationBookPickerView.Layout.controlHeight)
-        .background(Color.surfaceCard, in: .rect(cornerRadius: RoomCreationBookPickerView.Layout.cornerRadius))
+        .background(Color.surfaceEmphasized, in: .rect(cornerRadius: RoomCreationBookPickerView.Layout.cornerRadius))
     }
 }
 
