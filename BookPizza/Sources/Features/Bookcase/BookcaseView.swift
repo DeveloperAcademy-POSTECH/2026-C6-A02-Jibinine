@@ -205,17 +205,10 @@ struct BookcaseView: View {
                 )
             }
         }
-        .fullScreenCover(
-            item: $previewBook,
-            onDismiss: presentPendingDetailDestinationIfNeeded
-        ) { book in
+        .fullScreenCover(item: $previewBook) { book in
             BookPreviewView(
                 book: book,
-                documentService: services.bookDocument,
-                onStartExchangeReading: userID == nil ? nil : {
-                    pendingRoomCreationBook = book
-                    previewBook = nil
-                }
+                documentService: services.bookDocument
             )
         }
         .fullScreenCover(
