@@ -56,7 +56,7 @@ private struct NavigationHeaderModifier<Trailing: View>: ViewModifier {
                                     .navigationHeaderCircle()
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(backAccessibilityLabel ?? voiceOver("reading.toolbar.back", "뒤로"))
+                            .accessibilityLabel(backAccessibilityLabel ?? voiceOver("navigation.back", "뒤로"))
                             .accessibilityHint(backAccessibilityHint ?? "")
                         }
                         Spacer(minLength: 0)
