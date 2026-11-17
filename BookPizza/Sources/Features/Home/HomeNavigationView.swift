@@ -28,7 +28,7 @@ struct HomeNavigationView: View {
     /// 이미 처리한 요청. 탭을 다시 열어 task가 재실행돼도 같은 요청이면 다시 불러오지 않는다
     @State private var loadedReloadRequestID: UUID?
     @State private var importedRefreshRequestID: UUID?
-    /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
+    /// 독서 진입 시 상세를 미리 초기화한다. 조회는 독서가 끝나 돌아올 때 시작한다.
     @State private var detailRefreshID = UUID()
     @State private var services: AppServices
     /// 초대코드 입력 다이얼로그 표시 여부
@@ -105,7 +105,7 @@ struct HomeNavigationView: View {
                 coverAssetNameForRoom: { roomId in
                     coverAssetNameForRoom(roomId) ?? viewModel.bookId(forRoom: roomId).flatMap(coverAssetNameForBook)
                 },
-                onReadBook: { path.append(.reading(roomId: $0)) },
+                onReadBook: { openReading(roomId: $0) },
                 onOpenRoom: { path.append(.detail(roomId: $0)) },
                 onCreateRoom: { showsCreation = true },
                 onJoinWithCode: { showsJoinWithCode = true },
@@ -123,12 +123,13 @@ struct HomeNavigationView: View {
                         loader: loader,
                         coverAssetNameForBook: coverAssetNameForBook,
                         onDetailLoaded: { viewModel.applyDetail($0) },
-                        onReadBook: { path.append(.reading(roomId: $0)) },
+                        onReadBook: { openReading(roomId: $0) },
                         onOpenAllDiscussions: { path.append(.discussions(roomId: $0)) },
                         onOpenDiscussion: { openDiscussion(roomId: roomId, discussionId: $0, page: $1) },
                         onRoomNameChanged: { viewModel.updateRoomName(roomId: $0, name: $1) },
                         onCharacterChanged: { viewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
-                        onRoomLeft: handleRoomLeft
+                        onRoomLeft: handleRoomLeft,
+                        isReadingPresented: path.last?.isReading == true
                     )
                     .id("\(roomId)#\(detailRefreshID)")
                 case let .discussions(roomId):
@@ -154,7 +155,6 @@ struct HomeNavigationView: View {
         // 책 읽기에서 돌아오면 진도가 바뀌었으니 읽은 방만 다시 불러온다 (전체 목록은 다시 부르지 않음)
         .onChange(of: path, initial: true) { oldPath, newPath in
             guard let roomId = oldPath.last?.readingRoomId, newPath.last?.isReading != true else { return }
-            detailRefreshID = UUID()
             // 상세로 돌아왔으면 상세가 다시 불러오면서 onDetailLoaded로 저장소도 갱신된다. 아니면 저장소에서 그 방만 갱신
             guard newPath.last != .detail(roomId: roomId) else { return }
             Task { try? await roomStore?.reloadRoom(roomId) }
@@ -263,7 +263,13 @@ struct HomeNavigationView: View {
 
     /// 대화 카드 → 읽기 화면에서 그 대화의 쪽을 펼치고 대화를 연다
     private func openDiscussion(roomId: String, discussionId: String, page: Int) {
-        path.append(.reading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page)))
+        openReading(roomId: roomId, discussion: ReadingDiscussionTarget(discussionID: discussionId, page: page))
+    }
+
+    private func openReading(roomId: String, discussion: ReadingDiscussionTarget? = nil) {
+        // 화면을 닫은 뒤 초기화하면 이전 상세가 먼저 노출되므로, 읽기 화면 아래에서 미리 준비한다.
+        detailRefreshID = UUID()
+        path.append(.reading(roomId: roomId, discussion: discussion))
     }
 
     /// - forceReload: 당겨서 새로고침처럼 무조건 전체를 다시 불러올 때 true

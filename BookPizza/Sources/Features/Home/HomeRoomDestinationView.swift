@@ -21,6 +21,8 @@ struct HomeRoomDestinationView: View {
     /// 안 보이는 동안 이 방에 새 대화·댓글이 생겼는지. 다시 보일 때 한 번만 새로고침한다
     @State private var needsRefresh = false
 
+    /// 독서 중에는 복귀용 로딩 화면만 준비하고, 진도 저장 후 읽기 화면이 닫히면 조회한다.
+    let isReadingPresented: Bool
     let coverAssetNameForBook: (String) -> String?
     let onDetailLoaded: (RoomDetailDisplayData) -> Void
     let onReadBook: (String) -> Void
@@ -46,9 +48,11 @@ struct HomeRoomDestinationView: View {
         onCharacterChanged: @escaping (String, String, RoomCardCharacter) -> Void,
         onRoomLeft: @escaping (String) -> Void,
         backDestination: BackDestination = .home,
-        onBack: (() -> Void)? = nil
+        onBack: (() -> Void)? = nil,
+        isReadingPresented: Bool = false
     ) {
         _viewModel = State(initialValue: HomeRoomDestinationViewModel(roomId: roomId, loader: loader))
+        self.isReadingPresented = isReadingPresented
         self.coverAssetNameForBook = coverAssetNameForBook
         self.onDetailLoaded = onDetailLoaded
         self.onReadBook = onReadBook
@@ -80,7 +84,8 @@ struct HomeRoomDestinationView: View {
             }
         }
         .toolbar(.hidden, for: .tabBar)
-        .task {
+        .task(id: isReadingPresented) {
+            guard !isReadingPresented else { return }
             if let detail = await viewModel.loadIfNeeded() { onDetailLoaded(detail) }
         }
         // 방에 들어오면 이 방 알림을 읽음 처리 → 방 카드의 종이 꺼진다
