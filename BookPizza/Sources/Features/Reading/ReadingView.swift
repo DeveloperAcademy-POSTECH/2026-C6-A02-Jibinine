@@ -29,6 +29,7 @@ struct ReadingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.voiceOverLocalization) private var voiceOver
     @Environment(\.services) private var services
+    @Environment(RoomStore.self) private var roomStore: RoomStore?
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.isDuoFolded) private var isDuoFolded
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -169,6 +170,7 @@ struct ReadingView: View {
         .readingCompletion(
             isRequested: $requestsCompletion, book: book, participant: $participant,
             totalPageCount: pageCount, services: services, onFinished: {
+                roomStore?.recordReadingProgress(bookId: book.id, participant: participant, pageCount: pageCount)
                 if let onReadingCompleted { onReadingCompleted() }
                 else { dismiss() }
             }
@@ -693,11 +695,6 @@ struct ReadingView: View {
                             .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
                     }
                 }
-                // 오류 표시 여부도 본문 높이와 페이지 배율을 바꾸지 않게 별도 레이어로 올린다.
-                .overlay(alignment: .top) {
-                    annotationStatus.background(Color(EPUBReadingAppearance.background))
-                        .accessibilityHidden(awaitsInitialBodyFocus || isDiscussionPresented)
-                }
                 // 페이지나 화면 방향이 바뀌면, 현재 보이는 쪽의 메모 구독으로 교체한다.
                 .task(id: annotationScope(displaysTwoPages: displaysTwoPages)) {
                     let scope = annotationScope(displaysTwoPages: displaysTwoPages)
@@ -709,6 +706,13 @@ struct ReadingView: View {
                     ReadingDiscussionKeyboardObserver { discussionKeyboardOverlap = $0 }
                 }
                 .accessibilityHidden(isDiscussionPresented)
+                // 본문 크기는 유지하고, 종이가 접힐 때는 오류 문구와 재시도 버튼을 종이 뒤에 둔다.
+                annotationStatus
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(EPUBReadingAppearance.background))
+                    .zIndex(isPageCurling ? -1 : 1)
+                    .allowsHitTesting(!isPageCurling)
+                    .accessibilityHidden(isPageCurling || awaitsInitialBodyFocus || isDiscussionPresented)
                 if !usesTrailingTools, epubLoader.document != nil,
                    annotations.tool == .draw || annotations.tool == .erase {
                     ReadingHistoryControls(
@@ -1125,6 +1129,9 @@ struct ReadingView: View {
                 book: book, participant: participant, page: page, totalPageCount: totalPageCount,
                 bookService: services.book, roomService: services.room
             ) {
+                var savedParticipant = participant
+                savedParticipant.currentPage = page
+                roomStore?.recordReadingProgress(bookId: book.id, participant: savedParticipant, pageCount: totalPageCount)
                 dismiss()
             }
         }

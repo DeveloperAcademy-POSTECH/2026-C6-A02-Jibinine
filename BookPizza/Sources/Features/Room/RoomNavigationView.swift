@@ -381,8 +381,6 @@ struct RoomNavigationView: View {
 
     private func presentReading(roomId: String, discussion: ReadingDiscussionTarget? = nil) {
         guard readingPresentation == nil else { return }
-        // 모달이 닫힌 뒤 초기화하면 이전 상세가 먼저 노출되므로, 읽기 화면 아래에서 미리 준비한다.
-        detailRefreshID = UUID()
         readingRoomIDToRefresh = roomId
         readingPresentation = ReadingPresentation(roomID: roomId, discussion: discussion)
     }
@@ -398,7 +396,7 @@ struct RoomNavigationView: View {
                 openRoom(roomId)
             }
         }
-        // 상세로 돌아오면 상세가 다시 불러오고, 그 외에는 읽은 방만 저장소에서 갱신한다.
+        // 상세는 유지한 채 뒤에서 갱신하고, 그 외에는 읽은 방만 저장소에서 갱신한다.
         let returnsToDetail = usesSplitLayout
             ? selectedRoomID == roomId && panePath.wrappedValue.isEmpty
             : path.last == .detail(roomId: roomId)
