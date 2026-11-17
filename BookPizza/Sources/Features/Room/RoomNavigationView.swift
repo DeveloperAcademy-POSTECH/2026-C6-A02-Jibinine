@@ -42,7 +42,7 @@ struct RoomNavigationView: View {
     /// 이미 처리한 요청. 탭을 다시 열어 task가 재실행돼도 같은 요청이면 다시 불러오지 않는다
     @State private var loadedRequestID: UUID?
     @State private var showsLoadError = false
-    /// 책 읽기에서 돌아오면 바꿔서 방 상세를 새로 불러옴 (진도 반영)
+    /// 독서 진입 시 상세를 미리 초기화한다. 조회는 독서가 끝나 돌아올 때 시작한다.
     @State private var detailRefreshID = UUID()
     /// 부모 탭이 다시 그려져도 같은 Service(Mock actor 포함)를 유지
     @State private var services: AppServices
@@ -325,7 +325,8 @@ struct RoomNavigationView: View {
                 onCharacterChanged: { listViewModel.updateCharacter(roomId: $0, userId: $1, character: $2) },
                 onRoomLeft: handleRoomLeft,
                 backDestination: .list,
-                onBack: splitReturnAction
+                onBack: splitReturnAction,
+                isReadingPresented: readingPresentation != nil
             )
             .id("\(roomId)#\(detailRefreshID)")
         } else if let sourceDetail = detailForRoom?(roomId), sourceDetail.id == roomId {
@@ -380,6 +381,8 @@ struct RoomNavigationView: View {
 
     private func presentReading(roomId: String, discussion: ReadingDiscussionTarget? = nil) {
         guard readingPresentation == nil else { return }
+        // 모달이 닫힌 뒤 초기화하면 이전 상세가 먼저 노출되므로, 읽기 화면 아래에서 미리 준비한다.
+        detailRefreshID = UUID()
         readingRoomIDToRefresh = roomId
         readingPresentation = ReadingPresentation(roomID: roomId, discussion: discussion)
     }
@@ -387,7 +390,6 @@ struct RoomNavigationView: View {
     private func finishReadingPresentation() {
         guard let roomId = readingRoomIDToRefresh else { return }
         readingRoomIDToRefresh = nil
-        detailRefreshID = UUID()
         if completedReadingRoomID == roomId {
             completedReadingRoomID = nil
             if let detailIndex = path.lastIndex(of: .detail(roomId: roomId)) {
