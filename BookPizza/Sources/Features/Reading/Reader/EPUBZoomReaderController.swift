@@ -15,6 +15,9 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
     private var isZooming = false
     private var pinchStartScale: CGFloat = 1
     private var pinchAnchor = CGPoint.zero
+    private var pendingPinch: (scale: CGFloat, fingerLocation: CGPoint)?
+    private var pinchDisplayLink: CADisplayLink?
+    private var appliedPagingEnabled: Bool?
     private var isActive = true
     private lazy var textKeyboardAvoidance = ReadingTextKeyboardAvoidance(viewport: view, scrollView: scrollView) { [weak self] in
         self?.updateGestures()
@@ -151,6 +154,7 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
 
     func stopPaging() {
         isActive = false
+        stopPinchUpdates()
         textKeyboardAvoidance.stop()
         onPencilDoubleTap = nil
         pencilInteraction.isEnabled = false
@@ -205,33 +209,59 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
             pinchAnchor = gesture.location(in: spreadContainer)
             // 배율이 아직 1인 핀치 시작 순간부터 종이 넘김을 막는다.
             updateGestures()
-            applyPinch(gesture)
+            queuePinch(gesture)
+            let link = CADisplayLink(target: PinchFrameTarget(owner: self), selector: #selector(PinchFrameTarget.tick(_:)))
+            if let screen = view.window?.windowScene?.screen {
+                let maximum = Float(screen.maximumFramesPerSecond)
+                link.preferredFrameRateRange = CAFrameRateRange(minimum: min(60, maximum), maximum: maximum, preferred: maximum)
+            }
+            link.add(to: .main, forMode: .common)
+            pinchDisplayLink = link
         case .changed:
-            applyPinch(gesture)
+            queuePinch(gesture)
         case .ended:
-            applyPinch(gesture)
+            queuePinch(gesture)
+            // 마지막 입력은 다음 프레임을 기다리지 않고 반영해 손을 뗀 배율을 유지한다.
+            applyPendingPinch()
+            stopPinchUpdates()
             isZooming = false
             updateGestures()
         case .cancelled, .failed:
+            stopPinchUpdates()
             isZooming = false
             updateGestures()
         default: break
         }
     }
 
-    private func applyPinch(_ gesture: UIPinchGestureRecognizer) {
+    private func queuePinch(_ gesture: UIPinchGestureRecognizer) {
         // UIScrollView 안의 터치 좌표에서 스크롤 이동량을 빼면 화면 기준 손가락 위치가 된다.
         let point = gesture.location(in: scrollView)
         let fingerLocation = CGPoint(x: point.x - scrollView.contentOffset.x,
                                      y: point.y - scrollView.contentOffset.y)
         let scale = ReadingZoomPolicy.clampedScale(pinchStartScale * gesture.scale)
+        pendingPinch = (scale, fingerLocation)
+    }
+
+    private func applyPendingPinch() {
+        guard isActive, isZooming, let (scale, fingerLocation) = pendingPinch else { return }
+        pendingPinch = nil
+        // 한 프레임 안에서 들어온 입력은 최신 값 하나만 사용한다. 배율과 위치를 함께 반영해
+        // WebView·필기 전체가 손가락 사이의 같은 지점을 기준으로 움직이게 한다.
         scrollView.setZoomScale(scale, animated: false)
         scrollView.setContentOffset(ReadingZoomPolicy.contentOffset(
             anchor: pinchAnchor, fingerLocation: fingerLocation, viewport: scrollView.bounds.size, scale: scale
         ), animated: false)
     }
 
+    private func stopPinchUpdates() {
+        pinchDisplayLink?.invalidate()
+        pinchDisplayLink = nil
+        pendingPinch = nil
+    }
+
     private func resetZoom() {
+        stopPinchUpdates()
         scrollView.setZoomScale(ReadingZoomPolicy.minimumScale, animated: false)
         scrollView.setContentOffset(.zero, animated: false)
         isZooming = false
@@ -242,18 +272,39 @@ final class EPUBZoomReaderController: UIViewController, UIScrollViewDelegate, UI
         guard isActive else { return }
         let isAtMinimum = ReadingZoomPolicy.isAtMinimum(scrollView.zoomScale)
         // 기본 배율의 종이 넘김은 경계 밖까지 표시하고, 확대된 본문은 기존 화면 안에서 자른다.
-        scrollView.clipsToBounds = !isAtMinimum || textKeyboardAvoidance.isAvoidingKeyboard
+        let clipsToBounds = !isAtMinimum || textKeyboardAvoidance.isAvoidingKeyboard
+        if scrollView.clipsToBounds != clipsToBounds { scrollView.clipsToBounds = clipsToBounds }
         if pinch.isEnabled != zoomingEnabled {
             pinch.isEnabled = zoomingEnabled
-            if !zoomingEnabled { isZooming = false }
+            if !zoomingEnabled {
+                stopPinchUpdates()
+                isZooming = false
+            }
         }
         // 기본 크기에서는 부모 스크롤의 이동이 종이 넘김을 가로채지 않게 한다.
         let canPan = zoomingEnabled && !isAtMinimum && !isZooming
         if scrollView.panGestureRecognizer.isEnabled != canPan {
             scrollView.panGestureRecognizer.isEnabled = canPan
         }
-        pageController.setPagingEnabled(ReadingZoomPolicy.allowsPageTurning(
+        let canPage = ReadingZoomPolicy.allowsPageTurning(
             scale: scrollView.zoomScale, isZooming: isZooming, contentAllowsTurning: contentAllowsTurning
-        ))
+        )
+        if appliedPagingEnabled != canPage {
+            appliedPagingEnabled = canPage
+            pageController.setPagingEnabled(canPage)
+        }
+    }
+
+    /// 프레임 콜백이 리더를 강하게 붙잡지 않도록 한다. 화면 종료·쪽 이동 때 링크도 해제한다.
+    @MainActor
+    private final class PinchFrameTarget: NSObject {
+        weak var owner: EPUBZoomReaderController?
+
+        init(owner: EPUBZoomReaderController) { self.owner = owner }
+
+        @objc func tick(_ link: CADisplayLink) {
+            guard let owner else { link.invalidate(); return }
+            owner.applyPendingPinch()
+        }
     }
 }
