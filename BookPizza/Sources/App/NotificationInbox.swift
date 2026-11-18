@@ -91,7 +91,7 @@ final class NotificationInbox {
             }
         } catch {
             if !Task.isCancelled {
-                loadErrorMessage = "알림을 불러오지 못했어요. 네트워크 연결을 확인해 주세요."
+                loadErrorMessage = String(localized: "알림을 불러오지 못했어요. 네트워크 연결을 확인해 주세요.")
             }
         }
     }

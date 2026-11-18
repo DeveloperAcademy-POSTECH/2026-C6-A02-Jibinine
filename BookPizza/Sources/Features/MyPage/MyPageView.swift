@@ -131,7 +131,7 @@ struct MyPageView: View {
     /// 섹션 제목만 두고, 누르면 설정으로 이동 (위시리스트·리뷰와 같은 방식)
     private var profileSection: some View {
         NavigationLink(value: Route.settings) {
-            MyPageSectionHeader(title: "내 정보")
+            MyPageSectionHeader(title: String(localized: "내 정보"))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceOver("profile.section", "내 정보"))
@@ -143,7 +143,7 @@ struct MyPageView: View {
     private var wishlistSection: some View {
         VStack(alignment: .leading, spacing: Layout.sectionHeaderSpacing) {
             NavigationLink(value: Route.wishlist) {
-                MyPageSectionHeader(title: "책 위시리스트")
+                MyPageSectionHeader(title: String(localized: "책 위시리스트"))
             }
             .buttonStyle(.plain)
             // 섹션 제목이자 전체보기 버튼: 몇 권인지 먼저 듣고, 누르면 전체 목록이 열린다는 걸 알려준다
@@ -152,9 +152,9 @@ struct MyPageView: View {
             
             if viewModel.wishlistBooks.isEmpty {
                 MyPageEmptyView(
-                    message: "위시리스트가 비어 있어요.",
+                    message: String(localized: "위시리스트가 비어 있어요."),
                     imageName: "pizza-heart-broken",
-                    buttonTitle: "책 살펴보기",
+                    buttonTitle: String(localized: "책 살펴보기"),
                     buttonHint: voiceOver("profile.browseBooks.hint", "책장 탭으로 이동해요"),
                     spokenMessage: voiceOver("profile.wishlist.empty", "위시리스트가 비어 있어요."),
                     spokenButtonTitle: voiceOver("profile.browseBooks", "책 살펴보기")
@@ -217,14 +217,14 @@ struct MyPageView: View {
     private var reviewSection: some View {
         VStack(alignment: .leading, spacing: Layout.sectionHeaderSpacing) {
             NavigationLink(value: Route.reviews) {
-                MyPageSectionHeader(title: "내가 쓴 리뷰")
+                MyPageSectionHeader(title: String(localized: "내가 쓴 리뷰"))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(voiceOver("profile.reviews.count", "내가 쓴 리뷰 \(viewModel.reviewItems.count)개"))
             .accessibilityHint(voiceOver("profile.reviews.all", "리뷰 전체보기"))
             
             if viewModel.reviewItems.isEmpty {
-                MyPageEmptyView(message: "작성한 리뷰가 없어요.", spokenMessage: voiceOver("profile.reviews.empty", "작성한 리뷰가 없어요."))
+                MyPageEmptyView(message: String(localized: "작성한 리뷰가 없어요."), spokenMessage: voiceOver("profile.reviews.empty", "작성한 리뷰가 없어요."))
             } else {
                 // 접근성 글자 크기에서는 두 칸이면 카드가 좁아 별점·제목이 잘려서 한 칸으로 둔다
                 LazyVGrid(

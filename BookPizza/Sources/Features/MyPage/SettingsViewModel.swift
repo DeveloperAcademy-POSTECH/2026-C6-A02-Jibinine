@@ -101,7 +101,7 @@ final class SettingsViewModel {
         } catch {
             // 미리 받은 정보가 없을 때만 안내 (있으면 그걸로 계속 사용)
             if user == nil {
-                alert = AlertContent(title: "불러오기 실패", message: "사용자 정보를 불러오지 못했어요.")
+                alert = AlertContent(title: String(localized: "불러오기 실패"), message: String(localized: "사용자 정보를 불러오지 못했어요."))
             }
         }
     }
@@ -121,7 +121,7 @@ final class SettingsViewModel {
             apply(updatedUser)
             return updatedUser
         } catch {
-            alert = AlertContent(title: "닉네임 수정 실패", message: "잠시 후 다시 시도해 주세요.")
+            alert = AlertContent(title: String(localized: "닉네임 수정 실패"), message: String(localized: "잠시 후 다시 시도해 주세요."))
             return nil
         }
     }
@@ -138,7 +138,7 @@ final class SettingsViewModel {
             user?.isNotificationEnabled = isEnabled
         } catch {
             isNotificationEnabled = !isEnabled
-            alert = AlertContent(title: "알림 설정 실패", message: "잠시 후 다시 시도해 주세요.")
+            alert = AlertContent(title: String(localized: "알림 설정 실패"), message: String(localized: "잠시 후 다시 시도해 주세요."))
         }
     }
 

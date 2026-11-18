@@ -14,8 +14,8 @@ nonisolated enum BookLanguage: String, Codable, CaseIterable, Hashable, Sendable
 
     var title: String {
         switch self {
-        case .korean: "국문"
-        case .english: "영문"
+        case .korean: String(localized: "국문")
+        case .english: String(localized: "영문")
         }
     }
 }

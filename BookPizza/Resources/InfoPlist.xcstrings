@@ -1,0 +1,81 @@
+{
+  "sourceLanguage" : "ko",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "RETO"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "BookPizza"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RETO uses the microphone to record voice notes and listen for commands such as “Help” and “Next” in VoiceOver voice help and the reader."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 메모를 녹음하고, VoiceOver 음성 도움말과 읽기 화면 음성 명령(‘도움말’, ‘다음’ 등)을 듣는 데 마이크를 사용합니다."
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RETO uses device motion to roll the characters on the Home screen."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "홈 화면에서 기기의 움직임에 따라 캐릭터가 굴러가도록 사용해요."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RETO uses speech recognition to understand commands such as “Help”, “Next”, and “Previous” in VoiceOver voice help and the reader."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceOver 음성 도움말과 읽기 화면에서 ‘도움말’, ‘다음’, ‘이전’ 같은 말을 알아듣는 데 음성 인식을 사용합니다."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

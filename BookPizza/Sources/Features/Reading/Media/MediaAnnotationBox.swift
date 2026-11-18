@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class MediaAnnotationBox: UIView, UIGestureRecognizerDelegate {
     private var voiceOver: VoiceOverLocalization {
-        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+        VoiceOverLocalization()
     }
     private let model: ReadingAnnotationsViewModel
     private let id: String

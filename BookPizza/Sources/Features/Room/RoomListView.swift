@@ -245,7 +245,7 @@ struct RoomListView: View {
                 // placeholder는 화면에만 (VoiceOver는 아래 라벨만 읽게)
                 TextField("", text: $viewModel.searchText)
                     .screenOnlyPlaceholder(
-                        usesSidebarLayout ? "검색" : "책 제목 또는 방 이름 검색",
+                        usesSidebarLayout ? String(localized: "검색") : String(localized: "책 제목 또는 방 이름 검색"),
                         isShown: viewModel.searchText.isEmpty
                     )
                     .font(usesSidebarLayout ? Font.Pretendard.caption : Font.Pretendard.body)
@@ -308,7 +308,7 @@ struct RoomListView: View {
                 .scaledToFit()
                 .frame(width: 114.014, height: 100)
 
-            Text(viewModel.hasSearchText ? "검색 결과가 없어요." : viewModel.selectedFilter.emptyTitle)
+            Text(viewModel.hasSearchText ? String(localized: "검색 결과가 없어요.") : viewModel.selectedFilter.emptyTitle)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

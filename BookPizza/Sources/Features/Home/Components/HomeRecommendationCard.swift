@@ -35,7 +35,7 @@ struct HomeRecommendationCard: View {
                     Text(recommendation.title)
                         .font(usesCompactInformation ? Font.Pretendard.headline : Font.Pretendard.title).tracking(-0.44)
                         .foregroundStyle(Color.textPrimary)
-                    Text(book.map { "\($0.bibliographicSubtitle) | \($0.genre)" } ?? "책 정보 준비 중")
+                    Text(book.map { "\($0.bibliographicSubtitle) | \($0.genre)" } ?? String(localized: "책 정보 준비 중"))
                         .font(usesCompactInformation ? Font.Pretendard.caption : Font.Pretendard.body)
                         .foregroundStyle(Color.textSecondary)
                     Spacer(minLength: 4)
@@ -52,6 +52,6 @@ struct HomeRecommendationCard: View {
         .buttonStyle(.plain)
         .disabled(book == nil)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(book == nil ? "" : "책 상세보기")
+        .accessibilityHint(book == nil ? "" : String(localized: "책 상세보기"))
     }
 }

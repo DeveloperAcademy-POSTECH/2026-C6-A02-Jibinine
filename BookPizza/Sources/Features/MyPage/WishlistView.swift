@@ -32,7 +32,7 @@ struct WishlistView: View {
 
             if viewModel.wishlistBooks.isEmpty {
                 MyPageEmptyMessageView(
-                    message: "위시리스트가 비어 있어요.",
+                    message: String(localized: "위시리스트가 비어 있어요."),
                     imageName: "pizza-heart-broken",
                     spokenMessage: voiceOver("profile.wishlist.empty", "위시리스트가 비어 있어요.")
                 )

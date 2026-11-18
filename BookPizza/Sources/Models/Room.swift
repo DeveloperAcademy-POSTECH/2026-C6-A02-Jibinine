@@ -15,9 +15,9 @@ nonisolated enum RoomMode: String, Codable, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .basic: "기본모드"
-        case .voice: "음성모드"
-        case .image: "이미지모드"
+        case .basic: String(localized: "기본모드")
+        case .voice: String(localized: "음성모드")
+        case .image: String(localized: "이미지모드")
         }
     }
 
@@ -31,9 +31,9 @@ nonisolated enum RoomMode: String, Codable, CaseIterable, Hashable, Sendable {
 
     var guideDescription: String {
         switch self {
-        case .basic: "글, 필기, 음성, 이미지로 기록할 수 있어요."
-        case .voice: "음성메모로만 기록할 수 있어요."
-        case .image: "이미지, 사진으로만 기록할 수 있어요."
+        case .basic: String(localized: "글, 필기, 음성, 이미지로 기록할 수 있어요.")
+        case .voice: String(localized: "음성메모로만 기록할 수 있어요.")
+        case .image: String(localized: "이미지, 사진으로만 기록할 수 있어요.")
         }
     }
 }

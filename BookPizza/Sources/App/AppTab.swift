@@ -15,11 +15,16 @@ enum AppTab: Hashable, CaseIterable {
     case myPage
 
     var title: String {
-        accessibilityTitle(isVoiceOverEnabled: false)
+        switch self {
+        case .home: String(localized: "홈")
+        case .exchange: String(localized: "교환독서")
+        case .bookcase: String(localized: "책장")
+        case .myPage: String(localized: "마이페이지")
+        }
     }
 
-    func accessibilityTitle(isVoiceOverEnabled: Bool) -> String {
-        VoiceOverLocalization.string(titleResource, isVoiceOverEnabled: isVoiceOverEnabled)
+    var accessibilityTitle: String {
+        VoiceOverLocalization.string(titleResource)
     }
 
     private var titleResource: LocalizedStringResource {

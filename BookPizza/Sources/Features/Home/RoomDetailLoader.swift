@@ -88,7 +88,7 @@ nonisolated struct RoomDetailLoader: Sendable {
                 RoomDetailDisplayData.Member(
                     id: participant.id,
                     userId: participant.userId,
-                    nickname: usersById[participant.userId]?.nickname ?? "알 수 없는 사용자",
+                    nickname: usersById[participant.userId]?.nickname ?? String(localized: "알 수 없는 사용자"),
                     character: RoomCardCharacter(participantColor: participant.color),
                     currentPage: participant.currentPage,
                     finishedAt: participant.finishedAt
@@ -125,7 +125,7 @@ nonisolated struct RoomDetailLoader: Sendable {
             return RoomDiscussionDisplayData(
                 id: discussion.id,
                 roomId: discussion.roomId,
-                authorName: usersById[discussion.authorId]?.nickname ?? "알 수 없는 사용자",
+                authorName: usersById[discussion.authorId]?.nickname ?? String(localized: "알 수 없는 사용자"),
                 authorCharacter: author.flatMap { RoomCardCharacter(participantColor: $0.color) },
                 title: discussion.title,
                 page: discussion.page,

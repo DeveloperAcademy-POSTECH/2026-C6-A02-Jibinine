@@ -64,7 +64,7 @@ struct ReadingParagraphMemoList: View {
                     .accessibilityFocused($focusedItem, equals: .memo(memo.id))
                 }
             }
-            .voiceOverNavigationTitle("메모 \(items.count)개", accessibilityTitle: voiceOver("reading.memo.list.title", "메모 \(items.count)개"))
+            .voiceOverNavigationTitle(String(localized: "메모 \(items.count)개"), accessibilityTitle: voiceOver("reading.memo.list.title", "메모 \(items.count)개"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -77,12 +77,12 @@ struct ReadingParagraphMemoList: View {
                 get: { selectedTextID != nil }, set: { if !$0 { selectedTextID = nil } }
             )) {
                 ScrollView {
-                    Text(items.first { $0.id == selectedTextID }?.body ?? "삭제된 메모예요.")
+                    Text(items.first { $0.id == selectedTextID }?.body ?? String(localized: "삭제된 메모예요."))
                         .accessibilityLabel(items.first { $0.id == selectedTextID }?.body ?? voiceOver("reading.memo.deleted", "삭제된 메모예요."))
                         .font(Font.Pretendard.body).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(24)
                 }
-                .voiceOverNavigationTitle("텍스트 메모", accessibilityTitle: voiceOver("reading.memo.text.title", "텍스트 메모"))
+                .voiceOverNavigationTitle(String(localized: "텍스트 메모"), accessibilityTitle: voiceOver("reading.memo.text.title", "텍스트 메모"))
                 .navigationBarTitleDisplayMode(.inline)
             }
         }
@@ -99,8 +99,8 @@ struct ReadingParagraphMemoList: View {
     }
 
     private func audioStatus(_ memo: ReadingParagraphMemo) -> String {
-        if model.loadingAudioID == memo.sourceID { return "불러오는 중" }
-        return model.playingAudioID == memo.sourceID ? "재생 중, 중지하기" : "재생하기"
+        if model.loadingAudioID == memo.sourceID { return String(localized: "불러오는 중") }
+        return model.playingAudioID == memo.sourceID ? String(localized: "재생 중, 중지하기") : String(localized: "재생하기")
     }
 
     private func audioAccessibilityStatus(_ memo: ReadingParagraphMemo) -> String {

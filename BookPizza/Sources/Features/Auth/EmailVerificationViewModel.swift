@@ -40,7 +40,7 @@ final class EmailVerificationViewModel {
             let user = try await authService.reloadUser()
             if user.isEmailVerified { return true }
             if showsMessage {
-                alertMessage = "아직 인증이 완료되지 않았어요. 메일함의 링크를 눌러 주세요."
+                alertMessage = String(localized: "아직 인증이 완료되지 않았어요. 메일함의 링크를 눌러 주세요.")
             }
         } catch {
             if showsMessage { alertMessage = error.localizedDescription }
@@ -53,7 +53,7 @@ final class EmailVerificationViewModel {
         guard resendCooldown == 0 else { return }
         do {
             try await authService.sendEmailVerification()
-            alertMessage = "인증 메일을 다시 보냈어요."
+            alertMessage = String(localized: "인증 메일을 다시 보냈어요.")
             startCooldown()
         } catch {
             alertMessage = error.localizedDescription

@@ -42,7 +42,7 @@ struct ReadingDestinationView: View {
     @State private var content: Content?
     @State private var errorResource: LocalizedStringResource?
     private var errorMessage: String? {
-        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+        errorResource.map { VoiceOverLocalization()($0) }
     }
     @State private var hasAnnouncedOpening = false
     @State private var hasFinishedInitialLoading = false

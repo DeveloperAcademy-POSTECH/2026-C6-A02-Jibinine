@@ -55,7 +55,7 @@ struct PolicyDocumentContent: View {
         .textSelection(.enabled) // 이메일 주소 등을 복사할 수 있게
     }
 
-    private func policyText(_ text: String) -> some View {
+    private func policyText(_ text: LocalizedStringResource) -> some View {
         Text(text)
             .font(Font.Pretendard.body)
             .lineSpacing(PolicyDocumentLayout.bodyLineSpacing)

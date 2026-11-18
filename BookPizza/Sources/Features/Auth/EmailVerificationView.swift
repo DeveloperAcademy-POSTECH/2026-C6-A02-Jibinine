@@ -124,8 +124,8 @@ struct EmailVerificationView: View {
 
             Button(
                 viewModel.resendCooldown > 0
-                    ? "메일 재전송 (\(viewModel.resendCooldown)초)"
-                    : "메일 재전송"
+                    ? String(localized: "메일 재전송 (\(viewModel.resendCooldown)초)")
+                    : String(localized: "메일 재전송")
             ) {
                 Task { await viewModel.resendMail() }
             }

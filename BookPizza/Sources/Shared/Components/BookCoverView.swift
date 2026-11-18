@@ -84,7 +84,7 @@ struct BookCoverView: View {
         .clipShape(.rect(cornerRadius: cornerRadius))
         .contentShape(.rect(cornerRadius: cornerRadius))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), \(author) 표지")
+        .accessibilityLabel(String(localized: "\(title), \(author) 표지"))
     }
 }
 

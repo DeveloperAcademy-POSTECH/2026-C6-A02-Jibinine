@@ -21,8 +21,8 @@ struct PasswordResetView: View {
         @Bindable var viewModel = viewModel
 
         AuthFormScaffold(
-            title: "비밀번호 찾기",
-            buttonTitle: "전송하기",
+            title: String(localized: "비밀번호 찾기"),
+            buttonTitle: String(localized: "전송하기"),
             spokenTitle: voiceOver("auth.reset.title", "비밀번호 찾기"),
             spokenButtonTitle: voiceOver("auth.reset.send", "전송하기"),
             isButtonEnabled: viewModel.canSend,

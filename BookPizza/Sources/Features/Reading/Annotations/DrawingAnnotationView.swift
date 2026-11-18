@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 final class DrawingAnnotationView: UIView, PKCanvasViewDelegate {
     private var voiceOver: VoiceOverLocalization {
-        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+        VoiceOverLocalization()
     }
     private struct StrokeKey: Hashable {
         let createdAt: Date

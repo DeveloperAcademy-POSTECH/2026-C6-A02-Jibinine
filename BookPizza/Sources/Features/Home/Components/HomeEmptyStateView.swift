@@ -29,7 +29,7 @@ struct HomeEmptyStateView: View {
 
     private var introductionCard: some View {
         HomeSectionCard(
-            title: "함께 구운 피자",
+            title: String(localized: "함께 구운 피자"),
             accessibilityTitle: voiceOver("home.section.pizzas", "함께 구운 피자"),
             iconName: "pizza",
             cornerRadius: 32
@@ -73,13 +73,13 @@ struct HomeEmptyStateView: View {
 
                 buttonLayout {
                     Button(action: onCreateRoom) {
-                        buttonLabel("새 방 만들기", iconName: "book")
+                        buttonLabel(String(localized: "새 방 만들기"), iconName: "book")
                     }
                     .buttonStyle(.primary(cornerRadius: 12))
                     .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
 
                     Button(action: onJoinWithCode) {
-                        buttonLabel("초대코드로 참여하기", iconName: "invite")
+                        buttonLabel(String(localized: "초대코드로 참여하기"), iconName: "invite")
                     }
                     .buttonStyle(.secondary(cornerRadius: 12))
                     .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
@@ -90,7 +90,7 @@ struct HomeEmptyStateView: View {
 
     private var readingEmptyCard: some View {
         HomeSectionCard(
-            title: "진행 중인 교환독서",
+            title: String(localized: "진행 중인 교환독서"),
             accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
             iconName: "book"
         ) {

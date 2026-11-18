@@ -55,7 +55,7 @@ struct AudioMemoRecordingView: View {
             .tint(color)
             .padding(.vertical, 24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .voiceOverNavigationTitle("음성 메모", accessibilityTitle: voiceOver("reading.recording.title", "음성 메모"))
+            .voiceOverNavigationTitle(String(localized: "음성 메모"), accessibilityTitle: voiceOver("reading.recording.title", "음성 메모"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

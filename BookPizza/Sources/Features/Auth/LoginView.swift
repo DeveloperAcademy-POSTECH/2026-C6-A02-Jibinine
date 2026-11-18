@@ -94,11 +94,11 @@ struct LoginView: View {
     private var inputSection: some View {
         @Bindable var viewModel = viewModel
         return VStack(spacing: 12) {
-            AuthTextField(placeholder: "이메일 주소", text: $viewModel.email, fieldName: voiceOver("auth.field.email", "이메일 주소"))
+            AuthTextField(placeholder: String(localized: "이메일 주소"), text: $viewModel.email, fieldName: voiceOver("auth.field.email", "이메일 주소"))
                 .keyboardType(.emailAddress)
                 .textContentType(.username)
 
-            AuthTextField(placeholder: "비밀번호", text: $viewModel.password, isSecure: true, fieldName: voiceOver("auth.field.password", "비밀번호"))
+            AuthTextField(placeholder: String(localized: "비밀번호"), text: $viewModel.password, isSecure: true, fieldName: voiceOver("auth.field.password", "비밀번호"))
                 .textContentType(.password)
                 .onSubmit { Task { await signIn() } }
         }

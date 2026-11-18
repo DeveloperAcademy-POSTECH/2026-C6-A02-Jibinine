@@ -162,8 +162,8 @@ struct HomeRoomDestinationView: View {
 
         var title: String {
             switch self {
-            case .home: "홈으로 돌아가기"
-            case .list: "목록으로 돌아가기"
+            case .home: String(localized: "홈으로 돌아가기")
+            case .list: String(localized: "목록으로 돌아가기")
             }
         }
 

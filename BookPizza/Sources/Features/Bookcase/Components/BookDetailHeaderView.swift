@@ -321,7 +321,7 @@ private extension BookDetailHeaderView {
         .accessibilityLabel(previewAccessibilityLabel)
     }
 
-    func primaryActionButton(title: String, action: @escaping () -> Void) -> some View {
+    func primaryActionButton(title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(usesCompactLayout ? Font.Pretendard.bodySmall : Font.Pretendard.headline)
@@ -389,15 +389,15 @@ private extension BookDetailHeaderView {
             return book.genre
         }
 
-        return "\(book.genre) · \(pageCount)쪽"
+        return String(localized: "\(book.genre) · \(pageCount)쪽")
     }
 
     var ratingDescription: String {
         guard let formattedAverageRating else {
-            return "평가 없음 (\(reviewCount.formatted())개의 리뷰)"
+            return String(localized: "평가 없음 (\(reviewCount.formatted())개의 리뷰)")
         }
 
-        return "\(formattedAverageRating) (\(reviewCount.formatted())개의 리뷰)"
+        return String(localized: "\(formattedAverageRating) (\(reviewCount.formatted())개의 리뷰)")
     }
 
     var formattedAverageRating: String? {

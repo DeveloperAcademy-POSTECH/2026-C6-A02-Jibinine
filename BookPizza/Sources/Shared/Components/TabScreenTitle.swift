@@ -13,12 +13,12 @@ import SwiftUI
 struct TabScreenTitle: View {
     @Environment(\.isDuoDevice) private var isDuoDevice
     @Environment(\.appWindowLayout) private var windowLayout
-    let title: String
+    let title: LocalizedStringKey
     private let anchorsAccessibilityTitle: Bool
     private let accessibilityTitle: String?
     private let usesSidebarLayout: Bool
 
-    init(_ title: String, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil, usesSidebarLayout: Bool = false) {
+    init(_ title: LocalizedStringKey, anchorsAccessibilityTitle: Bool = false, accessibilityTitle: String? = nil, usesSidebarLayout: Bool = false) {
         self.usesSidebarLayout = usesSidebarLayout
         self.title = title
         self.anchorsAccessibilityTitle = anchorsAccessibilityTitle
@@ -54,7 +54,7 @@ enum TabScreenLayout {
 extension View {
     /// iPhone·좁은 iPad에서 중앙 로고와 우측 버튼을 스크롤 영역 밖에 고정한다.
     func phoneTabHeader(
-        _ title: String,
+        _ title: LocalizedStringResource,
         anchorsAccessibilityTitle: Bool = false,
         accessibilityTitle: String? = nil,
         usesSidebarLayout: Bool = false,
@@ -67,7 +67,7 @@ extension View {
 
     /// 위와 같고, 로고 줄 오른쪽 끝에 버튼을 둔다 (예: 알림 버튼)
     func phoneTabHeader<Trailing: View>(
-        _ title: String,
+        _ title: LocalizedStringResource,
         anchorsAccessibilityTitle: Bool = false,
         accessibilityTitle: String? = nil,
         usesSidebarLayout: Bool = false,
@@ -75,7 +75,7 @@ extension View {
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         modifier(PhoneTabHeader(
-            accessibilityTitle: accessibilityTitle ?? "RETO, \(title)",
+            accessibilityTitle: accessibilityTitle ?? "RETO, \(String(localized: title))",
             anchorsAccessibilityTitle: anchorsAccessibilityTitle,
             trailing: trailing(),
             backgroundColor: backgroundColor,

@@ -152,7 +152,7 @@ struct RoomSettingsView: View {
             }
 
             Button(action: requestLeaving) {
-                Text(viewModel.isLeavingRoom ? "나가는 중…" : "방 나가기")
+                Text(viewModel.isLeavingRoom ? String(localized: "나가는 중…") : String(localized: "방 나가기"))
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .padding(.vertical, 12)
@@ -205,10 +205,10 @@ struct RoomSettingsView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
 
-        return section("방 이름 수정", accessibilityTitle: voiceOver("room.settings.name.heading", "방 이름 수정")) {
+        return section(String(localized: "방 이름 수정"), accessibilityTitle: voiceOver("room.settings.name.heading", "방 이름 수정")) {
             rowLayout {
                 TextField("", text: $viewModel.roomName)
-                    .screenOnlyPlaceholder("방 이름", isShown: viewModel.roomName.isEmpty)
+                    .screenOnlyPlaceholder(String(localized: "방 이름"), isShown: viewModel.roomName.isEmpty)
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textPrimary)
                     .autocorrectionDisabled()
@@ -266,11 +266,11 @@ struct RoomSettingsView: View {
     }
 
     private var roomNameOverLimitText: String {
-        "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요."
+        String(localized: "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요.")
     }
 
     private var modeSection: some View {
-        section("모드 정보", accessibilityTitle: voiceOver("room.settings.mode.heading", "모드 정보")) {
+        section(String(localized: "모드 정보"), accessibilityTitle: voiceOver("room.settings.mode.heading", "모드 정보")) {
             HStack(spacing: 6) {
                 if let icon = viewModel.mode.iconAssetName {
                     Image(icon)
@@ -304,13 +304,13 @@ struct RoomSettingsView: View {
     }
 
     private var characterSection: some View {
-        section("내 토핑 바꾸기", accessibilityTitle: voiceOver("room.settings.topping.change", "내 토핑 바꾸기")) {
+        section(String(localized: "내 토핑 바꾸기"), accessibilityTitle: voiceOver("room.settings.topping.change", "내 토핑 바꾸기")) {
             HStack(spacing: 12) {
                 let fieldLayout = stacksFields
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
                     : AnyLayout(HStackLayout(spacing: 10))
                 fieldLayout {
-                    fieldLabel("현재 내 토핑", icon: "pizza")
+                    fieldLabel(String(localized: "현재 내 토핑"), icon: "pizza")
                     if !stacksFields { Spacer(minLength: 10) }
 
                     if let character = viewModel.myCharacter {
@@ -366,7 +366,7 @@ struct RoomSettingsView: View {
     }
 
     private var inviteCodeSection: some View {
-        section("방 초대코드", accessibilityTitle: voiceOver("room.settings.code.heading", "방 초대코드")) {
+        section(String(localized: "방 초대코드"), accessibilityTitle: voiceOver("room.settings.code.heading", "방 초대코드")) {
             let rowLayout = isLarge
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                 : AnyLayout(HStackLayout(spacing: 12))
@@ -381,11 +381,11 @@ struct RoomSettingsView: View {
     private var inviteCodeField: some View {
         let isNarrow = contentWidth > 0 && contentWidth < 300
         return HStack(spacing: isNarrow ? 2 : (usesCompactFields ? 6 : 10)) {
-            fieldLabel("초대코드", icon: "invite")
+            fieldLabel(String(localized: "초대코드"), icon: "invite")
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Spacer(minLength: isNarrow ? 2 : (usesCompactFields ? 6 : 10))
-            Text(viewModel.inviteCode ?? "확인할 수 없음")
+            Text(viewModel.inviteCode ?? String(localized: "확인할 수 없음"))
                 .font(Font.Pretendard.body)
                 .foregroundStyle(viewModel.inviteCode == nil ? Color.textSecondary : Color.textPrimary)
                 .lineLimit(1)

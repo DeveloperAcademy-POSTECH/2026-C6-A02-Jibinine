@@ -31,7 +31,7 @@ final class ReadingProgressViewModel {
         do {
             guard !book.id.isEmpty, !participant.roomId.isEmpty, !participant.userId.isEmpty,
                   page > 0, page <= totalPageCount else {
-                errorMessage = "독서 위치와 참여 정보를 확인한 뒤 다시 시도해 주세요."
+                errorMessage = String(localized: "독서 위치와 참여 정보를 확인한 뒤 다시 시도해 주세요.")
                 return false
             }
             let storagePath = book.epubStoragePath ?? ""
@@ -59,7 +59,7 @@ final class ReadingProgressViewModel {
             errorMessage = error.localizedDescription
             return false
         } catch {
-            errorMessage = "읽던 위치는 이 화면에 유지돼요. 잠시 후 다시 시도해 주세요."
+            errorMessage = String(localized: "읽던 위치는 이 화면에 유지돼요. 잠시 후 다시 시도해 주세요.")
             return false
         }
     }

@@ -42,7 +42,7 @@ final class ReadingCreatedDiscussionMarkerView: UIButton, UIGestureRecognizerDel
     private let onMoveBegan: () -> Bool
     private let onMove: (CGPoint) -> Void
     private var voiceOver: VoiceOverLocalization {
-        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+        VoiceOverLocalization()
     }
     private var canMove = false
     private var allowsPencilInteraction = true

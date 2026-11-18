@@ -146,7 +146,7 @@ struct EPUBReaderView: UIViewControllerRepresentable {
                     ReadingMemberProgressMarker(
                         id: participant.userId,
                         character: character,
-                        nickname: nickname.flatMap { $0.isEmpty ? nil : $0 } ?? "멤버"
+                        nickname: nickname.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "멤버")
                     )
                 )
             }

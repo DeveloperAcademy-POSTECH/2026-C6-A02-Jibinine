@@ -76,7 +76,7 @@ final class LoginViewModel {
         } catch AppleSignInCoordinator.SignInError.canceled {
             return false // 사용자가 창을 닫은 경우: 알럿 없이 조용히 종료
         } catch AppleSignInCoordinator.SignInError.failed {
-            errorMessage = "Apple 로그인에 실패했어요. 잠시 후 다시 시도해 주세요."
+            errorMessage = String(localized: "Apple 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.")
             return false
         } catch {
             errorMessage = error.localizedDescription

@@ -32,11 +32,11 @@ final class JoinRoomViewModel {
 
         var message: String {
             switch self {
-            case .notFound: "초대코드를 다시 확인해 주세요."
-            case .finished: "이미 완독한 방이에요."
-            case .alreadyJoined: "이미 참여 중인 방이에요."
-            case .full: "참여 인원이 가득 찬 방이에요."
-            case .unknown: "방을 찾지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요."
+            case .notFound: String(localized: "초대코드를 다시 확인해 주세요.")
+            case .finished: String(localized: "이미 완독한 방이에요.")
+            case .alreadyJoined: String(localized: "이미 참여 중인 방이에요.")
+            case .full: String(localized: "참여 인원이 가득 찬 방이에요.")
+            case .unknown: String(localized: "방을 찾지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.")
             }
         }
 

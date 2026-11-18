@@ -31,10 +31,10 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
 
     var message: String {
         switch kind {
-        case .roomJoined: "님이 방에 들어왔어요"
-        case .discussionCreated: "님이 대화의 장을 열었어요"
-        case .commentOnOwnDiscussion: "님이 내 대화의 장에 댓글을 달았어요."
-        case .commentOnParticipatedDiscussion: "님이 내가 댓글을 남긴 대화의 장에 댓글을 달았어요."
+        case .roomJoined: String(localized: "님이 방에 들어왔어요")
+        case .discussionCreated: String(localized: "님이 대화의 장을 열었어요")
+        case .commentOnOwnDiscussion: String(localized: "님이 내 대화의 장에 댓글을 달았어요.")
+        case .commentOnParticipatedDiscussion: String(localized: "님이 내가 댓글을 남긴 대화의 장에 댓글을 달았어요.")
         }
     }
 
@@ -46,7 +46,7 @@ nonisolated struct HomeNotificationDisplayData: Identifiable {
         guard kind != .roomJoined else { return nil }
         let context = "\(roomName) · \(bookTitle)"
         guard let page else { return context }
-        return "\(context) · \(page)쪽"
+        return String(localized: "\(context) · \(page)쪽")
     }
 
     func accessibilityLabel(using voiceOver: VoiceOverLocalization) -> String {

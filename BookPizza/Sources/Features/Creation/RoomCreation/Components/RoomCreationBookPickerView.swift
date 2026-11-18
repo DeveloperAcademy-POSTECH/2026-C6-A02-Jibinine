@@ -245,7 +245,7 @@ struct RoomCreationBookPickerView: View {
             .background(Color.surfaceEmphasized, in: .rect(cornerRadius: Layout.cornerRadius))
     }
     
-    private func searchMessage(_ message: String, spokenMessage: String) -> some View {
+    private func searchMessage(_ message: LocalizedStringKey, spokenMessage: String) -> some View {
         searchPanel {
             Text(message)
                 .font(Font.Pretendard.body)

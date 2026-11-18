@@ -7,7 +7,7 @@ import WebKit
 @MainActor
 final class ReadingParagraphMemoCoordinator: NSObject, WKScriptMessageHandler, UIAdaptivePresentationControllerDelegate {
     private var voiceOver: VoiceOverLocalization {
-        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+        VoiceOverLocalization()
     }
     var onGroupingChanged: ((Bool) -> Void)?
     var onPageSummaryChanged: ((String?) -> Void)?

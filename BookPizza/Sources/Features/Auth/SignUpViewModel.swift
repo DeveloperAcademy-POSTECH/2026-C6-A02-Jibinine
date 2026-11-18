@@ -41,7 +41,7 @@ final class SignUpViewModel {
         return Self.passwordMismatchMessage
     }
 
-    static let passwordMismatchMessage = "입력하신 비밀번호와 일치하지 않아요."
+    static let passwordMismatchMessage = String(localized: "입력하신 비밀번호와 일치하지 않아요.")
 
     /// "다음" 버튼 활성화 조건
     var canSignUp: Bool {
