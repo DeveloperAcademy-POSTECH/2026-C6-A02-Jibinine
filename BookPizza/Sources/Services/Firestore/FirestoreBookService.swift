@@ -59,40 +59,68 @@ nonisolated struct FirestoreBookService: BookService {
                 return nil
             }
         }
-        // 쪽수가 바뀐 책이 보관 중인 목록에 예전 값으로 남지 않게 한다
-        await BookCatalogCache.shared.invalidate()
+        // 서버에서 확인된 쪽수만 반영한다. 같은 책을 닫을 때마다 전체 목록을 다시 받지 않는다.
+        await BookCatalogCache.shared.recordPageCount(bookId: bookId, storagePath: storagePath, pageCount: pageCount)
     }
 }
 
 /// 전체 책 목록을 잠시 보관하고, 같은 시점의 요청을 하나로 합친다.
 /// - 앱 시작 때 미리 불러와 두면 책장 탭을 처음 열 때 기다리지 않음
-/// - 쪽수 저장처럼 책 정보가 바뀌면 비워서 다음 조회 때 다시 받는다
+/// - 쪽수 저장 결과는 해당 책에만 반영하고, 나머지 목록과 보관 시각은 유지한다
 actor BookCatalogCache {
     static let shared = BookCatalogCache()
 
     /// 보관한 목록을 그대로 쓰는 시간
     private static let lifetime: Duration = .seconds(5 * 60)
 
+    private struct PageCountUpdate {
+        let revision: UInt64
+        let storagePath: String
+        let pageCount: Int
+    }
+
     private var cached: (books: [Book], fetchedAt: ContinuousClock.Instant)?
-    private var request: Task<[Book], Error>?
+    private var request: (task: Task<[Book], Error>, revision: UInt64)?
+    private var pageCountRevision: UInt64 = 0
+    // 조회를 기다리는 모든 호출자도, 조회 도중 저장된 최신 쪽수를 적용받는다.
+    private var pageCountUpdates: [String: PageCountUpdate] = [:]
 
     func books(fetch: @escaping @Sendable () async throws -> [Book]) async throws -> [Book] {
         if let cached, ContinuousClock.now - cached.fetchedAt < Self.lifetime {
             return cached.books
         }
-        if let request { return try await request.value }
+        if let request {
+            let books = try await request.task.value
+            return applyingPageCounts(to: books, after: request.revision)
+        }
 
+        let revision = pageCountRevision
         let request = Task { try await fetch() }
-        self.request = request
+        self.request = (request, revision)
         defer { self.request = nil }
 
         // 실패한 결과는 보관하지 않아 다시 시도하면 새로 조회한다
-        let books = try await request.value
+        let books = applyingPageCounts(to: try await request.value, after: revision)
         cached = (books, .now)
         return books
     }
 
-    func invalidate() {
-        cached = nil
+    func recordPageCount(bookId: String, storagePath: String, pageCount: Int) {
+        pageCountRevision &+= 1
+        pageCountUpdates[bookId] = PageCountUpdate(revision: pageCountRevision,
+                                                  storagePath: storagePath, pageCount: pageCount)
+        if let index = cached?.books.firstIndex(where: { $0.id == bookId && $0.epubStoragePath == storagePath }) {
+            cached?.books[index].epubPageCount = pageCount
+        }
+    }
+
+    private func applyingPageCounts(to books: [Book], after revision: UInt64) -> [Book] {
+        books.map { book in
+            guard let update = pageCountUpdates[book.id], update.revision > revision,
+                  book.epubStoragePath == update.storagePath else { return book }
+            var book = book
+            book.epubPageCount = update.pageCount
+            return book
+        }
     }
 }

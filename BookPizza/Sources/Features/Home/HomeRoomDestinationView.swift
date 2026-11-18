@@ -18,10 +18,7 @@ struct HomeRoomDestinationView: View {
     @Environment(RoomStore.self) private var roomStore: RoomStore?
     /// 지금 화면에 보이는지 (책 읽기·대화 전체보기를 위에 띄우면 false)
     @State private var isVisible = false
-    /// 안 보이는 동안 이 방에 새 대화·댓글이 생겼는지. 다시 보일 때 한 번만 새로고침한다
-    @State private var needsRefresh = false
-
-    /// 독서 중에는 복귀용 로딩 화면만 준비하고, 진도 저장 후 읽기 화면이 닫히면 조회한다.
+    /// 독서 중에는 상세를 그대로 보관하고, 돌아오면 화면을 유지한 채 갱신한다.
     let isReadingPresented: Bool
     let coverAssetNameForBook: (String) -> String?
     let onDetailLoaded: (RoomDetailDisplayData) -> Void
@@ -85,8 +82,16 @@ struct HomeRoomDestinationView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .task(id: isReadingPresented) {
+            viewModel.connect(to: roomStore)
             guard !isReadingPresented else { return }
+            let alreadyLoaded = viewModel.loadState == .loaded
+            if alreadyLoaded {
+                viewModel.applySavedReadingProgress()
+                PerformanceSignpost.loadingEvent("RoomDetailReused", detail: "room=\(viewModel.roomId)")
+            }
             if let detail = await viewModel.loadIfNeeded() { onDetailLoaded(detail) }
+            // 이미 보던 상세는 로딩 화면으로 바꾸지 않는다. 새 대화·리뷰는 뒤에서 한 번 갱신한다.
+            if alreadyLoaded { await refresh(showsError: false) }
         }
         // 방에 들어오면 이 방 알림을 읽음 처리 → 방 카드의 종이 꺼진다
         // 안 읽은 개수를 id로 둬서, 방 상세를 보고 있는 동안 새 알림이 와도 바로 다시 읽음 처리한다
@@ -114,17 +119,19 @@ struct HomeRoomDestinationView: View {
                   let detail = roomStore?.detail(for: event.roomId) else { return }
             viewModel.apply(detail)
         }
+        .onChange(of: roomStore?.latestReadingProgress) { _, progress in
+            guard progress?.participant.roomId == viewModel.roomId else { return }
+            viewModel.connect(to: roomStore)
+            viewModel.applySavedReadingProgress()
+        }
         // 상세가 보이는 동안만 참여자 구독 (진도·완독·나가기 실시간 반영)
         // id가 false가 되면(다른 화면을 위에 띄움, 화면을 떠남) task가 취소되면서 구독도 해제된다 → 안 보일 땐 읽기 비용 없음
-        .task(id: viewModel.loadState == .loaded && isVisible) {
-            guard viewModel.loadState == .loaded, isVisible else { return }
+        .task(id: viewModel.loadState == .loaded && isVisible && !isReadingPresented) {
+            guard viewModel.loadState == .loaded, isVisible, !isReadingPresented else { return }
             await viewModel.observeParticipants { onDetailLoaded($0) }
         }
         .onAppear {
             isVisible = true
-            guard needsRefresh else { return }
-            needsRefresh = false
-            Task { await refresh(showsError: false) }
         }
         .onDisappear { isVisible = false }
         .alert("방 정보를 새로고침하지 못했어요.", isPresented: $viewModel.showsRefreshError) {
@@ -137,12 +144,9 @@ struct HomeRoomDestinationView: View {
     /// 이 방에 새 활동(알림)이 생겼을 때 상세를 갱신한다
     /// - 상세 위에 대화 전체보기나 방 설정을 띄워 둔 동안에도 상세 뷰는 내비게이션 스택에 살아 있어서 onChange가 계속 불림.
     ///   그때마다 불러오면 댓글이 쏟아질 때 안 보이는 화면을 위해 매번 조회함.
-    ///   그래서 needsRefresh만 표시해 두고, 다시 보일 때(onAppear) 한 번만 불러옴.
+    ///   보이지 않을 때는 생략하고, 복귀 시 위 task에서 최신 정보를 한 번 조회한다.
     private func refreshForNewActivity() {
-        guard isVisible else {
-            needsRefresh = true
-            return
-        }
+        guard isVisible, !isReadingPresented else { return }
         Task { await refresh(showsError: false) }
     }
 

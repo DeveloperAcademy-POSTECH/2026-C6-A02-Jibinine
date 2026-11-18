@@ -41,13 +41,17 @@ final class ReadingProgressViewModel {
 
             // 분모가 먼저 저장돼야 다른 화면도 같은 EPUB 쪽수로 진도를 계산할 수 있다.
             // 두 번째 저장만 실패해도 같은 값으로 재시도할 수 있도록 각각 멱등적으로 저장한다.
-            try await bookService.updateEPUBPageCount(
-                bookId: book.id, storagePath: storagePath, pageCount: totalPageCount
-            )
+            try await PerformanceSignpost.measureLoading("ReadingPageCountSync") {
+                try await bookService.updateEPUBPageCount(
+                    bookId: book.id, storagePath: storagePath, pageCount: totalPageCount
+                )
+            }
             try Task.checkCancellation()
-            try await roomService.updateCurrentPage(
-                roomId: participant.roomId, userId: participant.userId, page: page
-            )
+            try await PerformanceSignpost.measureLoading("ReadingPositionSave") {
+                try await roomService.updateCurrentPage(
+                    roomId: participant.roomId, userId: participant.userId, page: page
+                )
+            }
             return true
         } catch is CancellationError {
             return false

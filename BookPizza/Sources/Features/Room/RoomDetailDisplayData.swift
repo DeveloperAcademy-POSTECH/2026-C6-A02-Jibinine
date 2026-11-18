@@ -23,7 +23,7 @@ nonisolated struct RoomDetailDisplayData: Identifiable {
     let bookAuthor: String
     let bookSubtitle: String
     let coverImageURL: URL?
-    let pageCount: Int
+    var pageCount: Int
     var members: [Member]
     /// members의 id 중 현재 사용자에 해당하는 참여자 ID.
     let myMemberId: String?

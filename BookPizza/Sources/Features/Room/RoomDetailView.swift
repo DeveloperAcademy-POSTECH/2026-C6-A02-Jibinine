@@ -141,7 +141,10 @@ struct RoomDetailView: View {
                 onLater: { selectedReview = nil }
             )
         }
-        .task { await viewModel.refreshReviews(using: services.review) }
+        // 서비스 상세는 Loader의 첫 조회·복귀 갱신에 리뷰가 포함된다. 직접 주입된 상세만 따로 갱신한다.
+        .task {
+            if onRefresh == nil { await viewModel.refreshReviews(using: services.review) }
+        }
         // 방 상세에 들어오면 이어읽기에 쓸 EPUB을 미리 받는다 (책 정보는 미리 불러온 목록을 먼저 사용)
         .task(id: viewModel.detail.bookId) {
             let bookId = viewModel.detail.bookId
