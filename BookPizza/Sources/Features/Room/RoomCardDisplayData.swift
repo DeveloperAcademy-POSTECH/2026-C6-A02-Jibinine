@@ -112,8 +112,8 @@ nonisolated struct RoomCardDisplayData: Identifiable {
 
         var title: String {
             switch self {
-            case .read: "책 읽기"
-            case .resume: "책 이어 읽기"
+            case .read: String(localized: "책 읽기")
+            case .resume: String(localized: "책 이어 읽기")
             }
         }
     }

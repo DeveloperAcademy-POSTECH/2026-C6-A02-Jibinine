@@ -67,10 +67,10 @@ struct RoomListAddMenuView: View {
 
     private var menu: some View {
         VStack(spacing: 8) {
-            menuButton(title: "새 방 만들기", icon: "book", action: onCreateRoom)
+            menuButton(title: String(localized: "새 방 만들기"), icon: "book", action: onCreateRoom)
                 .accessibilityLabel(voiceOver("room.list.add.create", "새 방 만들기"))
                 .accessibilityFocused($accessibilityFocus, equals: .createRoom)
-            menuButton(title: "초대코드로 참여하기", icon: "invite", action: onJoinWithCode)
+            menuButton(title: String(localized: "초대코드로 참여하기"), icon: "invite", action: onJoinWithCode)
                 .accessibilityLabel(voiceOver("room.list.add.join", "초대코드로 참여하기"))
         }
         .frame(width: menuWidth)

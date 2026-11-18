@@ -260,7 +260,7 @@ private struct RoomCreationForm: View {
             // placeholder는 화면에만. 대신 글자 수 제한은 VoiceOver 힌트로 읽어 준다
             TextField("", text: $roomNameInput)
             .screenOnlyPlaceholder(
-                "최대 \(RoomCreationViewModel.maximumRoomNameLength)자",
+                String(localized: "최대 \(RoomCreationViewModel.maximumRoomNameLength)자"),
                 isShown: roomNameInput.isEmpty
             )
             .font(Font.Pretendard.body)
@@ -326,7 +326,7 @@ private struct RoomCreationForm: View {
     }
 
     private var roomNameOverLimitMessage: String {
-        "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요."
+        String(localized: "방 이름은 최대 \(RoomCreationViewModel.maximumRoomNameLength)자까지 작성 가능해요.")
     }
 
     private var nextAccessibilityValue: String {
@@ -443,9 +443,7 @@ private struct RoomModeGuideView: View {
                             .font(Font.Pretendard.bodySmall)
                             .foregroundStyle(Color.textPrimary)
                             .multilineTextAlignment(.leading)
-                            .lineLimit(windowLayout.usesCompactLayout ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: windowLayout.usesCompactLayout)
-                            .minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
                             .layoutPriority(1)
                     }
                     .accessibilityElement(children: .ignore)
@@ -456,16 +454,13 @@ private struct RoomModeGuideView: View {
         // 카드 내부 콘텐츠 영역
         .frame(
             width: width - Layout.padding * 2,
-            height: windowLayout.usesCompactLayout ? nil : Layout.height - Layout.padding * 2,
             alignment: .center
         )
         // 카드 내부 16pt 패딩
         .padding(Layout.padding)
-        // 직사각형 카드 크기 고정
-        .frame(
-            width: width,
-            height: windowLayout.usesCompactLayout ? nil : Layout.height
-        )
+        // 번역 길이에 따라 늘어나되 기존 카드의 최소 높이를 유지한다.
+        .frame(width: width)
+        .frame(minHeight: windowLayout.usesCompactLayout ? nil : Layout.height)
         // 화살표 영역 별도 확보
         .padding(.top, windowLayout.usesCompactLayout || opensAbove ? 0 : Layout.arrowHeight)
         .padding(.bottom, !windowLayout.usesCompactLayout && opensAbove ? Layout.arrowHeight : 0)

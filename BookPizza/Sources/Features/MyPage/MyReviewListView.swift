@@ -14,12 +14,12 @@ struct MyReviewListView: View {
 
     var body: some View {
         ReviewListLayout(
-            title: "내가 쓴 리뷰",
+            title: String(localized: "내가 쓴 리뷰"),
             accessibilityTitle: voiceOver("profile.reviews.title", "내가 쓴 리뷰"),
             items: viewModel.reviewItems
         ) {
             MyPageEmptyMessageView(
-                message: "작성한 리뷰가 없어요.",
+                message: String(localized: "작성한 리뷰가 없어요."),
                 imageName: "pizza-star-broken",
                 spokenMessage: voiceOver("profile.reviews.empty", "작성한 리뷰가 없어요.")
             )

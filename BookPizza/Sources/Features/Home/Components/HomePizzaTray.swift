@@ -26,7 +26,7 @@ struct HomePizzaTray: View {
                     .accessibilityHidden(true)
             }
             if rooms.isEmpty {
-                Text(isGuest ? "로그인하고 교환독서를 시작해요." : "아직 함께 구운 피자가 없어요.")
+                Text(isGuest ? String(localized: "로그인하고 교환독서를 시작해요.") : String(localized: "아직 함께 구운 피자가 없어요."))
                     .font(Font.Pretendard.caption).foregroundStyle(Color.textAccent)
                     .padding(12).background(Color.surfaceEmphasized, in: RoundedRectangle(cornerRadius: 12))
                     .frame(width: min(240, max(0, availableSize.width - box.maxX - 24)))

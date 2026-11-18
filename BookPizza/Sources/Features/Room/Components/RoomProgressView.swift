@@ -65,8 +65,8 @@ struct RoomProgressView: View {
 
         var title: String {
             switch self {
-            case .overall: "전체 진도"
-            case .personal: "내 진도"
+            case .overall: String(localized: "전체 진도")
+            case .personal: String(localized: "내 진도")
             }
         }
     }

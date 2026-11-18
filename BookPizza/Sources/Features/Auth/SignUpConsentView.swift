@@ -35,8 +35,8 @@ struct SignUpConsentView: View {
         @Bindable var viewModel = viewModel
 
         AuthFormScaffold(
-            title: "\(PolicyInfo.appName) 시작하기",
-            buttonTitle: "동의하고 계속",
+            title: String(localized: "\(PolicyInfo.appName) 시작하기"),
+            buttonTitle: String(localized: "동의하고 계속"),
             spokenTitle: voiceOver("auth.consent.title", "\(PolicyInfo.appName) 시작하기"),
             spokenButtonTitle: voiceOver("auth.consent.continue", "동의하고 계속"),
             isButtonEnabled: viewModel.canContinue,
@@ -46,7 +46,7 @@ struct SignUpConsentView: View {
         ) {
             VStack(alignment: .leading, spacing: ConsentLayout.allToItemsSpacing) {
                 ConsentCheckRow(
-                    title: "전체 동의하기",
+                    title: String(localized: "전체 동의하기"),
                     spokenTitle: voiceOver("auth.consent.all", "전체 동의하기"),
                     isChecked: $viewModel.isAllAgreed,
                     isEmphasized: true,
@@ -55,19 +55,19 @@ struct SignUpConsentView: View {
 
                 VStack(alignment: .leading, spacing: ConsentLayout.itemSpacing) {
                     ConsentCheckRow(
-                        title: "(필수) 만 14세 이상입니다.",
+                        title: String(localized: "(필수) 만 14세 이상입니다."),
                         spokenTitle: voiceOver("auth.consent.age", "필수, 만 14세 이상입니다."),
                         isChecked: $viewModel.isAgeConfirmed
                     )
                     ConsentCheckRow(
-                        title: "(필수) 서비스 이용약관에 동의합니다.",
+                        title: String(localized: "(필수) 서비스 이용약관에 동의합니다."),
                         spokenTitle: voiceOver("auth.consent.terms", "필수, 서비스 이용약관에 동의합니다."),
                         isChecked: $viewModel.isTermsAgreed,
                         documentButtonLabel: voiceOver("auth.consent.document.terms", "서비스 이용약관 전문 보기"),
                         onOpenDocument: { presentedDocument = .terms }
                     )
                     ConsentCheckRow(
-                        title: "(필수) 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다.",
+                        title: String(localized: "(필수) 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다."),
                         spokenTitle: voiceOver("auth.consent.personalInfo", "필수, 회원가입 및 서비스 제공에 필요한 개인정보 수집·이용에 동의합니다."),
                         isChecked: $viewModel.isPersonalInfoAgreed,
                         documentButtonLabel: voiceOver("auth.consent.document.personalInfo", "회원가입을 위한 개인정보 수집·이용 동의 전문 보기"),
@@ -196,9 +196,9 @@ private enum ConsentDocument: String, Identifiable {
     /// 시트 위쪽 바 제목
     var title: String {
         switch self {
-        case .terms: "서비스 이용약관"
-        case .personalInfo: "회원가입을 위한 개인정보 수집·이용 동의"
-        case .privacy: "개인정보 처리방침"
+        case .terms: String(localized: "서비스 이용약관")
+        case .personalInfo: String(localized: "회원가입을 위한 개인정보 수집·이용 동의")
+        case .privacy: String(localized: "개인정보 처리방침")
         }
     }
 

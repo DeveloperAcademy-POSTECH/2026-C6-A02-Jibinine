@@ -78,7 +78,7 @@ struct BookSearchControlsView: View {
 
             // placeholder는 화면에만 (VoiceOver는 아래 라벨만 읽게)
             TextField("", text: $searchText)
-                .screenOnlyPlaceholder("책 제목, 작가 검색", isShown: searchText.isEmpty)
+                .screenOnlyPlaceholder(String(localized: "책 제목, 작가 검색"), isShown: searchText.isEmpty)
                 .font(Font.Pretendard.body)
                 .foregroundStyle(Color.textPrimary)
                 .textFieldStyle(.plain)

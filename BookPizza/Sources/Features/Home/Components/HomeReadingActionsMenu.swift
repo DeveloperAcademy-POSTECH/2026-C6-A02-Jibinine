@@ -22,9 +22,9 @@ struct HomeReadingActionsMenu: View {
                 .accessibilityHidden(true)
             let layout = compact ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
-                action("새 방 만들기", icon: "book", identifier: "home.reading.create", perform: onCreate)
+                action(String(localized: "새 방 만들기"), icon: "book", identifier: "home.reading.create", perform: onCreate)
                     .accessibilityFocused($focusesCreate)
-                action("초대코드로 참여하기", icon: "invite", identifier: "home.reading.join", perform: onJoin)
+                action(String(localized: "초대코드로 참여하기"), icon: "invite", identifier: "home.reading.join", perform: onJoin)
             }
             .frame(width: anchor.width)
             .position(x: anchor.midX, y: anchor.maxY - (compact ? 124 : 56) / 2)

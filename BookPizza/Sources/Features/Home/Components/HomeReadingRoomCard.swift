@@ -37,7 +37,7 @@ struct HomeReadingRoomCard: View {
 
     var body: some View {
         HomeSectionCard(
-            title: "진행 중인 교환독서",
+            title: String(localized: "진행 중인 교환독서"),
             accessibilityTitle: voiceOver("home.section.reading", "진행 중인 교환독서"),
             iconName: "book",
             titleLineLimit: usesCompactLayout ? 1 : nil,
@@ -133,7 +133,7 @@ struct HomeReadingRoomCard: View {
             .accessibilitySortPriority(2)
 
             Button { onOpenRoom(data.id) } label: {
-                actionLabel("방 들어가기", iconName: "room")
+                actionLabel(String(localized: "방 들어가기"), iconName: "room")
             }
             .buttonStyle(HomeReadingActionButtonStyle(isPrimary: false))
             .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))

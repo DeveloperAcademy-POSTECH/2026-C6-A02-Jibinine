@@ -17,16 +17,16 @@ nonisolated enum RoomListFilter: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: "전체"
-        case .reading: "진행 중"
-        case .finished: "완독"
+        case .all: String(localized: "전체")
+        case .reading: String(localized: "진행 중")
+        case .finished: String(localized: "완독")
         }
     }
 
     var emptyTitle: String {
         switch self {
-        case .all, .reading: "진행 중인 교환독서가 없어요."
-        case .finished: "완독한 교환독서가 없어요."
+        case .all, .reading: String(localized: "진행 중인 교환독서가 없어요.")
+        case .finished: String(localized: "완독한 교환독서가 없어요.")
         }
     }
 

@@ -76,7 +76,7 @@ private extension BookPreviewView {
                     previewLoadingView
                 }
             }
-            .voiceOverNavigationTitle("책 미리보기", accessibilityTitle: voiceOver("reading.preview.title", "책 미리보기"))
+            .voiceOverNavigationTitle(String(localized: "책 미리보기"), accessibilityTitle: voiceOver("reading.preview.title", "책 미리보기"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color(EPUBReadingAppearance.background), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)

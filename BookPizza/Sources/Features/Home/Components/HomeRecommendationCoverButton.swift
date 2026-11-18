@@ -40,7 +40,7 @@ struct HomeRecommendationCoverButton: View {
         .disabled(book == nil)
         .accessibilityLabel(recommendation.title)
         .accessibilityValue(recommendation.description)
-        .accessibilityHint(book == nil ? "책 정보 준비 중" : (showsRecommendation ? "추천 한마디 보기" : "책 상세보기"))
+        .accessibilityHint(book == nil ? String(localized: "책 정보 준비 중") : (showsRecommendation ? String(localized: "추천 한마디 보기") : String(localized: "책 상세보기")))
         .accessibilityIdentifier("home.recommendation.\(recommendation.bookID ?? recommendation.id)")
         .accessibilityFocused($focusesCover)
         .popover(isPresented: $showsInformation, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {

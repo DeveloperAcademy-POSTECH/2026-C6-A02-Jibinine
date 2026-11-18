@@ -54,9 +54,9 @@ struct ProfileSetupView: View {
         @Bindable var viewModel = viewModel
 
         return AuthFormScaffold(
-            title: "환영합니다!",
+            title: String(localized: "환영합니다!"),
             headerImage: "reto-illust-logo",
-            buttonTitle: "회원가입 완료",
+            buttonTitle: String(localized: "회원가입 완료"),
             spokenTitle: voiceOver("auth.profile.welcome", "환영합니다!"),
             spokenButtonTitle: voiceOver("auth.profile.complete", "회원가입 완료"),
             isButtonEnabled: viewModel.canComplete,
@@ -65,9 +65,9 @@ struct ProfileSetupView: View {
         ) {
             Task { await complete() }
         } content: {
-            AuthFieldSection(title: "닉네임을 입력해 주세요.", spokenTitle: voiceOver("auth.profile.nicknamePrompt", "닉네임을 입력해 주세요.")) {
+            AuthFieldSection(title: String(localized: "닉네임을 입력해 주세요."), spokenTitle: voiceOver("auth.profile.nicknamePrompt", "닉네임을 입력해 주세요.")) {
                 AuthTextField(
-                    placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
+                    placeholder: String(localized: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)"),
                     text: $viewModel.nickname,
                     maxLength: ProfileSetupViewModel.nicknameMaxLength,
                     fieldName: voiceOver("auth.field.nickname", "닉네임"),

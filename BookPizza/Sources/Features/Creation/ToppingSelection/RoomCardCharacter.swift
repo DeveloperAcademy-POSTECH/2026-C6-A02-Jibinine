@@ -5,6 +5,8 @@
 //  Created by JISEOK SONG on 10/12/26.
 //
 
+import Foundation
+
 /// 참여자가 해당 방에서 선택한 캐릭터의 표시 값. 저장 모델과 분리
 nonisolated enum RoomCardCharacter: String, CaseIterable {
     case basil
@@ -31,12 +33,12 @@ nonisolated enum RoomCardCharacter: String, CaseIterable {
     /// 화면과 접근성 설명에 표시하는 캐릭터 이름
     var nickname: String {
         switch self {
-        case .tomato: "토미"
-        case .pineapple: "파인"
-        case .mushroom: "머쉬"
-        case .basil: "바즈"
-        case .shrimp: "깡"
-        case .olive: "올리"
+        case .tomato: String(localized: "토미")
+        case .pineapple: String(localized: "파인")
+        case .mushroom: String(localized: "머쉬")
+        case .basil: String(localized: "바즈")
+        case .shrimp: String(localized: "깡")
+        case .olive: String(localized: "올리")
         }
     }
 

@@ -27,7 +27,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         coordinator.onPageSummaryChanged = { [weak self] label in
             guard let self else { return }
             self.memoSummaryButton.accessibilityLabel = label
-            let voiceOver = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+            let voiceOver = VoiceOverLocalization()
             self.memoSummaryButton.accessibilityHint = voiceOver("reading.memo.page.hint", "두 번 탭하면 메모를 확인합니다.")
             self.memoSummaryButton.isHidden = label == nil
         }
@@ -57,7 +57,7 @@ final class ReadingReflectionPageController: UIViewController, ReadingPagePositi
         heading.didMove(toParent: self)
         pageContainer.addSubview(annotationOverlay)
         memoSummaryButton.isHidden = true
-        memoSummaryButton.accessibilityHint = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.memo.page.hint", "두 번 탭하면 메모를 확인합니다.")
+        memoSummaryButton.accessibilityHint = VoiceOverLocalization()("reading.memo.page.hint", "두 번 탭하면 메모를 확인합니다.")
         memoSummaryButton.addTarget(self, action: #selector(openPageMemos), for: .touchUpInside)
         pageContainer.addSubview(memoSummaryButton)
         if let headingView = heading.view {

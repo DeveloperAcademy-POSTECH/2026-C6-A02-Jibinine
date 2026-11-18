@@ -16,16 +16,16 @@ enum EPUBReadingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidFile: return "책 파일을 확인해 주세요."
-        case .noReadableContent: return "책 본문이 없어요."
-        case .protectedBook: return "암호화된 책은 지원하지 않아요."
-        case .unsupportedLayout: return "지원하지 않는 책 레이아웃이에요."
-        case .unsupportedResource: return "책의 일부 파일을 불러오지 못했어요."
-        case .unsupportedEncoding: return "본문을 읽지 못했어요."
-        case .resourceTooLarge: return "책 파일이 너무 커요."
-        case .invalidPagination: return "페이지를 나누지 못했어요."
-        case .layoutTimedOut: return "책을 여는 시간이 초과됐어요."
-        case .renderingStopped: return "책을 다시 열어 주세요."
+        case .invalidFile: return String(localized: "책 파일을 확인해 주세요.")
+        case .noReadableContent: return String(localized: "책 본문이 없어요.")
+        case .protectedBook: return String(localized: "암호화된 책은 지원하지 않아요.")
+        case .unsupportedLayout: return String(localized: "지원하지 않는 책 레이아웃이에요.")
+        case .unsupportedResource: return String(localized: "책의 일부 파일을 불러오지 못했어요.")
+        case .unsupportedEncoding: return String(localized: "본문을 읽지 못했어요.")
+        case .resourceTooLarge: return String(localized: "책 파일이 너무 커요.")
+        case .invalidPagination: return String(localized: "페이지를 나누지 못했어요.")
+        case .layoutTimedOut: return String(localized: "책을 여는 시간이 초과됐어요.")
+        case .renderingStopped: return String(localized: "책을 다시 열어 주세요.")
         }
     }
 }
@@ -124,7 +124,7 @@ final class EPUBDocumentLoader: ObservableObject {
     @Published private(set) var preparationControllers: [EPUBHTMLPageController] = []
     @Published private(set) var errorResource: LocalizedStringResource?
     var errorMessage: String? {
-        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+        errorResource.map { VoiceOverLocalization()($0) }
     }
     private var loadID = UUID()
     private var loadedSource: Source?

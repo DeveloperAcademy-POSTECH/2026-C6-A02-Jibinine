@@ -184,7 +184,7 @@ struct RoomCardView: View {
     }
 
     private var statusTitle: String {
-        data.status == .finished ? "완독" : "진행 중"
+        data.status == .finished ? String(localized: "완독") : String(localized: "진행 중")
     }
 
     private var statusColor: Color {
@@ -341,7 +341,7 @@ struct RoomCardView: View {
         .accessibilityLabel(voiceOver("room.card.readBook", "\(data.bookTitle), \(data.accessibilityReadAction(using: voiceOver))"))
         .accessibilitySortPriority(2)
         Button { onOpenRoom(data.id) } label: {
-            actionLabel("방 들어가기", icon: "room")
+            actionLabel(String(localized: "방 들어가기"), icon: "room")
         }
         .buttonStyle(RoomCardButtonStyle(background: .actionRoomEntryBackground, foreground: .textAccent))
         .accessibilityLabel(voiceOver("room.card.openRoom", "\(data.name), 방 들어가기"))

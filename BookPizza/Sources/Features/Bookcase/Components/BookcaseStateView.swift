@@ -42,15 +42,15 @@ struct BookcaseStateView: View {
 
             case .loadFailed:
                 unavailableView(
-                    title: "책장을 불러오지 못했어요",
+                    title: String(localized: "책장을 불러오지 못했어요"),
                     systemImage: "exclamationmark.triangle",
-                    description: "네트워크 연결을 확인한 후 다시 시도해 주세요.",
+                    description: String(localized: "네트워크 연결을 확인한 후 다시 시도해 주세요."),
                     spokenTitle: voiceOver("books.library.loadFailed", "책장을 불러오지 못했어요"),
                     spokenDescription: voiceOver("books.library.checkConnection", "네트워크 연결을 확인한 후 다시 시도해 주세요.")
                 )
 
             case .searchEmpty:
-                emptyResultView(message: "검색 결과가 없어요.", spokenMessage: voiceOver("creation.books.noResults", "검색 결과가 없어요."))
+                emptyResultView(message: String(localized: "검색 결과가 없어요."), spokenMessage: voiceOver("creation.books.noResults", "검색 결과가 없어요."))
 
             case .filterEmpty(let filter):
                 emptyResultView(message: filter.emptyTitle, spokenMessage: filterEmptyLabel(for: filter))

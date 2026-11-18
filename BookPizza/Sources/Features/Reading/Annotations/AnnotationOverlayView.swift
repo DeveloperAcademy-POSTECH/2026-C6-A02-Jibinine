@@ -290,7 +290,7 @@ final class AnnotationOverlayView: UIView, UIGestureRecognizerDelegate {
 @MainActor
 private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureRecognizerDelegate, UIScribbleInteractionDelegate {
     private var voiceOver: VoiceOverLocalization {
-        VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)
+        VoiceOverLocalization()
     }
     private let model: ReadingAnnotationsViewModel
     private let id: String
@@ -328,7 +328,7 @@ private final class AnnotationTextBox: UIView, UITextViewDelegate, UIGestureReco
         blurView.isHidden = true
         insertSubview(blurView, at: 0)
 
-        placeholder.text = "텍스트 입력"
+        placeholder.text = String(localized: "텍스트 입력")
         placeholder.isUserInteractionEnabled = false
         placeholder.isAccessibilityElement = false
         editor.addSubview(placeholder)

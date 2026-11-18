@@ -14,7 +14,7 @@ struct BookReviewListView: View {
 
     var body: some View {
         ReviewListLayout(
-            title: "리뷰 전체보기",
+            title: String(localized: "리뷰 전체보기"),
             accessibilityTitle: voiceOver("books.reviews.title", "리뷰 전체보기"),
             items: reviewItems
         ) {

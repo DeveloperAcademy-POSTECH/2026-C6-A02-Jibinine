@@ -20,7 +20,7 @@ struct BookReviewCardView: View {
                 : AnyLayout(HStackLayout(spacing: Layout.metadataSpacing))
 
             metadataLayout {
-                Text(authorNickname ?? "알 수 없음")
+                Text(authorNickname ?? String(localized: "알 수 없음"))
                     .font(Font.Pretendard.label)
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)

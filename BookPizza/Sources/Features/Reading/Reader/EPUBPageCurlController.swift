@@ -80,7 +80,7 @@ final class EPUBPageCurlController: UIPageViewController,
         reduceMotion = UIAccessibility.isReduceMotionEnabled
         usesReducedMotionPaging = reduceMotion
         needsInitialVoiceOverFocus = focusesReadingStart && self.selectedPageIndex > 0
-        initialVoiceOverAnnouncement = focusesReadingStart ? "이전 페이지부터 이어 읽습니다." : nil
+        initialVoiceOverAnnouncement = focusesReadingStart ? String(localized: "이전 페이지부터 이어 읽습니다.") : nil
         self.makePage = makePage
 
         super.init(
@@ -466,9 +466,9 @@ final class EPUBPageCurlController: UIPageViewController,
                 self?.finishVoiceOverPageTurnIfReady()
             }
         })
-        previousReadingPage.readingText = "이전 페이지 넘기기"
+        previousReadingPage.readingText = String(localized: "이전 페이지 넘기기")
         previousReadingPage.onActivate = { [weak self] in self?.turnPreviousPageForVoiceOver() ?? false }
-        nextReadingPage.readingText = "다음 페이지 넘기기"
+        nextReadingPage.readingText = String(localized: "다음 페이지 넘기기")
         nextReadingPage.onActivate = { [weak self] in self?.turnNextPageForVoiceOver() ?? false }
         voiceOverObservers.append(NotificationCenter.default.addObserver(
             forName: UIAccessibility.elementFocusedNotification, object: nil, queue: .main
@@ -807,7 +807,7 @@ private final class EPUBCurlLeafController: UIViewController {
         view.addSubview(indexHost.view)
         indexHost.didMove(toParent: self)
         view.accessibilityElements = [content.view!, indexHost.view!]
-        view.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.pages.number", "\(logicalIndex + 1)쪽")
+        view.accessibilityLabel = VoiceOverLocalization()("reading.pages.number", "\(logicalIndex + 1)쪽")
     }
 
     func focusReadingStartForVoiceOver(announcement: String?, while isCurrent: @escaping @MainActor () -> Bool,

@@ -120,12 +120,12 @@ struct HomeExchangeBar: View {
                 .frame(width: 52)
                 .accessibilityLabel(voiceOver("room.action.open", "방 들어가기"))
             } else if isGuest {
-                Button(action: onCreateRoom) { actionLabel("로그인하고 함께읽기", icon: "book") }
+                Button(action: onCreateRoom) { actionLabel(String(localized: "로그인하고 함께읽기"), icon: "book") }
                     .buttonStyle(HomeFooterButtonStyle(isPrimary: true))
             } else {
-                Button(action: onCreateRoom) { actionLabel("새 방 만들기", icon: "book") }
+                Button(action: onCreateRoom) { actionLabel(String(localized: "새 방 만들기"), icon: "book") }
                     .buttonStyle(HomeFooterButtonStyle(isPrimary: true))
-                Button(action: onJoinWithCode) { actionLabel("초대코드로 참여하기", icon: "invite") }
+                Button(action: onJoinWithCode) { actionLabel(String(localized: "초대코드로 참여하기"), icon: "invite") }
                     .buttonStyle(HomeFooterButtonStyle(isPrimary: false))
             }
         }

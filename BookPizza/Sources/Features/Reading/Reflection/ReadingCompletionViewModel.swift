@@ -68,7 +68,7 @@ final class ReadingCompletionViewModel: ObservableObject {
             errorMessage = error.localizedDescription
             return nil
         } catch {
-            errorMessage = "완독 처리하지 못했어요. 잠시 후 다시 시도해 주세요."
+            errorMessage = String(localized: "완독 처리하지 못했어요. 잠시 후 다시 시도해 주세요.")
             return nil
         }
     }

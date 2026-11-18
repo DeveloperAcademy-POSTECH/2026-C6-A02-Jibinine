@@ -33,7 +33,7 @@ struct BookDescriptionView: View {
                     }
 
                 if isExpanded || isSummaryTruncated {
-                    Button(isExpanded ? "접기" : "전체보기") {
+                    Button(isExpanded ? String(localized: "접기") : String(localized: "전체보기")) {
                         isExpanded.toggle()
                     }
                     .font(Font.Pretendard.label)

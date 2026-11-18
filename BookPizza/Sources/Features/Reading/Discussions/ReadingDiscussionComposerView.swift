@@ -39,7 +39,7 @@ struct ReadingDiscussionComposerView: View {
             Form {
                 Section {
                     TextField("", text: $title)
-                        .screenOnlyPlaceholder("제목", isShown: title.isEmpty)
+                        .screenOnlyPlaceholder(String(localized: "제목"), isShown: title.isEmpty)
                         .accessibilityLabel(voiceOver("reading.discussion.titleField", "제목"))
                         .focused($focusedField, equals: .title)
                         .padding(.horizontal, 20)
@@ -92,7 +92,7 @@ struct ReadingDiscussionComposerView: View {
             .scrollDismissesKeyboard(.interactively)
             .listSectionSpacing(16)
             .background(Color.surfaceCanvas)
-            .voiceOverNavigationTitle("대화의 장", accessibilityTitle: voiceOver("reading.discussion.composer", "대화의 장"))
+            .voiceOverNavigationTitle(String(localized: "대화의 장"), accessibilityTitle: voiceOver("reading.discussion.composer", "대화의 장"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -139,7 +139,7 @@ struct ReadingDiscussionComposerView: View {
             ForEach($options) { $option in
                 let index = options.firstIndex(where: { $0.id == option.id }) ?? 0
                 TextField("", text: $option.text)
-                    .screenOnlyPlaceholder("항목 \(index + 1)", isShown: option.text.isEmpty)
+                    .screenOnlyPlaceholder(String(localized: "항목 \(index + 1)"), isShown: option.text.isEmpty)
                     .accessibilityLabel(voiceOver("reading.discussion.optionField", "항목 \(index + 1)"))
                     .focused($focusedField, equals: .option(option.id))
                     .padding(.horizontal, 20)

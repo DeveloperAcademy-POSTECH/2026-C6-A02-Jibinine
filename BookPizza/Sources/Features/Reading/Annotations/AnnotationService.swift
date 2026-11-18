@@ -26,9 +26,9 @@ enum AnnotationError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .loginRequired: return "로그인 정보를 확인해 주세요."
-        case .notOwner: return "내가 작성한 메모만 수정하거나 삭제할 수 있어요."
-        case .invalidData: return "메모 내용과 위치를 확인해 주세요."
+        case .loginRequired: return String(localized: "로그인 정보를 확인해 주세요.")
+        case .notOwner: return String(localized: "내가 작성한 메모만 수정하거나 삭제할 수 있어요.")
+        case .invalidData: return String(localized: "메모 내용과 위치를 확인해 주세요.")
         }
     }
 }

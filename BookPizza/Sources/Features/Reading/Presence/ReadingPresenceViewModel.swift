@@ -40,7 +40,7 @@ final class ReadingPresenceViewModel: ObservableObject {
             case .failure:
                 self.records = []
                 self.refresh()
-                self.errorMessage = "현재 읽는 중인 참여자를 불러오지 못했어요."
+                self.errorMessage = String(localized: "현재 읽는 중인 참여자를 불러오지 못했어요.")
             }
         }
         requestPublication()
@@ -114,7 +114,7 @@ final class ReadingPresenceViewModel: ObservableObject {
                     try await service.publish(value)
                     if self?.sessionID == sessionID { self?.errorMessage = nil }
                 } catch {
-                    if self?.sessionID == sessionID { self?.errorMessage = "독서 중 상태를 알리지 못했어요." }
+                    if self?.sessionID == sessionID { self?.errorMessage = String(localized: "독서 중 상태를 알리지 못했어요.") }
                 }
             }
             if self?.sessionID == sessionID { self?.writer = nil }

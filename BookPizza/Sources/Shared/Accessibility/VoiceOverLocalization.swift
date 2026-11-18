@@ -7,22 +7,22 @@
 
 import SwiftUI
 
-/// VoiceOver 문구의 조회 언어를 화면 현지화와 별도로 선택한다.
+/// 접근성 문구는 별도 카탈로그에서 가져오되, 화면과 같은 앱 표시 언어로 안내한다.
 nonisolated struct VoiceOverLocalization {
     private let language: VoiceHelpLanguage
 
     var locale: Locale { Locale(identifier: language.localeIdentifier) }
 
-    init(isVoiceOverEnabled: Bool) {
-        language = isVoiceOverEnabled ? .current : .korean
+    init() {
+        language = .current
     }
 
     func callAsFunction(_ key: StaticString, _ defaultValue: String.LocalizationValue) -> String {
         self(LocalizedStringResource(key, defaultValue: defaultValue, table: "VoiceOver"))
     }
 
-    static func string(_ resource: LocalizedStringResource, isVoiceOverEnabled: Bool) -> String {
-        Self(isVoiceOverEnabled: isVoiceOverEnabled)(resource)
+    static func string(_ resource: LocalizedStringResource) -> String {
+        Self()(resource)
     }
 
     func callAsFunction(_ resource: LocalizedStringResource) -> String {
@@ -34,7 +34,7 @@ nonisolated struct VoiceOverLocalization {
 
 extension EnvironmentValues {
     var voiceOverLocalization: VoiceOverLocalization {
-        VoiceOverLocalization(isVoiceOverEnabled: accessibilityVoiceOverEnabled)
+        VoiceOverLocalization()
     }
 }
 

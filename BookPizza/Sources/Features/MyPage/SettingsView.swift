@@ -104,7 +104,7 @@ struct SettingsView: View {
             layout {
                 // 글자 수 제한은 입력칸(maxLength) 대신 ViewModel에서 잘라서, 넘겨 입력하려 한 것을 알 수 있게 한다
                 AuthTextField(
-                    placeholder: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)",
+                    placeholder: String(localized: "닉네임 (최대 \(ProfileSetupViewModel.nicknameMaxLength)자)"),
                     text: $viewModel.nickname,
                     fieldName: voiceOver("auth.field.nickname", "닉네임"),
                     fieldHint: voiceOver("auth.field.nicknameLimit", "최대 \(ProfileSetupViewModel.nicknameMaxLength)자"),
@@ -141,9 +141,9 @@ struct SettingsView: View {
     /// 글자 수 초과 안내를 먼저, 없으면 빈 칸 안내를 보여준다
     private var nicknameErrorText: String? {
         if viewModel.isNicknameOverLimit {
-            return "닉네임은 최대 \(ProfileSetupViewModel.nicknameMaxLength)자까지 작성 가능해요."
+            return String(localized: "닉네임은 최대 \(ProfileSetupViewModel.nicknameMaxLength)자까지 작성 가능해요.")
         }
-        if viewModel.isNicknameEmpty { return "닉네임을 입력해 주세요." }
+        if viewModel.isNicknameEmpty { return String(localized: "닉네임을 입력해 주세요.") }
         return nil
     }
 

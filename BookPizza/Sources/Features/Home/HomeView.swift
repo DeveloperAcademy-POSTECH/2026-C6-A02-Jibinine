@@ -272,7 +272,7 @@ struct HomeView: View {
 
     /// 게스트와 닉네임이 비어 있는 프로필에는 이름을 붙이지 않는다.
     private var introductionMessage: String {
-        "마음에 드는 토핑을 눌러 추천 책을 만나보세요."
+        String(localized: "마음에 드는 토핑을 눌러 추천 책을 만나보세요.")
     }
 
     /// 글이 가장 긴 캐릭터의 높이까지 미리 확보해 선택·스와이프 때 아래 영역이 움직이지 않게 한다.
@@ -294,7 +294,7 @@ struct HomeView: View {
                     Image(character.homeTitleIconAssetName).resizable().scaledToFit()
                         .frame(width: 30, height: 30).accessibilityHidden(true)
                 }
-                Text(character?.homeContent.title ?? "오늘은 어떤 이야기를 맛볼까요?")
+                Text(character?.homeContent.title ?? String(localized: "오늘은 어떤 이야기를 맛볼까요?"))
                     .id(character)
                     .transition(.opacity)
                     .font(Font.Pretendard.display).tracking(-0.56)
@@ -306,7 +306,6 @@ struct HomeView: View {
                 .id(character)
                 .transition(.opacity)
                 .font(Font.Pretendard.body)
-                .lineLimit(3)
                 .foregroundStyle(character == nil ? Color.textTertiary : Color.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)

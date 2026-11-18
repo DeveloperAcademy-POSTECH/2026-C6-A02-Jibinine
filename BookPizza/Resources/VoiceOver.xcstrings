@@ -1027,7 +1027,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in"
+            "value" : "Log in"
           }
         },
         "ko" : {
@@ -3254,7 +3254,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Basic"
+            "value" : "Basic mode"
           }
         },
         "ko" : {
@@ -7333,7 +7333,7 @@
         }
       }
     },
-    "creation.name.required" : {
+    "reading.page.empty" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9738,7 +9738,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Log in to use reading rooms."
+            "value" : "Log in to view this page."
           }
         },
         "ko" : {
@@ -10299,7 +10299,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Basic. All features are available, including text notes and handwriting."
+            "value" : "Basic mode. All features are available, including text notes and handwriting."
           }
         },
         "ko" : {

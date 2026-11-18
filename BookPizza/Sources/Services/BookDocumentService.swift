@@ -22,15 +22,15 @@ nonisolated enum BookDocumentError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .missingStoragePath:
-            return "책 파일 정보가 없어요."
+            return String(localized: "책 파일 정보가 없어요.")
         case .invalidStoragePath:
-            return "책 파일 경로를 확인해 주세요."
+            return String(localized: "책 파일 경로를 확인해 주세요.")
         case .invalidFile:
-            return "EPUB 파일을 확인해 주세요."
+            return String(localized: "EPUB 파일을 확인해 주세요.")
         case .fileTooLarge:
-            return "책 파일이 너무 커서 열 수 없어요."
+            return String(localized: "책 파일이 너무 커서 열 수 없어요.")
         case .unavailable:
-            return "책 파일을 불러오지 못했어요."
+            return String(localized: "책 파일을 불러오지 못했어요.")
         }
     }
 }

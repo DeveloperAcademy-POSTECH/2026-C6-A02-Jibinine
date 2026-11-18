@@ -33,15 +33,15 @@ final class BookReviewViewModel {
 
         var title: String {
             switch self {
-            case .failure: "리뷰를 저장하지 못했어요."
-            case .alreadyReviewed: "이미 리뷰를 작성한 책이에요."
+            case .failure: String(localized: "리뷰를 저장하지 못했어요.")
+            case .alreadyReviewed: String(localized: "이미 리뷰를 작성한 책이에요.")
             }
         }
 
         var message: String {
             switch self {
             case let .failure(message): message
-            case .alreadyReviewed: "기존 리뷰를 반영하고 방 상세로 돌아갈게요."
+            case .alreadyReviewed: String(localized: "기존 리뷰를 반영하고 방 상세로 돌아갈게요.")
             }
         }
     }
@@ -83,7 +83,7 @@ final class BookReviewViewModel {
 
         do {
             guard !roomId.isEmpty, !bookId.isEmpty, !userId.isEmpty else {
-                feedback = .failure("사용자와 책 정보를 확인한 뒤 다시 시도해 주세요.")
+                feedback = .failure(String(localized: "사용자와 책 정보를 확인한 뒤 다시 시도해 주세요."))
                 return nil
             }
             async let roomResult = roomService.fetchRoom(id: roomId)
@@ -95,7 +95,7 @@ final class BookReviewViewModel {
             try Task.checkCancellation()
             guard room.id == roomId, room.bookId == bookId,
                   let participant = participants.first(where: { $0.roomId == roomId && $0.userId == userId }) else {
-                feedback = .failure("방 참여 정보와 책 정보를 확인한 뒤 다시 시도해 주세요.")
+                feedback = .failure(String(localized: "방 참여 정보와 책 정보를 확인한 뒤 다시 시도해 주세요."))
                 return nil
             }
 
@@ -106,7 +106,7 @@ final class BookReviewViewModel {
                 return nil
             }
             guard participant.finishedAt != nil else {
-                feedback = .failure("완독한 책에만 리뷰를 남길 수 있어요. 방에서 내 완독 상태를 확인해 주세요.")
+                feedback = .failure(String(localized: "완독한 책에만 리뷰를 남길 수 있어요. 방에서 내 완독 상태를 확인해 주세요."))
                 return nil
             }
 
@@ -123,7 +123,7 @@ final class BookReviewViewModel {
         } catch is CancellationError {
             return nil
         } catch {
-            feedback = .failure("입력 내용은 유지돼요. 잠시 후 다시 시도해 주세요.")
+            feedback = .failure(String(localized: "입력 내용은 유지돼요. 잠시 후 다시 시도해 주세요."))
             return nil
         }
     }

@@ -16,12 +16,7 @@ nonisolated struct ReadingParagraphMemo: Identifiable, Equatable {
     let y: Double
 
     var accessibilityLabel: String {
-        let authorName = authorName ?? "참여자"
-        switch kind {
-        case .text: return "\(authorName)님의 텍스트 메모"
-        case .audio: return "\(authorName)님의 음성 메모, \(durationLabel)"
-        case .discussion: return "\(authorName)님이 연 대화의 장, \(title)"
-        }
+        accessibilityLabel(using: VoiceOverLocalization())
     }
 
     func accessibilityLabel(using voiceOver: VoiceOverLocalization) -> String {
@@ -67,7 +62,6 @@ nonisolated struct ReadingParagraphMemo: Identifiable, Equatable {
     }
 
     var durationLabel: String {
-        let seconds = durationSeconds
-        return seconds >= 60 ? "\(seconds / 60)분 \(seconds % 60)초" : "\(seconds)초"
+        durationLabel(using: VoiceOverLocalization())
     }
 }

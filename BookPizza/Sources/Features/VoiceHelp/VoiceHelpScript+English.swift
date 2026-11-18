@@ -7,9 +7,9 @@
 
 import Foundation
 
-// 기기 언어가 영어일 때 쓰는 대본과 안내 문구
+// 앱 표시 언어가 영어일 때 쓰는 대본과 안내 문구
 // - 한국어 대본(VoiceHelpScript.swift)과 내용·순서를 맞춘다
-// - 화면 버튼 이름은 한국어 그대로라서, 영어 대본에서는 버튼이 하는 일을 영어로 설명한다
+// - 화면의 영어 제어기 이름과 같은 표현을 사용한다
 
 nonisolated extension VoiceHelpScript {
     /// 앱 첫 화면 (신규 사용자)
@@ -43,9 +43,9 @@ nonisolated extension VoiceHelpScript {
                 + "Select your own notes to edit or delete them. "
                 + "You can also check the notes other members left on this page.",
             // 2. 필기 숨기기와 대화의 장
-            "To focus on the text, choose the button that hides notes. "
-                + "To see the notes again, choose the button that shows notes. "
-                + "If a page has a button to open the discussion, you can open it to read comments or share your thoughts."
+            "To focus on the text, choose Hide annotations. "
+                + "To see the notes again, choose Show annotations. "
+                + "If a page has an Open discussion button, you can open it to read comments or share your thoughts."
         ]
     )
 }

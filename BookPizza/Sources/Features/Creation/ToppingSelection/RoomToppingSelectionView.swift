@@ -104,8 +104,8 @@ private struct RoomToppingSelectionContent: View {
 
                 // 좁은 화면에서는 단어 중간이 아니라 문장 단위로 줄을 바꾼다
                 Text(windowLayout.usesCompactLayout
-                     ? "선택한 토핑의 색으로 책에 코멘트를 달 수 있어요.\n다른 회원과 중복 선택은 불가능하며,\n나중에 설정에서 다시 고를 수 있어요."
-                     : "선택한 토핑의 색으로 책에 코멘트를 달 수 있어요.\n다른 회원과 중복 선택은 불가능하며, 나중에 설정에서 다시 고를 수 있어요.")
+                     ? String(localized: "선택한 토핑의 색으로 책에 코멘트를 달 수 있어요.\n다른 회원과 중복 선택은 불가능하며,\n나중에 설정에서 다시 고를 수 있어요.")
+                     : String(localized: "선택한 토핑의 색으로 책에 코멘트를 달 수 있어요.\n다른 회원과 중복 선택은 불가능하며, 나중에 설정에서 다시 고를 수 있어요."))
                     .font(Font.Pretendard.caption)
                     .foregroundStyle(Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

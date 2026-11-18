@@ -11,7 +11,7 @@ final class AudioMemoRecorder: NSObject, ObservableObject, AVAudioRecorderDelega
     @Published private(set) var recordedURL: URL?
     @Published private(set) var errorResource: LocalizedStringResource?
     var errorMessage: String? {
-        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+        errorResource.map { VoiceOverLocalization()($0) }
     }
     private var recorder: AVAudioRecorder?
     private var timer: Timer?

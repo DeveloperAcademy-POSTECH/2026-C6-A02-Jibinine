@@ -22,8 +22,8 @@ struct SignUpView: View {
         @Bindable var viewModel = viewModel
 
         AuthFormScaffold(
-            title: "회원가입",
-            buttonTitle: "다음",
+            title: String(localized: "회원가입"),
+            buttonTitle: String(localized: "다음"),
             spokenTitle: voiceOver("auth.signup.title", "회원가입"),
             spokenButtonTitle: voiceOver("creation.next", "다음"),
             isButtonEnabled: viewModel.canSignUp,
@@ -37,7 +37,7 @@ struct SignUpView: View {
             VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
                 // 소제목과 입력칸 이름이 같아서 소제목은 VoiceOver에서 건너뛰고, 입력칸에서 이름을 읽는다
                 AuthFieldSection(
-                    title: "이메일 주소",
+                    title: String(localized: "이메일 주소"),
                     errorMessage: viewModel.emailError,
                     spokenError: emailErrorAnnouncement,
                     readsTitle: false
@@ -48,11 +48,11 @@ struct SignUpView: View {
                 }
 
                 // 비밀번호와 재입력 칸은 안내 문구를 칸마다 따로 보여 주고, 두 칸 사이를 넓혀 어느 칸의 안내인지 구분한다
-                AuthFieldSection(title: "비밀번호", readsTitle: false) {
+                AuthFieldSection(title: String(localized: "비밀번호"), readsTitle: false) {
                     VStack(alignment: .leading, spacing: Layout.passwordFieldSpacing) {
                         VStack(alignment: .leading, spacing: Layout.errorSpacing) {
                             AuthTextField(
-                                placeholder: "영문, 숫자 포함 8자 이상",
+                                placeholder: String(localized: "영문, 숫자 포함 8자 이상"),
                                 text: $viewModel.password,
                                 isSecure: true,
                                 fieldName: voiceOver("auth.field.password", "비밀번호"),
@@ -69,7 +69,7 @@ struct SignUpView: View {
 
                         VStack(alignment: .leading, spacing: Layout.errorSpacing) {
                             AuthTextField(
-                                placeholder: "비밀번호 재입력",
+                                placeholder: String(localized: "비밀번호 재입력"),
                                 text: $viewModel.passwordConfirm,
                                 isSecure: true,
                                 fieldName: voiceOver("auth.field.confirmPassword", "비밀번호 재입력"),

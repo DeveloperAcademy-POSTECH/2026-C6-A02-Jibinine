@@ -72,7 +72,7 @@ struct MyReviewCardView: View {
     /// 책 제목 + 저자 (책 정보를 못 찾으면 대체 문구)
     private var bookInformation: some View {
         VStack(alignment: .leading, spacing: Layout.bookInformationSpacing) {
-            Text(item.book?.title ?? "알 수 없는 책")
+            Text(item.book?.title ?? String(localized: "알 수 없는 책"))
                 .font(Font.Pretendard.label)
                 .foregroundStyle(style == .full ? Color.textAccent : Color.textPrimary)
                 .lineLimit(bookInformationLineLimit)

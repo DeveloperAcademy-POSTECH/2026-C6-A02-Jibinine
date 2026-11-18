@@ -84,7 +84,7 @@ struct BookReviewView: View {
                 Text("책에 대한 별점과 한줄평을 남겨 주세요.")
                     .font(Font.Pretendard.body)
                     .foregroundStyle(Color.textSecondary)
-                    .frame(height: 20)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(voiceOver("books.reviewForm.instructions", "책에 대한 별점과 한줄평을 남겨 주세요."))
             }
             .multilineTextAlignment(.center)
@@ -94,7 +94,7 @@ struct BookReviewView: View {
     private var commentInput: some View {
         // prompt는 VoiceOver가 라벨 뒤에 한 번 더 읽어서, placeholder는 화면에만 그린다
         TextField("", text: $viewModel.content)
-        .screenOnlyPlaceholder("책 한줄평 입력하기", isShown: viewModel.content.isEmpty)
+        .screenOnlyPlaceholder(String(localized: "책 한줄평 입력하기"), isShown: viewModel.content.isEmpty)
         .font(Font.Pretendard.body)
         .foregroundStyle(Color.textPrimary)
         .focused($isContentFocused)

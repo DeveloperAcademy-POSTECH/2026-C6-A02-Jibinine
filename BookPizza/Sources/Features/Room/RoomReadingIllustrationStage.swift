@@ -32,11 +32,11 @@ nonisolated enum RoomReadingIllustrationStage: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .spinningDough: "도우 회전"
-        case .sauce: "소스 바르기"
-        case .toppings: "전체 멤버 토핑 올리기"
-        case .baking: "화덕에 굽기"
-        case .baked: "화덕에서 나온 피자"
+        case .spinningDough: String(localized: "도우 회전")
+        case .sauce: String(localized: "소스 바르기")
+        case .toppings: String(localized: "전체 멤버 토핑 올리기")
+        case .baking: String(localized: "화덕에 굽기")
+        case .baked: String(localized: "화덕에서 나온 피자")
         }
     }
 }

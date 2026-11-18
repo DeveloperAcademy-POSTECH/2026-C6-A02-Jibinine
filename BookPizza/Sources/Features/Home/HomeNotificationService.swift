@@ -25,8 +25,8 @@ nonisolated enum HomeNotificationError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요."
-        case .roomUnavailable: "삭제된 방이거나 더 이상 참여 중인 방이 아니에요."
+        case .unavailable: String(localized: "삭제된 대화이거나 더 이상 참여 중인 방이 아니에요.")
+        case .roomUnavailable: String(localized: "삭제된 방이거나 더 이상 참여 중인 방이 아니에요.")
         }
     }
 }

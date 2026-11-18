@@ -43,14 +43,14 @@ struct MyPageFooterView: View {
     @ViewBuilder
     private var links: some View {
         NavigationLink {
-            PolicyDocumentView(title: "이용약관", spokenTitle: voiceOver("profile.policy.terms", "이용약관"), document: .termsOfService)
+            PolicyDocumentView(title: String(localized: "이용약관"), spokenTitle: voiceOver("profile.policy.terms", "이용약관"), document: .termsOfService)
         } label: {
             Text("이용약관")
         }
         .accessibilityLabel(voiceOver("profile.policy.terms", "이용약관"))
 
         NavigationLink {
-            PolicyDocumentView(title: "개인정보처리방침", spokenTitle: voiceOver("profile.policy.privacy", "개인정보 처리방침"), document: .privacyPolicy)
+            PolicyDocumentView(title: String(localized: "개인정보처리방침"), spokenTitle: voiceOver("profile.policy.privacy", "개인정보 처리방침"), document: .privacyPolicy)
         } label: {
             Text("개인정보 처리방침")
         }

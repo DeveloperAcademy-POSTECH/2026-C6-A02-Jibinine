@@ -17,7 +17,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     @Published private(set) var areAnnotationsVisible = true
     @Published private(set) var errorResource: LocalizedStringResource?
     var errorMessage: String? {
-        errorResource.map { VoiceOverLocalization(isVoiceOverEnabled: false)($0) }
+        errorResource.map { VoiceOverLocalization()($0) }
     }
     /// 다른 참여자의 메모를 눌렀을 때 쪽 상단에 잠깐 띄우는 작성자 이름표
     @Published private(set) var authorTag: AnnotationAuthorTag?
@@ -233,13 +233,13 @@ final class ReadingAnnotationsViewModel: ObservableObject {
         if value == .audio { stopAudio() }
         tool = value
         switch value {
-        case .discussion: placementHintMessage = "원하는 곳을 터치하여 대화의 장을 만드세요."
-        case .image: placementHintMessage = "원하는 곳을 터치하여 이미지를 첨부하세요."
-        case .audio: placementHintMessage = "원하는 곳을 터치하여 음성 녹음을 하세요."
+        case .discussion: placementHintMessage = String(localized: "원하는 곳을 터치하여 대화의 장을 만드세요.")
+        case .image: placementHintMessage = String(localized: "원하는 곳을 터치하여 이미지를 첨부하세요.")
+        case .audio: placementHintMessage = String(localized: "원하는 곳을 터치하여 음성 녹음을 하세요.")
         case .draw, .erase:
             if AppLayout.isPhone && !hasShownFingerDrawingHint {
                 hasShownFingerDrawingHint = true
-                placementHintMessage = "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요."
+                placementHintMessage = String(localized: "필기·지우개 사용 중에는 화면 아래의 페이지 이동 버튼으로 넘겨주세요.")
             }
         default: break
         }
@@ -476,7 +476,7 @@ final class ReadingAnnotationsViewModel: ObservableObject {
     /// 이름표를 보여 주는 시간 (그 뒤 자동으로 닫힘)
     static let authorTagDuration: Duration = .seconds(2)
     /// 참여자 정보는 있지만 닉네임을 불러오지 못했을 때
-    private static let unnamedMemberTitle = "멤버"
+    private static let unnamedMemberTitle = String(localized: "멤버")
 
     /// UITextView의 한글 조합 중 텍스트까지 확정한 뒤 페이지 이동/완료를 수행한다.
     func registerEditor(id: String, commit: @escaping () -> Void) {

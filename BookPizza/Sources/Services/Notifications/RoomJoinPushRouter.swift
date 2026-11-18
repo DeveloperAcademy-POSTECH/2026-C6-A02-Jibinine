@@ -95,7 +95,7 @@ final class RoomJoinPushRouter {
             let description = (error as? any LocalizedError)?.errorDescription
             errorMessage = description.flatMap {
                 $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0
-            } ?? "방 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+            } ?? String(localized: "방 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
             return nil
         }
     }

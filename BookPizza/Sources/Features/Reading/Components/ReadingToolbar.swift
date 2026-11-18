@@ -80,7 +80,7 @@ struct ReadingToolbar: View {
     }
 
     private var pageProgressText: String {
-        "\(currentPageLabel) / \(totalPageCount)쪽"
+        String(localized: "\(currentPageLabel) / \(totalPageCount)쪽")
     }
 
     // 제목과 페이지 표시 중 더 긴 쪽의 폭을 확보한다. 공간이 모자라면 도구를 더보기 메뉴로 접는다.
@@ -310,30 +310,30 @@ struct ReadingToolbar: View {
         Menu {
             Group {
                 if roomMode == .basic {
-                    menuButton("draw", label: isDrawToolSelected ? "펜 굵기 조절" : "펜 필기",
+                    menuButton("draw", label: isDrawToolSelected ? String(localized: "펜 굵기 조절") : String(localized: "펜 필기"),
                                spokenLabel: isDrawToolSelected ? voiceOver("reading.tool.penWidth", "펜 굵기 조절") : voiceOver("reading.tool.pen", "펜 필기"),
                                selected: isDrawToolSelected, action: onDraw)
                         .accessibilityHint(drawingInteractionHint)
-                    menuButton("eraser", label: "내 필기 지우개", spokenLabel: voiceOver("reading.tool.eraser", "내 필기 지우개"), selected: isEraseToolSelected, action: onErase)
+                    menuButton("eraser", label: String(localized: "내 필기 지우개"), spokenLabel: voiceOver("reading.tool.eraser", "내 필기 지우개"), selected: isEraseToolSelected, action: onErase)
                         .accessibilityHint(drawingInteractionHint)
-                    menuButton("text", label: isTextToolSelected ? "글자 크기 조절" : "텍스트 메모",
+                    menuButton("text", label: isTextToolSelected ? String(localized: "글자 크기 조절") : String(localized: "텍스트 메모"),
                                spokenLabel: isTextToolSelected ? voiceOver("reading.tool.textSize", "글자 크기 조절") : voiceOver("reading.tool.text", "텍스트 메모"),
                                selected: isTextToolSelected, action: onText)
                 }
                 if roomMode == .basic || roomMode == .image {
-                    menuButton("image", label: "사진 메모", spokenLabel: voiceOver("reading.tool.image", "사진 메모"), selected: isImageToolSelected, action: onImage)
+                    menuButton("image", label: String(localized: "사진 메모"), spokenLabel: voiceOver("reading.tool.image", "사진 메모"), selected: isImageToolSelected, action: onImage)
                 }
                 if roomMode == .basic || roomMode == .voice {
-                    menuButton("mic", label: "음성 메모", spokenLabel: voiceOver("reading.tool.audio", "음성 메모"), selected: isAudioToolSelected, action: onAudio)
+                    menuButton("mic", label: String(localized: "음성 메모"), spokenLabel: voiceOver("reading.tool.audio", "음성 메모"), selected: isAudioToolSelected, action: onAudio)
                 }
             }
             .disabled(!areAnnotationsVisible)
             Divider()
-            menuButton("comment-plus", label: "대화의 장 추가", spokenLabel: voiceOver("reading.tool.discussion", "대화의 장 추가"), selected: isDiscussionToolSelected,
+            menuButton("comment-plus", label: String(localized: "대화의 장 추가"), spokenLabel: voiceOver("reading.tool.discussion", "대화의 장 추가"), selected: isDiscussionToolSelected,
                        action: onDiscussion)
                 .disabled(!areAnnotationsVisible)
             menuButton(areAnnotationsVisible ? "eye-on" : "eye-off",
-                       label: areAnnotationsVisible ? "필기 보이기" : "필기 숨기기",
+                       label: areAnnotationsVisible ? String(localized: "필기 보이기") : String(localized: "필기 숨기기"),
                        spokenLabel: areAnnotationsVisible ? voiceOver("reading.tool.showAnnotations", "필기 보이기") : voiceOver("reading.tool.hideAnnotations", "필기 숨기기"),
                        selected: false, action: onToggleAnnotations)
         } label: {

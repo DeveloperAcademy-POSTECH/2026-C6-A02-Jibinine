@@ -142,7 +142,7 @@ struct RoomInvitationCodeView: View {
     @ViewBuilder
     private var copyFeedback: some View {
         if copyFeedbackID != nil {
-            FeedbackToastView(message: "복사되었습니다.")
+            FeedbackToastView(message: String(localized: "복사되었습니다."))
                 .accessibilityLabel(voiceOver("creation.invitation.copied", "복사되었습니다."))
                 .padding(.bottom, Layout.feedbackBottomPadding)
                 .reduceMotionTransition(.move(edge: .bottom).combined(with: .opacity))

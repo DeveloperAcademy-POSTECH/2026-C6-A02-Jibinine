@@ -34,7 +34,7 @@ struct NotificationListView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.surfaceCanvas)
-            .voiceOverNavigationTitle("알림", accessibilityTitle: voiceOver("home.section.notifications", "알림"))
+            .voiceOverNavigationTitle(String(localized: "알림"), accessibilityTitle: voiceOver("home.section.notifications", "알림"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -18,11 +18,11 @@ final class RoomDetailViewModel {
     var readingPeriodText: String {
         if isRoomFinished {
             let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "ko_KR")
+            formatter.locale = .current
             formatter.calendar = Calendar(identifier: .gregorian)
             formatter.dateFormat = "yyyy/M/d"
             let start = formatter.string(from: detail.startDate)
-            guard let endDate = detail.endDate else { return "\(start) ~ 종료일 확인 중" }
+            guard let endDate = detail.endDate else { return String(localized: "\(start) ~ 종료일 확인 중") }
             if formatter.calendar.isDate(detail.startDate, equalTo: endDate, toGranularity: .year) {
                 formatter.dateFormat = "M/d"
             }
@@ -30,9 +30,9 @@ final class RoomDetailViewModel {
         }
 
         let startDate = detail.startDate.formatted(
-            .dateTime.year().month(.wide).day().locale(Locale(identifier: "ko_KR"))
+            .dateTime.year().month(.wide).day()
         )
-        return "\(startDate)부터 읽는 중"
+        return String(localized: "\(startDate)부터 읽는 중")
     }
 
     /// VoiceOver로 읽을 기간 문장. 화면 표기("2026/10/25~10/25")는 기호를 그대로 읽어서 말하듯 풀어 쓴다
@@ -64,7 +64,7 @@ final class RoomDetailViewModel {
 
     var isMyReadingFinished: Bool { myMember?.finishedAt != nil }
 
-    var readButtonTitle: String { isMyReadingFinished ? "책 읽기" : "책 이어 읽기" }
+    var readButtonTitle: String { isMyReadingFinished ? String(localized: "책 읽기") : String(localized: "책 이어 읽기") }
 
     var hasReviewedBook: Bool {
         guard let userId = myMember?.userId else { return false }

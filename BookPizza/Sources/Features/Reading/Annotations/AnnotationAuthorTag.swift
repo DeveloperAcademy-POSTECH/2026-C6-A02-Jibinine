@@ -90,7 +90,7 @@ struct AnnotationAuthorChip: View {
         }
     }
 
-    static let departedTitle = "나간 참여자"
+    static let departedTitle = String(localized: "나간 참여자")
 
     private enum Layout {
         static let leadingPadding: CGFloat = 4

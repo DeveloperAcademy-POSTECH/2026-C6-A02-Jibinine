@@ -202,8 +202,8 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             } catch is CancellationError {
             } catch {
                 guard self.initialTaskID == identifier else { return }
-                self.errorLabel.text = "페이지를 표시하지 못했어요."
-                self.errorLabel.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.document.pageDisplayFailed", "페이지를 표시하지 못했어요.")
+                self.errorLabel.text = String(localized: "페이지를 표시하지 못했어요.")
+                self.errorLabel.accessibilityLabel = VoiceOverLocalization()("reading.document.pageDisplayFailed", "페이지를 표시하지 못했어요.")
                 self.errorLabel.isHidden = false
                 self.onReadingContentUnavailable?()
             }
@@ -543,7 +543,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             finish(.success(count))
             return
         }
-        webView.callAsyncJavaScript(Self.voiceOverContentScript, arguments: [:], in: nil, in: .defaultClient) {
+        webView.callAsyncJavaScript(Self.voiceOverContentScript, arguments: ["bodyImageLabel": String(localized: "본문 이미지")], in: nil, in: .defaultClient) {
             [weak self] _ in
             guard let self, self.requestID == identifier, self.continuation != nil else { return }
             // 접근성 보완 실패 때문에 정상적인 책 표시까지 실패시키지는 않는다.
@@ -574,7 +574,7 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
             image.setAttribute("aria-hidden", "true");
         } else if (alt === null || isPlaceholderOnly(alt)) {
             // 고정형 EPUB은 이미지 자체가 본문일 수 있으므로 무조건 숨기지 않는다.
-            image.setAttribute("alt", "본문 이미지");
+            image.setAttribute("alt", bodyImageLabel);
         }
     }
     return true;
@@ -598,8 +598,8 @@ final class EPUBHTMLPageController: UIViewController, WKNavigationDelegate, Read
         PerformanceSignpost.loadingEvent("EPUB.WebProcessTerminated")
         if continuation != nil { finish(.failure(EPUBReadingError.renderingStopped)) }
         else {
-            errorLabel.text = "페이지를 다시 열어 주세요."
-            errorLabel.accessibilityLabel = VoiceOverLocalization(isVoiceOverEnabled: UIAccessibility.isVoiceOverRunning)("reading.document.pageReopen", "페이지를 다시 열어 주세요.")
+            errorLabel.text = String(localized: "페이지를 다시 열어 주세요.")
+            errorLabel.accessibilityLabel = VoiceOverLocalization()("reading.document.pageReopen", "페이지를 다시 열어 주세요.")
             errorLabel.isHidden = false
             onReadingContentUnavailable?()
         }

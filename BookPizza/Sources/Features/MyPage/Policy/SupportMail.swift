@@ -11,7 +11,7 @@ import UIKit
 /// - 메일 앱이 열리면서 받는 사람, 제목, 본문(앱 버전·기기 정보)이 미리 채워짐
 @MainActor
 enum SupportMail {
-    static let subject = "[\(PolicyInfo.appName)] 문의"
+    static let subject = String(localized: "[\(PolicyInfo.appName)] 문의")
 
     /// mailto:팀이메일?subject=...&body=... 형태의 URL
     static func makeURL() -> URL? {
@@ -39,7 +39,7 @@ enum SupportMail {
         let build = info?["CFBundleVersion"] as? String ?? "-"
         let device = UIDevice.current
 
-        return """
+        return String(localized: """
         문의 내용을 아래에 적어 주세요.
 
 
@@ -48,6 +48,6 @@ enum SupportMail {
         앱 버전: \(version) (\(build))
         OS: \(device.systemName) \(device.systemVersion)
         기기: \(device.model)
-        """
+        """)
     }
 }

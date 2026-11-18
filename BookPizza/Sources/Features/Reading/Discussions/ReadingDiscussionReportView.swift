@@ -18,16 +18,16 @@ struct ReadingDiscussionReportView: View {
             Form {
                 Section {
                     TextField("", text: $reason, axis: .vertical)
-                        .screenOnlyPlaceholder("신고 사유를 입력해 주세요 (1000자 이내)", isShown: reason.isEmpty, alignment: .topLeading)
+                        .screenOnlyPlaceholder(String(localized: "신고 사유를 입력해 주세요 (1000자 이내)"), isShown: reason.isEmpty, alignment: .topLeading)
                         .accessibilityLabel(voiceOver("reading.discussion.reportReason", "신고 사유를 입력해 주세요 (1000자 이내)"))
                         .lineLimit(5...10)
                 } header: {
-                    Text(target.kind == .discussion ? "글 신고 사유" : "댓글 신고 사유")
+                    Text(target.kind == .discussion ? String(localized: "글 신고 사유") : String(localized: "댓글 신고 사유"))
                         .accessibilityLabel(target.kind == .discussion ? voiceOver("reading.discussion.reportReason.discussion", "글 신고 사유") : voiceOver("reading.discussion.reportReason.comment", "댓글 신고 사유"))
                 }
             }
             .disabled(model.isSubmittingReport || didSubmit)
-            .voiceOverNavigationTitle("신고하기", accessibilityTitle: voiceOver("reading.discussion.report", "신고하기"))
+            .voiceOverNavigationTitle(String(localized: "신고하기"), accessibilityTitle: voiceOver("reading.discussion.report", "신고하기"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -41,7 +41,7 @@ struct ReadingDiscussionReportView: View {
                             do {
                                 try await model.submitReport(reason: trimmedReason, target: target)
                                 didSubmit = true
-                                resultMessage = "접수한 내용은 운영자가 확인해요."
+                                resultMessage = String(localized: "접수한 내용은 운영자가 확인해요.")
                             } catch {
                                 resultMessage = error.localizedDescription
                             }
@@ -56,7 +56,7 @@ struct ReadingDiscussionReportView: View {
                     .accessibilityValue(model.isSubmittingReport ? voiceOver("reading.discussion.submittingReport", "신고 접수 중") : "")
                 }
             }
-            .alert(didSubmit ? "신고가 접수됐어요" : "신고를 접수하지 못했어요", isPresented: $showsResult) {
+            .alert(didSubmit ? String(localized: "신고가 접수됐어요") : String(localized: "신고를 접수하지 못했어요"), isPresented: $showsResult) {
                 Button("확인") { if didSubmit { dismiss() } }
             } message: {
                 Text(resultMessage)

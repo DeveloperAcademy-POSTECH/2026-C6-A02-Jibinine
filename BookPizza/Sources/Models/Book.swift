@@ -76,8 +76,8 @@ nonisolated extension Book {
 
         var errorDescription: String? {
             switch self {
-            case .invalidPageCount: "EPUB 전체 페이지 수를 확인해 주세요."
-            case .sourceChanged: "책 파일 정보가 변경되었어요. 책을 다시 열어 주세요."
+            case .invalidPageCount: String(localized: "EPUB 전체 페이지 수를 확인해 주세요.")
+            case .sourceChanged: String(localized: "책 파일 정보가 변경되었어요. 책을 다시 열어 주세요.")
             }
         }
     }
@@ -122,17 +122,17 @@ nonisolated extension Book {
     /// VoiceOver로 읽을 서지정보 문장. 화면용(bibliographicSubtitle)의 "·"와 숫자만 있는 연도를 말로 풀어 쓴다
     /// - 예) "한강 지음. 문학동네, 2014년 출판" / 출판사가 없으면 "한강 지음. 2014년 출판" / 둘 다 없으면 "한강 지음"
     var bibliographicAccessibilityText: String {
-        var sentences = ["\(author) 지음"]
+        var sentences = [String(localized: "\(author) 지음")]
 
         var publication: [String] = []
         if let publisher = publisher?.trimmingCharacters(in: .whitespacesAndNewlines), !publisher.isEmpty {
             publication.append(publisher)
         }
         if let publishedYear, publishedYear > 0 {
-            publication.append("\(publishedYear)년")
+            publication.append(String(localized: "\(publishedYear)년"))
         }
         if !publication.isEmpty {
-            sentences.append(publication.joined(separator: ", ") + " 출판")
+            sentences.append(String(localized: "\(publication.joined(separator: ", ")) 출판"))
         }
 
         return sentences.joined(separator: ". ")

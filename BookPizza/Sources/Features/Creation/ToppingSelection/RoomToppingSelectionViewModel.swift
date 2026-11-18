@@ -110,8 +110,8 @@ final class RoomToppingSelectionViewModel {
 
     var actionTitle: String {
         switch mode {
-        case .create, .join: "방 입장하기"
-        case .edit: "방 토핑 바꾸기"
+        case .create, .join: String(localized: "방 입장하기")
+        case .edit: String(localized: "방 토핑 바꾸기")
         }
     }
 
@@ -225,7 +225,7 @@ final class RoomToppingSelectionViewModel {
         } catch {
             unavailableCharacters = []
             loadState = .failed
-            errorMessage = "사용 중인 토핑 정보를 불러오지 못했어요."
+            errorMessage = String(localized: "사용 중인 토핑 정보를 불러오지 못했어요.")
         }
     }
 
@@ -267,7 +267,7 @@ final class RoomToppingSelectionViewModel {
         // 네트워크·인코딩 등 비도메인 오류의 공통 안내
         // 동시에 선택하거나, 참여 인원 만석, 입장한 방에 재입장 등 여러 경우를 고려해서 넣어둠
         guard let serviceError = error as? ServiceError else {
-            errorMessage = "요청을 완료하지 못했어요. 다시 시도해 주세요."
+            errorMessage = String(localized: "요청을 완료하지 못했어요. 다시 시도해 주세요.")
             return
         }
 
@@ -276,13 +276,13 @@ final class RoomToppingSelectionViewModel {
             selectedCharacter = nil
             await loadParticipants()
             submissionState = .failed
-            errorMessage = "다른 참여자가 먼저 선택한 토핑이에요."
+            errorMessage = String(localized: "다른 참여자가 먼저 선택한 토핑이에요.")
         case .roomFull:
-            errorMessage = "참여 인원이 가득 찬 방이에요."
+            errorMessage = String(localized: "참여 인원이 가득 찬 방이에요.")
         case .alreadyJoined:
-            errorMessage = "이미 참여 중인 방이에요."
+            errorMessage = String(localized: "이미 참여 중인 방이에요.")
         case .notFound:
-            errorMessage = "요청을 완료하지 못했어요. 다시 시도해 주세요."
+            errorMessage = String(localized: "요청을 완료하지 못했어요. 다시 시도해 주세요.")
         }
     }
 
